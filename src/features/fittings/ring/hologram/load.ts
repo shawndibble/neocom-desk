@@ -1,8 +1,9 @@
-import type { Hologram } from '@eveshipfit/hologram';
+import type { Hologram, Hull } from '@eveshipfit/hologram';
 import { unpackHull } from '@eveshipfit/hologram';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 export interface Files {
   hull: ShownHull;
+  whole: Hull;
   normalMaps: ImageBitmap[];
   nebula: ImageBitmap[];
   grid: ImageBitmap;
@@ -33,16 +34,16 @@ export async function loadFiles(
   };
   const loadHull = async () => {
     const packed = (await load(ship.mesh)).body!.pipeThrough(new DecompressionStream('gzip'));
-    return dropFloatingPieces(unpackHull(await new Response(packed).arrayBuffer()));
+    return unpackHull(await new Response(packed).arrayBuffer());
   };
   try {
-    const [hull, normalMaps, nebula, grid] = await Promise.all([
+    const [whole, normalMaps, nebula, grid] = await Promise.all([
       loadHull(),
       Promise.all(ship.normalMaps.map(loadImage)),
       Promise.all(backdrop.nebula.map(loadImage)),
       loadImage(backdrop.grid),
     ]);
-    return { hull, normalMaps, nebula, grid };
+    return { hull: dropFloatingPieces(whole), whole, normalMaps, nebula, grid };
   } catch (error) {
     failed = true;
     for (const bitmap of bitmaps) bitmap.close();

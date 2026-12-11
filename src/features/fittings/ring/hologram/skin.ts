@@ -1,5 +1,6 @@
 import type { EffectSet } from './effects';
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
+import type { MoveEntry } from './moves';
 import type { SpinEntry } from './spins';
 type Rgb = [number, number, number];
 
@@ -70,6 +71,7 @@ export interface Skin {
   colors: SkinColors;
   areaRuns: number[][] | null;
   spins: SpinEntry | null;
+  moves: MoveEntry | null;
   engines: number[][];
   lights: Light[];
   cones: Cone[];
@@ -89,6 +91,7 @@ interface SkinIndex {
   surfaces?: Record<string, string>;
   areas?: Record<string, number[][]>;
   spins?: Record<string, SpinEntry>;
+  moves?: Record<string, MoveEntry>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   planes?: Record<string, PlaneSet<string>[]>;
   planeTints?: Record<string, number[][]>;
@@ -234,6 +237,7 @@ export async function loadSkin(
     colors,
     areaRuns: skins?.areas?.[hull ?? ''] ?? null,
     spins: skins?.spins?.[hull ?? ''] ?? null,
+    moves: skins?.moves?.[hull ?? ''] ?? null,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
     cones: skins?.cones?.[hull ?? ''] ?? [],

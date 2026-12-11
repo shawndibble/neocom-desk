@@ -23,8 +23,8 @@ function gap(a: Piece, b: Piece): number {
   return widest;
 }
 
-export function dropFloatingPieces(hull: Hull): ShownHull {
-  const { vertexData: data, indices, vertices } = hull;
+export function dropFloatingPieces(hull: Hull, placings = [hull.vertexData]): ShownHull {
+  const { indices, vertices, vertexData: data } = hull;
   const welded = new Map<string, number>();
   const spot = new Array<number>(vertices);
   for (let i = 0; i < vertices; i++) {
@@ -51,32 +51,41 @@ export function dropFloatingPieces(hull: Hull): ShownHull {
       if (other !== first) parent[other] = first;
     }
   }
-  const pieces = new Map<number, Piece>();
-  for (let i = 0; i < vertices; i++) {
-    const id = root(spot[i]!);
-    let piece = pieces.get(id);
-    if (piece === undefined) {
-      piece = {
-        triangles: 0,
-        min: [Infinity, Infinity, Infinity],
-        max: [-Infinity, -Infinity, -Infinity],
-      };
-      pieces.set(id, piece);
-    }
-    for (let axis = 0; axis < 3; axis++) {
-      const value = data[i * STRIDE + axis]!;
-      piece.min[axis] = Math.min(piece.min[axis]!, value);
-      piece.max[axis] = Math.max(piece.max[axis]!, value);
-    }
+  const triangles = new Map<number, number>();
+  for (let i = 0; i < indices.length; i += 3) {
+    const id = root(spot[indices[i]!]!);
+    triangles.set(id, (triangles.get(id) ?? 0) + 1);
   }
-  for (let i = 0; i < indices.length; i += 3) pieces.get(root(spot[indices[i]!]!))!.triangles += 1;
-  const all = [...pieces.values()];
   const threshold = FLOATING_GAP * hull.size;
-  const floating = new Set<number>();
-  for (const [id, piece] of pieces) {
-    if (piece.triangles >= FLOATING_TRIANGLES) continue;
-    if (all.every((other) => other === piece || gap(piece, other) > threshold)) floating.add(id);
-  }
+  const floatsIn = (placed: Float32Array) => {
+    const pieces = new Map<number, Piece>();
+    for (let i = 0; i < vertices; i++) {
+      const id = root(spot[i]!);
+      let piece = pieces.get(id);
+      if (piece === undefined) {
+        piece = {
+          triangles: triangles.get(id) ?? 0,
+          min: [Infinity, Infinity, Infinity],
+          max: [-Infinity, -Infinity, -Infinity],
+        };
+        pieces.set(id, piece);
+      }
+      for (let axis = 0; axis < 3; axis++) {
+        const value = placed[i * STRIDE + axis]!;
+        piece.min[axis] = Math.min(piece.min[axis]!, value);
+        piece.max[axis] = Math.max(piece.max[axis]!, value);
+      }
+    }
+    const all = [...pieces.values()];
+    const adrift = new Set<number>();
+    for (const [id, piece] of pieces) {
+      if (piece.triangles >= FLOATING_TRIANGLES) continue;
+      if (all.every((other) => other === piece || gap(piece, other) > threshold)) adrift.add(id);
+    }
+    return adrift;
+  };
+  const [first, ...rest] = placings.map(floatsIn);
+  const floating = new Set([...(first ?? [])].filter((id) => rest.every((set) => set.has(id))));
   if (floating.size === 0) return hull;
   const kept: number[] = [];
   const from: number[] = [];

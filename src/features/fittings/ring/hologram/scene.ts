@@ -12,7 +12,20 @@ import { createEffectLayer } from './effectLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
-import { turnSpins, unpackSpins, type Spins } from './spins';
+import { dropFloatingPieces, type ShownHull } from './floatingPieces';
+import { unpackMoves } from './moves';
+import {
+  copyBones,
+  lightSlots,
+  liveness,
+  loopTimes,
+  MAX_LIGHT_BONES,
+  placedVertices,
+  posedReach,
+  stillPose,
+  type Posed,
+} from './pose';
+import { unpackSpins } from './spins';
 import {
   finishShaders,
   gridShaders,
@@ -49,7 +62,10 @@ const CONE_LENGTH = 0.65;
 const CONE_WIDTH = 0.6;
 const GRID_CELL = 182;
 const GRID_DEPTH = 0.91;
-export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebula, grid }: Files) {
+export function createScene(
+  gl: WebGL2RenderingContext,
+  { hull, whole, normalMaps, nebula, grid }: Files
+) {
   const programs = {
     nebula: createProgram(gl, nebulaShaders),
     hull: createProgram(gl, hullShaders),
@@ -102,7 +118,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.useProgram(programs.shadow.program);
   gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
   gl.uniform1f(programs.shadow.uniform('size'), hull.size);
-  gl.uniform1f(programs.shadow.uniform('reach'), hull.radius / hull.size);
   gl.uniform3fv(programs.shadow.uniform('shadowRight'), SHADOW_RIGHT);
   gl.uniform3fv(programs.shadow.uniform('shadowUp'), SHADOW_UP);
   gl.uniform3fv(programs.shadow.uniform('keyDirection'), KEY);
@@ -121,24 +136,47 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
-  const spinPrograms = [programs.hull, programs.skin, programs.shadow, programs.light].map(
-    (spun) => ({
-      program: spun.program,
-      pivots: spun.uniform('spinPivots'),
-      turns: spun.uniform('spinTurns'),
-    })
-  );
+  let pieces: ShownHull = hull;
+  let partTriangles = pieces.parts.map(({ triangles }) => triangles);
+  let triangleCount = partTriangles.reduce((sum, triangles) => sum + triangles, 0);
+  const showPieces = (next: ShownHull) => {
+    if (next.indices !== pieces.indices)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, next.indices, gl.STATIC_DRAW);
+    pieces = next;
+    partTriangles = pieces.parts.map(({ triangles }) => triangles);
+    triangleCount = partTriangles.reduce((sum, triangles) => sum + triangles, 0);
+  };
+  const posedBy = (spun: Program) => ({
+    program: spun.program,
+    turns: spun.uniform('boneTurns'),
+    shifts: spun.uniform('boneShifts'),
+  });
+  const spinPrograms = [programs.hull, programs.skin, programs.shadow].map(posedBy);
+  const lightProgram = posedBy(programs.light);
+  const lightPose = stillPose(MAX_LIGHT_BONES);
+  let lightBones = new Uint8Array(0);
+  const setReach = (reach: number) => {
+    gl.useProgram(programs.shadow.program);
+    gl.uniform1f(programs.shadow.uniform('reach'), reach);
+    gl.useProgram(programs.skin.program);
+    gl.uniform1f(programs.skin.uniform('shadowReach'), reach);
+  };
+  setReach(hull.radius / hull.size);
   const boneBuffer = gl.createBuffer();
-  let spins: Spins | null = null;
-  let turning = false;
-  const poseSpins = (posed: Spins, seconds: number | null) => {
-    turnSpins(posed, seconds);
+  let spins: Posed | null = null;
+  let live = liveness(false, null);
+  const poseSpins = (posed: Posed, seconds: number | null) => {
+    posed.pose(seconds);
     for (let i = 0; i < spinPrograms.length; i++) {
       const spun = spinPrograms[i]!;
       gl.useProgram(spun.program);
       gl.uniform4fv(spun.turns, posed.turns);
+      gl.uniform3fv(spun.shifts, posed.shifts);
     }
+    copyBones(posed, lightBones, lightPose);
+    gl.useProgram(lightProgram.program);
+    gl.uniform4fv(lightProgram.turns, lightPose.turns);
+    gl.uniform3fv(lightProgram.shifts, lightPose.shifts);
   };
   const renderShadow = () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
@@ -161,7 +199,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   const drawHull = (strength: number) => {
     gl.uniform1f(programs.hull.uniform('strength'), strength);
     let first = 0;
-    hull.parts.forEach(({ triangles }, i) => {
+    partTriangles.forEach((triangles, i) => {
       gl.bindTexture(gl.TEXTURE_2D, textures.normalMaps[i]!);
       gl.drawElements(gl.TRIANGLES, triangles * 3, gl.UNSIGNED_INT, first * 12);
       first += triangles;
@@ -176,7 +214,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let decalAxes: number[] = [];
   let decalCount = 0;
   let colors: Skin['colors'] | null = null;
-  const partTriangles = hull.parts.map(({ triangles }) => triangles);
   let draws = areaDraws(partTriangles, null);
   const paints = new Map<
     number,
@@ -297,7 +334,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     light.bind();
     gl.enable(gl.DEPTH_TEST);
     drawPaint(select, colors);
-    const scroll = turning ? time : 0;
+    const scroll = live.animating ? time : 0;
     planes.draw(select, scroll, fill * fill);
     effects.draw(select, scroll, fill * fill);
     light.resolve();
@@ -316,7 +353,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
     time = seconds;
-    if (spins !== null && turning) {
+    if (spins !== null && live.posing) {
       poseSpins(spins, seconds);
       if (colors !== null) renderShadow();
     }
@@ -364,7 +401,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       skinSurfaces = skin.surfaces.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
-      draws = areaDraws(partTriangles, skin.areaRuns, hull.source);
       paints.clear();
       const decals =
         skin.decals &&
@@ -382,27 +418,38 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
-      spins = unpackSpins(skin.spins, hull.vertices, lightCount);
-      turning = turns;
+      const moves = unpackMoves(skin.moves, hull.vertices, lightCount);
+      spins = moves ?? unpackSpins(skin.spins, hull.vertices, lightCount);
+      live = liveness(turns, spins);
+      const placings = moves
+        ? loopTimes(moves).map((seconds) => {
+            moves.pose(seconds);
+            return placedVertices(moves, whole.vertexData, 8);
+          })
+        : null;
+      showPieces(placings ? dropFloatingPieces(whole, placings) : hull);
+      const reach =
+        Math.max(hull.radius, placings ? posedReach(placings, 8, hull.centre) : 0) / hull.size;
+      setReach(reach);
+      draws = areaDraws(partTriangles, skin.areaRuns, pieces.source);
       if (spins === null) {
         gl.disableVertexAttribArray(3);
       } else {
-        spins.lights.forEach((bone, light) => {
-          looks[light * 4 + 3] = bone;
+        const followed = lightSlots(spins.lights);
+        lightBones = followed.bones;
+        followed.slots.forEach((slot, light) => {
+          looks[light * 4 + 3] = slot;
         });
         gl.bindBuffer(gl.ARRAY_BUFFER, boneBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(3);
         gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
-        for (const spun of spinPrograms) {
-          gl.useProgram(spun.program);
-          gl.uniform3fv(spun.pivots, spins.pivots);
-        }
         poseSpins(spins, null);
       }
       planes.set(skin.planes, skin.planeTints);
       effects.set(skin.effects);
       renderShadow();
+      return reach;
     },
     setFill(value: number) {
       fill = value;

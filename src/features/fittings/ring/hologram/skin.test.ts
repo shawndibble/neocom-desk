@@ -70,6 +70,21 @@ describe('loadSkin', () => {
     expect((await loadSkin(9, 1, new AbortController().signal))?.spins).toBeNull();
   });
 
+  it('gives the keyed parts of the hull, and none for a hull that lists none', async () => {
+    const moves = {
+      unit: 0.01,
+      bones: [[0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0]],
+      vertices: [0, 5],
+    };
+    const withMoves = { ...index, moves: { mf4_t1: moves } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withMoves) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    expect((await loadSkin(587, 2, new AbortController().signal))?.moves).toEqual(moves);
+    expect((await loadSkin(9, 1, new AbortController().signal))?.moves).toBeNull();
+  });
+
   it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {
     const withNormals = { ...index, normals: { 'mf4.abc': 'mf4.abc.n' } };
     fetchMock.mockImplementation(async (url: string) => {
