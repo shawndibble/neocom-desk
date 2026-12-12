@@ -56,7 +56,7 @@ import { MarkNotTaxDialog, ReasonDialog, RecordPaymentDialog } from './BookDialo
 import { AccountStatus } from './AccountStatus';
 import { accountSortValue } from '@/engine/corpTaxBook/bookSections';
 import { TableScroll } from '@/components/ui/TableScroll';
-import { COL_DATE, COL_ISK } from '@/components/ui/dataTableWidths';
+import { COL_ISK } from '@/components/ui/dataTableWidths';
 
 const PARAMS = {
   q: textParam(),
@@ -220,7 +220,7 @@ export function MinersTab() {
     },
     {
       id: 'paid',
-      width: COL_DATE,
+      width: '14ch',
       header: t('corpTaxBook.moons.cols.lastPaid'),
       render: (m) => (m.lastPaidAt ? atDate(m.lastPaidAt, zone) : <span data-dense-omit>—</span>),
       sortValue: (m) => m.lastPaidAt ?? '',

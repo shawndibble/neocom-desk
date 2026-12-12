@@ -108,6 +108,7 @@ export function useOpenOrderTableColumns({
       {
         id: 'doThis',
         header: t('market.orders.fixList.colDoThis'),
+        minWidth: '24ch',
         className: 'font-semibold',
         render: (row) => (
           <WorkThroughTableSlot

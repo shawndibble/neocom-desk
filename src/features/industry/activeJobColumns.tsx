@@ -258,7 +258,7 @@ export function historyColumns({
       sortValue: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
       render: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
     },
-    planColumn(t, { ...planLinks, plansFor }),
+    { ...planColumn(t, { ...planLinks, plansFor }), width: '16ch' },
     {
       id: 'runs',
       header: t('industry.jobsColRuns'),
@@ -290,7 +290,7 @@ export function historyColumns({
       id: 'logProduction',
       header: '',
       align: 'right',
-      width: '30ch',
+      width: '38ch',
       cellClassName: () => 'dt-action-row',
       render: (job) => {
         if (!isLoggableHistoryJob(job)) return null;

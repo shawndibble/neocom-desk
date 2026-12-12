@@ -99,6 +99,7 @@ export function useContactsCharacterColumns({
       affiliation: {
         id: 'affiliation',
         header: t('contacts.affiliation'),
+        minWidth: '18ch',
         headerTooltip: t('contacts.affiliationHeaderTooltip'),
         render: (contact) => {
           const row = affiliationRows.get(contact.contact_id);
@@ -198,6 +199,7 @@ export function useContactsCharacterColumns({
       {
         id: 'name',
         header: t('contacts.name'),
+        minWidth: '22ch',
         primary: true,
         render: (contact) => (
           <ContactNameCell
