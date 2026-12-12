@@ -1,8 +1,13 @@
 import { cachedUrls } from '@/lib/cachedUrls';
 import { fetchJsonWithIdleTimeout } from '@/lib/idleTimeout';
 import { registerTestReset } from '@/lib/testResets';
-import { SHIP_INDEX_URL, shipIndexUrls, type ShipIndex } from './ships';
-import { HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE } from './skinsUrl';
+import { shipFiles, type ShipIndex } from '@neocomdesk/eve-ship-hologram/files';
+import {
+  HOLOGRAM_CACHE,
+  HOLOGRAM_INDEX_CACHE,
+  HOLOGRAM_SKINS_URL,
+  HOLOGRAM_URLS,
+} from './skinsUrl';
 
 const HULL_FILE_BYTES = 49_000;
 
@@ -11,7 +16,11 @@ export function shipModelBytes(urls: readonly string[]): number {
 }
 
 async function readShipModelUrls(): Promise<string[]> {
-  return shipIndexUrls(await fetchJsonWithIdleTimeout<ShipIndex>(SHIP_INDEX_URL, 'ships.json'));
+  const index = await fetchJsonWithIdleTimeout<ShipIndex>(
+    `${HOLOGRAM_SKINS_URL}ships.json`,
+    'ships.json'
+  );
+  return shipFiles(index, HOLOGRAM_URLS);
 }
 
 let urls: Promise<string[] | null> | null = null;

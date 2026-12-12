@@ -1,5 +1,5 @@
 import { typeIconUrl } from '@/lib/eveImages';
-import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/hologram/skinsUrl';
+import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/skinsUrl';
 
 const EVE_IMAGE_ORIGIN = 'https://images.evetech.net';
 const SNAPSHOT_ORIGIN = 'https://data.neocomdesk.com';
