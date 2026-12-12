@@ -183,6 +183,7 @@ export function BulkResolveDialog({ targets, mailOf, onHide, onSent, onClose }: 
       }}
       title={title}
       placement="medium"
+      dirty={text.trim() !== '' && !busy}
       footer={
         <DialogFooter>
           {busy && (

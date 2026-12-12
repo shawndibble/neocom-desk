@@ -143,4 +143,43 @@ describe('BulkResolveDialog', () => {
     expect(screen.queryByRole('radio', { name: /tell each corporation/ })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: /Tell each corporation why/ })).toBeNull();
   });
+
+  describe('leaving with typed mail text', () => {
+    const close = () => screen.getByRole('button', { name: 'Close' });
+    const prompt = () => screen.queryByText('Discard what you typed?');
+
+    it('asks first, keeps the text on Keep editing and closes on Discard', async () => {
+      const user = userEvent.setup();
+      const props = open();
+      const note = screen.getByRole('textbox', { name: /Add a note/ });
+      await user.type(note, 'Gave it to my Payee');
+      await user.click(close());
+      expect(prompt()).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+      expect(props.onClose).not.toHaveBeenCalled();
+      expect(note).toHaveValue('Gave it to my Payee');
+      await user.click(close());
+      await user.click(screen.getByRole('button', { name: 'Discard' }));
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes at once when nothing was typed', async () => {
+      const user = userEvent.setup();
+      const props = open();
+      await user.click(close());
+      expect(prompt()).toBeNull();
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('neither asks nor closes while sending', async () => {
+      const user = userEvent.setup();
+      submit.tellNotOwed.mockReturnValueOnce(new Promise(() => {}));
+      const props = open();
+      await user.type(screen.getByRole('textbox', { name: /Add a note/ }), 'x');
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      await user.click(close());
+      expect(prompt()).toBeNull();
+      expect(props.onClose).not.toHaveBeenCalled();
+    });
+  });
 });
