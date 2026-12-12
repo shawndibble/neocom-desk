@@ -180,7 +180,7 @@ describe('unlinkPlayerCharacter', () => {
   it('is a no-op for a character with no link', async () => {
     const { deps, players, links } = setup();
     await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2)]);
-    expect(await unlinkPlayerCharacter(deps, 9)).toEqual({ unlinked: false });
+    expect(await unlinkPlayerCharacter(deps, 9, null)).toEqual({ unlinked: false });
     expect(players.get('1')?.characterIds).toEqual([1, 2]);
     expect(links.size).toBe(2);
   });
@@ -188,7 +188,7 @@ describe('unlinkPlayerCharacter', () => {
   it('deletes the link and the Player when it was the last member', async () => {
     const { deps, players, links } = setup();
     await claimPlayerCharacters(deps, caller(7), [tok(7)]);
-    expect(await unlinkPlayerCharacter(deps, 7)).toEqual({ unlinked: true });
+    expect(await unlinkPlayerCharacter(deps, 7, null)).toEqual({ unlinked: true });
     expect(links.size).toBe(0);
     expect(players.size).toBe(0);
   });
@@ -197,7 +197,7 @@ describe('unlinkPlayerCharacter', () => {
     const { deps, players, links } = setup();
     await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2), tok(3)]);
     await claimPlayerCharacters(deps, caller(8), [tok(8), tok(9)]);
-    await unlinkPlayerCharacter({ ...deps, now: () => 5_000 }, 2);
+    await unlinkPlayerCharacter({ ...deps, now: () => 5_000 }, 2, null);
     expect(links.has(2)).toBe(false);
     expect(players.get('1')).toEqual({
       id: '1',
@@ -212,7 +212,7 @@ describe('unlinkPlayerCharacter', () => {
   it('re-keys the Player when the unlinked character named it, so its id is gone', async () => {
     const { deps, players, links } = setup();
     await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2), tok(3)]);
-    await unlinkPlayerCharacter(deps, 1);
+    await unlinkPlayerCharacter(deps, 1, null);
     expect(players.has('1')).toBe(false);
     expect(players.get('2')).toMatchObject({ id: '2', characterIds: [2, 3] });
     expect(links.get(2)?.playerId).toBe('2');
@@ -238,7 +238,7 @@ describe('unlinkPlayerCharacter on hand-built Players', () => {
     const { deps, players, links } = setup();
     players.set('300', player('300', [50, 300, 400]));
     for (const id of [50, 300, 400]) links.set(id, link(id, '300'));
-    await unlinkPlayerCharacter(deps, 400);
+    await unlinkPlayerCharacter(deps, 400, null);
     expect([...players.keys()]).toEqual(['300']);
     expect(players.get('300')?.characterIds).toEqual([50, 300]);
     expect(links.get(50)?.playerId).toBe('300');
@@ -249,7 +249,7 @@ describe('unlinkPlayerCharacter on hand-built Players', () => {
     players.set('1', player('1', [1, 2, 3]));
     players.set('2', player('2', [9]));
     for (const id of [1, 2, 3]) links.set(id, link(id, '1'));
-    await unlinkPlayerCharacter(deps, 1);
+    await unlinkPlayerCharacter(deps, 1, null);
     expect(players.has('1')).toBe(false);
     expect(players.get('2')?.characterIds).toEqual([9]);
     expect(players.get('3')?.characterIds).toEqual([2, 3]);
@@ -260,7 +260,7 @@ describe('unlinkPlayerCharacter on hand-built Players', () => {
     const { deps, players, links } = setup();
     players.set('5', player('5', [5, 6]));
     links.set(7, link(7, '5'));
-    expect(await unlinkPlayerCharacter(deps, 7)).toEqual({ unlinked: true });
+    expect(await unlinkPlayerCharacter(deps, 7, null)).toEqual({ unlinked: true });
     expect(links.has(7)).toBe(false);
     expect(players.get('5')).toEqual(player('5', [5, 6]));
   });

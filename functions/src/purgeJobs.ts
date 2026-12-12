@@ -143,7 +143,8 @@ export async function runPurgeStaleAccounts({
       if (characterId !== undefined) {
         await unlinkPlayerCharacter(
           { store: firestorePlayerLayerStore(db), now: () => Date.now() },
-          characterId
+          characterId,
+          null
         );
       }
     } catch (err) {

@@ -9,7 +9,8 @@ _Recorded 2026-12-11._
   cannot drop the new owner's link. The 90-day clean-up has no caller and unlinks whatever link is there.
 - **A Player whose id is the unlinked Character's id is re-keyed** to its lowest remaining member whose id
   no other Player holds, and the remaining links follow, so the deleted Character's ID does not live on as
-  another Player's id. A Player named by another member keeps its id.
+  another Player's id. A Player named by another member keeps its id. If every remaining member's id is already another Player's
+  (not seen in practice), the Player keeps the old id rather than overwrite one.
 - **The client unlink is best-effort** (5 s cap, errors swallowed, not counted as an unpurged Character).
   Functions deploy by hand, so the client ships before the action exists; the 90-day clean-up is the fallback.
 - **The 90-day clean-up unlinks the idle Character too**, since it already deletes everything else it holds.

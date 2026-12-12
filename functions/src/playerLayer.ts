@@ -206,35 +206,49 @@ export function claimPlayerCharactersHandler(deps: PlayerLayerDeps) {
   };
 }
 
+async function rekeyPlayer(
+  tx: PlayerTx,
+  pid: string,
+  remaining: number[],
+  now: number
+): Promise<void> {
+  const taken = await tx.getPlayers(remaining.map(String));
+  const free = [...remaining].sort(byId).find((id) => !taken.has(String(id)));
+  if (free === undefined) {
+    tx.setPlayer(playerDoc(remaining, pid, now));
+    return;
+  }
+  const nextId = String(free);
+  const links = await tx.getLinks(remaining);
+  tx.deletePlayer(pid);
+  tx.setPlayer(playerDoc(remaining, nextId, now));
+  for (const doc of links.values()) {
+    if (doc.playerId === pid) tx.setLink({ ...doc, playerId: nextId });
+  }
+}
+
 export async function unlinkPlayerCharacter(
   deps: Pick<PlayerLayerDeps, 'store' | 'now'>,
   characterId: number,
-  ownerHash?: string
+  ownerHash: string | null
 ): Promise<{ unlinked: boolean }> {
   return deps.store.transact(async (tx) => {
     const link = (await tx.getLinks([characterId])).get(characterId);
-    if (!link || (ownerHash !== undefined && link.ownerHash !== ownerHash)) {
-      return { unlinked: false };
-    }
+    if (!link || (ownerHash !== null && link.ownerHash !== ownerHash)) return { unlinked: false };
     const pid = link.playerId;
     const player = (await tx.getPlayers([pid])).get(pid);
     const remaining = (player?.characterIds ?? []).filter((id) => id !== characterId);
-    const named = pid === String(characterId) && remaining.length > 0;
-    const taken = named ? await tx.getPlayers(remaining.map(String)) : new Map<string, PlayerDoc>();
-    const free = [...remaining].sort(byId).find((id) => !taken.has(String(id)));
-    const nextId = named && free !== undefined ? String(free) : pid;
-    const rest =
-      nextId !== pid ? await tx.getLinks(remaining) : new Map<number, PlayerCharacterDoc>();
-    tx.deleteLink(characterId);
-    if (!player?.characterIds.includes(characterId)) return { unlinked: true };
-    if (remaining.length === 0) {
+    if (!player?.characterIds.includes(characterId)) {
+      tx.deleteLink(characterId);
+    } else if (remaining.length === 0) {
+      tx.deleteLink(characterId);
       tx.deletePlayer(pid);
-      return { unlinked: true };
-    }
-    if (nextId !== pid) tx.deletePlayer(pid);
-    tx.setPlayer(playerDoc(remaining, nextId, deps.now()));
-    for (const doc of rest.values()) {
-      if (doc.playerId === pid) tx.setLink({ ...doc, playerId: nextId });
+    } else if (pid !== String(characterId)) {
+      tx.deleteLink(characterId);
+      tx.setPlayer(playerDoc(remaining, pid, deps.now()));
+    } else {
+      await rekeyPlayer(tx, pid, remaining, deps.now());
+      tx.deleteLink(characterId);
     }
     return { unlinked: true };
   });
