@@ -244,7 +244,7 @@ export function createScene(
     gl.bindTexture(gl.TEXTURE_2D, null);
   };
   const drawPaint = (select: (program: Program) => void, hullPaint: Skin['colors']) => {
-    gl.enable(gl.CULL_FACE);
+    if (fill < 1) gl.enable(gl.CULL_FACE);
     select(programs.skin);
     let painted = -1;
     const paint = (type: number) => {
