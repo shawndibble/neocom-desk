@@ -19,6 +19,7 @@ describe('useRouteShipMass', () => {
     await waitFor(() => expect(result.current.failed).toBe(true));
     expect(result.current.ready).toBe(true);
     expect(result.current.ship).toBeNull();
+    expect(result.current.retrying).toBe(false);
 
     sde.ships.mockResolvedValueOnce({ 587: ['Rifter', 25, 1_067_000] });
     act(() => result.current.retry());

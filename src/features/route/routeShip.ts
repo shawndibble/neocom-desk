@@ -4,6 +4,7 @@ import type { HoleMassTable } from '@/engine/route/jumpMass';
 import { barredFromHighsec, type HullJumpDrive } from '@/engine/route/jumpLegs';
 import { loadShipMass, loadWormholeMass } from '@/sde/loadSde';
 import { createLocalSetting } from '@/lib/useLocalSetting';
+import { useRetryOnReconnect } from '@/lib/useRetryOnReconnect';
 
 export const ROUTE_SHIP_KEY = 'routeShipTypeId';
 
@@ -31,6 +32,7 @@ export interface RouteShipMass {
   holeTable: HoleMassTable;
   ready: boolean;
   failed: boolean;
+  retrying: boolean;
   retry: () => void;
 }
 
@@ -42,45 +44,46 @@ interface MassTables {
   holeTable: HoleMassTable;
 }
 
-const useMassTables = create<{ tables: MassTables | null; failed: boolean }>(() => ({
+const useMassTables = create<{ tables: MassTables | null; failed: boolean; busy: boolean }>(() => ({
   tables: null,
   failed: false,
+  busy: false,
 }));
 
-let loading: Promise<void> | null = null;
-
 function loadMassTables() {
-  if (useMassTables.getState().tables) return;
-  loading ??= Promise.all([loadShipMass(), loadWormholeMass()])
+  const { tables, busy } = useMassTables.getState();
+  if (tables || busy) return;
+  useMassTables.setState({ busy: true });
+  Promise.all([loadShipMass(), loadWormholeMass()])
+    .then(([ships, holeTable]) => ({
+      hulls: Object.entries(ships)
+        .map(([id, [name, groupId, massKg, drive]]) => ({
+          typeId: Number(id),
+          name,
+          groupId,
+          massKg,
+          drive: drive ?? null,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+      holeTable,
+    }))
     .then(
-      ([ships, holeTable]) => {
-        const hulls = Object.entries(ships)
-          .map(([id, [name, groupId, massKg, drive]]) => ({
-            typeId: Number(id),
-            name,
-            groupId,
-            massKg,
-            drive: drive ?? null,
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name));
-        useMassTables.setState({ tables: { hulls, holeTable }, failed: false });
-      },
-      () => useMassTables.setState({ failed: true })
-    )
-    .finally(() => {
-      loading = null;
-    });
+      (loaded) => useMassTables.setState({ tables: loaded, failed: false, busy: false }),
+      () => useMassTables.setState({ failed: true, busy: false })
+    );
 }
 
 export function useRouteShipMass(): RouteShipMass {
   const typeId = useRouteShipTypeId((state) => state.value);
   const typeIdHydrated = useRouteShipTypeId((state) => state.hydrated);
   const tables = useMassTables((state) => state.tables);
-  const failed = useMassTables((state) => state.failed);
+  const failed = useMassTables((state) => state.failed) && typeId !== null;
+  const retrying = useMassTables((state) => state.busy);
   useEffect(() => {
     void useRouteShipTypeId.getState().hydrate();
     loadMassTables();
   }, []);
+  useRetryOnReconnect(failed, loadMassTables);
   const hulls = tables?.hulls ?? NO_HULLS;
   const ship = useMemo(
     () => (typeId === null ? null : (hulls.find((hull) => hull.typeId === typeId) ?? null)),
@@ -92,6 +95,7 @@ export function useRouteShipMass(): RouteShipMass {
     holeTable: tables?.holeTable ?? NO_TABLE,
     ready: typeIdHydrated && (typeId === null || tables !== null || failed),
     failed,
+    retrying,
     retry: loadMassTables,
   };
 }

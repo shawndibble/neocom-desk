@@ -401,7 +401,10 @@ function RouteBody({
 } & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'startNote'>) {
   const { t } = useTranslation();
   const mass = useRouteShipMass();
-  const [routeRef, armRetryFocus] = useRetryFocus(mass.failed ? 'failed' : 'ok', 'shipMass');
+  const [routeRef, armRetryFocus] = useRetryFocus(
+    mass.retrying ? 'busy' : mass.failed ? 'failed' : 'ok',
+    'shipMass'
+  );
   switch (state.kind) {
     case 'incomplete':
       return (
@@ -501,6 +504,7 @@ function RouteBody({
                 </LiveNote>
                 <Button
                   size="sm"
+                  loading={mass.retrying}
                   onClick={() => {
                     armRetryFocus();
                     mass.retry();
