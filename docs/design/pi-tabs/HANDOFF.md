@@ -29,7 +29,7 @@ The PI folders are excluded from the #2639 sweep, so these tickets are where §6
 ## Per ticket, every time
 
 Use `/next-ticket` with the explicit issue number (`scripts/next-ticket/select-ticket.mjs <n>`).
-Read the issue with `gh api repos/shawndibble/neocom-desk/issues/<n>` (`gh issue view` is empty here).
+Read the issue with `gh api repos/neocomdesk/neocom-desk/issues/<n>` (`gh issue view` is empty here).
 
 1. TDD for model and engine code; `src/engine` stays pure; tests under 10 s.
 2. **Browser verification BEFORE `open-pr`** (it arms auto-merge). The ticket's

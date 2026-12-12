@@ -252,7 +252,7 @@ link is a ticket that may arrive empty.
 ## 6. File the tickets
 
 Invoke `/to-tickets` for the breakdown, stating both departures below, or create
-the issues directly with `gh issue create` against `shawndibble/neocom-desk`
+the issues directly with `gh issue create` against `neocomdesk/neocom-desk`
 (`docs/agents/issue-tracker.md`, heredoc body) — the tickets are identical
 either way.
 

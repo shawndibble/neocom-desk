@@ -230,7 +230,7 @@ unattended publish can fail.
 
 File one ticket per finding, or one per surface when its tweaks are small and
 touch the same components. Use `gh issue create` against
-`shawndibble/neocom-desk` with a heredoc body (`docs/agents/issue-tracker.md`).
+`neocomdesk/neocom-desk` with a heredoc body (`docs/agents/issue-tracker.md`).
 
 Labels (`docs/agents/triage-labels.md`: one category role, one state role):
 

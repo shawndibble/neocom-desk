@@ -11,7 +11,7 @@ colliding (one running and one pending run per group; extra pending runs are dro
 ## One-time setup (Shawn)
 
 1. GitHub: Settings > Developer settings > Fine-grained tokens. Resource owner
-   `shawndibble`, repository `neocom-desk` only, permission **Actions: Read and
+   `neocomdesk`, repository `neocom-desk` only, permission **Actions: Read and
    write** (nothing else). Set a long expiry and note the date.
 2. From this folder:
 

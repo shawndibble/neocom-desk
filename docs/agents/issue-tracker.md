@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `shawndibble/neocom-desk`. Use the `gh` CLI for all operations. `gh` infers the repo from `git remote -v` when run inside a clone.
+Issues and specs for this repo live as GitHub issues in `neocomdesk/neocom-desk`. Use the `gh` CLI for all operations. `gh` infers the repo from `git remote -v` when run inside a clone.
 
 ## Conventions
 
