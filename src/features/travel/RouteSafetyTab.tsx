@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Button,
   DataAgeBadge,
   EmptyState,
   LiveNote,
@@ -23,6 +24,7 @@ import { routeMassCheck } from '@/engine/route/jumpMass';
 import { shipBarredFromHighsec, useRouteShipMass } from '@/features/route/routeShip';
 import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSystems';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
+import { useRetryFocus } from '@/lib/useRetryFocus';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
 import { AvoidSystemDialog, type AvoidTarget } from './AvoidSystemDialog';
 import { LegBody, TripJumpTotals, type ArriveByInput, type LegWaysProps } from './LegWays';
@@ -399,6 +401,10 @@ function RouteBody({
 } & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'startNote'>) {
   const { t } = useTranslation();
   const mass = useRouteShipMass();
+  const [routeRef, armRetryFocus] = useRetryFocus(
+    mass.retrying ? 'busy' : mass.failed ? 'failed' : 'ok',
+    'shipMass'
+  );
   switch (state.kind) {
     case 'incomplete':
       return (
@@ -458,7 +464,7 @@ function RouteBody({
       };
       return (
         <Panel>
-          <div className="space-y-3">
+          <div ref={routeRef} tabIndex={-1} className="space-y-3 focus:outline-none">
             {jumpUnavailable && (
               <p className="text-xs text-warning">{t('travel.jumpDrive.unavailable')}</p>
             )}
@@ -490,6 +496,23 @@ function RouteBody({
               <p className="text-xs text-warning">
                 {t('travel.summary.massLine', { count: massBlocked, ship: mass.ship.name })}
               </p>
+            )}
+            {mass.failed && (
+              <div className="flex flex-wrap items-center gap-2">
+                <LiveNote className="text-sm text-text-dim">
+                  {t('travel.shipMassUnavailable')}
+                </LiveNote>
+                <Button
+                  size="sm"
+                  loading={mass.retrying}
+                  onClick={() => {
+                    armRetryFocus();
+                    mass.retry();
+                  }}
+                >
+                  {t('common.retry')}
+                </Button>
+              </div>
             )}
             {holesState.kind === 'loading' && (
               <Spinner size="sm" showLabel label={t('travel.holes.loading')} className="text-sm" />
