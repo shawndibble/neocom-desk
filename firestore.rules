@@ -252,10 +252,8 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Player layer (Player, Self-proven link): read and written only by the
-    // Admin SDK (claimPlayerCharactersCallable, playerLayerStore). No client
-    // reads: the uid `char:{id}` survives a character sale, so a uid check
-    // would let a sold Character read its seller's Player (issue #7355).
+    // Player layer (Player, Self-proven link): Admin SDK only. A uid check
+    // would let a sold Character, which keeps its uid, read its seller's Player.
     match /players/{playerId} {
       allow read, write: if false;
     }
