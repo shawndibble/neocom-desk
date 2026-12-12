@@ -652,6 +652,20 @@ describe('colonyCheckRow against the shared advice model', () => {
     expect(colonyCheckRow(input(detail(70), null)).storage.extractionStopped).toBe(false);
   });
 
+  it('keeps a colony filling while one of its extractors still runs', () => {
+    const d = detail(70);
+    const partial = { ...d, pins: [ecu(1, -5, 100), ...d.pins.slice(1)] };
+    const result = colonyCheckRow(input(partial, null));
+    expect(result.storage.extractionStopped).toBe(false);
+    expect(result.storage.hoursToFull).not.toBeNull();
+  });
+
+  it('does not call a colony with no extractors stopped', () => {
+    const d = detail(70);
+    const noEcus = { ...d, pins: d.pins.slice(2), links: [] };
+    expect(colonyCheckRow(input(noEcus, null)).storage.extractionStopped).toBe(false);
+  });
+
   it("measures CPU and Power load as used over this colony's own budget", () => {
     const d = detail(70);
     const result = colonyCheckRow(input(d, null));
