@@ -425,7 +425,7 @@ function LoopReady({
   const legs: Leg[] = (loop?.legs ?? []).map((leg, i) => ({ ...leg, n: i + 1 }));
   const firstCarrying = legs.find(hasCargo)?.n ?? null;
   const [pickedLeg, setPickedLeg] = useState<number | null>(null);
-  const shownLeg = pickedLeg ?? firstCarrying;
+  const shownLeg = legs.some((l) => l.n === pickedLeg && hasCargo(l)) ? pickedLeg : firstCarrying;
   const selected = legs.find((l) => l.n === shownLeg);
   const { copied, flash } = useCopyFeedback<CopiedList | 'failed'>(2000);
   const [folded, setFolded] = useState<ReadonlySet<LoopSection>>(new Set());
@@ -437,7 +437,12 @@ function LoopReady({
       return next;
     });
 
-  if (!loop) {
+  const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
+    legs.some((l) => l.plan?.binding === binding)
+  );
+  const capped = bindings.includes('slots') || bindings.includes('budget');
+
+  if (!loop || (firstCarrying === null && !capped)) {
     return (
       <LoopShell cargoControl={cargoControl}>
         <EmptyState
@@ -479,9 +484,6 @@ function LoopReady({
           }),
         ];
   });
-  const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
-    legs.some((l) => l.plan?.binding === binding)
-  );
   const fillShown = fill !== null && (bindings.includes('slots') || fill.status !== 'off');
   const notes = [
     ...(result.located

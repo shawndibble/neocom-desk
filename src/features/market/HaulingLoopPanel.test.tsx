@@ -106,7 +106,7 @@ const ready: HaulingLoopState = {
   preference: 'shortest',
 };
 
-function renderPanel(
+function panel(
   state: HaulingLoopState,
   budgetSet = false,
   orderSlots: OrderSlots | null = null,
@@ -114,24 +114,24 @@ function renderPanel(
   editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} },
   route: LoopRoute = { all: false, set: () => {} }
 ) {
-  return render(
-    withItemActions(
-      <MemoryRouter>
-        <HaulingLoopPanel
-          state={state}
-          refresh={() => {}}
-          budgetSet={budgetSet}
-          cargoSet={false}
-          orderSlots={orderSlots}
-          fill={fill}
-          editing={editing}
-          route={route}
-          cargoControl={<button type="button">Ship</button>}
-        />
-      </MemoryRouter>
-    )
+  return withItemActions(
+    <MemoryRouter>
+      <HaulingLoopPanel
+        state={state}
+        refresh={() => {}}
+        budgetSet={budgetSet}
+        cargoSet={false}
+        orderSlots={orderSlots}
+        fill={fill}
+        editing={editing}
+        route={route}
+        cargoControl={<button type="button">Ship</button>}
+      />
+    </MemoryRouter>
   );
 }
+
+const renderPanel = (...args: Parameters<typeof panel>) => render(panel(...args));
 
 describe('HaulingLoopPanel', () => {
   const withOther = (profit: number, iskPerJump: number) =>
@@ -352,6 +352,7 @@ describe('HaulingLoopPanel', () => {
       null,
       { locked: true, edit: () => {}, replan }
     );
+    expect(screen.getByText('Nothing on these lanes is worth carrying')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Re-plan the loop' }));
     expect(replan).toHaveBeenCalled();
   });
@@ -382,27 +383,25 @@ describe('HaulingLoopPanel', () => {
   });
 
   it('opens the first carrying leg once the fill makes an empty loop carry', () => {
-    const fill: LoopFill = { status: 'off', retry: () => {}, set: () => {} };
-    const editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} };
-    const route: LoopRoute = { all: false, set: () => {} };
-    const view = renderPanel(noSlots, false, null, fill, editing, route);
+    const view = renderPanel(noSlots);
     expect(screen.queryByText('Sell at Amarr')).toBeNull();
+    view.rerender(panel(ready));
+    expect(screen.getByText('Sell at Amarr')).toBeTruthy();
+  });
+
+  it('falls back to the first carrying leg when the picked one stops carrying', () => {
+    const view = renderPanel(ready);
+    fireEvent.click(screen.getByText('Amarr → Dodixie'));
+    expect(screen.getByText('Sell at Dodixie')).toBeTruthy();
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
     view.rerender(
-      withItemActions(
-        <MemoryRouter>
-          <HaulingLoopPanel
-            state={ready}
-            refresh={() => {}}
-            budgetSet={false}
-            cargoSet={false}
-            orderSlots={null}
-            fill={{ ...fill, status: 'on' }}
-            editing={editing}
-            route={route}
-            cargoControl={<button type="button">Ship</button>}
-          />
-        </MemoryRouter>
-      )
+      panel({
+        ...ready,
+        loop: {
+          ...ready.loop!,
+          legs: legs.map((leg, i) => (i === 1 ? { ...leg, plan: plan([]) } : leg)),
+        },
+      } as HaulingLoopState)
     );
     expect(screen.getByText('Sell at Amarr')).toBeTruthy();
   });

@@ -1,6 +1,6 @@
 import { test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { ORDER_SLOT_SKILLS, BASE_ORDER_SLOTS } from '../../../../src/engine/market/orderSlots';
+import { maxMarketOrders } from '../../../../src/engine/market/orderSlots';
 import { hideSandboxNoise } from '../kit/recorder';
 import { FORGE, JITA, RHEA, rheaSkills } from '../scenes/v12-trader-run/data';
 import { openV12 } from '../scenes/v12-trader-run/world';
@@ -16,13 +16,10 @@ const SIZES = {
   mobile: { width: 390, height: 844 },
 } as const;
 
-function slotsTotal(): number {
-  const levels = new Map(rheaSkills().skills.map((s) => [s.skill_id, s.trained_skill_level]));
-  return ORDER_SLOT_SKILLS.reduce(
-    (sum, { typeID, perLevel }) => sum + perLevel * (levels.get(typeID) ?? 0),
-    BASE_ORDER_SLOTS
+const slotsTotal = () =>
+  maxMarketOrders(
+    new Map(rheaSkills().skills.map((s) => [s.skill_id, { level: s.trained_skill_level, sp: 0 }]))
   );
-}
 
 const fullOrders = () =>
   Array.from({ length: slotsTotal() }, (_, i) => ({
