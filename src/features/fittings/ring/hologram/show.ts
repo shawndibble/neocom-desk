@@ -4,6 +4,8 @@ import { addControls } from './controls';
 import { loadFiles } from './load';
 import { createScene } from './scene';
 import { skinBitmaps, type IdlePose, type Skin } from './skin';
+import type { TacticalModeKind } from '@/engine/fittings/tacticalModes';
+import { isStanceKind, type StanceEntry } from './stances';
 
 const FILL_MS = 1300;
 
@@ -14,10 +16,13 @@ export interface ShowOptions {
   onLost?: () => void;
   compact?: boolean;
   pose?: Promise<IdlePose | null>;
+  stances?: Promise<StanceEntry | null>;
+  stance?: TacticalModeKind;
 }
 
 export interface ShownShip {
   applySkin: (skin: Skin, animate: boolean) => void;
+  setStance: (kind: TacticalModeKind, animate: boolean) => void;
   partCount: number;
 }
 
@@ -48,7 +53,16 @@ export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
   typeId: number,
-  { signal, controls = canvas, glide = true, onLost, compact = false, pose }: ShowOptions
+  {
+    signal,
+    controls = canvas,
+    glide = true,
+    onLost,
+    compact = false,
+    pose,
+    stances,
+    stance,
+  }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
   const gl = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false });
@@ -91,7 +105,7 @@ export async function showShip(
       if (!filling) fillStart = undefined;
     }
     scene.draw(camera.eye, now / 1000);
-    const again = moving || filling || (alive && visible);
+    const again = moving || filling || (alive && visible) || scene.shifting(now / 1000);
     last = again ? now : undefined;
     frame = again ? requestAnimationFrame(render) : undefined;
   };
@@ -120,14 +134,31 @@ export async function showShip(
     if (frame !== undefined) cancelAnimationFrame(frame);
   });
 
-  if (pose)
-    void poseBeforeSkin(pose, signal, scene, (reach) => {
-      camera.refit(reach);
-      wake();
-    });
+  if (isStanceKind(stance)) scene.setStance(stance, false, performance.now() / 1000);
+  const posed = pose
+    ? poseBeforeSkin(pose, signal, scene, (reach) => {
+        camera.refit(reach);
+        wake();
+      })
+    : Promise.resolve();
+  if (stances)
+    void Promise.all([stances, posed]).then(
+      ([entry]) => {
+        if (entry === null || signal.aborted) return;
+        const reach = scene.setStances(entry);
+        if (reach !== null) camera.refit(reach);
+        wake();
+      },
+      () => undefined
+    );
 
   return {
     partCount: files.hull.parts.length,
+    setStance(kind, animate) {
+      if (signal.aborted || !isStanceKind(kind)) return;
+      scene.setStance(kind, animate, performance.now() / 1000);
+      wake();
+    },
     applySkin(skin, animate) {
       if (signal.aborted) {
         for (const bitmap of skinBitmaps(skin)) bitmap?.close();

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui';
 import {
+  activeTacticalMode,
   defaultTacticalMode,
   tacticalModeKind,
   tacticalModesFor,
@@ -26,10 +27,7 @@ export function TacticalModePicker({
   const { t } = useTranslation();
   const modes = tacticalModesFor(fitting.shipTypeId);
   if (modes.length === 0) return null;
-  const current =
-    fitting.mode !== undefined && modes.includes(fitting.mode)
-      ? fitting.mode
-      : defaultTacticalMode(fitting.shipTypeId)!;
+  const current = activeTacticalMode(fitting.shipTypeId, fitting.mode)!;
   const label = t('fittings.mode.label');
 
   return (

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { parseArgs } from 'node:util';
-import { skinFiles } from '../lib/hologramUpload.mjs';
+import { contentTypeOf, skinFiles } from '../lib/hologramUpload.mjs';
 
 const run = promisify(execFile);
 
@@ -56,7 +56,7 @@ await Promise.all(
         await put(
           `${values.prefix}/${name}`,
           join(dir, name),
-          name.endsWith('.hull') ? 'application/octet-stream' : 'image/webp',
+          contentTypeOf(name),
           'public, max-age=31536000, immutable'
         );
       }
