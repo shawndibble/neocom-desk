@@ -94,4 +94,21 @@ describe('ClosedDayConflictNotice', () => {
     await user.click(screen.getByRole('button', { name: 'Fix my records' }));
     expect(onFix).toHaveBeenCalledTimes(1);
   });
+
+  it('shows a moved rate beside the ore, and a new record whole', async () => {
+    const user = userEvent.setup();
+    const base = day();
+    const plan = planClosedDayFix(day({ books: [{ ...base.books[0]!, taxPct: 8 }] }), new Set());
+    const added = planClosedDayFix(day({ allocations: [{ ...base.allocations[1]! }] }), new Set());
+    render(
+      <ClosedDayConflictNotice
+        plan={{ ...plan, fixes: [...plan.fixes, ...added.fixes.filter((f) => !f.before)] }}
+        names={names}
+        onFix={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Fix my records' }));
+    expect(screen.getByText('Brass Corp: Zeolites 40 → 70 · tax 10% → 8%')).toBeInTheDocument();
+    expect(screen.getByText('Brass Corp: nothing → 70 Zeolites at 10%')).toBeInTheDocument();
+  });
 });
