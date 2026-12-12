@@ -1,5 +1,5 @@
 import { NOTICE_RULE_BOUNDS } from './corpTaxBookKinds.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   rateKey,
   ACCESS_TTL_MS,
@@ -21,7 +21,9 @@ import {
   handRecordMatch,
   checkClaimedTransfers,
   needsLiveCheck,
+  EDIT_ACTION_NAMES,
   parseEditAction,
+  type EditAction,
   parseSettingsPatch,
   sameDivisions,
   parseLateNotice,
@@ -90,6 +92,10 @@ describe('parsers', () => {
     expect(() => parseTurnOnInput({ ...base, startRatePct: 101 })).toThrow();
     expect(() => parseTurnOnInput({ ...base, startDate: '2026-13-40' })).toThrow();
     expect(() => parseTurnOnInput({ ...base, corporationId: '9' })).toThrow();
+  });
+
+  it('lists every edit action, and only those, in the parser', () => {
+    expectTypeOf<(typeof EDIT_ACTION_NAMES)[number]>().toEqualTypeOf<EditAction['action']>();
   });
 
   it('markNotTax takes no reason and stores none when blank', () => {
