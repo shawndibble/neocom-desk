@@ -67,6 +67,7 @@ const RULES_INPUTS = [
   /^firebase\.json$/,
   /^\.firebaserc$/,
   /^package(-lock)?\.json$/,
+  /^public\/data\//,
   /^src\/engine\/communities\//,
   /^src\/engine\/contracts\/contractStatus\.ts$/,
   /^vitest\.rules\.config\.ts$/,

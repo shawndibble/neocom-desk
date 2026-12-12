@@ -53,12 +53,13 @@ Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in
   - **Functions and rules tests** (`rules`: the `functions/` typecheck and tests and the
     Firestore rules tests against the emulator) run on a PR only when its change can
     reach them: `functions/`, `rules-tests/`, `firestore.*`, Firebase config, the
-    lockfiles or `package.json`, `vitest.rules.config.ts`, `ci.yml`, or the
-    `src/engine` code the rules tests import (`needsRulesTests`).
+    lockfiles or `package.json`, `public/data/` (the functions tests compare against it),
+    `vitest.rules.config.ts`, `ci.yml`, or the `src/engine` code the rules tests import
+    (`needsRulesTests`; a test fails when a new import escapes that list).
   - **`develop-full.yml`** calls `ci.yml` with `full: true` on every push to `develop`
     (one run at a time, at least 30 minutes after the previous one started, so it does not
     starve PRs of runners): every unit test, every e2e spec including the layout ones, the
-    Corp Tax Book specs, and the functions and rules tests. When it fails it opens (or comments on) an issue titled
+    Corp Tax Book specs, and the `rules` job. When it fails it opens (or comments on) an issue titled
     "Develop full CI is failing": **fix that in its own PR, before other work**, like any
     flake. To run it on a branch by hand: `gh workflow run ci.yml --ref <branch> -f full=true`.
     In ticket-loop work (`/next-ticket`, `/implement`),

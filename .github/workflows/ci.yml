@@ -230,8 +230,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run_tests: ${{ steps.tests-needed.outputs.run_tests }}
-      run_book: ${{ steps.book-needed.outputs.run_book }}
-      run_rules: ${{ steps.book-needed.outputs.run_rules }}
+      run_book: ${{ steps.e2e-needed.outputs.run_book }}
+      run_rules: ${{ steps.e2e-needed.outputs.run_rules }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -240,7 +240,7 @@ jobs:
           fetch-depth: 2
       - id: tests-needed
         run: node scripts/needs-tests.mjs
-      - id: book-needed
+      - id: e2e-needed
         run: node scripts/needs-e2e.mjs
 
   # Picks the unit test files this run executes and how many shards they need

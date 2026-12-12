@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { needsBookE2e, needsBookE2eOnPr, needsE2e, needsRulesTests } from './e2eRelevance.mjs';
 
@@ -119,6 +121,8 @@ describe('needsRulesTests', () => {
       '.firebaserc',
       'package-lock.json',
       'package.json',
+      'public/data/fittingSlots.json',
+      'public/data/market/jumps.json',
       'src/engine/communities/delivery.ts',
       'src/engine/contracts/contractStatus.ts',
       'vitest.rules.config.ts',
@@ -140,5 +144,26 @@ describe('needsRulesTests', () => {
 
   it('runs when the diff failed', () => {
     expect(needsRulesTests([])).toBe(true);
+  });
+
+  it('runs for every app file the rules tests load at run time', () => {
+    const resolve = (from, spec) => {
+      const base = spec.startsWith('@/') ? join('src', spec.slice(2)) : join(dirname(from), spec);
+      return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find(existsSync);
+    };
+    const loaded = new Set();
+    const visit = (file) => {
+      for (const [, spec] of readFileSync(file, 'utf8').matchAll(
+        /^import (?!type )[^;]*?from '((?:\.{1,2}\/|@\/)[^']+)'/gms
+      )) {
+        const target = resolve(file, spec);
+        if (!target || loaded.has(target) || !normalize(target).startsWith('src')) continue;
+        loaded.add(target);
+        visit(target);
+      }
+    };
+    for (const name of readdirSync('rules-tests')) visit(join('rules-tests', name));
+    expect(loaded.size).toBeGreaterThan(0);
+    for (const file of loaded) expect(needsRulesTests([file]), file).toBe(true);
   });
 });
