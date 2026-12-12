@@ -39,7 +39,7 @@ jobs:
   # PRs share that pool, so a job that saves no wall time is a slot another
   # PR's jobs queue for. The shard counts and job merges below are sized
   # against it. `e2e-book` (the Corp Tax Book specs) is two runners: on one it
-  # was the longest job of a PR that reaches it.
+  # was a PR's longest job.
   # `rules` is one more on a PR that touches the backend, and none on the rest.
   #
   # Caches: a PR run can restore only caches its own PR saved or ones saved on
@@ -496,20 +496,17 @@ jobs:
   # never reach one, and `dist/` is built with Firebase blanked.
   #
   # One Playwright worker per runner: every test wipes and seeds the one
-  # emulator database. On one runner the ~86 tests took ~6.7 min plus ~1.5 min
-  # of setup (~10 min on a PR), the longest job of any PR that reached them,
-  # so two shards, each with its own emulators. Playwright's `--shard` deals
-  # out whole files (the config is not `fullyParallel`); no spec reads another
-  # file's data, since the auto `book` fixture wipes Firestore before every
-  # test. A PR runs it only when its change can reach the specs
+  # emulator database. Sharded because on one runner it was a PR's longest
+  # job; each shard starts its own emulators. `--shard` deals out whole files
+  # (the config is not `fullyParallel`), and no spec reads another file's data
+  # since the auto `book` fixture wipes Firestore before every test. A PR runs
+  # it only when its change can reach the specs
   # (`needsBookE2eOnPr`); the full run (develop-full.yml) always does.
   e2e-book:
     needs: [tests-needed]
     if: needs.tests-needed.outputs.run_book == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # `fail-fast: false` as in `e2e-shard`: one shard's failure still lets the
-    # other report.
     strategy:
       fail-fast: false
       matrix:
@@ -551,7 +548,7 @@ jobs:
           key: firebase-tools-container-14.27.0-${{ runner.os }}
       - run: npm ci --prefix functions
       - name: Run the Corp Tax Book specs
-        run: npx playwright test -c playwright.book.config.ts --shard=${{ matrix.shard }}/2
+        run: npx playwright test -c playwright.book.config.ts --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

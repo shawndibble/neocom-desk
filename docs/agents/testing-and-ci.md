@@ -47,7 +47,7 @@ Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in
     `scripts/lib/e2eRelevance.mjs`'s safe list (docs, `functions/`, workflows other than
     `ci.yml`, unit tests, and the like).
   - **Corp Tax Book specs** (`e2e-book`, against the Firebase emulators, see "Running the
-    app against the Firebase emulators" below, ~11 minutes) run on a PR only when its
+    app against the Firebase emulators" below, two runners) run on a PR only when its
     change can reach them: `functions/`, the rules, their harness and specs, or code under
     `src/` whose path names tax, mining, moons, sync or db (`needsBookE2eOnPr`).
   - **Functions and rules tests** (`rules`: the `functions/` typecheck and tests and the
