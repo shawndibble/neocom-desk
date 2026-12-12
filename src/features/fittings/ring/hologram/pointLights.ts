@@ -1,4 +1,4 @@
-export const MAX_POINT_LIGHTS = 8;
+export const MAX_POINT_LIGHTS = 16;
 const LIGHT_FLOATS = 7;
 
 export interface PackedPointLights {

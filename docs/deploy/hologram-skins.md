@@ -107,8 +107,8 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      `scripts/lib/hologramEffects.mjs`, with tests and the shader's own maths; never a look made up for it.
    - `effects drawn without <part> on N hulls (<three of them>)`: the hulls are drawn, less that part. Expected
      today for the four SoCT hulls: `their flicker, held at its middle value`. Any other part on one of them
-     is a regression. `the light they cast on the hull` prints only for a hull that is not in
-     `POINT_LIT_HULLS`; the listed hulls' child-file lights arrive under `pointLights` instead.
+     is a regression. `the light they cast on the hull` prints only for a hull named in
+     `POINT_LIGHTS_OFF`; every other hull's child-file lights arrive under `pointLights` instead.
    - `effects drawn in part on N hulls (<three of them>): <reason>`: one of a drawn hull's child files was
      refused whole, for that reason. None today.
    - `<hull>: its effects could not be read (...)`: the hull's list of child sets failed; its effects are left
@@ -162,17 +162,18 @@ would drop every other ship's skin. Always upload the output of a full build.
   `soctde1_t1`) and `effects.groups.soctbase` is `["primary", "soctbase_fx"]`; the files the layers name are in
   `effects/`. In the ring a pale blue sheet fills the ship's ring, its texture drifting, and thin arcs join the
   pylons.
-- `pointLights` has an entry for the Procurer (`oreba1_t1`), Skiff (`oreba1_t2`), Retriever (`oreba2_t1`),
-  Mackinaw (`oreba2_t2`), Covetor (`oreba3_t1`) and Hulk (`oreba3_t2`), and for the Praxis (`soctb1_t1`), Gnosis
-  (`soctbc1_t1`) and Sunesis (`soctde1_t1`), per faction; the Apotheosis (`soctf1_t1`) is listed but gets none,
-  as its lights are steered by a controller variable. Each entry is seven numbers a light (place and radius in the hull's normalised
-  space, then the colour as the game's shader gets it), at most 8 lights. In the ring the trench around a
-  Hulk's generator domes is lit pale blue and a Covetor's orange. The list of hulls is `POINT_LIT_HULLS` in
-  `scripts/hologram-skins/build.mjs`; the falloff and the one tuned gain are in
-  `docs/context/decisions/20261211-124108-the-ring-ship-is-lit-by-its-own.md`. Expected build lines:
+- `pointLights` has an entry for about 126 hulls, per faction, among them the six mining barges and exhumers
+  and the Praxis, Gnosis and Sunesis; the Apotheosis gets none, as its lights are steered by a controller
+  variable. Each entry is seven numbers a light (place and radius in the hull's normalised space, then the
+  colour as the game's shader gets it), brightest first, at most 16 lights, none under a level of 1. In the
+  ring the trench around a Hulk's generator domes is lit pale blue and a Covetor's orange. Every hull is
+  built unless it is named in `POINT_LIGHTS_OFF` in `scripts/hologram-skins/build.mjs`; the falloff and the
+  one tuned gain are in `docs/context/decisions/20261211-124108-the-ring-ship-is-lit-by-its-own.md`, the cap,
+  the floor and the ceiling in
+  `docs/context/decisions/20261211-180650-point-lights-and-glow-decals-are-built-for.md`. Expected build lines:
   `point lights left out on N hulls (<three of them>): <reason>` for parts of a child file that are not read,
-  for the dimmest lights past the cap, and for the Apotheosis (`a light driven by what the ship does`). A
-  partial build also prints `the hull is not in this build` for the listed hulls it skipped.
+  for the dimmest lights past the cap (11 hulls), for lights `too faint to show` (17 hulls), and for lights
+  the ship's state steers.
 - One ship from each faction family still looks right against the in-game render. The colours are CCP's own:
   the four materials of the faction's area for that part of the hull (`Primary`, or glass, sails, reactor and so on where `areas` lists them) (diffuse, fresnel, dust, gloss), picked per pixel by the
   MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
@@ -231,12 +232,14 @@ listed under `decals` in `skins.json` with each decal's box transform. The facti
 `logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
 cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.
 Glow decals (`usage` 4 cylindrical and 5 flat: the barges' dashed dome rings and drone bay light bar, 1,705 at rest across 364 hull files) are built for
-the hulls in `GLOW_DECAL_HULLS` (`scripts/hologram-skins/build.mjs`, the six barges and exhumers); add a hull name there to widen it. They are not in `decals`:
+every hull not named in `GLOW_DECALS_OFF` (`scripts/hologram-skins/build.mjs`), about 175 hulls. They are not in `decals`:
 `glows.<hull>` lists sets of two plane textures (the `DecalTransparencyMap`, then the `DecalGlowMap`, both in `planes/`) with 20 numbers a decal (the box
 transform, 1 for cylindrical, the mask's repeats, scroll x and y, turn, offset x and y, tint slot), and `glowTints.<hull>__<faction>` gives each slot's light
-(the faction colour named by `glowColorType`, times `DecalIntensityData`, squared for a flat decal). Sets with a `visibilityGroup` and decals in a mirrored box (a negative `scaling`) are left out, and a hull
-keeps at most 16; the build lists both as problems. The client adds them as light over the hull (`glowLayer.ts`). See
-`docs/context/decisions/20261211-171835-glow-decals-draw-at-rest-on-the-six.md`.
+(the faction colour named by `glowColorType`, times `DecalIntensityData`, squared for a flat decal). Sets with a `visibilityGroup` and decals in a mirrored box (a negative `scaling`) are left out. A hull
+keeps at most 4 pairs of textures (each is one more draw of the hull a frame) and 16 decals, the ones with the largest lit area times intensity;
+seven hulls lose decals to that today. The build lists both as problems. The client adds them as light over the hull (`glowLayer.ts`). See
+`docs/context/decisions/20261211-171835-glow-decals-draw-at-rest-on-the-six.md` and
+`docs/context/decisions/20261211-180650-point-lights-and-glow-decals-are-built-for.md`.
 
 Plane textures are a third kind of file: `planes/<name>-<path hash>.<content hash>.webp`, one per client texture
 whatever hulls use it (about 35), in colour, lossless, at the texture's own size. A set in `planes` names three of
@@ -257,5 +260,5 @@ texture; it darkens recesses on screen each frame, and this stands in for that. 
 
 `pointLights.<hull>.<faction>` is a flat list, seven numbers a light: x, y, z and radius in the hull's normalised
 space (`(v − centre) / size`), then red, green and blue in linear light, already multiplied by brightness and
-radius as the game does. The client ignores an entry that is not a list of whole lights, and any light with a
+radius as the game does, brightest first. The client reads the first 16 and ignores an entry that is not a list of whole lights, and any light with a
 radius of zero or a colour that is negative or all zero.

@@ -394,6 +394,8 @@ out vec4 colour;
 const float PI = 3.14159265;
 const float POINT_GAIN = 0.2;
 const float POINT_CORE = 8.0;
+const float POINT_KNEE = 0.55;
+const float POINT_PEAK = 0.8;
 const float PAINT_GLOSS = 0.4;
 const vec3 PAINT_FRESNEL = vec3(0.039);
 const vec3 DUST_FRESNEL = vec3(0.019, 0.017, 0.014);
@@ -471,7 +473,11 @@ vec3 pointLit(vec3 surface, vec3 normal) {
     float shed = near * near / (1.0 + POINT_CORE * far) * max(dot(normal, toLight), 0.0);
     lit += pointHues[i] * shed;
   }
-  return lit * surface * (POINT_GAIN / PI);
+  vec3 shed = lit * surface * (POINT_GAIN / PI);
+  float least = min(shed.r, min(shed.g, shed.b));
+  if (least <= POINT_KNEE) return shed;
+  float room = POINT_PEAK - POINT_KNEE;
+  return shed * ((POINT_KNEE + room * (1.0 - exp((POINT_KNEE - least) / room))) / least);
 }
 
 void main() {

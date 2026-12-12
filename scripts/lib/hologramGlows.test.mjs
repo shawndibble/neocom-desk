@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GLOW_FLOATS, MAX_GLOWS, pickGlows } from './hologramGlows.mjs';
+import { GLOW_FLOATS, MAX_GLOW_PAIRS, MAX_GLOWS, pickGlows } from './hologramGlows.mjs';
 import { planeEntries, planeTextures } from './hologramPlanes.mjs';
 import * as client from '../../src/features/fittings/ring/hologram/glows.ts';
 
@@ -128,6 +128,59 @@ describe('pickGlows', () => {
     const picked = pickGlows(primary(items), [0, 0, 0], 1);
     expect(picked.sets[0].items).toHaveLength(MAX_GLOWS);
     expect(picked.dropped).toBe(3);
+  });
+
+  const sized = (wide, intensity = 1, name = 'gradient') =>
+    bar({
+      scaling: [1, wide, 2],
+      textures: maps(name),
+      parameters: [parameter('DecalIntensityData', [intensity, 0, 0, 0])],
+    });
+  const tintsOf = (picked) =>
+    picked.sets.flatMap((set) => set.items.map((item) => picked.tints[item.at(-1)].intensity));
+
+  it('past the most a hull may carry, keeps the decals with the largest lit area times intensity, in the order of the file', () => {
+    const faint = sized(100, 0.01);
+    const small = sized(0.5);
+    const wide = Array.from({ length: MAX_GLOWS - 1 }, (_, i) => sized(i + 2));
+    const dim = sized(40, 0.5);
+    const picked = pickGlows(primary([faint, small, ...wide, dim]), [0, 0, 0], 1);
+    expect(picked.dropped).toBe(2);
+    expect(picked.sets[0].items).toHaveLength(MAX_GLOWS);
+    expect(tintsOf(picked).at(-1)).toBe(0.25);
+    expect(tintsOf(picked).slice(0, -1)).toEqual(Array.from({ length: MAX_GLOWS - 1 }, () => 1));
+    expect(picked.tints).toEqual([
+      { type: 12, intensity: 1, saturation: 1 },
+      { type: 12, intensity: 0.25, saturation: 1 },
+    ]);
+  });
+
+  it('weighs a ring by the band it wraps round its axis', () => {
+    const band = ring({ scaling: [1, 2, 3], parameters: undefined });
+    const flat = Array.from({ length: MAX_GLOWS }, () => sized(4.5));
+    const picked = pickGlows(primary([band, ...flat]), [0, 0, 0], 1);
+    expect(picked.sets.map((set) => set.maps[0])).toEqual([
+      'res:/cylinder_t.dds',
+      'res:/gradient_t.dds',
+    ]);
+    expect(picked.dropped).toBe(1);
+    const thin = pickGlows(primary([ring({ scaling: [1, 2, 2.8] }), ...flat]), [0, 0, 0], 1);
+    expect(thin.sets.map((set) => set.maps[0])).toEqual(['res:/gradient_t.dds']);
+  });
+
+  it('keeps the pairs of maps that shed the most light, as many as the ring may draw, and drops the others whole', () => {
+    const pairs = Array.from({ length: MAX_GLOW_PAIRS + 2 }, (_, i) => `sign${i}`);
+    const items = pairs.flatMap((name, i) => [sized(i === 1 ? 1 : 10 + i, 1, name)]);
+    const many = [...items, sized(0.25, 1, 'sign0'), sized(0.25, 1, 'sign1')];
+    const picked = pickGlows(primary(many), [0, 0, 0], 1);
+    expect(picked.sets.map((set) => [set.maps[0], set.items.length])).toEqual([
+      ['res:/sign2_t.dds', 1],
+      ['res:/sign3_t.dds', 1],
+      ['res:/sign4_t.dds', 1],
+      ['res:/sign5_t.dds', 1],
+    ]);
+    expect(picked.sets).toHaveLength(MAX_GLOW_PAIRS);
+    expect(picked.dropped).toBe(4);
   });
 
   it('gives nothing for a hull without glow decals', () => {
