@@ -26,9 +26,10 @@ export function SurveyInfoLine({
   if (owned) {
     return (
       <>
-        {survey && moon && (
+        {survey && (
           <SurveyPopLinkPrompt
-            key={survey.id}
+            key={`pop-${survey.id}`}
+            moon={moon}
             survey={survey}
             characterId={characterId}
             oreNames={summary.oreNames}

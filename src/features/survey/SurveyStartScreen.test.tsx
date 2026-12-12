@@ -24,6 +24,8 @@ vi.mock('./startLinkNames', () => ({
   resolvePlaceId,
   nameIds: async (_fields: unknown, info: unknown) => info,
 }));
+const { linkStartPop } = vi.hoisted(() => ({ linkStartPop: vi.fn() }));
+vi.mock('./startPopLink', () => ({ linkStartPop }));
 vi.mock('./submitterName', () => ({ submitterName: async () => null }));
 vi.mock('./SurveyLocationPicker', () => ({
   SurveyLocationPicker: ({
@@ -73,6 +75,17 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe('SurveyStartScreen', () => {
+  it("assigns the first scan on a pop's start link to that pop", async () => {
+    linkStartPop.mockReset();
+    await db.characters.put({ characterId: 7, name: 'Pilot' } as never);
+    useActiveCharacter.setState({ activeCharacterId: 7, hydrated: true });
+    renderScreen('?pop=98837836_1054921928333_1794441509000');
+    pasteScan();
+    await waitFor(() =>
+      expect(linkStartPop).toHaveBeenCalledWith('98837836_1054921928333_1794441509000', 'abc234', 7)
+    );
+  });
+
   it('fills the form from the link, and shows a link that matches it', () => {
     renderScreen('?place=Efa&payee=Bob&rate=10&notes=Bring%20a%20hauler');
     expect(screen.getByTestId('picker')).toHaveTextContent('Efa|no-login');

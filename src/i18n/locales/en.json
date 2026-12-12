@@ -9223,7 +9223,11 @@
       "link": "Link",
       "notThisOne": "Not this one",
       "notThese": "None of these",
-      "failed": "Couldn't link the shared moon pop. Try again."
+      "failed": "Couldn't link the shared moon pop. Try again.",
+      "replacePrompt": "{{title}} ({{corp}}) already has a moon scan. Are you sure you want to replace it with this one?",
+      "replacePromptUnnamed": "This shared moon pop already has a moon scan. Are you sure you want to replace it with this one?",
+      "dismiss": "Dismiss",
+      "assign": "Assign"
     },
     "changeOwner": {
       "open": "Change owner",

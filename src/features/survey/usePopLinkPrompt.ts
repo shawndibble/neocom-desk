@@ -3,7 +3,7 @@ import { sharedPopTitle, type SharedPopEntry } from '@/features/character/calend
 import { loadSharedPopsRead } from '@/features/character/calendarSharedPopsRead';
 import { loadMoonOreTypeIdByName } from '@/features/corp/moons/keptSurveyScan';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { linkSharedPopSurvey } from '@/sync/sharedPops';
+import { linkSharedPopSurvey, isAlreadyLinked } from '@/sync/sharedPops';
 import { applyPopFill } from './applyPopFill';
 import type { InfoSurvey } from './SurveyInfoPanel';
 import {
@@ -49,14 +49,6 @@ const optionOf = (
       entry?.corporation.name ?? null
     ),
   };
-};
-
-const isAlreadyLinked = (error: unknown): boolean => {
-  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
-  return (
-    String(code ?? '').endsWith('failed-precondition') &&
-    String(message ?? '').includes('already linked')
-  );
 };
 
 export function usePopLinkPrompt({

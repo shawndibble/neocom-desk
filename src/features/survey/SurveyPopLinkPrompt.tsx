@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -9,22 +9,79 @@ import {
   SelectValue,
 } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { sharedPopTitle } from '@/features/character/calendarSharedPops';
+import { loadSharedPopsRead } from '@/features/character/calendarSharedPopsRead';
 import { useHydratedStore } from '@/lib/useHydratedStore';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { dismissStartPop, linkStartPop, useStartPopLinks, type StartPopLink } from './startPopLink';
 import type { InfoSurvey } from './SurveyInfoPanel';
 import { dismissPopLink, useDismissedPopLinks } from './surveyPref';
 import { usePopLinkPrompt, type PopLinkOption } from './usePopLinkPrompt';
 
-export function SurveyPopLinkPrompt({
-  survey,
-  characterId,
-  oreNames,
-  onStored,
-}: {
+interface PromptProps {
   survey: InfoSurvey;
   characterId: number;
   oreNames: readonly string[];
   onStored: () => void;
+}
+
+const rowClassName = 'mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm';
+
+export function SurveyPopLinkPrompt({ moon, ...props }: PromptProps & { moon: boolean }) {
+  const start = useStartPopLinks((s) => s.bySurvey[props.survey.id]);
+  if (start?.status === 'taken' || start?.status === 'replaceFailed') {
+    return (
+      <ReplacePopScanPrompt
+        link={start}
+        surveyId={props.survey.id}
+        characterId={props.characterId}
+      />
+    );
+  }
+  if (start && start.status !== 'fallback') return null;
+  return moon ? <CandidatePopPrompt {...props} /> : null;
+}
+
+function ReplacePopScanPrompt({
+  link,
+  surveyId,
+  characterId,
+}: {
+  link: StartPopLink;
+  surveyId: string;
+  characterId: number;
 }) {
+  const { t } = useTranslation();
+  const loader = useCallback(() => loadSharedPopsRead(Date.now()), []);
+  const load = useKeyedLoad(link.popId, loader);
+  if (load.status === 'loading') return null;
+  const entry =
+    load.status === 'ready' ? load.data.entries?.find((e) => e.pop.id === link.popId) : undefined;
+  return (
+    <div className={rowClassName}>
+      <span>
+        {entry
+          ? t('survey.popLink.replacePrompt', {
+              title: sharedPopTitle(entry),
+              corp: entry.corporation.name,
+            })
+          : t('survey.popLink.replacePromptUnnamed')}
+      </span>
+      <Button size="sm" variant="accent" onClick={() => void dismissStartPop(surveyId)}>
+        {t('survey.popLink.dismiss')}
+      </Button>
+      <Button
+        size="sm"
+        onClick={() => void linkStartPop(link.popId, surveyId, characterId, { replace: true })}
+      >
+        {t('survey.popLink.assign')}
+      </Button>
+      {link.status === 'replaceFailed' && <InlineError>{t('survey.popLink.failed')}</InlineError>}
+    </div>
+  );
+}
+
+function CandidatePopPrompt({ survey, characterId, oreNames, onStored }: PromptProps) {
   const surveyId = survey.id;
   const { t } = useTranslation();
   const hydrated = useHydratedStore(useDismissedPopLinks);
@@ -56,7 +113,7 @@ export function SurveyPopLinkPrompt({
     t('survey.popLink.option', { title: o.title, corp: o.corporation });
 
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+    <div className={rowClassName}>
       {prompt.strong ? (
         <span>
           {t('survey.popLink.prompt', {

@@ -22,7 +22,6 @@ import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { writeToClipboard } from '@/lib/clipboard';
 import { isTypingTarget, type SurveyScanState } from '@/lib/shortcuts';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { linkSharedPopSurvey } from '@/sync/sharedPops';
 import { ScanFeedback } from './ScanFeedback';
 import { StartLinkHelp } from './StartLinkHelp';
 import { SurveyHowTo } from './SurveyHowTo';
@@ -36,6 +35,7 @@ import {
 } from './startLink';
 import { noteSurvey } from './surveyHistory';
 import { noteStartedHere } from './startedHere';
+import { linkStartPop } from './startPopLink';
 import { SurveyDetailsFields } from './SurveyDetailsFields';
 import { samePayeeName, parseTaxPct } from './moonTaxPayee';
 import { rejectScanText, scanFailure, type AddScanResult } from './scanResult';
@@ -135,8 +135,8 @@ export function SurveyStartScreen() {
         });
         noteSubmittedScan();
         noteStartedHere(started.id);
-        if (popId !== null && ownerName !== undefined)
-          void linkSharedPopSurvey(popId, started.id).catch(() => undefined);
+        if (popId !== null && characterId !== null && ownerName !== undefined)
+          void linkStartPop(popId, started.id, characterId);
         if (ownerName !== undefined) {
           await noteSurvey(started.id).catch(() => undefined);
           void navigate(`/mining/survey?survey=${started.id}`, { replace: true });
