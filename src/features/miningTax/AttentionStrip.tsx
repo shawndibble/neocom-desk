@@ -69,7 +69,9 @@ export function AttentionStrip({ items }: { items: readonly AttentionItem[] }) {
               </p>
               {item.detail && <div className="space-y-1 text-text-dim">{item.detail}</div>}
             </div>
-            {item.action && <div className="flex shrink-0 flex-wrap gap-1.5">{item.action}</div>}
+            {item.action && (
+              <div className="flex max-w-full shrink-0 flex-wrap gap-1.5">{item.action}</div>
+            )}
           </div>
         ))}
       </Disclosure>
