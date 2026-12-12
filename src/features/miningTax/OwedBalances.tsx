@@ -124,7 +124,7 @@ export function OwedBalances({
             {t('miningTax.balancesLabel')}
           </span>
           <span className="text-base font-semibold text-isk-neg tabular-nums">
-            −{formatIsk(owedTotal)} ISK
+            {formatIsk(owedTotal)} ISK
           </span>
           <span className="text-xs text-text-dim">
             {t('miningTax.owed.acrossPayees', { count: owed.length })}
