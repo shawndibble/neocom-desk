@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import type { MiningTaxAssignmentRecord, PayeeRecord } from '@/db';
@@ -97,8 +97,9 @@ export function useOrphanedPayees({
   ]
     .sort()
     .join(',');
+  const [nameAttempt, retryNames] = useReducer((n: number) => n + 1, 0);
   const entities = useKeyedLoad(
-    entityKey === '' ? null : entityKey,
+    entityKey === '' ? null : `${entityKey}@${nameAttempt}`,
     useCallback(async () => {
       const ids = entityKey.split(',').map(Number);
       const [names, categories] = await Promise.all([resolveNames(ids), resolveCategories(ids)]);
@@ -236,7 +237,7 @@ export function useOrphanedPayees({
                 {t('miningTax.attention.orphanedRecreate')}
               </Button>
               {lookupFailed && (
-                <Button size="sm" onClick={entities.retry}>
+                <Button size="sm" onClick={retryNames}>
                   {t('common.retry')}
                 </Button>
               )}
