@@ -195,7 +195,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     const packed = packHull(mesh);
     const shown = once(() => shownHull(packed));
     const sof = once(() => parseHull(hullBytes));
-    engines[hullName] = readEngines(file, hull);
+    engines[hullName] = readEngines(file, hull, sof());
     const { centre, size } = hullFrame(hull);
     try {
       const picked = pickCones(readSpotlightSets(sof()), centre, size);

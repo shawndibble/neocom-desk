@@ -14,6 +14,7 @@ import {
   parseMaterial,
   UNKNOWN_SURFACE,
   findEngines,
+  boosterEngines,
   pickLights,
   lightBones,
   coneBones,
@@ -428,6 +429,54 @@ describe('findEngines', () => {
 
   it('gives nothing for a hull without booster triangles', () => {
     expect(findEngines([], [])).toEqual([]);
+  });
+});
+
+describe('boosterEngines', () => {
+  const item = (x, y, z, width, height = width) => ({
+    transform: [width, 0, 0, 0, 0, height, 0, 0, 0, 0, 30, 0, x, y, z, 1],
+  });
+
+  it('places a glow at each booster, sized by half its width, in the hull frame', () => {
+    expect(boosterEngines([item(10, 20, -100, 4)], [0, 10, 0], 100)).toEqual([
+      [0.1, 0.1, -1, 0.02],
+    ]);
+  });
+
+  it('sizes a flat booster by its wide side', () => {
+    expect(boosterEngines([item(0, 0, -50, 0.2, 6)], [0, 0, 0], 100)).toEqual([[0, 0, -0.5, 0.03]]);
+  });
+
+  it('makes one glow of boosters layered on the same nozzle', () => {
+    const engines = boosterEngines([item(10, 0, -50, 10), item(10, 1, -48, 10)], [0, 0, 0], 100);
+    expect(engines).toEqual([[0.1, 0, -0.5, 0.05]]);
+  });
+
+  it('keeps the eight largest, with each mirrored pair side by side', () => {
+    const items = [
+      ...[1, 2, 3, 4, 5].flatMap((width) => [
+        item(width * 10, 0, -50, width),
+        item(-width * 10, 0, -50, width),
+      ]),
+    ];
+    const engines = boosterEngines(items, [0, 0, 0], 100);
+    expect(engines).toHaveLength(8);
+    expect(engines.map(([x]) => x)).toEqual([0.5, -0.5, 0.4, -0.4, 0.3, -0.3, 0.2, -0.2]);
+  });
+
+  it('leaves out half a mirrored pair rather than draw one side only', () => {
+    const items = [
+      item(0, 0, -50, 8),
+      ...[30, 40, 50].flatMap((x) => [item(x, 0, -50, 4), item(-x, 0, -50, 4)]),
+      ...[60, 70].flatMap((x) => [item(x, 0, -50, 2), item(-x + 0.01, 0, -50, 2)]),
+    ];
+    const engines = boosterEngines(items, [0, 0, 0], 100);
+    expect(engines.map(([x]) => x)).toEqual([0, 0.5, -0.5, 0.4, -0.4, 0.3, -0.3]);
+  });
+
+  it('gives nothing without readable boosters', () => {
+    expect(boosterEngines(undefined, [0, 0, 0], 1)).toEqual([]);
+    expect(boosterEngines([{}, { transform: [1, 2] }], [0, 0, 0], 1)).toEqual([]);
   });
 });
 

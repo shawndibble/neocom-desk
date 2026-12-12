@@ -41,6 +41,12 @@ const members = {
   usage: 'uint',
   logoType: 'uint',
   booster: 'object',
+  alwaysOn: 'bool',
+  hasTrail: 'bool',
+  atlasIndex0: 'uint',
+  atlasIndex1: 'uint',
+  functionality: 4,
+  lightScale: 1,
   transform: 16,
   groupIndex: 'uint',
   zOffset: 1,
@@ -96,6 +102,8 @@ const classes = new Set([
   'EveSOFDataHullLocatorSet',
   'EveSOFDataHullLocatorSetGroup',
   'EveSOFDataTransform',
+  'EveSOFDataHullBooster',
+  'EveSOFDataHullBoosterItem',
 ]);
 
 export function parseHull(bytes) {
