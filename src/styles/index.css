@@ -1765,6 +1765,10 @@
        height plus the safe-area inset. Also the Build Opportunities
        compare bar's offset. */
     --bottom-nav-clearance: calc(3.5rem + env(safe-area-inset-bottom));
+    --bottom-action-clearance: max(
+      var(--bottom-nav-clearance),
+      var(--onboarding-banner-clearance, 0px)
+    );
   }
   /* Every bottom-pinned bar publishes its own term via useStickyClearance
      (src/lib); unset terms are 0px. */

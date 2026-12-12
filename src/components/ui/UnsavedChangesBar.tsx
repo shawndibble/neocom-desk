@@ -39,7 +39,7 @@ export function UnsavedChangesBar({
     <div
       ref={ref}
       className={cx(
-        'sticky bottom-[var(--bottom-nav-clearance)] z-30 rounded-xs border border-line-bright bg-panel p-2 shadow-lg md:bottom-[env(safe-area-inset-bottom)]',
+        'sticky bottom-[var(--bottom-action-clearance)] z-30 rounded-xs border border-line-bright bg-panel p-2 shadow-lg md:bottom-[env(safe-area-inset-bottom)]',
         className
       )}
     >

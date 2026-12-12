@@ -522,7 +522,7 @@ function MailView({ scope, scopeControl, openTarget }: MailViewProps) {
                 onSent={handleSent}
               />
               {!isDesktop && selectedRow !== null && composeKind === null && (
-                <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 -mx-3 mt-4 -mb-3 flex gap-2 border-t border-line bg-panel p-3">
+                <div className="sticky bottom-[max(calc(5rem_+_env(safe-area-inset-bottom)),var(--onboarding-banner-clearance,0px))] z-20 -mx-3 mt-4 -mb-3 flex gap-2 border-t border-line bg-panel p-3">
                   <Button
                     ref={replyButtonRef}
                     variant="primary"

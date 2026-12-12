@@ -515,7 +515,7 @@ export function HaulingTripBar({ freeM3, profit, onOpenTrip, copyButton }: Hauli
       ref={ref}
       role="region"
       aria-label={t('market.hauling.rail.title')}
-      className="sticky bottom-[var(--bottom-nav-clearance)] z-30 flex items-center gap-2 rounded-xs border border-line-bright bg-panel p-2 shadow-lg md:bottom-[env(safe-area-inset-bottom)]"
+      className="sticky bottom-[var(--bottom-action-clearance)] z-30 flex items-center gap-2 rounded-xs border border-line-bright bg-panel p-2 shadow-lg md:bottom-[env(safe-area-inset-bottom)]"
     >
       <button
         type="button"
