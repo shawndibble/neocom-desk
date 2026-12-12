@@ -5344,7 +5344,7 @@
       "stays": {
         "eyebrow": "Stays",
         "name": "Your login stays on this device",
-        "desc": "The refresh token lives in this device's storage, never on our server or in a log. Two opt-in features keep their own narrow token while on: Alerts when closed and Corp Tax Book sync."
+        "desc": "The refresh token lives in this device's storage, never on our server or in a log. A few opt-in features keep their own narrow token on our server while on: Alerts when closed, a Corp Tax Book's Automatic sync, and joining a Corp Tax Book as a moon owner."
       },
       "costs": {
         "eyebrow": "Costs",
@@ -5391,7 +5391,7 @@
       },
       "stores": {
         "q": "What does it store, and where?",
-        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. Two opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; and a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on. Turn either off, or remove the character, and its token is deleted."
+        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. A few opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on; and joining a Corp Tax Book as a moon owner, limited to that corporation's mining ledger and structure locations and the connecting character's notifications. Turn one off, leave the book, or remove the character, and its token is deleted."
       },
       "delete": {
         "q": "Can I leave and delete my data?",
@@ -17023,7 +17023,7 @@
           "contractHistory": "A year of your own contracts, longer than the 30 days EVE returns. Removed with the Character. Not in backups.",
           "jobHistory": "Delivered industry jobs, kept after EVE stops listing them. Removed with the Character.",
           "login": "Your EVE login token.",
-          "loginNote": "It never leaves this device. Alerts when closed is the one opt-in exception: it keeps a separate, encrypted token on our server, limited to notifications, plus location and mail headers if you add them, for each character you turn it on for, deleted when you turn it off or remove the character. A Corp Tax Book's Automatic sync is the other: an officer who turns it on leaves a separate, encrypted token with a few corporation reads on our server, deleted when they or the CEO turn it off or they lose the role.",
+          "loginNote": "It never leaves this device. A few opt-in features keep a separate, encrypted token on our server instead. Alerts when closed keeps one limited to notifications, plus location and mail headers if you add them, for each character you turn it on for, deleted when you turn it off or remove the character. A Corp Tax Book's Automatic sync keeps one with a few corporation reads for the officer who turns it on, deleted when they or the CEO turn it off or they lose the role. Joining a Corp Tax Book as a moon owner keeps one limited to that corporation's mining ledger and structure locations and the connecting character's notifications, deleted when the moon owner leaves the book or is removed.",
           "preferences": "Display settings (text size, time format) and the sorts, filters and sections each page remembers.",
           "ansiblex": "Route Safety's Ansiblex jump gate list, and whether Route Safety uses it. Structure access is private alliance information, so it never leaves this device."
         },
