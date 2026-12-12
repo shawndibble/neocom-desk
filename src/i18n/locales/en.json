@@ -2011,7 +2011,9 @@
       "removeHeader": "Remove",
       "pickLimit": "Compare up to 4 at a time. Untick one first.",
       "compareTitle": "Variations side by side",
-      "ownStatsLoading": "Loading each variant's stats…"
+      "ownStatsLoading": "Loading each variant's stats…",
+      "compareFailed": "Some variations couldn't be worked out.",
+      "fitsUnknown": "Unknown"
     },
     "damageProfile": {
       "label": "Damage profile",

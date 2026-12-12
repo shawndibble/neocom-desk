@@ -72,6 +72,7 @@ function row(
     overage: null,
     canFly: null,
     price: null,
+    failed: false,
     ...overrides,
   };
 }
@@ -106,6 +107,8 @@ const DELTA_ROWS: VariationRow[] = [
   }),
 ];
 
+const onRetry = vi.fn();
+
 function Harness({ rows, onSelect }: { rows: VariationRow[]; onSelect: (typeId: number) => void }) {
   const { view, dispatch } = useVariationView('test');
   return (
@@ -114,6 +117,7 @@ function Harness({ rows, onSelect }: { rows: VariationRow[]; onSelect: (typeId: 
       fittedName="Fitted Launcher"
       rows={rows}
       onSelect={onSelect}
+      onRetry={onRetry}
       view={view}
       dispatch={dispatch}
     />
@@ -291,6 +295,17 @@ describe('FittingVariationsPanel', () => {
     expect(screen.getAllByText('Tech I')).toHaveLength(2);
   });
 
+  it('shows a failed variant as unknown, not loading, with one Retry line', async () => {
+    const user = userEvent.setup();
+    renderPanel([...DELTA_ROWS, row({ typeId: 4, name: 'Delta II', failed: true })]);
+    expect(within(rowOf('Delta II')).queryByText('Loading')).not.toBeInTheDocument();
+    expect(within(rowOf('Delta II')).getByText('Unknown')).toBeInTheDocument();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent("Some variations couldn't be worked out.");
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
   it('names the remove column without a raw placeholder', () => {
     renderPanel(DELTA_ROWS);
     expect(screen.getByRole('columnheader', { name: 'Remove' })).toBeInTheDocument();
@@ -319,6 +334,13 @@ describe('FittingVariationsPanel', () => {
       expect(own).not.toBeNull();
       expect(own).not.toHaveClass('whitespace-nowrap');
       expect(own?.querySelector('span')).toHaveClass('whitespace-nowrap');
+      restore();
+    });
+
+    it('shows no Loading line in the change box of a failed variant', () => {
+      const restore = stubViewport(PHONE_QUERY);
+      renderPanel([row({ typeId: 5, name: 'Broken I', failed: true })]);
+      expect(within(rowOf('Broken I')).queryByText('Loading')).not.toBeInTheDocument();
       restore();
     });
 

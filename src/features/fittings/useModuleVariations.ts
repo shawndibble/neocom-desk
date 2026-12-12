@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useRetryableLoad } from '@/lib/useRetryableLoad';
 import { swapModuleType } from '@/engine/fittings/fittingEdit';
 import {
   firstResourceOverage,
@@ -30,6 +31,7 @@ export interface VariationRow {
   overage: ResourceBudgetOverage | null;
   canFly: boolean | null;
   price: number | null;
+  failed: boolean;
 }
 
 interface UseModuleVariationsParams {
@@ -53,7 +55,7 @@ export function useModuleVariations({
   slotIndex,
   typeId,
   catalogue,
-}: UseModuleVariationsParams): { rows: VariationRow[]; loading: boolean } {
+}: UseModuleVariationsParams): { rows: VariationRow[]; loading: boolean; retry: () => void } {
   const variationIndex: VariationIndex | null = useMemo(() => {
     if (!catalogue) return null;
     return buildVariationIndex(catalogue.variations.types, catalogue.variations.metaGroups);
@@ -70,24 +72,36 @@ export function useModuleVariations({
     variants: VariantEvaluator;
     slot: FittingSlotKind;
     slotIndex: number;
+    attempt: number;
     byTypeId: ReadonlyMap<number, ComputedEntry>;
+    failed: ReadonlySet<number>;
   } | null>(null);
+  const { attempt, fail, clear, retry } = useRetryableLoad();
 
   useEffect(() => {
     if (!variants || members.length === 0) return;
     let cancelled = false;
     const controller = new AbortController();
+    clear();
     void (async () => {
       const typeIds = members.map((member) => member.typeId);
-      const candidateChecks = variants.engine.checkCandidates(
-        variants.fitting.shipTypeId,
-        slot,
-        typeIds,
-        variants.profile
-      );
+      let candidateChecks: ReturnType<typeof variants.engine.checkCandidates> | null = null;
+      try {
+        candidateChecks = variants.engine.checkCandidates(
+          variants.fitting.shipTypeId,
+          slot,
+          typeIds,
+          variants.profile
+        );
+      } catch {}
       const entries: [number, ComputedEntry][] = [];
+      const failed = new Set<number>();
       for (const member of members) {
         if (cancelled) return;
+        if (candidateChecks === null) {
+          failed.add(member.typeId);
+          continue;
+        }
         try {
           const swapped = swapModuleType(variants.fitting, slot, slotIndex, member.typeId);
           const { before, after } = await variants.compare(swapped, controller.signal);
@@ -101,16 +115,19 @@ export function useModuleVariations({
               canFly: check?.canFly ?? true,
             },
           ]);
-        } catch {}
+        } catch {
+          failed.add(member.typeId);
+        }
       }
       if (cancelled) return;
-      setComputed({ variants, slot, slotIndex, byTypeId: new Map(entries) });
+      if (failed.size > 0) fail();
+      setComputed({ variants, slot, slotIndex, attempt, byTypeId: new Map(entries), failed });
     })();
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [variants, members, slot, slotIndex]);
+  }, [variants, members, slot, slotIndex, attempt, clear, fail]);
 
   const { hubId, hydrated: hubHydrated } = useHubFor('fittings');
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
@@ -132,7 +149,8 @@ export function useModuleVariations({
     computed &&
     computed.variants === variants &&
     computed.slot === slot &&
-    computed.slotIndex === slotIndex
+    computed.slotIndex === slotIndex &&
+    computed.attempt === attempt
       ? computed
       : null;
 
@@ -148,9 +166,10 @@ export function useModuleVariations({
         overage: fresh?.byTypeId.get(member.typeId)?.overage ?? null,
         canFly: fresh?.byTypeId.get(member.typeId)?.canFly ?? null,
         price: freshPrices?.get(member.typeId) ?? null,
+        failed: fresh?.failed.has(member.typeId) ?? false,
       })),
     [members, catalogue, fresh, freshPrices]
   );
 
-  return { rows, loading: members.length > 0 && fresh === null };
+  return { rows, loading: members.length > 0 && fresh === null, retry };
 }
