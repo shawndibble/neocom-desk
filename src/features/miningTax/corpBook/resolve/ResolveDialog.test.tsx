@@ -322,5 +322,33 @@ describe('ResolveDialog', () => {
       expect(prompt()).toBeNull();
       expect(props.onClose).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      ['Previous day', -1],
+      ['Next day', 1],
+    ])('asks before "%s" drops the text, and steps only on Discard', async (name, by) => {
+      const user = userEvent.setup();
+      const onStep = vi.fn();
+      open(problem, { step: { index: 1, count: 3, onStep } });
+      const why = screen.getByRole('textbox', { name: /Why/ });
+      await user.type(why, 'Untaxed op');
+      await user.click(screen.getByRole('button', { name }));
+      expect(prompt()).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+      expect(onStep).not.toHaveBeenCalled();
+      expect(why).toHaveValue('Untaxed op');
+      await user.click(screen.getByRole('button', { name }));
+      await user.click(screen.getByRole('button', { name: 'Discard' }));
+      expect(onStep).toHaveBeenCalledExactlyOnceWith(by);
+    });
+
+    it('steps at once when nothing was typed', async () => {
+      const user = userEvent.setup();
+      const onStep = vi.fn();
+      open(problem, { step: { index: 1, count: 3, onStep } });
+      await user.click(screen.getByRole('button', { name: 'Next day' }));
+      expect(prompt()).toBeNull();
+      expect(onStep).toHaveBeenCalledWith(1);
+    });
   });
 });
