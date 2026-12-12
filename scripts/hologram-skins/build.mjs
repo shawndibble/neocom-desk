@@ -20,7 +20,7 @@ import {
 import { hullFrame, readEngines } from './boosters.mjs';
 import { createEffectReader } from './effects.mjs';
 import { createGr2Reader } from './gr2.mjs';
-import { openClient, readHullTables, typeHulls as hullsOfTypes } from './client.mjs';
+import { hullTypes, openClient, readHullTables } from './client.mjs';
 import { readAreas, readMesh } from './mesh.mjs';
 import { unpackBitKnit2 } from './vendor/bitknit2.mjs';
 import { unpackOodle1 } from './vendor/oodle1.mjs';
@@ -96,7 +96,7 @@ if (values.help) {
 
 const { build, open, exists } = await openClient(resolve(values['cache-dir']));
 const tables = await readHullTables();
-const typeHulls = hullsOfTypes(tables);
+const typeHulls = hullTypes(tables);
 const readGr2 = createGr2Reader({ unpackBitKnit2, unpackOodle1 });
 const playedLoops = createLoopReader(open, exists);
 const effectReader = createEffectReader(open, readGr2);
@@ -192,27 +192,26 @@ for (const hullName of new Set(Object.values(shipTypes))) {
     const mesh = readMesh(file(), hull);
     const packed = packHull(mesh);
     const shown = once(() => shownHull(packed));
-    const sof = () => hull;
     shipHulls[hullName] = {
       mesh: await savedFile('hulls', hullName, packed.bytes, 'hull'),
       normalMaps: packed.normalMaps,
     };
-    engines[hullName] = readEngines(file, hull, sof());
+    engines[hullName] = readEngines(file, hull);
     const { centre, size } = hullFrame(hull);
     try {
-      const picked = pickCones(readSpotlightSets(sof()), centre, size);
+      const picked = pickCones(readSpotlightSets(hull), centre, size);
       if (picked.length > 0) cones[hullName] = picked;
     } catch (error) {
       problems.push(`${hullName}: its spotlights could not be read (${error.message})`);
     }
     try {
-      lights[hullName] = pickLights(readSpriteSets(sof()), centre, size);
+      lights[hullName] = pickLights(readSpriteSets(hull), centre, size);
     } catch (error) {
       lights[hullName] = [];
       problems.push(`${hullName}: its lights could not be read (${error.message})`);
     }
     try {
-      const picked = pickPlanes(readPlaneSets(sof()), centre, size, hull.sof6 === true);
+      const picked = pickPlanes(readPlaneSets(hull), centre, size, hull.sof6 === true);
       if (picked.sets.length > 0) planePicks[hullName] = picked;
       if (picked.unreadable > 0)
         problems.push(`${hullName}: ${picked.unreadable} plane sets/items could not be read`);
@@ -224,7 +223,7 @@ for (const hullName of new Set(Object.values(shipTypes))) {
       problems.push(`${hullName}: its plane sets could not be read (${error.message})`);
     }
     try {
-      hullDecals[hullName] = { sets: readDecalSets(sof()), centre, size };
+      hullDecals[hullName] = { sets: readDecalSets(hull), centre, size };
       if (!GLOW_DECALS_OFF.includes(hullName)) {
         const picked = pickGlows(hullDecals[hullName].sets, centre, size);
         if (picked.sets.length > 0) glowPicks[hullName] = picked;
@@ -258,10 +257,10 @@ for (const hullName of new Set(Object.values(shipTypes))) {
       problems.push(`${hullName}: its areas could not be read (${error.message})`);
     }
     try {
-      const sets = readChildSets(sof());
+      const sets = readChildSets(hull);
       if (sets.length > 0) {
-        effectPicks[hullName] = { sets, controllers: readControllers(sof()), centre, size };
-        smartPicks[hullName] = { sets, locatorSets: readLocatorSets(sof()), centre, size };
+        effectPicks[hullName] = { sets, controllers: readControllers(hull), centre, size };
+        smartPicks[hullName] = { sets, locatorSets: readLocatorSets(hull), centre, size };
       }
     } catch (error) {
       problems.push(`${hullName}: its effects could not be read (${error.message})`);
@@ -269,9 +268,9 @@ for (const hullName of new Set(Object.values(shipTypes))) {
     if (!POINT_LIGHTS_OFF.includes(hullName)) {
       try {
         lightPicks[hullName] = {
-          sets: readChildSets(sof()),
+          sets: readChildSets(hull),
           haze: readHazeSets(hullBytes),
-          controllers: readControllers(sof()),
+          controllers: readControllers(hull),
           centre,
           size,
         };
@@ -281,7 +280,7 @@ for (const hullName of new Set(Object.values(shipTypes))) {
     }
     let moves = null;
     try {
-      const played = await playedLoops(readControllers(sof()));
+      const played = await playedLoops(readControllers(hull));
       for (const path of played.missing)
         problems.push(`${hullName}: its controller ${path} is not among the client's files`);
       const spins = readSpins({
@@ -290,8 +289,8 @@ for (const hullName of new Set(Object.values(shipTypes))) {
         played,
         mesh,
         shown,
-        attached: coneBones(readSpotlightSets(sof())),
-        lights: lightBones(readSpriteSets(sof())),
+        attached: coneBones(readSpotlightSets(hull)),
+        lights: lightBones(readSpriteSets(hull)),
       });
       heldBones += spins.held;
       if (spins.entry) hullSpins[hullName] = spins.entry;
@@ -480,17 +479,9 @@ const planeManifest = await textureManifest(
   'plane',
   planeTextures([...Object.values(planePicks), ...Object.values(glowPicks)])
 );
-const normalMapManifest = [];
-for (const resPath of new Set(Object.values(shipHulls).flatMap((hull) => hull.normalMaps))) {
-  try {
-    const file = join(raw, `normal_${normalMapManifest.length}.dds`);
-    await writeFile(file, await open(resPath));
-    normalMapManifest.push({ name: planeFileName(resPath), resPath, file });
-  } catch (error) {
-    problems.push(`hull normal map ${resPath}: ${error.message}`);
-  }
-}
-await writeFile(join(raw, 'normals.json'), JSON.stringify(normalMapManifest));
+const normalMapManifest = await textureManifest('normal', [
+  ...new Set(Object.values(shipHulls).flatMap((hull) => hull.normalMaps)),
+]);
 const occlusionManifest = [];
 for (const [name, open] of Object.entries(hullOcclusion)) {
   const { wide, high, bytes } = occlusionRows(open);
@@ -658,6 +649,7 @@ for (const [hullName, ship] of Object.entries(shipHulls)) {
   const normalMaps = ship.normalMaps.map((resPath) => normalMapFiles.get(resPath));
   if (normalMaps.includes(undefined)) {
     problems.push(`${hullName}: a normal map could not be converted, so it has no hologram`);
+    await rm(join(out, 'hulls', `${ship.mesh}.hull`));
     delete shipHulls[hullName];
   } else ship.normalMaps = normalMaps;
 }

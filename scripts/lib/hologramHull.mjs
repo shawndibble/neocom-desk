@@ -91,18 +91,6 @@ export function packHull({ centre, size, vertices, parts }) {
 }
 
 function alongSurface(triangles, ids) {
-  const known = new Map();
-  const unique = [];
-  const numbered = triangles.map((triangle) => {
-    let id = known.get(triangle);
-    if (id === undefined) {
-      id = unique.length;
-      known.set(triangle, id);
-      unique.push(triangle);
-    }
-    return id;
-  });
-
   const edge = (triangle, i) => {
     const a = ids[triangle[i]];
     const b = ids[triangle[(i + 1) % 3]];
@@ -113,20 +101,20 @@ function alongSurface(triangles, ids) {
     for (let corner = 0; corner < 3; corner++) {
       const key = edge(triangle, corner);
       const list = byEdge.get(key);
-      if (list === undefined) byEdge.set(key, [numbered[i]]);
-      else list.push(numbered[i]);
+      if (list === undefined) byEdge.set(key, [i]);
+      else list.push(i);
     }
   });
 
   const ordered = [];
-  const done = new Uint8Array(unique.length);
-  for (const start of numbered) {
+  const done = new Uint8Array(triangles.length);
+  for (let start = 0; start < triangles.length; start++) {
     const stack = [start];
     while (stack.length > 0) {
       const id = stack.pop();
       if (done[id]) continue;
       done[id] = 1;
-      const triangle = unique[id];
+      const triangle = triangles[id];
       ordered.push(triangle);
       for (let corner = 0; corner < 3; corner++) {
         for (const other of byEdge.get(edge(triangle, corner))) stack.push(other);

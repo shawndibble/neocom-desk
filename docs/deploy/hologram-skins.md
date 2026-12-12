@@ -70,7 +70,7 @@ that `binaries.eveonline.com/eveclient_TQ.json` names; the client files it opens
      map but have different albedos, so one texture set is picked for both. Look at that ship; fix by hand
      only if it is wrong.
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
-   - `<hull>: a normal map could not be converted, so it has no hologram` or `hull normal map <path>: ...`:
+   - `<hull>: a normal map could not be converted, so it has no hologram` or `normal texture <path>: ...`:
      that hull is left out of `ships.json` and the ring shows CCP's static render for it. A new texture format
      fails in `convert.py` (`hull_normal`).
    - `<hull>: the skin lists N parts, the hull has M`: the skin's part list does not match the packed hull, so

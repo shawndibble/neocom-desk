@@ -76,7 +76,7 @@ describe('loadSkin', () => {
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.sets[1]).toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/v3/sets/mf4.abc.webp'
     );
   });
 
@@ -131,7 +131,7 @@ describe('loadSkin', () => {
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.normals).toEqual([null, null]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.n.webp'
+      'https://data.neocomdesk.com/hologram-skins/v3/sets/mf4.abc.n.webp'
     );
   });
 
@@ -145,7 +145,7 @@ describe('loadSkin', () => {
     expect(skin?.surfaces[0]).not.toBeNull();
     expect(skin?.surfaces[1]).toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.s.webp'
+      'https://data.neocomdesk.com/hologram-skins/v3/sets/mf4.abc.s.webp'
     );
   });
 
@@ -157,8 +157,8 @@ describe('loadSkin', () => {
     const { loadSkin } = await freshSkin();
     await loadSkin(587, 2, new AbortController().signal);
     const urls = fetchMock.mock.calls.map(([url]) => url);
-    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v2/sets/own.abc.webp');
-    expect(urls).not.toContain('https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.webp');
+    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v3/sets/own.abc.webp');
+    expect(urls).not.toContain('https://data.neocomdesk.com/hologram-skins/v3/sets/mf4.abc.webp');
   });
 
   it('gives a hull its spotlight cones and has none for a hull without', async () => {
@@ -187,7 +187,7 @@ describe('loadSkin', () => {
     const skin = await loadSkin(587, 2, new AbortController().signal);
     expect(skin?.decals?.items).toEqual(items);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/v2/decals/mf4_t1__minmatarbase.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/v3/decals/mf4_t1__minmatarbase.abc.webp'
     );
 
     fetchMock.mockImplementation(async (url: string) => {
@@ -214,7 +214,7 @@ describe('loadSkin', () => {
     expect(skin?.occlusion?.vertices).toBe(120);
     expect(skin?.occlusion?.map).toBeDefined();
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/v2/occlusion/mf4_t1.aa.webp'
+      'https://data.neocomdesk.com/hologram-skins/v3/occlusion/mf4_t1.aa.webp'
     );
     expect((await loadSkin(9, 1, new AbortController().signal))?.occlusion).toBeNull();
     failing = true;
@@ -307,7 +307,7 @@ describe('loadSkin', () => {
     expect(skin?.glows[1]?.maps[1]).toBe(skin?.planes[0]?.maps[0]);
     const urls = fetchMock.mock.calls.map(([url]) => url as string);
     expect(urls.filter((url) => url.endsWith('/planes/white.dd.webp'))).toHaveLength(1);
-    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v2/planes/dashes.aa.webp');
+    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v3/planes/dashes.aa.webp');
     expect(skinBitmaps(skin!)).toEqual(expect.arrayContaining(skin!.glows[0]!.maps));
 
     const uncoloured = await loadSkin(9, 1, new AbortController().signal);

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { CACHE_DIR } from '../lib/bakeConstants.mjs';
 import { readCcpStaticDataFiles } from '../lib/ccpStaticData.mjs';
 import { USER_AGENT } from '../lib/constants.mjs';
@@ -16,6 +16,8 @@ export async function openClient(cacheDir) {
     const entry = index.get(resource.toLowerCase());
     if (entry === undefined) throw new Error(`${resource}: not in the resource index`);
     const file = join(cacheDir, 'res', entry.cdnPath);
+    if (!file.startsWith(join(cacheDir, 'res') + sep))
+      throw new Error(`${resource}: its CDN path leaves the cache`);
     const cached = await readFile(file).catch((error) => {
       if (error.code === 'ENOENT') return null;
       throw error;
@@ -54,7 +56,7 @@ export async function readHullTables() {
   };
 }
 
-export function typeHulls({ types, groups, graphics }) {
+export function hullTypes({ types, groups, graphics }) {
   const hulls = new Map();
   for (const [id, { groupID, graphicID, published }] of types) {
     const hull = graphics.get(graphicID ?? 0)?.sofHullName;

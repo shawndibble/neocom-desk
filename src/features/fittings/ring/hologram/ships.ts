@@ -4,17 +4,15 @@ export const SHIP_INDEX_URL = `${HOLOGRAM_SKINS_URL}ships.json`;
 const BACKDROP_DIR = `${import.meta.env.BASE_URL}hologram/`;
 const NEBULA_FACES = 6;
 
-interface HullEntry {
+export interface ShipFiles {
   mesh: string;
   normalMaps: string[];
 }
 
 export interface ShipIndex {
   types: Record<string, string>;
-  hulls: Record<string, HullEntry>;
+  hulls: Record<string, ShipFiles>;
 }
-
-export type ShipFiles = HullEntry;
 
 export interface Hologram {
   ship(typeId: number): ShipFiles | undefined;
@@ -25,7 +23,7 @@ export const BACKDROP = {
   grid: `${BACKDROP_DIR}grid.webp`,
 };
 
-function hullFiles({ mesh, normalMaps }: HullEntry): ShipFiles {
+function hullFiles({ mesh, normalMaps }: ShipFiles): ShipFiles {
   return {
     mesh: `${HOLOGRAM_SKINS_URL}hulls/${mesh}.hull`,
     normalMaps: normalMaps.map((file) => `${HOLOGRAM_SKINS_URL}normals/${file}.webp`),

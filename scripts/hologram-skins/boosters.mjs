@@ -54,9 +54,9 @@ export function boosterTriangles(hull, mesh) {
   return triangles;
 }
 
-export function readEngines(file, hull, sof) {
+export function readEngines(file, hull) {
   const { centre, size } = hullFrame(hull);
-  const placed = boosterEngines(sof?.booster?.items, centre, size);
+  const placed = boosterEngines(hull.booster?.items, centre, size);
   if (placed.length > 0) return placed;
   if (boosterAreas(hull).length === 0) return [];
   const mesh = detailedMesh(file().get('Meshes'));
