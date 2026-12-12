@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_HAULING_FILTER, parseStoredHaulingFilter } from './haulingFilterPref';
 
+const ALL_HUBS = ['jita', 'amarr', 'dodixie', 'rens', 'hek'];
+
 describe('parseStoredHaulingFilter', () => {
   it('accepts a well-formed stored filter', () => {
-    const stored = { days: 7, margin: 10, demand: 'any' as const, maxprice: 5_000_000, cat: 0 };
+    const stored = {
+      days: 7,
+      margin: 10,
+      demand: 'any' as const,
+      maxprice: 5_000_000,
+      cat: 0,
+      shape: 'loop' as const,
+      hubs: ['jita', 'amarr'],
+    };
     expect(parseStoredHaulingFilter(stored)).toEqual(stored);
   });
 
@@ -14,6 +24,8 @@ describe('parseStoredHaulingFilter', () => {
       demand: 'any',
       maxprice: null,
       cat: 11,
+      shape: 'one',
+      hubs: ALL_HUBS,
     });
   });
 
@@ -30,6 +42,8 @@ describe('parseStoredHaulingFilter', () => {
         demand: 'steady',
         maxprice: null,
         cat: 11,
+        shape: 'one',
+        hubs: ALL_HUBS,
       });
     }
   });
@@ -50,6 +64,18 @@ describe('parseStoredHaulingFilter', () => {
   it('rejects a demand value outside the known set', () => {
     expect(parseStoredHaulingFilter({ days: 7, margin: 3, demand: 'always' })).toBeNull();
     expect(parseStoredHaulingFilter({ days: 7, margin: 3 })).toBeNull();
+  });
+
+  it('keeps an emptied hub choice', () => {
+    expect(parseStoredHaulingFilter({ ...DEFAULT_HAULING_FILTER, hubs: [] })?.hubs).toEqual([]);
+  });
+
+  it('reads an unknown shape or hub as the default, keeping the rest', () => {
+    for (const hubs of [['jita', 'nowhere'], 'jita', null]) {
+      expect(
+        parseStoredHaulingFilter({ days: 7, margin: 3, demand: 'any', shape: 'ring', hubs })
+      ).toMatchObject({ days: 7, shape: 'one', hubs: ALL_HUBS });
+    }
   });
 
   it('DEFAULT_HAULING_FILTER round-trips through the parser', () => {

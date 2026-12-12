@@ -127,6 +127,14 @@ vi.mock('./useHaulingScan', () => ({
   },
   useHaulingFees: () => ({ accountingLevel: 5, brokerRelationsLevel: 4, at: () => FEES }),
 }));
+vi.mock('./useHaulingLoop', () => ({
+  useHaulingLoop: () => ({
+    state: { status: 'idle' },
+    refresh: vi.fn(),
+    fill: { status: 'off', retry: vi.fn() },
+    editing: { locked: false, edit: vi.fn(), replan: vi.fn() },
+  }),
+}));
 vi.mock('./useOrderSlots', () => ({
   useOrderSlots: () => ({ slots: orderSlots, reload: vi.fn() }),
 }));
@@ -1118,6 +1126,57 @@ describe('HaulingPanel filters: Max price per item and Max spend', () => {
     await user.keyboard('{Enter}');
     expect(useHaulingBudget.getState().value).toBe(1_000);
     expect(linkParam('spend')).toBe('1000');
+  });
+});
+
+describe('HaulingPanel remembers Loop shape and hubs', () => {
+  const pressed = (name: string) =>
+    screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true';
+  const loopHubs = () => within(screen.getByRole('group', { name: 'Hubs' }));
+  const shape = (name: string) =>
+    within(screen.getByRole('group', { name: 'Trip shape' })).getByRole('button', { name });
+
+  it('reopens on Loop with the chosen hubs after leaving the tab', async () => {
+    const user = userEvent.setup();
+    renderPanel('');
+    await user.click(shape('Loop'));
+    for (const hub of ['Dodixie', 'Rens', 'Hek']) {
+      await user.click(loopHubs().getByRole('button', { name: hub }));
+    }
+    cleanupAndRender('');
+    expect(pressed('Loop')).toBe(true);
+    expect(['Jita', 'Amarr', 'Dodixie', 'Rens', 'Hek'].filter(pressed)).toEqual(['Jita', 'Amarr']);
+  });
+
+  it.each(['shape=one', 'from=jita&to=amarr'])('lets the link %s open One way', (query) => {
+    useHaulingFilterPref.setState({ value: { ...DEFAULT_HAULING_FILTER, shape: 'loop' } });
+    renderPanel(query);
+    expect(pressed('One way')).toBe(true);
+    expect(useHaulingFilterPref.getState().value.shape).toBe('loop');
+  });
+
+  it('stays on One way when a lane link is swapped back to the default lane', async () => {
+    useHaulingFilterPref.setState({ value: { ...DEFAULT_HAULING_FILTER, shape: 'loop' } });
+    const user = userEvent.setup();
+    renderPanel('from=amarr&to=jita');
+    await user.click(screen.getByRole('button', { name: 'Swap origin and destination' }));
+    expect(linkParam('from')).toBeNull();
+    expect(pressed('One way')).toBe(true);
+  });
+
+  it('starts no scan before the remembered shape has loaded', () => {
+    useHaulingFilterPref.setState({ hydrated: false });
+    scanCalls.length = 0;
+    renderPanel();
+    expect(scanCalls[0]!.enabled).toBe(false);
+  });
+
+  it('lets linked hubs override the remembered ones', () => {
+    useHaulingFilterPref.setState({
+      value: { ...DEFAULT_HAULING_FILTER, shape: 'loop', hubs: ['jita', 'amarr'] },
+    });
+    renderPanel('hubs=rens,hek');
+    expect(['Jita', 'Amarr', 'Dodixie', 'Rens', 'Hek'].filter(pressed)).toEqual(['Rens', 'Hek']);
   });
 });
 
