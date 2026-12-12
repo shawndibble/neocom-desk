@@ -139,6 +139,14 @@ export function MenuLabel(props: ComponentProps<typeof ContextMenuLabel>) {
   );
 }
 
+export function MenuHint({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} className="max-w-72 px-2 pt-1 pb-1.5 text-xs break-words text-text-dim">
+      {children}
+    </p>
+  );
+}
+
 export function MenuCheckboxItem(props: ComponentProps<typeof ContextMenuCheckboxItem>) {
   return useContext(MenuKindContext) === 'dropdown' ? (
     <DropdownMenuCheckboxItem {...props} />
@@ -235,7 +243,8 @@ function countMenuItems(node: ReactNode): number | undefined {
   let count = 0;
   for (const child of Children.toArray(node)) {
     if (!isValidElement<{ children?: ReactNode }>(child)) continue;
-    if (child.type === MenuSeparator || child.type === MenuLabel) continue;
+    if (child.type === MenuSeparator || child.type === MenuLabel || child.type === MenuHint)
+      continue;
     if (child.type === MenuItem || child.type === DisabledMenuItem) count += 1;
     else if (child.type === MenuSub) count += 2;
     else if (child.type === Fragment || child.type === MenuRadioGroup || child.type === MenuGroup) {

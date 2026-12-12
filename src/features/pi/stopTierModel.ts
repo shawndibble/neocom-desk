@@ -5,7 +5,7 @@ import { recommendStopTier, type StopTierAdvice } from '@/engine/pi/stopTier';
 import type { PinLoad } from '@/engine/pi/types';
 import { type BuiltColonyAdvice } from './systemPlanetModel';
 import { effectiveLocalResources } from './effectiveResources';
-import { productBySchematicId } from './productMap';
+import { productBySchematicId } from '@/engine/pi/productMap';
 
 export type ColonyStopTierAdvice =
   | {

@@ -1,6 +1,7 @@
 import type { CharacterPlanetDetail, PlanetPin } from '@/esi/endpoints';
 import type { PiData } from '@/sde/types';
 import { factorySchematicId } from '@/engine/pi/colonyPins';
+import { productBySchematicId } from '@/engine/pi/productMap';
 
 export interface ColonyTemplateMeta {
   comment: string;
@@ -32,9 +33,7 @@ export function colonyTemplate(
   const pins = detail.pins.filter((pin) => !isCommandCenter(pin));
   if (pins.length === 0) return null;
 
-  const productBySchematic = new Map(
-    Object.entries(pi.schematics).map(([typeId, { schematicId }]) => [schematicId, Number(typeId)])
-  );
+  const productBySchematic = productBySchematicId(pi);
   const templatePins: ColonyTemplate['P'] = [];
   for (const pin of pins) {
     const schematicId = factorySchematicId(pin);

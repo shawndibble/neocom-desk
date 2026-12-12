@@ -1,6 +1,6 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { cx } from '@/lib/cx';
-import { memo, useId, useState, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -12,7 +12,6 @@ import {
   MenuItem,
   RowActionsMenu,
   RowMoreActions,
-  Toast,
   Tooltip,
   TypeIcon,
 } from '@/components/ui';
@@ -27,11 +26,6 @@ import { OpenInEveItemMenuItems, ShowInfoMenuItem } from '@/features/market/Item
 import { ViewInMarketMenuItem } from '@/features/market/ViewInMarketMenuItem';
 import type { CharacterPlanet, CharacterPlanetDetail } from '@/esi/endpoints';
 import type { PiData } from '@/sde/types';
-import { colonyTemplate } from '@/engine/pi/colonyTemplate';
-import { writeToClipboard } from '@/lib/clipboard';
-import { slugifyForFilename } from '@/lib/csv';
-import { downloadTextFile } from '@/lib/download';
-import { PLANET_TYPE_ICON_ID } from '../planetTypeIcons';
 import { formatIsk, formatIskCompact } from '@/lib/isk';
 import { groupFactoryPins } from '@/engine/pi/colonyPins';
 import {
@@ -47,6 +41,7 @@ import { ColonyExpanded } from './ColonyExpanded';
 import { planColonyHref } from './coloniesText';
 import { formatAge } from '@/lib/age';
 import { PlanetImage } from '../PlanetImage';
+import { useColonyTemplate } from './useColonyTemplate';
 import { StatusWord } from './TodayPanel';
 
 const MICRO = eyebrowClassName;
@@ -413,29 +408,13 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
   const toggleLabel = t('piColonies.toggleColony', { name: planetName });
   const holdGuard = useLiftAfterHoldGuard();
 
-  const templateName = t('piColonies.template.name', {
-    product: productName ?? t(`pi.planetType.${row.planetType}`),
-    level: planet.upgrade_level,
+  const template = useColonyTemplate({
+    planet,
+    detail,
+    pi,
+    radiusKm: row.radiusKm,
+    productName,
   });
-  const template =
-    detail && pi
-      ? colonyTemplate(detail, pi, {
-          comment: templateName,
-          commandCenterLevel: planet.upgrade_level,
-          radiusKm: row.radiusKm,
-          planetTypeId: PLANET_TYPE_ICON_ID[row.planetType],
-        })
-      : null;
-  const templateHintId = useId();
-  const [copy, setCopy] = useState<{ failed: boolean; count: number } | null>(null);
-  const copyTemplate = () => {
-    const done = (failed: boolean) =>
-      setCopy((prev) => ({ failed, count: (prev?.count ?? 0) + 1 }));
-    writeToClipboard(JSON.stringify(template)).then(
-      () => done(false),
-      () => done(true)
-    );
-  };
 
   const menu = (
     <>
@@ -460,31 +439,7 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
           </>
         )}
       </MenuGroup>
-      {template && (
-        <MenuGroup id="copy">
-          <MenuItem aria-describedby={templateHintId} onSelect={copyTemplate}>
-            {t('piColonies.template.copy')}
-          </MenuItem>
-          <MenuItem
-            aria-describedby={templateHintId}
-            onSelect={() =>
-              downloadTextFile(
-                `${slugifyForFilename(templateName)}.json`,
-                JSON.stringify(template),
-                'application/json'
-              )
-            }
-          >
-            {t('piColonies.template.download')}
-          </MenuItem>
-          <p
-            id={templateHintId}
-            className="max-w-64 px-2 pt-1 pb-1.5 text-xs break-words text-text-dim"
-          >
-            {t('piColonies.template.hint')}
-          </p>
-        </MenuGroup>
-      )}
+      {template.menuGroup}
       {shownProductId !== null && productName !== null && (
         <MenuGroup id="game">
           <OpenInEveItemMenuItems typeId={shownProductId} />
@@ -637,14 +592,7 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
         </div>
       </RowActionsMenu>
 
-      {copy && (
-        <Toast
-          message={t(copy.failed ? 'piColonies.template.copyFailed' : 'piColonies.template.copied')}
-          instance={copy.count}
-          tone={copy.failed ? 'danger' : undefined}
-          onClose={() => setCopy(null)}
-        />
-      )}
+      {template.toast}
 
       {expanded && (
         <div id={regionId} role="region" aria-labelledby={buttonId}>

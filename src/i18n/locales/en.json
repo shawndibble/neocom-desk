@@ -12766,7 +12766,7 @@
     "template": {
       "copy": "Copy template",
       "download": "Download template",
-      "hint": "In game: Templates → Import & Export. Files go in Documents/​EVE/​PlanetaryInteractionTemplates.",
+      "hint": "In game: Templates → Import & Export. Files go in Documents/EVE/PlanetaryInteractionTemplates.",
       "name": "{{product}} (CCU {{level}})",
       "copied": "Template copied",
       "copyFailed": "Could not copy the template"
