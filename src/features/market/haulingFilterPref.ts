@@ -7,12 +7,17 @@ export const HAULING_FILTER_SETTING_KEY = 'haulingFilter';
 
 export type HaulingDemandFilter = 'steady' | 'any';
 
-export interface StoredHaulingFilter {
+export const LOOP_HUB_IDS = DAILY_JOB_HUBS.map((hub) => hub.id);
+
+export interface HaulingRowFilter {
   days: number;
   margin: number;
   demand: HaulingDemandFilter;
   maxprice: number | null;
   cat: number;
+}
+
+export interface StoredHaulingFilter extends HaulingRowFilter {
   shape: HaulShape;
   hubs: readonly TradeHub['id'][];
 }
@@ -24,11 +29,11 @@ export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
   maxprice: null,
   cat: DEFAULT_HAULING_CATEGORY_ID,
   shape: 'one',
-  hubs: DAILY_JOB_HUBS.map((hub) => hub.id),
+  hubs: LOOP_HUB_IDS,
 };
 
 function parseHubs(raw: unknown): StoredHaulingFilter['hubs'] {
-  const known: readonly unknown[] = DEFAULT_HAULING_FILTER.hubs;
+  const known: readonly unknown[] = LOOP_HUB_IDS;
   return Array.isArray(raw) && raw.every((id) => known.includes(id))
     ? (raw as TradeHub['id'][])
     : DEFAULT_HAULING_FILTER.hubs;

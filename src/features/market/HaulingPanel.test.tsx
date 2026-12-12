@@ -1155,6 +1155,22 @@ describe('HaulingPanel remembers Loop shape and hubs', () => {
     expect(useHaulingFilterPref.getState().value.shape).toBe('loop');
   });
 
+  it('stays on One way when a lane link is swapped back to the default lane', async () => {
+    useHaulingFilterPref.setState({ value: { ...DEFAULT_HAULING_FILTER, shape: 'loop' } });
+    const user = userEvent.setup();
+    renderPanel('from=amarr&to=jita');
+    await user.click(screen.getByRole('button', { name: 'Swap origin and destination' }));
+    expect(linkParam('from')).toBeNull();
+    expect(pressed('One way')).toBe(true);
+  });
+
+  it('starts no scan before the remembered shape has loaded', () => {
+    useHaulingFilterPref.setState({ hydrated: false });
+    scanCalls.length = 0;
+    renderPanel();
+    expect(scanCalls[0]!.enabled).toBe(false);
+  });
+
   it('lets linked hubs override the remembered ones', () => {
     useHaulingFilterPref.setState({
       value: { ...DEFAULT_HAULING_FILTER, shape: 'loop', hubs: ['jita', 'amarr'] },

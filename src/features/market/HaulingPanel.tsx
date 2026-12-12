@@ -44,7 +44,7 @@ import {
   type RememberedDefaults,
   type UrlParamValues,
 } from '@/lib/useUrlState';
-import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
+import type { TradeHub } from '@/market/hubs';
 import { useTurnInOffersByHub } from '@/features/campaigns/useTurnIns';
 import { loadMarketGroups } from '@/sde/loadMarketSde';
 import type { MarketGroupNode } from '@/sde/marketTypes';
@@ -70,8 +70,9 @@ import { plannedSlots, slotLimitAfterEdit, useHaulingSlotLimit } from './hauling
 import {
   DEFAULT_HAULING_FILTER,
   useHaulingFilterPref,
+  LOOP_HUB_IDS,
   type HaulingDemandFilter,
-  type StoredHaulingFilter,
+  type HaulingRowFilter,
 } from './haulingFilterPref';
 import {
   EVERYTHING_CATEGORY_ID,
@@ -120,8 +121,8 @@ const RAIL_MIN_COLUMN_REM = 24;
 const MARGIN_CHOICES = [0, 3, 5, 10] as const;
 
 const HAULING_URL_FILTERS = {
-  shape: enumParam(HAUL_SHAPES, 'one'),
-  hubs: enumSetParam(DAILY_JOB_HUBS.map((hub) => hub.id)),
+  shape: enumParam(HAUL_SHAPES, DEFAULT_HAULING_FILTER.shape),
+  hubs: enumSetParam(LOOP_HUB_IDS, DEFAULT_HAULING_FILTER.hubs),
   cat: intParam(DEFAULT_HAULING_CATEGORY_ID),
   mode: enumParam(HAUL_MODES, 'list'),
   days: intParam(DEFAULT_HAULING_FILTER.days, { min: 0, max: 365 }),
@@ -143,8 +144,6 @@ function haulingUrl(hubId: TradeHub['id']) {
 }
 
 type HaulingUrlValues = UrlParamValues<ReturnType<typeof haulingUrl>>;
-
-type HaulingRowFilter = Omit<StoredHaulingFilter, 'shape' | 'hubs'>;
 
 function pickHaulingFilter(source: HaulingRowFilter): HaulingRowFilter {
   return {
@@ -220,10 +219,12 @@ function activeHaulingFilters(
 function useRememberedHaulingFilter(): RememberedDefaults<ReturnType<typeof haulingUrl>> {
   const filterPref = useHaulingFilterPref((s) => s.value);
   const storedBudget = useHaulingBudget((s) => s.value);
-  useHydratedStore(useHaulingFilterPref, useHaulingBudget);
+  const hydrated = useHydratedStore(useHaulingFilterPref, useHaulingBudget);
   const { search } = useLocation();
-  const query = new URLSearchParams(search);
-  const laneLinked = query.has('from') || query.has('to');
+  const [openedOnLane] = useState(() => {
+    const query = new URLSearchParams(search);
+    return query.has('from') || query.has('to');
+  });
   return useMemo(
     () => ({
       values: {
@@ -231,7 +232,7 @@ function useRememberedHaulingFilter(): RememberedDefaults<ReturnType<typeof haul
           ...filterPref,
           spend: storedBudget === null ? null : Math.round(storedBudget) || null,
         }),
-        shape: laneLinked ? DEFAULT_HAULING_FILTER.shape : filterPref.shape,
+        shape: openedOnLane ? DEFAULT_HAULING_FILTER.shape : filterPref.shape,
         hubs: new Set(filterPref.hubs),
       },
       remember: ({ spend, hubs, ...filter }: Partial<HaulingUrlValues>) => {
@@ -240,8 +241,9 @@ function useRememberedHaulingFilter(): RememberedDefaults<ReturnType<typeof haul
         const { value, setValue } = useHaulingFilterPref.getState();
         void setValue({ ...value, ...filter, ...(hubs && { hubs: [...hubs] }) });
       },
+      hydrated,
     }),
-    [filterPref, storedBudget, laneLinked]
+    [filterPref, storedBudget, openedOnLane, hydrated]
   );
 }
 
@@ -309,7 +311,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     to,
     categoryId,
     mode,
-    defaultHubHydrated && !sameHub && !bothAny && !loopShape,
+    defaultHubHydrated && rememberedFilter.hydrated === true && !sameHub && !bothAny && !loopShape,
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
@@ -347,7 +349,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     fees,
     sellNowFill: params.fill === 'now',
     visitAll: params.route === 'all',
-    enabled: loopShape,
+    enabled: loopShape && rememberedFilter.hydrated === true,
   });
 
   const fetchedAt = loopShape
