@@ -17,7 +17,7 @@ import type { MiningLedgerEntry } from '@/engine/miningTax/types';
 import { createSyncedSetting } from '@/lib/useSyncedSetting';
 import { loadAllCharacterLedgers } from './ledger';
 import { readCompressedOre } from './oreForm';
-import { groupPayees, payeeForCharacter, type PayeeGroup } from './payeeGroups';
+import { payeeIdForCharacter } from './payeeGroups';
 import { reconcileAssignments } from './reconcile';
 import { putAssignments } from './storedAssignments';
 import { loadManualMoonOreTypeIds } from './typeOverrides';
@@ -105,19 +105,6 @@ async function relabelFromSurveys(
   scheduleSync(characterId, { collections: ['miningTaxAssignments'] });
 }
 
-function forCharacter(
-  connection: SurveyConnection,
-  characterId: number,
-  groups: readonly PayeeGroup[]
-): SurveyConnection[] {
-  if (characterId === connection.characterId) return [connection];
-  const group = groups.find((g) => g.members.some((m) => m.id === connection.payeeId));
-  if (!group) return [];
-  return [
-    { ...connection, characterId, payeeId: payeeForCharacter(group.members, characterId).id },
-  ];
-}
-
 export async function applySurveyConnections(
   ledgers: readonly { characterId: number; entries: readonly MiningLedgerEntry[] }[],
   nowMs = Date.now(),
@@ -128,10 +115,13 @@ export async function applySurveyConnections(
   const paid = accounts ?? (await loadPayeeRunningAccounts());
   const created: MiningTaxAssignmentRecord[] = [];
   const payees = await db.payees.toArray();
-  const groups = groupPayees(payees);
   for (const ledger of ledgers) {
-    const connections = live.flatMap((c) => forCharacter(c, ledger.characterId, groups));
-    if (connections.length === 0 || ledger.entries.length === 0) continue;
+    if (ledger.entries.length === 0) continue;
+    const connections = live.map((c) => ({
+      ...c,
+      characterId: ledger.characterId,
+      payeeId: payeeIdForCharacter(payees, c.payeeId, ledger.characterId),
+    }));
     const assignments = await db.miningTaxAssignments
       .where('characterId')
       .equals(ledger.characterId)

@@ -48,6 +48,7 @@ interface AssignDialogProps {
   onAddPayee?: () => void;
   suggestion?: PayeeSuggestion;
   alsoRows?: readonly MoonMiningTaxRow[];
+  payeeIdFor?: (payeeId: string, characterId: number) => string;
 }
 
 const NO_ROWS: readonly MoonMiningTaxRow[] = [];
@@ -97,6 +98,7 @@ export function AssignDialog({
   onAddPayee,
   suggestion,
   alsoRows = NO_ROWS,
+  payeeIdFor,
 }: AssignDialogProps) {
   const { t } = useTranslation();
   const oreLines = row.unassignedOreLines;
@@ -127,11 +129,9 @@ export function AssignDialog({
   const hub = hubForPayee(selectedPayee?.hubId);
   const prices = pricesFor(selectedPayee?.hubId, row.entry.date);
 
-  const computed = computeAssignmentValue(
-    selectedLines,
-    prices,
-    Number.isFinite(pctValue) ? pctValue : 0
-  );
+  const pct = Number.isFinite(pctValue) ? pctValue : 0;
+
+  const computed = computeAssignmentValue(selectedLines, prices, pct);
 
   const untickedTypeIds = new Set(
     oreLines.filter((line) => !includedTypeIds.has(line.typeId)).map((line) => line.typeId)
@@ -139,17 +139,18 @@ export function AssignDialog({
   const others = alsoRows.flatMap((other) => {
     const lines = other.unassignedOreLines.filter((line) => !untickedTypeIds.has(line.typeId));
     if (lines.length === 0) return [];
-    const value = computeAssignmentValue(lines, prices, Number.isFinite(pctValue) ? pctValue : 0);
+    const value = computeAssignmentValue(lines, prices, pct);
     return [{ row: other, lines, value, included: !excludedIds.has(other.characterId) }];
   });
   const includedOthers = others.filter((other) => other.included);
 
+  const ownLines = estimatedValueOverride.trim() === '' ? selectedLines : [];
   const unpricedOffline = unreachableHubs?.has(hub.id)
-    ? [...selectedLines, ...includedOthers.flatMap((other) => other.lines)].filter(
+    ? [...ownLines, ...includedOthers.flatMap((other) => other.lines)].filter(
         (line) => (prices.get(line.typeId) ?? 0) <= 0
       )
     : [];
-  const warnUnpricedOffline = unpricedOffline.length > 0 && estimatedValueOverride.trim() === '';
+  const warnUnpricedOffline = unpricedOffline.length > 0;
 
   const estimatedValue =
     estimatedValueOverride.trim() === ''
@@ -202,12 +203,13 @@ export function AssignDialog({
     const inputFor = (
       target: MoonMiningTaxRow,
       lines: OreLine[],
-      value: { estimatedValue: number; taxOwed: number }
+      value: { estimatedValue: number; taxOwed: number },
+      targetPayeeId: string
     ) => ({
       characterId: target.characterId,
       date: target.entry.date,
       solarSystemId: target.entry.solarSystemId,
-      payeeId,
+      payeeId: targetPayeeId,
       oreLines: lines,
       entryOreLines: target.entry.oreLines,
       releasedTypeIds: (target.bookTakenOreLines ?? []).map((l) => l.typeId),
@@ -216,14 +218,15 @@ export function AssignDialog({
       taxOwed: value.taxOwed,
       label,
     });
-    await run(
-      () =>
-        assign(
-          inputFor(row, selectedLines, { estimatedValue, taxOwed }),
-          ...includedOthers.map((other) => inputFor(other.row, other.lines, other.value))
-        ),
-      onAssigned
-    );
+    await run(async () => {
+      let result = await assign(inputFor(row, selectedLines, { estimatedValue, taxOwed }, payeeId));
+      for (const other of includedOthers) {
+        if (!result.ok && result.reason !== 'already-assigned') break;
+        const otherPayeeId = payeeIdFor?.(payeeId, other.row.characterId) ?? payeeId;
+        result = await assign(inputFor(other.row, other.lines, other.value, otherPayeeId));
+      }
+      return result;
+    }, onAssigned);
   }
 
   const canAssign =
@@ -374,7 +377,17 @@ export function AssignDialog({
                     }
                     aria-label={t('miningTax.alsoAssignFor', { name: other.row.characterName })}
                   />
-                  <span className="min-w-0 flex-1 truncate">{other.row.characterName}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{other.row.characterName}</span>
+                    <span className="block text-[0.6875rem] text-text-dim">
+                      {other.lines
+                        .map(
+                          (line) =>
+                            `${typeNames.get(line.typeId) ?? `#${line.typeId}`} ${formatCount(line.quantity)}`
+                        )
+                        .join(', ')}
+                    </span>
+                  </span>
                   <span className="tabular-nums text-text-dim">
                     {maskIsk(Math.round(other.value.taxOwed))}
                   </span>

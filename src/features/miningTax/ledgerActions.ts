@@ -124,23 +124,16 @@ async function paidReader(): Promise<(a: MiningTaxAssignmentRecord) => boolean> 
   return (a) => accounts.isPaid(a);
 }
 
-type NewAssignment = Omit<AssignInput, 'isPaid'> & Partial<Pick<AssignInput, 'isPaid'>>;
-
 export async function assign(
-  input: NewAssignment,
-  ...also: NewAssignment[]
+  input: Omit<AssignInput, 'isPaid'> & Partial<Pick<AssignInput, 'isPaid'>>
 ): Promise<LedgerActionResult<MiningTaxAssignmentRecord>> {
-  let reader: AssignInput['isPaid'];
+  let isPaid: AssignInput['isPaid'];
   try {
-    reader = input.isPaid ?? (await paidReader());
+    isPaid = input.isPaid ?? (await paidReader());
   } catch (cause) {
     return failure(cause);
   }
-  return commit(charactersOf([input, ...also]), async () => {
-    const record = await createAssignment({ ...input, isPaid: reader });
-    for (const next of also) await createAssignment({ ...next, isPaid: next.isPaid ?? reader });
-    return record;
-  });
+  return commit([input.characterId], () => createAssignment({ ...input, isPaid }));
 }
 
 export async function combine(

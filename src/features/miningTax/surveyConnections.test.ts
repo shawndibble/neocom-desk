@@ -115,6 +115,21 @@ describe('applySurveyConnections across Characters', () => {
   });
 });
 
+describe('applySurveyConnections payee for an alt with no record', () => {
+  it("uses the connecting Character's record, not a third Character's", async () => {
+    const mine = await createPayee(CHAR, { name: 'Moon Corp', defaultTaxPct: 10, entityId: 99 });
+    const third = await createPayee(3, { name: 'Moon Corp', defaultTaxPct: 10, entityId: 99 });
+    await db.payees.delete(third.id);
+    await db.payees.put({ ...third, id: '0-sorts-first' });
+    await restoreSurveyConnections([connection({ payeeId: mine.id })], null);
+    const altEntries = ledger(500).entries.map((e) => ({ ...e, characterId: 2 }));
+
+    const created = await applySurveyConnections([{ characterId: 2, entries: altEntries }], NOW);
+
+    expect(created.map((a) => a.payeeId)).toEqual([mine.id]);
+  });
+});
+
 describe('startSurveyConnection', () => {
   it('stops every other connection, on any Character, and resolves to what it replaced', async () => {
     const mine = connection({ surveyId: 'a', untilMs: Date.now() + 3_600_000 });

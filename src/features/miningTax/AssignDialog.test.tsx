@@ -161,7 +161,7 @@ describe('AssignDialog — other Characters in the same session', () => {
     expect(screen.getByRole('checkbox', { name: 'Also assign for Second Alt' })).toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: /^Assign( to |$)/ }));
 
-    expect(mockedCreate).toHaveBeenCalledWith(
+    expect(mockedCreate.mock.calls.map(([input]) => input)).toEqual([
       expect.objectContaining({ characterId: CHAR, taxOwed: 4_000 }),
       expect.objectContaining({
         characterId: 2,
@@ -169,8 +169,35 @@ describe('AssignDialog — other Characters in the same session', () => {
         oreLines: [{ typeId: ZEOLITES, quantity: 50 }],
         estimatedValue: 20_000,
         taxOwed: 2_000,
-      })
-    );
+      }),
+    ]);
+  });
+
+  it('shows the ore it would assign for each of them', () => {
+    renderDialog([payee()], undefined, row, vi.fn(), { alsoRows: [alt] });
+
+    expect(screen.getByText('Zeolites 50')).toBeInTheDocument();
+  });
+
+  it('still assigns the others when the open row was already assigned', async () => {
+    mockedCreate.mockResolvedValueOnce({ ok: false, reason: 'already-assigned', cause: null });
+    renderDialog([payee()], undefined, row, vi.fn(), { alsoRows: [alt] });
+
+    await userEvent.click(screen.getByRole('button', { name: /^Assign( to |$)/ }));
+
+    expect(mockedCreate).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps warning about an unpriced alt after a value is typed for the open row', async () => {
+    renderDialog([payee()], undefined, row, vi.fn(), {
+      alsoRows: [alt],
+      unreachableHubs: new Set(['hek']),
+      pricesFor: () => new Map(),
+    });
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Estimated value' }), '5');
+
+    expect(screen.getByRole('button', { name: 'Assign anyway' })).toBeInTheDocument();
   });
 
   it('leaves out a Character the pilot unticks', async () => {
@@ -179,7 +206,7 @@ describe('AssignDialog — other Characters in the same session', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Also assign for Second Alt' }));
     await userEvent.click(screen.getByRole('button', { name: /^Assign( to |$)/ }));
 
-    expect(mockedCreate.mock.calls[0]).toHaveLength(1);
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
   });
 });
 

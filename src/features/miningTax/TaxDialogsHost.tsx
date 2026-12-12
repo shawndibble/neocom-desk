@@ -22,6 +22,7 @@ import type { ResolveTarget } from '@/features/miningTax/corpBook/resolve/target
 import { CorpRowDetailModal } from '@/features/miningTax/corpBook/CorpRowDetailModal';
 import { isBookRow } from '@/features/miningTax/corpBook/corpRows';
 import { sameSessionRows } from '@/features/miningTax/selection';
+import { payeeIdForCharacter } from '@/features/miningTax/payeeGroups';
 import type { useCorpStateHint } from '@/features/miningTax/corpBook/useCorpStateText';
 import { isCorpPayeeId, ownEntryRowOf } from '@/features/miningTax/corpBook/corpRows';
 import type { CorpBookView } from '@/features/miningTax/corpBook/corpBookView';
@@ -851,6 +852,9 @@ export const TaxDialogsHost = memo(function TaxDialogsHost(props: TaxDialogsHost
             payees={payeesWithRecordsOf([detailTarget.assignment?.payeeId])}
             suggestion={detailTarget.assignment ? undefined : suggestionFor(detailTarget.row)}
             alsoRows={sameSessionRows(allDisplayRows, detailTarget.row)}
+            payeeIdFor={(payeeId, characterId) =>
+              payeeIdForCharacter(allPayees, payeeId, characterId)
+            }
             pricesFor={pricesFor}
             unreachableHubs={unreachableHubs}
             busy={busy}
