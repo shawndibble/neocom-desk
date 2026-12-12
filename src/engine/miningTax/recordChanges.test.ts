@@ -10,6 +10,7 @@ import {
   toleranceRecordChangeId,
   type RecordChange,
   type AssignmentTerms,
+  termsDiff,
 } from './recordChanges';
 
 const payment = (id: string, amount: number, at: string): TaxPayment => ({
@@ -277,5 +278,29 @@ describe('which ledger a Record Change shows in', () => {
     expect(recordChangesForPayee([moved], (id) => id === 'p2')).toEqual([moved]);
     expect(recordChangesForPayee([moved], (id) => id === 'p3')).toEqual([]);
     expect(recordChangesForPayee([tolerance(1, 'm1')], () => true)).toEqual([]);
+  });
+});
+
+describe('termsDiff', () => {
+  const terms = (taxPct: number, ...lines: [number, number][]) => ({
+    taxPct,
+    oreLines: lines.map(([typeId, quantity]) => ({ typeId, quantity })),
+  });
+
+  it('keeps only the ore and rate that move', () => {
+    expect(
+      termsDiff(terms(5, [1, 10], [2, 30], [3, 5]), terms(8, [1, 10], [2, 20], [4, 7]))
+    ).toEqual({
+      ore: [
+        { typeId: 2, before: 30, after: 20 },
+        { typeId: 3, before: 5, after: 0 },
+        { typeId: 4, before: 0, after: 7 },
+      ],
+      rate: { before: 5, after: 8 },
+    });
+  });
+
+  it('reports no rate when it holds', () => {
+    expect(termsDiff(terms(5, [1, 10]), terms(5, [1, 12])).rate).toBeNull();
   });
 });
