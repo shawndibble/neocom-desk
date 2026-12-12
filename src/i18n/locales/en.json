@@ -15220,6 +15220,7 @@
         "profitEach": "{{isk}} profit each",
         "margin": "{{pct}} margin",
         "yourListing": "your listing",
+        "thisLoad": "this load",
         "sellsIn": "Sells in",
         "sellsInDays_one": "about {{days}} day",
         "sellsInDays_other": "about {{days}} days",

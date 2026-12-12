@@ -59,7 +59,7 @@ export function HaulingItemCell({
       {(flags.length > 0 || note || listed !== undefined) && (
         <span className="flex flex-wrap gap-x-2 leading-tight">
           {listed !== undefined && (
-            <span className="text-[0.6875rem] whitespace-nowrap text-text-dim">
+            <span className="text-[0.6875rem] font-normal whitespace-nowrap text-text-dim">
               {t('market.hauling.youList', { units: formatCount(listed) })}
             </span>
           )}

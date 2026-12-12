@@ -77,20 +77,21 @@ function Header({
       {row.flags.map((flag) => (
         <HaulingFlagWord key={flag} flag={flag} />
       ))}
-      {row.mode === 'list' && row.listed && (
-        <span className="whitespace-nowrap">
-          {t(`market.hauling.itemDetail.${row.listed.mixed ? 'youListFrom' : 'youListAt'}`, {
-            units: formatCount(row.listed.units),
-            price: formatMarketIsk(row.listed.price),
-          })}
-        </span>
-      )}
       <span className="whitespace-nowrap">
         {t('market.hauling.itemDetail.lane', {
           from: row.fromHub.systemName,
           to: row.toHub.systemName,
         })}
       </span>
+      {row.mode === 'list' && row.listed && (
+        <span className="whitespace-nowrap">
+          ·{' '}
+          {t(`market.hauling.itemDetail.${row.listed.mixed ? 'youListFrom' : 'youListAt'}`, {
+            units: formatCount(row.listed.units),
+            price: formatMarketIsk(row.listed.price),
+          })}
+        </span>
+      )}
     </span>
   );
 
@@ -410,7 +411,7 @@ function ListingBody({
       <OrderTable
         title={t('market.hauling.detail.ordersTitle', { hub: to.systemName })}
         rows={withYourListing(row.destLadder, sale.price, plannedUnits(line) ?? row.suggestedUnits)}
-        markLabel={t('market.hauling.itemDetail.yourListing')}
+        markLabel={t(`market.hauling.itemDetail.${row.listed ? 'thisLoad' : 'yourListing'}`)}
       />
       <div className="flex flex-col gap-0.5">
         <Label>{t('market.hauling.itemDetail.sellsIn')}</Label>
