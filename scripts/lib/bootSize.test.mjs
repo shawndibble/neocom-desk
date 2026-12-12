@@ -44,9 +44,12 @@ describe('parsePrevious', () => {
     expect(parsePrevious('{"total":2048,"sha":"abc"}')).toEqual({ total: 2048, sha: 'abc' });
   });
 
-  it.each([undefined, '', 'not json', 'null', '{"sha":"abc"}'])('ignores %s', (text) => {
-    expect(parsePrevious(text)).toBeNull();
-  });
+  it.each([undefined, '', 'not json', 'null', '{"sha":"abc"}', '{"total":1}'])(
+    'ignores %s',
+    (text) => {
+      expect(parsePrevious(text)).toBeNull();
+    }
+  );
 });
 
 describe('summaryLine', () => {

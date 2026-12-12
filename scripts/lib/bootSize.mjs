@@ -18,7 +18,7 @@ export function measureBoot(dist) {
 export function parsePrevious(text) {
   try {
     const saved = JSON.parse(text);
-    return typeof saved?.total === 'number' ? saved : null;
+    return typeof saved?.total === 'number' && typeof saved.sha === 'string' ? saved : null;
   } catch {
     return null;
   }
@@ -31,5 +31,5 @@ export function summaryLine({ js, css, count }, previous) {
   const line = `**Boot closure (gzip):** ${kib(total)} KiB (JS ${kib(js)}, CSS ${kib(css)}, ${count} files; entry and signed-in shell, lazy chunks excluded)`;
   if (!previous) return line;
   const change = total - previous.total;
-  return `${line}, ${change < 0 ? '' : '+'}${kib(change)} KiB vs develop @ ${String(previous.sha).slice(0, 7)} (${kib(previous.total)})`;
+  return `${line}, ${change < 0 ? '' : '+'}${kib(change)} KiB vs develop @ ${previous.sha.slice(0, 7)} (${kib(previous.total)})`;
 }
