@@ -12,7 +12,7 @@ import type { RegionOrder } from '@/esi/endpoints';
 import type { LpOfferMatch } from '@/features/market/appraisalLpAcquisition';
 import type { InventionPlanRecord } from './inventionPlan';
 import type { InventionDecryptorRow } from './inventionPlanModel';
-import { latestUpdated } from './newBuildPlan';
+import { latestUpdated } from './latestUpdated';
 
 export interface ContractOfferRow {
   kind: 'contract';
