@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderFloor, netIfSoldAsListed } from './orderFloor';
+import { orderFloor, netPerUnitAt } from './orderFloor';
 import { relistBreakEvenPrice, breakEvenPrice, salesTaxPct } from '@/engine/industry/fees';
 
 describe('orderFloor', () => {
@@ -312,9 +312,9 @@ describe('orderFloor', () => {
   });
 });
 
-describe('netIfSoldAsListed', () => {
-  it('nets each unit against the fill floor, since a sale left alone owes tax and no second broker fee', () => {
-    expect(netIfSoldAsListed(500, { relist: 700, fill: 600 })).toBe(-100);
-    expect(netIfSoldAsListed(650, { relist: 700, fill: 600 })).toBe(50);
+describe('netPerUnitAt', () => {
+  it('nets a unit sold at a price against the fill floor, since a sale with no edit owes tax and no second broker fee', () => {
+    expect(netPerUnitAt(500, { relist: 700, fill: 600 })).toBe(-100);
+    expect(netPerUnitAt(650, { relist: 700, fill: 600 })).toBe(50);
   });
 });

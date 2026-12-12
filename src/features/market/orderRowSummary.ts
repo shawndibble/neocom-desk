@@ -1,7 +1,7 @@
 import type { UndercutScope } from '@/engine/market/undercut';
 import { undercutPrice, outbidPrice } from '@/engine/market/priceTick';
 import type { OpenOrderRow } from './openOrdersModel';
-import { netIfSoldAsListed } from '@/engine/market/orderFloor';
+import { netPerUnitAt } from '@/engine/market/orderFloor';
 
 export type OrderAdviceInput = Pick<
   OpenOrderRow,
@@ -72,7 +72,7 @@ export function orderRowSummary(row: OrderAdviceInput): OrderRowSummary | null {
   switch (row.problem) {
     case 'belowFloor':
       if (!row.floor) return null;
-      return { kind: 'belowFloor', lossPerUnit: -netIfSoldAsListed(row.price, row.floor) };
+      return { kind: 'belowFloor', lossPerUnit: -netPerUnitAt(row.price, row.floor) };
     case 'undercutStation':
     case 'undercutSystem':
     case 'undercutRegion': {

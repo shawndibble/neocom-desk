@@ -22,7 +22,7 @@ export interface OrderFloor {
   fill: number;
 }
 
-export function netIfSoldAsListed(price: number, floor: OrderFloor): number {
+export function netPerUnitAt(price: number, floor: OrderFloor): number {
   return price - floor.fill;
 }
 

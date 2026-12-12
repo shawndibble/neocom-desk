@@ -11,7 +11,7 @@ import {
   type UndercutScope,
   type UndercutResult,
 } from '@/engine/market/undercut';
-import { netIfSoldAsListed, orderFloor, type OrderFloor } from '@/engine/market/orderFloor';
+import { netPerUnitAt, orderFloor, type OrderFloor } from '@/engine/market/orderFloor';
 import { structureBrokerPct } from '@/engine/market/structureFee';
 import type { StructureFees } from '@/features/market/structureFees';
 import type { ResolvedStandings } from '@/engine/market/standings';
@@ -292,7 +292,7 @@ function buildRow(
         })
       : null;
 
-  const belowFloor = floor !== null && !isBuyOrder && netIfSoldAsListed(order.price, floor) < 0;
+  const belowFloor = floor !== null && !isBuyOrder && netPerUnitAt(order.price, floor) < 0;
 
   const expiry = orderExpiry(order.issued, order.duration, now);
   const turnInEach = input.turnInPerItem?.get(order.type_id);
