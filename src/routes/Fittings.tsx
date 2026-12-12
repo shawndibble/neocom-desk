@@ -344,7 +344,7 @@ function FittingsPage() {
       ) ?? -1)
     : -1;
   const openModule = fitting && openModuleIndex >= 0 ? fitting.modules[openModuleIndex] : null;
-  const { rows: variationRows } = useModuleVariations({
+  const { rows: variationRows, retry: retryVariations } = useModuleVariations({
     variants: workspace.variants,
     slot: moduleSlot?.slot ?? 'high',
     slotIndex: moduleSlot?.slotIndex ?? 0,
@@ -573,6 +573,7 @@ function FittingsPage() {
               edit={edit}
               variationRows={variationRows}
               onSwapVariation={swapVariation}
+              onRetryVariations={retryVariations}
               variationsOpen={variationsOpen}
               onToggleVariations={() => setVariationsOpen((open) => !open)}
               mutationOpen={mutationOpen}

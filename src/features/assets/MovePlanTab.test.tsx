@@ -27,21 +27,24 @@ const AMARR = 60008494;
 const skippedCharacters = vi.hoisted(() => ({
   list: [] as { characterId: number; name: string }[],
   noEntries: false,
+  fail: false,
 }));
 vi.mock('@/features/assets/assets', () => ({
   loadOtherCharactersAssetsDetailed: () =>
-    Promise.resolve({
-      entries: skippedCharacters.noEntries
-        ? []
-        : [
-            {
-              characterId: 1,
-              name: 'Alice',
-              assets: [asset(1, 34, JITA), asset(2, 34, AMARR), asset(3, 35, AMARR, 5)],
-            },
-          ],
-      skipped: skippedCharacters.list,
-    }),
+    skippedCharacters.fail
+      ? Promise.reject(new Error('assets down'))
+      : Promise.resolve({
+          entries: skippedCharacters.noEntries
+            ? []
+            : [
+                {
+                  characterId: 1,
+                  name: 'Alice',
+                  assets: [asset(1, 34, JITA), asset(2, 34, AMARR), asset(3, 35, AMARR, 5)],
+                },
+              ],
+          skipped: skippedCharacters.list,
+        }),
 }));
 const failing = vi.hoisted(() => ({ name: false, system: false }));
 vi.mock('@/features/character/stations', () => ({
@@ -223,8 +226,24 @@ describe('MovePlanTab', () => {
     hullData.skillsKnown = true;
     skippedCharacters.list = [];
     skippedCharacters.noEntries = false;
+    skippedCharacters.fail = false;
     lawlessNow.ids = new Set();
     sde.down = false;
+  });
+
+  it('shows the failed state with a Retry that reads the assets again', async () => {
+    skippedCharacters.fail = true;
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <MovePlanTab characterIds={[1]} activeCharacterId={1} />
+      </MemoryRouter>
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not read assets.');
+    skippedCharacters.fail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
   });
 
   it("shows each pickup's security and tags a lawless system", async () => {
