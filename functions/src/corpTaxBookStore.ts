@@ -534,7 +534,11 @@ export async function mergeObservedInto(
   extractions: readonly MirrorExtraction[] = [],
   touched?: Set<string>
 ): Promise<number> {
-  const rows = stampRows(incoming, await loadStampContext(deps.db, corporationId, extractions));
+  if (incoming.length === 0) return 0;
+  const rows = stampRows(
+    incoming,
+    await loadStampContext(deps.db, corporationId, extractions, incoming)
+  );
   let observedChanged = 0;
   const pulls = touched ?? new Set<string>();
   for (const part of chunk(rows, CHUNK)) {
