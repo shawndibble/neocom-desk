@@ -6,6 +6,7 @@ import {
   MAX_STRUCTURE_LOOKUPS,
   STRUCTURE_RECHECK_MS,
   extractionsDue,
+  feederViewDayMoved,
   lookUpRefineryStructures,
   outcomeOf,
   readFeederExtractions,
@@ -69,6 +70,10 @@ describe('readFeederLedger', () => {
       [5002, FEEDER],
     ]);
     expect(calls).toEqual(['observers', 'ledger:5001', 'ledger:5002']);
+    expect(read.reads).toEqual([
+      { structureId: 5001, fetchedAt: '2026-10-18T12:00:00.000Z', truncated: false },
+      { structureId: 5002, fetchedAt: '2026-10-18T12:00:00.000Z', truncated: false },
+    ]);
   });
 
   it('never calls an endpoint the ledger-only grant cannot reach', async () => {
@@ -236,10 +241,36 @@ describe('readFeederExtractions (#6097)', () => {
   });
 });
 
+describe('feederViewDayMoved', () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it('is false between two reads on one day, past the grace', () => {
+    expect(feederViewDayMoved(at('2026-10-18T05:00:00Z'), at('2026-10-18T07:00:00Z'), 0.5)).toBe(
+      false
+    );
+  });
+
+  it('is true on the first read of a new price day', () => {
+    expect(feederViewDayMoved(at('2026-10-18T23:00:00Z'), at('2026-10-19T00:10:00Z'), 0.5)).toBe(
+      true
+    );
+  });
+
+  it('is true once the grace after midnight has passed, so the closed day bills', () => {
+    expect(feederViewDayMoved(at('2026-10-19T00:10:00Z'), at('2026-10-19T00:40:00Z'), 0.5)).toBe(
+      true
+    );
+  });
+
+  it('is true when no read went well before', () => {
+    expect(feederViewDayMoved(undefined, at('2026-10-19T00:40:00Z'), 0.5)).toBe(true);
+  });
+});
+
 describe('outcomeOf', () => {
   it('only a refusal is stale; ESI trouble is inconclusive', () => {
     const cases: [FeederLedgerRead, string][] = [
-      [{ kind: 'ok', rows: [], refineries: 0, truncated: false }, 'ok'],
+      [{ kind: 'ok', rows: [], reads: [], refineries: 0, truncated: false }, 'ok'],
       [{ kind: 'refused' }, 'stale'],
       [{ kind: 'budget' }, 'none'],
       [{ kind: 'unavailable' }, 'none'],
