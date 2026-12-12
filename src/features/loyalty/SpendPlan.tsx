@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   DataTable,
@@ -11,6 +11,8 @@ import {
   Tooltip,
   type DataTableColumn,
   Spinner,
+  StatChip,
+  StatChips,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import {
@@ -182,31 +184,43 @@ function PlanBody({
         id: 'times',
         header: t('loyaltyStore.spendPlan.colTimes'),
         align: 'right',
-        render: (r) => `×${formatCount(r.redemptions)}`,
+        render: (r) =>
+          t('loyaltyStore.spendPlan.times', {
+            count: r.redemptions,
+            formatted: formatCount(r.redemptions),
+          }),
       },
       {
         id: 'lp',
         header: t('loyaltyStore.spendPlan.colLp'),
         align: 'right',
+        stackAffix: { after: t('loyaltyStore.spendPlan.affixLp') },
         render: (r) => formatCount(r.lpSpent),
       },
       {
         id: 'iskCost',
         header: t('loyaltyStore.spendPlan.colIskCost'),
         align: 'right',
+        stackAffix: { after: t('loyaltyStore.spendPlan.affixIsk') },
         render: (r) => <IskAmount value={r.iskCost} decimals={0} />,
       },
       {
         id: 'turnIns',
         header: t('loyaltyStore.spendPlan.colTurnIns'),
         align: 'right',
+        stackEdge: 'below',
         render: (r) => {
-          if (r.turnIns.length === 0) return '—';
+          if (r.turnIns.length === 0) return <span className="[.dt-stacked_&]:hidden">—</span>;
           const ownedLabel = ownedNote(r, view, t);
           const toBuy = turnInsToBuy(r);
           return (
-            <span className="inline-flex flex-col items-end">
-              <IskAmount value={r.turnInsCost} decimals={0} />
+            <span className="inline-flex flex-col items-end [.dt-stacked_&]:items-start">
+              <span>
+                <span className={`hidden [.dt-stacked_&]:inline ${noteClassName}`}>
+                  {t('loyaltyStore.spendPlan.colTurnIns')}{' '}
+                </span>
+                <IskAmount value={r.turnInsCost} decimals={0} />
+              </span>
               {toBuy.length > 0 && <span className={noteClassName}>{toBuy.join(', ')}</span>}
               {ownedLabel !== null && <span className={noteClassName}>{ownedLabel}</span>}
             </span>
@@ -217,6 +231,7 @@ function PlanBody({
         id: 'income',
         header: t('loyaltyStore.spendPlan.colIncome'),
         align: 'right',
+        cardCorner: true,
         render: (r) => <IskAmount value={r.income} decimals={0} className="text-isk-pos" />,
       },
     ],
@@ -238,21 +253,37 @@ function PlanBody({
 
   return (
     <div className="flex flex-col">
-      <p className="px-3 py-2 text-xs">
-        <Trans
-          i18nKey="loyaltyStore.spendPlan.headline"
-          values={{
-            spent: formatCount(result.totals.lpSpent),
-            balance: formatCount(playerLp ?? 0),
-            rate: result.iskPerLp === null ? '—' : formatIskPerLp(result.iskPerLp),
-          }}
-          components={{
-            income: <IskAmount value={result.totals.income} decimals={0} />,
-            profit: <IskAmount value={result.totals.profit} decimals={0} />,
-            purchases: <IskAmount value={result.totals.purchases} decimals={0} />,
-          }}
-        />
-      </p>
+      <div className="px-3 py-1">
+        <StatChips>
+          <StatChip
+            label={t('loyaltyStore.spendPlan.statProfit')}
+            emphasis
+            tone="success"
+            value={
+              <>
+                <IskAmount value={result.totals.profit} decimals={0} />
+                {result.iskPerLp !== null &&
+                  ` ${t('loyaltyStore.spendPlan.statRate', { rate: formatIskPerLp(result.iskPerLp) })}`}
+              </>
+            }
+          />
+          <StatChip
+            label={t('loyaltyStore.spendPlan.statIncome')}
+            value={<IskAmount value={result.totals.income} decimals={0} />}
+          />
+          <StatChip
+            label={t('loyaltyStore.spendPlan.statPurchases')}
+            value={<IskAmount value={result.totals.purchases} decimals={0} />}
+          />
+          <StatChip
+            label={t('loyaltyStore.spendPlan.statLp')}
+            value={t('loyaltyStore.spendPlan.statLpValue', {
+              spent: formatCount(result.totals.lpSpent),
+              balance: formatCount(playerLp ?? 0),
+            })}
+          />
+        </StatChips>
+      </div>
       <DataTable
         label={t('loyaltyStore.spendPlan.title')}
         columns={columns}
@@ -260,6 +291,7 @@ function PlanBody({
         rowKey={(r) => r.offerId}
         onRowClick={(r) => onSelectOffer(r.row)}
         density="compact"
+        stackLayout="dense"
       />
       <div className="flex flex-col gap-0.5 border-t border-line px-3 py-1.5">
         <StopLine stop={result.stop} view={view} />
