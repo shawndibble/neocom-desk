@@ -154,7 +154,7 @@ describe('needsRulesTests', () => {
     const loaded = new Set();
     const visit = (file) => {
       for (const [, spec] of readFileSync(file, 'utf8').matchAll(
-        /^import (?!type )[^;]*?from '((?:\.{1,2}\/|@\/)[^']+)'/gms
+        /^(?:import|export) (?!type )[^;]*?from '((?:\.{1,2}\/|@\/)[^']+)'/gms
       )) {
         const target = resolve(file, spec);
         if (!target || loaded.has(target) || !normalize(target).startsWith('src')) continue;
