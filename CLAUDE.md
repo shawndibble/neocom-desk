@@ -79,7 +79,8 @@ dev`) — Shawn frequently has another agent working there at the same
   the files you touched, never a whole directory. `/code-review` sub-agents are
   read-only and must never run tests, lint, typecheck or build.
 - A pre-commit hook (husky + lint-staged) lints/formats staged files, runs
-  the source-guard tests when `src/` changed, and typechecks, but only once installed — run `npm run verify-hooks -- --fix`
+  the source-guard tests when `src/` changed, and typechecks, but only once
+  installed — run `npm run verify-hooks -- --fix`
   after any fresh clone or `npm ci` (`prepare` is skipped when
   `ignore-scripts` is set). Worktree setup does this for you.
 - **At most three agents at once may commit or run tests** (the pre-commit

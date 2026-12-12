@@ -3,7 +3,7 @@
 Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in `CLAUDE.md`.
 
 - A git pre-commit hook (husky + lint-staged) auto-fixes lint/format on
-  staged files, runs the four source-guard tests (listed in
+  staged files, runs the source-guard tests (listed in
   `.husky/pre-commit`) when anything under `src/` is staged, and runs
   `npm run typecheck` on every commit, _once
   installed_. `npm install`/`npm ci` install it via the `prepare` script,
