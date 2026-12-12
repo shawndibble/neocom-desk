@@ -3,6 +3,7 @@ import {
   type MinerRunningAccount,
 } from '../corpTaxBook/minerRunningAccount';
 import type { Miner } from '../corpTaxBook/charges';
+import { addLines } from './oreLines';
 import type { OreLine } from './types';
 
 export const RECORD_CHANGE_REASONS = [
@@ -218,4 +219,19 @@ export function recordChangesForPayee(
         [a.before?.payeeId, a.after?.payeeId].some((id) => typeof id === 'string' && isPayee(id))
       )
   );
+}
+
+type RatedOre = Pick<AssignmentTerms, 'oreLines' | 'taxPct'>;
+
+export function termsDiff(before: RatedOre, after: RatedOre) {
+  const quantities = (t: RatedOre) =>
+    new Map(addLines(t.oreLines).map((l) => [l.typeId, l.quantity]));
+  const held = quantities(before);
+  const next = quantities(after);
+  return {
+    ore: [...new Set([...held.keys(), ...next.keys()])]
+      .map((typeId) => ({ typeId, before: held.get(typeId) ?? 0, after: next.get(typeId) ?? 0 }))
+      .filter((l) => l.before !== l.after),
+    rate: before.taxPct === after.taxPct ? null : { before: before.taxPct, after: after.taxPct },
+  };
 }

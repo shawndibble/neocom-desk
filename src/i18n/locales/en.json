@@ -9735,7 +9735,11 @@
         "fixHint": "Fix my records changes your records to match {{corp}}'s book. Money already paid stays where it went: what you paid another Payee for ore that moves becomes credit with them, and whatever the book's bill still lacks stays owed.",
         "fix": "Fix my records",
         "previewTitle": "This is what changes on your records:",
-        "previewLine": "{{payee}}: {{before}} → {{after}}",
+        "previewLine": "{{payee}}: {{change}}",
+        "change": "{{before}} → {{after}}",
+        "oreChange": "{{ore}} {{before}} → {{after}}",
+        "rateChange": "tax {{before}}% → {{after}}%",
+        "reviewed": "no longer needs review",
         "terms": "{{ore}} at {{pct}}%",
         "nothing": "nothing",
         "disagree": "If your records are right: tell {{corp}}, and its officers correct the book or keep the bill and say what to do next.",
@@ -10447,6 +10451,10 @@
           "after": "After",
           "none": "Not assigned",
           "terms": "{{pct}}%: {{tax}}",
+          "moved": "{{before}} → {{after}}",
+          "rate": "Tax rate",
+          "tax": "Tax",
+          "unchanged": "Ore and tax unchanged",
           "kept": "Saved when it happened. It stays here even if the day changes later."
         }
       },
