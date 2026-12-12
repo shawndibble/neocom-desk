@@ -22,17 +22,28 @@ afterEach(() => {
 });
 
 describe('fetchShipModelUrls', () => {
-  it('lists every hull file once and no skin file', async () => {
-    const fetch = stubFetch({ 'hologram-files.json': ['a.hull', 'b.webp', 'a.hull'] });
+  it('lists the index, the backdrop and every hull file once, and no skin file', async () => {
+    const fetch = stubFetch({
+      'ships.json': {
+        types: { 1: 'a', 2: 'b' },
+        hulls: {
+          a: { mesh: 'a.1', normalMaps: ['n.1'] },
+          b: { mesh: 'b.1', normalMaps: ['n.1'] },
+        },
+      },
+    });
 
     const urls = await fetchShipModelUrls();
 
-    expect(urls?.filter((url) => url.startsWith('/hologram/'))).toEqual([
-      '/hologram/a.hull',
-      '/hologram/b.webp',
+    expect(urls).toEqual([
+      `${HOLOGRAM_SKINS_URL}ships.json`,
+      ...Array.from({ length: 6 }, (_, i) => `/hologram/nebula-${i}.webp`),
+      '/hologram/grid.webp',
+      `${HOLOGRAM_SKINS_URL}hulls/a.1.hull`,
+      `${HOLOGRAM_SKINS_URL}normals/n.1.webp`,
+      `${HOLOGRAM_SKINS_URL}hulls/b.1.hull`,
     ]);
-    expect(urls?.filter((url) => url.endsWith('.dat'))).toHaveLength(1);
-    expect(urls?.some((url) => url.startsWith(HOLOGRAM_SKINS_URL))).toBe(false);
+    expect(urls?.some((url) => url.includes('/sets/'))).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -40,7 +51,7 @@ describe('fetchShipModelUrls', () => {
     stubFetch({});
     await expect(fetchShipModelUrls()).resolves.toBeNull();
 
-    stubFetch({ 'hologram-files.json': [] });
+    stubFetch({ 'ships.json': { types: {}, hulls: {} } });
     await expect(fetchShipModelUrls()).resolves.not.toBeNull();
   });
 });

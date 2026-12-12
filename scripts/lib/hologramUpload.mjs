@@ -2,7 +2,8 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const REQUIRED_FOLDER = 'sets';
-const FOLDERS = [REQUIRED_FOLDER, 'decals', 'planes', 'effects', 'occlusion'];
+const FOLDERS = [REQUIRED_FOLDER, 'decals', 'planes', 'effects', 'occlusion', 'hulls', 'normals'];
+const EXTENSIONS = ['.webp', '.hull'];
 
 export async function skinFiles(dir) {
   const names = [];
@@ -12,7 +13,8 @@ export async function skinFiles(dir) {
       throw error;
     });
     for (const entry of entries)
-      if (entry.name.endsWith('.webp')) names.push(`${folder}/${entry.name}`);
+      if (EXTENSIONS.some((extension) => entry.name.endsWith(extension)))
+        names.push(`${folder}/${entry.name}`);
   }
   return names;
 }

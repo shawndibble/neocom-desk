@@ -20,7 +20,9 @@ async function put(folder, name) {
 }
 
 describe('skinFiles', () => {
-  it('lists the images of the sets, decals, planes, effects and occlusion folders, and nothing else', async () => {
+  it('lists the hulls, their normal maps and the images of the skin folders, and nothing else', async () => {
+    await put('hulls', 'mf4_t1.ff.hull');
+    await put('normals', 'mf4_ngm-123456.aa.webp');
     await put('sets', 'hull.aa.webp');
     await put('sets', 'notes.txt');
     await put('decals', 'hull__faction.bb.webp');
@@ -34,6 +36,8 @@ describe('skinFiles', () => {
       'planes/caustics-fa02c0.cc.webp',
       'effects/lightning-cb914d.dd.webp',
       'occlusion/hull.ee.webp',
+      'hulls/mf4_t1.ff.hull',
+      'normals/mf4_ngm-123456.aa.webp',
     ]);
   });
 

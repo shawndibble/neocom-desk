@@ -1,4 +1,4 @@
-import type { Hologram } from '@eveshipfit/hologram';
+import type { Hologram } from './ships';
 import { Camera } from './camera';
 import { addControls } from './controls';
 import { loadFiles } from './load';

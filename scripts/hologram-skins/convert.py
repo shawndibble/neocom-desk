@@ -173,6 +173,43 @@ def occlusion(manifest_path, out_dir):
         print(entry["name"], flush=True)
 
 
+HULL_NORMAL_LIMIT = 512
+BC5_FOURCC = {b"ATI2", b"BC5U"}
+BC5_DXGI = {83, 84}
+FLAT_NORMAL = np.array([[[127, 127, 255]]], dtype=np.uint8)
+
+
+def hull_normal(data):
+    height, width = header(data)
+    fourcc = data[84:88]
+    if fourcc == b"DX10" and struct.unpack_from("<I", data, 128)[0] in BC5_DXGI:
+        offset = 148
+    elif fourcc in BC5_FOURCC:
+        offset = 128
+    else:
+        return FLAT_NORMAL
+    levels = struct.unpack_from("<I", data, 28)[0]
+    while max(width, height) > HULL_NORMAL_LIMIT and levels > 1:
+        offset += width * height
+        width, height, levels = width // 2, height // 2, levels - 1
+    bgra = np.frombuffer(decoder.decode_bc5(data[offset:offset + width * height], width, height), dtype=np.uint8).reshape(height, width, 4)
+    return np.ascontiguousarray(np.dstack([bgra[:, :, 2], bgra[:, :, 1], np.full((height, width), 255, dtype=np.uint8)]))
+
+
+def hull_normals(manifest_path, out_dir):
+    manifest = json.loads(Path(manifest_path).read_text())
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for entry in manifest:
+        try:
+            rgb = hull_normal(Path(entry["file"]).read_bytes())
+            Image.fromarray(rgb, "RGB").save(out / f"{entry['name']}.webp", "WEBP", quality=75, method=6)
+        except Exception as error:
+            print(f"hull normal map {entry['name']}: {error}", file=sys.stderr, flush=True)
+            continue
+        print(entry["name"], flush=True)
+
+
 main(sys.argv[1], sys.argv[2])
 if len(sys.argv) > 4:
     decals(sys.argv[3], sys.argv[4])
@@ -182,3 +219,5 @@ if len(sys.argv) > 8:
     planes(sys.argv[7], sys.argv[8], "effect texture")
 if len(sys.argv) > 10:
     occlusion(sys.argv[9], sys.argv[10])
+if len(sys.argv) > 12:
+    hull_normals(sys.argv[11], sys.argv[12])

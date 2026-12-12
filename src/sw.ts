@@ -91,7 +91,7 @@ registerRoute(
 );
 
 registerRoute(
-  ({ url }) => isHologramIndex(url, self.location.origin, scopePath),
+  ({ url }) => isHologramIndex(url),
   new NetworkFirst({
     cacheName: HOLOGRAM_INDEX_CACHE,
     plugins: [cacheOnly200, notHtml],

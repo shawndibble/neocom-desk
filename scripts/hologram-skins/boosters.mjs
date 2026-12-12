@@ -1,6 +1,6 @@
-import { findEngines } from '../lib/hologramSkins.mjs';
+import { boosterEngines, findEngines } from '../lib/hologramSkins.mjs';
 
-const MAX_TRIANGLES = 40_000;
+const MAX_TRIANGLES = 160_000;
 
 const number = (struct, name) => struct.get(name)[0];
 
@@ -55,6 +55,9 @@ export function boosterTriangles(hull, mesh) {
 }
 
 export function readEngines(file, hull) {
+  const { centre, size } = hullFrame(hull);
+  const placed = boosterEngines(hull.booster?.items, centre, size);
+  if (placed.length > 0) return placed;
   if (boosterAreas(hull).length === 0) return [];
   const mesh = detailedMesh(file().get('Meshes'));
   const triangles = boosterTriangles(hull, mesh);
@@ -63,7 +66,6 @@ export function readEngines(file, hull) {
     .get('PrimaryVertexData')
     .get('Vertices')
     .map((vertex) => vertex.get('Position'));
-  const { centre, size } = hullFrame(hull);
   const round = (value) => Math.round(value * 10000) / 10000;
   return findEngines(vertices, triangles).map(({ position, radius }) => [
     ...position.map((value, axis) => round((value - centre[axis]) / size)),

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { stringTables } from './hologramBlack.mjs';
+import { MAX_ENGINES } from '../../src/features/fittings/ring/hologram/engines.ts';
 
 const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
@@ -326,8 +327,6 @@ export function parseMaterial(bytes) {
   };
 }
 
-const MAX_ENGINES = 8;
-
 export function findEngines(vertices, triangles) {
   const parent = vertices.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -365,6 +364,45 @@ export function findEngines(vertices, triangles) {
     .filter((engine) => engine.radius > 0)
     .slice(0, MAX_ENGINES)
     .map(({ x, y, z, radius }) => ({ position: [x, y, z], radius }));
+}
+
+export function boosterEngines(items, centre, size) {
+  const round = (value) => Math.round(value * 10000) / 10000;
+  const nozzles = [];
+  const placed = (items ?? [])
+    .filter((item) => item?.transform?.length === 16)
+    .map(({ transform: t }) => ({
+      x: t[12],
+      y: t[13],
+      z: t[14],
+      radius: Math.max(Math.hypot(t[0], t[1], t[2]), Math.hypot(t[4], t[5], t[6])) / 2,
+    }))
+    .sort((a, b) => b.radius - a.radius);
+  for (const booster of placed) {
+    const home = nozzles.find(
+      (nozzle) => Math.hypot(nozzle.x - booster.x, nozzle.y - booster.y) <= nozzle.radius * 0.9
+    );
+    if (home) home.z = Math.min(home.z, booster.z);
+    else nozzles.push({ ...booster });
+  }
+  const left = nozzles
+    .map(({ x, y, z, radius }) => [
+      round((x - centre[0]) / size),
+      round((y - centre[1]) / size),
+      round((z - centre[2]) / size),
+      round(radius / size),
+    ])
+    .sort((a, b) => b[3] - a[3] || Math.abs(b[0]) - Math.abs(a[0]) || b[0] - a[0]);
+  const mirrors = ([x, y, z, r], [ox, oy, oz]) =>
+    Math.abs(x) > r && Math.abs(x + ox) <= r && Math.abs(y - oy) <= r && Math.abs(z - oz) <= r;
+  const picked = [];
+  while (left.length > 0 && picked.length < MAX_ENGINES) {
+    const nozzle = left.shift();
+    const mirror = left.findIndex((other) => mirrors(nozzle, other));
+    const group = mirror < 0 ? [nozzle] : [nozzle, ...left.splice(mirror, 1)];
+    if (picked.length + group.length <= MAX_ENGINES) picked.push(...group);
+  }
+  return picked;
 }
 
 const MAX_LIGHTS = 64;

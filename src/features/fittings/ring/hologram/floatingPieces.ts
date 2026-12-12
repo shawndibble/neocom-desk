@@ -1,4 +1,4 @@
-import type { Hull } from '@eveshipfit/hologram';
+import type { Hull } from './hull';
 import type { TriangleSource } from './areaDraws';
 
 export interface ShownHull extends Hull {
