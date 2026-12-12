@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, MenuGroup, MenuItem, Modal } from '@/components/ui';
+import { MenuGroup, MenuItem, Modal } from '@/components/ui';
+import { textActionClassName } from '@/components/ui/textActionClassName';
 import { restoreHaulingItem, hideHaulingItem, useHaulingHidden } from './haulingHidden';
 import { ItemMoreActions } from './ItemContextMenu';
 
@@ -12,6 +13,7 @@ export function HaulingItemActions({ row }: { row: { typeId: number; name: strin
       itemName={row.name}
       variant="ghost"
       size="sm"
+      hints={false}
       extraItems={
         <MenuGroup id="other">
           <MenuItem onSelect={() => void hideHaulingItem({ typeId: row.typeId, name: row.name })}>
@@ -30,9 +32,15 @@ export function HaulingHiddenNote({ onShow }: { onShow: () => void }) {
   return (
     <span className="inline-flex items-center gap-2 text-[0.6875rem] text-text-dim">
       {t('market.hauling.hidden.note', { count })}
-      <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={onShow}>
+      <button
+        type="button"
+        className={textActionClassName()}
+        aria-haspopup="dialog"
+        aria-label={t('market.hauling.hidden.showLabel')}
+        onClick={onShow}
+      >
         {t('market.hauling.hidden.show')}
-      </Button>
+      </button>
     </span>
   );
 }
@@ -49,6 +57,15 @@ export function HaulingHiddenModal({
   const { t } = useTranslation();
   const items = useHaulingHidden((s) => s.value);
   const restored = useRef(false);
+  const emptyRef = useRef<HTMLParagraphElement>(null);
+  const restore = (event: MouseEvent<HTMLButtonElement>, typeId: number) => {
+    const row = event.currentTarget.closest('li');
+    const next = row?.nextElementSibling ?? row?.previousElementSibling;
+    restored.current = true;
+    void restoreHaulingItem(typeId).then(() =>
+      (next?.querySelector('button') ?? emptyRef.current)?.focus()
+    );
+  };
   const close = () => {
     onClose();
     if (restored.current) onRestored();
@@ -59,7 +76,9 @@ export function HaulingHiddenModal({
       <div className="flex flex-col gap-3">
         <p className="text-xs text-text-dim">{t('market.hauling.hidden.hint')}</p>
         {items.length === 0 ? (
-          <p className="text-sm text-text-dim">{t('market.hauling.hidden.none')}</p>
+          <p ref={emptyRef} tabIndex={-1} className="text-sm text-text-dim">
+            {t('market.hauling.hidden.none')}
+          </p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {[...items]
@@ -67,17 +86,14 @@ export function HaulingHiddenModal({
               .map((item) => (
                 <li key={item.typeId} className="flex items-center justify-between gap-3 py-1.5">
                   <span className="min-w-0 text-sm break-words">{item.name}</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
+                  <button
+                    type="button"
+                    className={textActionClassName('shrink-0')}
                     aria-label={t('market.hauling.hidden.restoreItem', { item: item.name })}
-                    onClick={() => {
-                      restored.current = true;
-                      void restoreHaulingItem(item.typeId);
-                    }}
+                    onClick={(event) => restore(event, item.typeId)}
                   >
                     {t('market.hauling.hidden.restore')}
-                  </Button>
+                  </button>
                 </li>
               ))}
           </ul>

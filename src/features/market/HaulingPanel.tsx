@@ -793,7 +793,9 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           title={t('market.hauling.emptyTitle')}
           hint={
             hiddenCount === 0
-              ? t('market.hauling.emptyHint', { scanned: state.scan.scanned })
+              ? t(`market.hauling.emptyHint${hiddenItems.length > 0 ? 'Hidden' : ''}`, {
+                  scanned: state.scan.scanned,
+                })
               : instant
                 ? t(`market.hauling.emptyHiddenHintInstant${hiddenKeySuffix}`, {
                     scanned: state.scan.scanned,
@@ -1229,7 +1231,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       <HaulingHiddenModal
         open={hiddenOpen}
         onClose={() => setHiddenOpen(false)}
-        onRestored={loopShape ? refreshLoop : reload}
+        onRestored={loopShape ? refreshLoop : refresh}
       />
       {copyStatus === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
       {copyStatus === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}

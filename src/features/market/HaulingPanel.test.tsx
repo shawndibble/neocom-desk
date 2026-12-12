@@ -112,6 +112,7 @@ let mainState: HaulingScanState | null = null;
 let orderSlots: { free: number; total: number } | null = null;
 const scanModes: string[] = [];
 const scanCalls: { from: unknown; to: unknown; enabled: boolean }[] = [];
+const refreshScan = vi.fn();
 vi.mock('./useHaulingScan', () => ({
   useHaulingScan: (
     from: unknown,
@@ -124,7 +125,7 @@ vi.mock('./useHaulingScan', () => ({
     scanCalls.push({ from, to, enabled });
     const state =
       mainState ?? (from === 'any' ? ANY_FROM_READY : mode === 'instant' ? INSTANT_READY : READY);
-    return { state, refresh: vi.fn() };
+    return { state, refresh: refreshScan };
   },
   useHaulingFees: () => ({ accountingLevel: 5, brokerRelationsLevel: 4, at: () => FEES }),
 }));
@@ -287,9 +288,14 @@ describe('HaulingPanel rows select, the rail shows the detail', () => {
     expect(await screen.findByText('1 hidden by you')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /include damage control ii/i })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Show' }));
+    await user.click(screen.getByRole('button', { name: 'Show hidden items' }));
     await user.click(screen.getByRole('button', { name: 'Restore Damage Control II' }));
-    expect(await screen.findByText('Nothing is hidden.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing is hidden.')).toHaveFocus();
+    expect(refreshScan).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(refreshScan).toHaveBeenCalledTimes(1);
+    expect(row()).toBeInTheDocument();
   });
 
   it('a click selects the row and shows its detail in the rail; a second click clears it', async () => {

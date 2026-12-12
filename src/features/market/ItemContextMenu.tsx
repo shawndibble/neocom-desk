@@ -286,9 +286,9 @@ export function ItemContextMenu(props: ItemContextMenuProps) {
 }
 
 export function ItemMoreActions(
-  props: ItemMenuProps & Pick<ComponentProps<typeof RowMoreActions>, 'variant' | 'size'>
+  props: ItemMenuProps & Pick<ComponentProps<typeof RowMoreActions>, 'variant' | 'size' | 'hints'>
 ) {
-  const { typeId, itemName, variant, size } = props;
+  const { typeId, itemName, variant, size, hints } = props;
   const [alertOpen, setAlertOpen] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
   const items = useItemMenuItems(
@@ -304,7 +304,7 @@ export function ItemMoreActions(
   return (
     <>
       <RowActionsContext.Provider value={{ name: itemName, items, onOpenChange }}>
-        <RowMoreActions variant={variant} size={size} />
+        <RowMoreActions variant={variant} size={size} hints={hints} />
       </RowActionsContext.Provider>
       {alertOpen && (
         <PriceAlertDialog typeId={typeId} itemName={itemName} onClose={() => setAlertOpen(false)} />

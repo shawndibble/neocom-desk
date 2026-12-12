@@ -1,3 +1,4 @@
+import { isId, isRecord } from '@/engine/guards';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { clearHaulingScanCache } from './haulingData';
 
@@ -10,10 +11,7 @@ function parseHidden(raw: unknown): readonly HiddenHaulingItem[] | null {
   if (!Array.isArray(raw)) return null;
   return raw.filter(
     (item): item is HiddenHaulingItem =>
-      typeof item === 'object' &&
-      item !== null &&
-      typeof item.typeId === 'number' &&
-      typeof item.name === 'string'
+      isRecord(item) && isId(item.typeId) && typeof item.name === 'string'
   );
 }
 

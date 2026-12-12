@@ -57,7 +57,7 @@ for (const [size, { viewport, hasTouch }] of Object.entries(SIZES)) {
       await note.scrollIntoViewIfNeeded();
       await shot(page, `2-footer-${size}`);
 
-      await press(page.getByRole('button', { name: 'Show', exact: true }));
+      await press(page.getByRole('button', { name: 'Show hidden items' }));
       await shot(page, `3-list-${size}`);
       await page.keyboard.press('Escape');
 
