@@ -143,7 +143,7 @@ describe('orderRowSummary', () => {
     expect(orderRowSummary(row)).toBeNull();
   });
 
-  it('reports the shortfall for a below-floor row', () => {
+  it('reports what each sale loses as listed for a below-floor row, owing tax and no second broker fee', () => {
     const row: OpenOrderRow = {
       ...BASE_ROW,
       problem: 'belowFloor',
@@ -151,7 +151,7 @@ describe('orderRowSummary', () => {
       belowFloor: true,
       floor: { relist: 700, fill: 600 },
     };
-    expect(orderRowSummary(row)).toEqual({ kind: 'belowFloor', lossPerUnit: 200 });
+    expect(orderRowSummary(row)).toEqual({ kind: 'belowFloor', lossPerUnit: 100 });
   });
 
   it('reports days left and stock for an expiring row', () => {

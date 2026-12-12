@@ -155,7 +155,7 @@ describe('OrderDetailModal', () => {
     expect(screen.getByText('Put the price up')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy 700.00' })).toBeInTheDocument();
     expect(
-      screen.getByText(/Every unit sells for 200.00 ISK less than it cost you to make/)
+      screen.getByText(/Every unit sells for 100.00 ISK less than it cost you to make/)
     ).toBeInTheDocument();
     expect(screen.getByText('-28.6%')).toBeInTheDocument();
   });

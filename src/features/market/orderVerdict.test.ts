@@ -73,7 +73,7 @@ describe('orderVerdict', () => {
     expect(verdict?.price).toBe(449.9);
   });
 
-  it('says raise the price for a below-floor order, with the shortfall and the rounded-up target', () => {
+  it('says raise the price for a below-floor order, with the loss a sale takes as listed and the rounded-up target', () => {
     const row: OpenOrderRow = {
       ...BASE_ROW,
       problem: 'belowFloor',
@@ -81,7 +81,7 @@ describe('orderVerdict', () => {
       belowFloor: true,
       floor: { relist: 700, fill: 600 },
     };
-    expect(orderVerdict(row)).toEqual({ kind: 'raisePrice', amount: 200, price: 700 });
+    expect(orderVerdict(row)).toEqual({ kind: 'raisePrice', amount: 100, price: 700 });
   });
 
   it('rounds the raise-price target up to a legal price, even when the exact floor is not one', () => {
