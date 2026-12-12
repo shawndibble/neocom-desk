@@ -109,6 +109,7 @@ const ANY_FROM_READY: HaulingScanState = {
 
 let mainState: HaulingScanState | null = null;
 let orderSlots: { free: number; total: number } | null = null;
+let ownOrders: { orders: object[] }[] = [];
 const scanModes: string[] = [];
 const scanCalls: { from: unknown; to: unknown; enabled: boolean }[] = [];
 vi.mock('./useHaulingScan', () => ({
@@ -134,6 +135,9 @@ vi.mock('./useHaulingLoop', () => ({
     fill: { status: 'off', retry: vi.fn() },
     editing: { locked: false, edit: vi.fn(), replan: vi.fn() },
   }),
+}));
+vi.mock('./openOrdersData', () => ({
+  loadAllCharactersOpenOrders: () => Promise.resolve({ entries: ownOrders, skipped: [] }),
 }));
 vi.mock('./useOrderSlots', () => ({
   useOrderSlots: () => ({ slots: orderSlots, reload: vi.fn() }),
@@ -245,6 +249,7 @@ beforeEach(() => {
   useActiveCharacter.setState({ activeCharacterId: null });
   mainState = null;
   orderSlots = null;
+  ownOrders = [];
   fillState = { status: 'idle' };
   fillInput = null;
   fillFind.mockClear();
@@ -264,6 +269,18 @@ afterEach(() => {
 });
 
 describe('HaulingPanel rows select, the rail shows the detail', () => {
+  it('says how many units you already list at the destination, in the row and its detail', async () => {
+    ownOrders = [
+      {
+        orders: [{ type_id: 2048, location_id: AMARR.stationId, price: 160, volume_remain: 40 }],
+      },
+    ];
+    renderPanel();
+    expect(await screen.findByText('You list 40')).toBeInTheDocument();
+    await userEvent.setup().click(row());
+    expect(screen.getByText(/You list 40 at /)).toBeInTheDocument();
+  });
+
   it('has no row ⋮ or row menu; the item’s menu lives in its detail', async () => {
     const user = userEvent.setup();
     const { actions } = renderPanel();

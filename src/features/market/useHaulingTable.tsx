@@ -115,6 +115,7 @@ export function useHaulingTable({
             name={row.name}
             flags={row.flags}
             cards={cards}
+            listed={row.mode === 'list' ? row.listed?.units : undefined}
             note={added && t('market.hauling.addedFrom', { category: added })}
           />
         );

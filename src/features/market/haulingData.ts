@@ -68,6 +68,7 @@ export interface ListHaulingScanRow extends HaulingScanRowBase {
   mode: 'list';
   demand: DemandSummary;
   sale: SaleEstimate;
+  listed?: { units: number; price: number };
 }
 
 export interface InstantHaulingScanRow extends HaulingScanRowBase {

@@ -4,6 +4,7 @@ import { Checkbox, DataTableDenseCell, TypeIcon } from '@/components/ui';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { cx } from '@/lib/cx';
+import { formatCount } from '@/lib/formatCount';
 import { DemandMark } from './DemandMark';
 import { HaulingFlagWord } from './HaulingFlagWord';
 import { formatSignedPct } from './format';
@@ -36,13 +37,16 @@ export function HaulingItemCell({
   flags,
   cards,
   note,
+  listed,
 }: {
   typeId: number;
   name: string;
   flags: HaulingViewRow['flags'];
   cards: boolean;
   note?: string | null;
+  listed?: number;
 }) {
+  const { t } = useTranslation();
   const nameAndNotes = (
     <span className="flex min-w-0 flex-col">
       <span
@@ -52,8 +56,13 @@ export function HaulingItemCell({
       >
         {name}
       </span>
-      {(flags.length > 0 || note) && (
+      {(flags.length > 0 || note || listed !== undefined) && (
         <span className="flex flex-wrap gap-x-2 leading-tight">
+          {listed !== undefined && (
+            <span className="text-[0.6875rem] whitespace-nowrap text-text-dim">
+              {t('market.hauling.youList', { units: formatCount(listed) })}
+            </span>
+          )}
           {note && <span className="text-[0.6875rem] text-text-dim">{note}</span>}
           {flags.map((flag) => (
             <HaulingFlagWord key={flag} flag={flag} />

@@ -191,7 +191,8 @@ export function hubLadders(
 export interface SaleEstimate {
   price: number;
   lowestAsk: number;
-  undercutPrice: number;
+  undercutPrice: number | null;
+  ownPrice?: number | null;
   recentSalePrice: number;
   unitsAhead: number;
   dailyVolume: number;
@@ -199,10 +200,19 @@ export interface SaleEstimate {
   demandCapUnits: number;
 }
 
+function cheapestOfOthers(
+  ladder: readonly LadderLevel[],
+  ownLadder: readonly LadderLevel[]
+): number | null {
+  const yours = new Map(ownLadder.map((level) => [level.price, level.orders]));
+  return ladder.find((level) => level.orders > (yours.get(level.price) ?? 0))?.price ?? null;
+}
+
 export function estimateSale(input: {
   ladder: readonly LadderLevel[];
   dailyVolume: number;
   recentSalePrice: number | null;
+  ownLadder?: readonly LadderLevel[];
   thresholds?: HaulingThresholds;
 }): SaleEstimate | null {
   const { ladder, dailyVolume, recentSalePrice } = input;
@@ -210,9 +220,11 @@ export function estimateSale(input: {
   if (ladder.length === 0 || dailyVolume <= 0 || recentSalePrice === null) return null;
 
   const lowestAsk = ladder[0]!.price;
-  const undercut = undercutPrice(lowestAsk) ?? lowestAsk;
-  const raw = Math.min(undercut, recentSalePrice);
-  const price = roundPriceDown(raw) ?? raw;
+  const yours = input.ownLadder?.[0]?.price ?? Infinity;
+  const rival = cheapestOfOthers(ladder, input.ownLadder ?? []);
+  const undercut = rival === null ? null : (undercutPrice(rival) ?? rival);
+  const raw = Math.min(yours, undercut ?? Infinity, recentSalePrice);
+  const price = raw === yours ? yours : (roundPriceDown(raw) ?? raw);
 
   const reach = price * (1 + thresholds.crowdedBand);
   const unitsAhead = ladder.reduce((sum, l) => (l.price <= reach ? sum + l.units : sum), 0);
@@ -222,6 +234,7 @@ export function estimateSale(input: {
     price,
     lowestAsk,
     undercutPrice: undercut,
+    ownPrice: yours <= (rival ?? Infinity) ? yours : null,
     recentSalePrice,
     unitsAhead,
     dailyVolume,

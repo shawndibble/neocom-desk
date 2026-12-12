@@ -77,6 +77,14 @@ function Header({
       {row.flags.map((flag) => (
         <HaulingFlagWord key={flag} flag={flag} />
       ))}
+      {row.mode === 'list' && row.listed && (
+        <span className="whitespace-nowrap">
+          {t('market.hauling.itemDetail.youListAt', {
+            units: formatCount(row.listed.units),
+            price: formatMarketIsk(row.listed.price),
+          })}
+        </span>
+      )}
       <span className="whitespace-nowrap">
         {t('market.hauling.itemDetail.lane', {
           from: row.fromHub.systemName,
@@ -366,9 +374,15 @@ function TheMath({
 }
 
 function whyPriceKey(sale: ListHaulingScanRow['sale']) {
-  const tick = sale.undercutPrice < sale.lowestAsk;
-  const rounded = sale.price < Math.min(sale.undercutPrice, sale.recentSalePrice);
-  if (tick) return rounded ? 'whyTickRounded' : 'whyTick';
+  const { ownPrice, undercutPrice } = sale;
+  const rounded =
+    sale.price < Math.min(ownPrice ?? Infinity, undercutPrice ?? Infinity, sale.recentSalePrice);
+  if (ownPrice != null) {
+    if (undercutPrice === null) return rounded ? 'whyOwnOnlyRounded' : 'whyOwnOnly';
+    return rounded ? 'whyOwnRounded' : 'whyOwn';
+  }
+  if (undercutPrice !== null && undercutPrice < sale.lowestAsk)
+    return rounded ? 'whyTickRounded' : 'whyTick';
   return rounded ? 'whyAskRounded' : 'whyAsk';
 }
 
@@ -437,7 +451,8 @@ function ListingBody({
           </b>{' '}
           {t(`market.hauling.itemDetail.${whyPriceKey(sale)}`, {
             recent: formatMarketIsk(sale.recentSalePrice),
-            undercut: formatMarketIsk(sale.undercutPrice),
+            undercut: formatMarketIsk(sale.undercutPrice ?? 0),
+            own: formatMarketIsk(sale.ownPrice ?? 0),
           })}
         </p>
         <p className="text-xs text-text-dim">

@@ -127,17 +127,21 @@ export function useLoopLineColumns(
     item: {
       primary: true,
       sortValue: (line) => line.name.toLowerCase(),
-      render: (line) => (
-        <HaulingItemCell
-          typeId={line.typeId}
-          name={line.name}
-          flags={rowOf(line)?.flags ?? []}
-          cards={cards}
-          note={
-            tagSellNow && !postsOrder(line.candidate) ? t('market.hauling.modes.instant') : null
-          }
-        />
-      ),
+      render: (line) => {
+        const row = rowOf(line);
+        return (
+          <HaulingItemCell
+            typeId={line.typeId}
+            name={line.name}
+            flags={row?.flags ?? []}
+            cards={cards}
+            listed={row?.mode === 'list' ? row.listed?.units : undefined}
+            note={
+              tagSellNow && !postsOrder(line.candidate) ? t('market.hauling.modes.instant') : null
+            }
+          />
+        );
+      },
     },
     units: {
       align: 'right',
