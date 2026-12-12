@@ -201,7 +201,7 @@ anyway.
 
 ## 7. File the tickets
 
-`gh issue create` against `shawndibble/neocom-desk`
+`gh issue create` against `neocomdesk/neocom-desk`
 (`docs/agents/issue-tracker.md`, heredoc body). **Labels: `--label enhancement
 --label ready-for-agent`** — `--label bug` when the drift misleads (an icon
 whose meaning contradicts another's, a link to the wrong place). Every issue

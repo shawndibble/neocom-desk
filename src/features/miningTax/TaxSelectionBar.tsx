@@ -41,7 +41,10 @@ export function TaxSelectionBar({
   onChangePayee,
 }: TaxSelectionBarProps) {
   return (
-    <div ref={toolbarRef} className="sticky bottom-[var(--bottom-nav-clearance)] z-30 md:bottom-3">
+    <div
+      ref={toolbarRef}
+      className="sticky bottom-[var(--bottom-action-clearance)] z-30 md:bottom-3"
+    >
       <SelectionToolbar
         selectedCount={selectedRows.length}
         canSelectAll={selectableVisible.some((dr) => !selection.has(dr.key))}

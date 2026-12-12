@@ -723,6 +723,7 @@ export function OpenOrdersPanel({
                     columns={columns}
                     rows={viewRows}
                     rowKey={(row) => row.orderId}
+                    virtualize="auto"
                     rowContextMenu={rowContextMenu}
                     rowMoreActions
                     onRowClick={openDetails}

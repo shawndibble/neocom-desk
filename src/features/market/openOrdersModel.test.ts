@@ -686,6 +686,17 @@ describe('buildOpenOrderRows — cost basis and floor', () => {
     expect(row.belowFloor).toBe(true);
   });
 
+  it('does not mark belowFloor a sell order priced between its fill and relist floors, since it still sells at a profit', () => {
+    const input = (price: number) =>
+      baseInput({
+        snapshot: makeSnapshot([makeEntry({ orders: [makeOrder({ price })] })]),
+        costBases,
+      });
+    const { fill, relist } = firstRow(input(501)).floor!;
+    const row = firstRow(input((fill + relist) / 2));
+    expect(row.belowFloor).toBe(false);
+  });
+
   it('never marks a buy order belowFloor even if the price is under the sell floor', () => {
     const row = firstRow(
       baseInput({

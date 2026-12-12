@@ -12,13 +12,21 @@ export function isOpenJob(job: Pick<IndustryJob, 'status'>): boolean {
 export function mergeJobHistory(
   stored: readonly IndustryJob[],
   fetched: readonly IndustryJob[]
-): IndustryJob[] {
+): { jobs: IndustryJob[]; changed: boolean } {
   const byId = new Map<number, IndustryJob>(stored.map((job) => [job.job_id, job]));
+  let changed = false;
   for (const job of fetched) {
-    if (isDeliveredJob(job)) byId.set(job.job_id, job);
-    else if (!isOpenJob(job)) byId.delete(job.job_id);
+    const was = byId.get(job.job_id);
+    if (isDeliveredJob(job)) {
+      changed ||= was === undefined || JSON.stringify(was) !== JSON.stringify(job);
+      byId.set(job.job_id, job);
+    } else if (!isOpenJob(job) && was !== undefined) {
+      changed = true;
+      byId.delete(job.job_id);
+    }
   }
-  return [...byId.values()].sort((a, b) => Date.parse(b.end_date) - Date.parse(a.end_date));
+  const jobs = [...byId.values()].sort((a, b) => Date.parse(b.end_date) - Date.parse(a.end_date));
+  return { jobs, changed };
 }
 
 export interface LoggedRunRef {

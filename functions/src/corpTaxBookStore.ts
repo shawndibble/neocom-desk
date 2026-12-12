@@ -534,7 +534,11 @@ export async function mergeObservedInto(
   extractions: readonly MirrorExtraction[] = [],
   touched?: Set<string>
 ): Promise<number> {
-  const rows = stampRows(incoming, await loadStampContext(deps.db, corporationId, extractions));
+  if (incoming.length === 0) return 0;
+  const rows = stampRows(
+    incoming,
+    await loadStampContext(deps.db, corporationId, extractions, incoming)
+  );
   let observedChanged = 0;
   const pulls = touched ?? new Set<string>();
   for (const part of chunk(rows, CHUNK)) {
@@ -1025,11 +1029,7 @@ function minerCharacters(minerId: string, miner: Data | undefined): number[] {
 
 function minerReaders(minerId: string, miner: Data | undefined): number[] {
   if (!miner) return minerCharacters(minerId, miner);
-  return minerReaderIds({
-    characterIds: miner.characterIds as number[],
-    officerClaimed: (miner.officerClaimed as number[] | undefined) ?? [],
-    pendingConfirmation: (miner.pendingConfirmation as number[] | undefined) ?? [],
-  });
+  return minerReaderIds(minerDocOf(miner)!);
 }
 
 function requireDirectorAbove(c: EditCtx, amounts: readonly number[]): void {
@@ -1120,6 +1120,7 @@ const minerDocOf = (miner: Data | undefined) =>
     characterIds: (miner.characterIds as number[] | undefined) ?? [],
     officerClaimed: miner.officerClaimed as number[] | undefined,
     pendingConfirmation: miner.pendingConfirmation as number[] | undefined,
+    ownerChangedIds: miner.ownerChangedIds as number[] | undefined,
   };
 
 async function confirmDeclaration(
@@ -1419,10 +1420,10 @@ function aliasesAfter(
 }
 
 function readersAfterUnlink(miner: Data, characterId: number): string[] {
+  const doc = minerDocOf(miner)!;
   return minerReaderIds({
-    characterIds: (miner.characterIds as number[]).filter((x) => x !== characterId),
-    officerClaimed: miner.officerClaimed as number[] | undefined,
-    pendingConfirmation: miner.pendingConfirmation as number[] | undefined,
+    ...doc,
+    characterIds: doc.characterIds.filter((x) => x !== characterId),
   }).map((x) => `char:${x}`);
 }
 

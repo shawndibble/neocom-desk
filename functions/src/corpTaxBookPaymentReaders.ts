@@ -4,6 +4,7 @@ import { currentMinerOf, type MatchMiner } from './corpTaxBookDonationMatch.js';
 export interface ReaderMiner extends MatchMiner {
   officerClaimed?: readonly number[];
   pendingConfirmation?: readonly number[];
+  ownerChangedIds?: readonly number[];
 }
 
 export function paymentReaders(

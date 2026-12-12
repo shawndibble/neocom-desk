@@ -12,6 +12,7 @@ import { characterModifiers, NO_CHARACTER_MODIFIERS } from '@/engine/industry/ch
 import { orderFloor } from '@/engine/market/orderFloor';
 import { adviseOrder } from './orderAdvice';
 import { doThisPrice, orderDoThis } from './orderDoThis';
+import { orderExits } from './orderExits';
 
 const JITA_SYSTEM = 30000142;
 const AMARR_SYSTEM = 30002187;
@@ -377,10 +378,13 @@ describe('Order Detail copy price and keep per unit', () => {
       problem: 'belowFloor',
       problems: ['belowFloor'],
       belowFloor: true,
-      floor: { relist: 520, fill: 490 },
+      floor: { relist: 520, fill: 510 },
     });
-    expect(call(row)).toEqual({ copyPrice: 520, keepPerUnit: -20 });
+    expect(call(row)).toEqual({ copyPrice: 520, keepPerUnit: -10 });
     expect(call(row).keepPerUnit).toBe(-adviseOrder(row).verdict!.amount!);
+    expect(call(row).keepPerUnit).toBe(
+      orderExits({ row }).find((exit) => exit.kind === 'hold')!.netPerUnit
+    );
   });
 
   it('copies nothing when the call is to hold: "let it go" and "leave it alone" keep your own price', () => {

@@ -12,8 +12,8 @@ async function writeHistory(
 ): Promise<void> {
   try {
     const stored = await db.industryJobHistory.get(characterId);
-    const jobs = mergeJobHistory(stored?.jobs ?? [], fetched);
-    if (stored && JSON.stringify(stored.jobs) === JSON.stringify(jobs)) return;
+    const { jobs, changed } = mergeJobHistory(stored?.jobs ?? [], fetched);
+    if (stored && !changed) return;
     await db.industryJobHistory.put({
       ...stored,
       characterId,

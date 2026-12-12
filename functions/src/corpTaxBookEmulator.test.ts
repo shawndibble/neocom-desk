@@ -39,6 +39,7 @@ import {
   dismissGroupingAnswer,
   promoteProvenClaims,
   editBook,
+  refreshPaymentReaders,
   listPendingGroupings,
   readStatementByToken,
   reclaimBook,
@@ -49,6 +50,7 @@ import {
   type BookDeps,
 } from './corpTaxBookStore.js';
 import { SRP_CLAIMS, SRP_COLLECTIONS } from './srpTypes.js';
+import { noteCharacterOwner } from './corpTaxBookOwnerChange.js';
 import { VETTING_COLLECTIONS } from './vettingTypes.js';
 import {
   installBookWriteTracking,
@@ -2485,6 +2487,91 @@ emulatorSuite('Corp Tax Book callables (emulator)', () => {
       expect(
         await reason(edit(ACCOUNTANT, { action: 'updateSettings', patch: { graceHours: 1 } }))
       ).toBe('not-an-officer');
+    });
+  });
+
+  describe('a Character seen under a new owner (#7376)', () => {
+    const SOLD = 11;
+    const KEPT = 12;
+    const billedBy = () => db.collection('corpTaxBookBilledBy').doc(`char:${SOLD}`);
+
+    async function seedGroup() {
+      await turnOn();
+      await minedHere(SOLD, KEPT);
+      const both = [`char:${SOLD}`, `char:${KEPT}`];
+      await book()
+        .collection('miners')
+        .doc('m1')
+        .set({ id: 'm1', characterIds: [SOLD, KEPT], mainCharacterId: KEPT, uids: both });
+      await book()
+        .collection('payments')
+        .doc('p1')
+        .set({
+          id: 'p1',
+          minerId: 'm1',
+          characterId: SOLD,
+          uid: `char:${SOLD}`,
+          uids: both,
+          amount: 5,
+          at: '2026-10-17T00:00:00Z',
+        });
+      await book().collection('lateNotices').doc('n1').set({ id: 'n1', minerId: 'm1', uids: both });
+    }
+
+    it('stamps the first owner seen, and drops nothing', async () => {
+      await seedGroup();
+      expect(await noteCharacterOwner(db, SOLD, 'old')).toBe('stamped');
+      expect((await billedBy().get()).get('ownerHash')).toBe('old');
+      expect((await book().collection('payments').doc('p1').get()).get('uid')).toBe(`char:${SOLD}`);
+    });
+
+    it('writes nothing while the owner is the same', async () => {
+      await seedGroup();
+      await noteCharacterOwner(db, SOLD, 'old');
+      const before = (await billedBy().get()).updateTime!;
+      expect(await noteCharacterOwner(db, SOLD, 'old')).toBe('same');
+      expect((await billedBy().get()).updateTime!.isEqual(before)).toBe(true);
+    });
+
+    it('drops the old owner’s lines from the new owner, and a reader refresh keeps them dropped', async () => {
+      await seedGroup();
+      await noteCharacterOwner(db, SOLD, 'old');
+      expect(await noteCharacterOwner(db, SOLD, 'new')).toBe('dropped');
+
+      const observed = await book().collection('observed').get();
+      expect(observed.docs.filter((d) => d.get('characterId') === SOLD)).not.toHaveLength(0);
+      expect(observed.docs.some((d) => d.get('uid') === `char:${SOLD}`)).toBe(false);
+      expect(observed.docs.some((d) => d.get('uid') === `char:${KEPT}`)).toBe(true);
+      const miner = (await book().collection('miners').doc('m1').get()).data();
+      expect(miner).toMatchObject({ uids: [`char:${KEPT}`], ownerChangedIds: [SOLD] });
+      expect((await book().collection('lateNotices').doc('n1').get()).get('uids')).toEqual([
+        `char:${KEPT}`,
+      ]);
+      const payment = async () => (await book().collection('payments').doc('p1').get()).data();
+      expect(await payment()).toMatchObject({ uids: [`char:${KEPT}`] });
+      expect(await payment()).not.toHaveProperty('uid');
+      expect((await billedBy().get()).get('ownerHash')).toBe('new');
+
+      await book().update({ paymentReadersAt: FieldValue.delete() });
+      await refreshPaymentReaders(db, CORP, now);
+      expect((await payment())?.uids).toEqual([`char:${KEPT}`]);
+    });
+
+    it('judges a pointer with no hash yet by the Player link the old owner proved', async () => {
+      await seedGroup();
+      await db
+        .collection('playerCharacters')
+        .doc(String(SOLD))
+        .set({ characterId: SOLD, playerId: String(SOLD), ownerHash: 'old', provenAt: 'x' });
+      expect(await noteCharacterOwner(db, SOLD, 'new')).toBe('dropped');
+      expect((await book().collection('miners').doc('m1').get()).get('ownerChangedIds')).toEqual([
+        SOLD,
+      ]);
+    });
+
+    it('does nothing for a Character no book bills', async () => {
+      expect(await noteCharacterOwner(db, 999, 'any')).toBe('unbilled');
+      expect((await db.collection('corpTaxBookBilledBy').doc('char:999').get()).exists).toBe(false);
     });
   });
 

@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/i18n';
 import { stubViewport } from '@/test/viewport';
 import { Spinner } from './Spinner';
 
@@ -72,6 +73,19 @@ describe('Spinner', () => {
     render(<Spinner block="panel" label="Loading orders" />);
     expect(screen.queryByRole('status')).toBeNull();
     restore();
+  });
+
+  it.each(['page', 'panel'] as const)(
+    'block="%s" writes its label by default, in the app language',
+    (block) => {
+      render(<Spinner block={block} delayMs={0} />);
+      expect(screen.getByRole('status', { name: 'Loading' })).toHaveTextContent('Loading');
+    }
+  );
+
+  it('lets a block spinner opt out of its label', () => {
+    render(<Spinner block="panel" label="Loading orders" delayMs={0} showLabel={false} />);
+    expect(screen.getByRole('status', { name: 'Loading orders' })).toHaveTextContent('');
   });
 
   it('adds no wrapper without block', () => {

@@ -12,7 +12,7 @@ import {
   cachedShipModelUrls,
   fetchShipModelUrls,
   shipModelBytes,
-} from '@/features/fittings/ring/hologram/shipModelFiles';
+} from '@/features/fittings/ring/shipModelFiles';
 import {
   cachedItemIconUrls,
   downloadItemIcon,

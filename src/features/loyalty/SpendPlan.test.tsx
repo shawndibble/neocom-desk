@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@/i18n';
 import type { SpendPlanResult, SpendStop } from '@/engine/loyalty/spendPlan';
 import type { LoyaltyOfferRow } from './offerRows';
@@ -241,5 +241,20 @@ describe('SpendPlanPanel', () => {
     renderPlan({ ...data, rowsById: new Map([[1, row]]) });
     expect(screen.getByText('5× Caldari Navy Tag')).toBeInTheDocument();
     expect(screen.getByText('1 owned')).toBeInTheDocument();
+  });
+
+  it('leads the totals with profit and its ISK/LP, and counts redemptions in words', () => {
+    renderPlan(view({}));
+    expect(screen.getByText('Profit').parentElement).toHaveTextContent(
+      /^Profit300K.*\(1,000 ISK\/LP\)$/
+    );
+    expect(screen.getByText('300 / 350')).toBeInTheDocument();
+    expect(screen.getByText('3 times')).toBeInTheDocument();
+    cleanup();
+    renderPlan({
+      ...view({}),
+      result: { ...view({}).result, rows: [{ ...view({}).result.rows[0]!, redemptions: 1_200 }] },
+    });
+    expect(screen.getByText('1,200 times')).toBeInTheDocument();
   });
 });

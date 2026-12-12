@@ -5,7 +5,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Skill, Agent, Task, TodoWrit
 ---
 
 You are running one iteration of the autonomous ticket loop for **Neocom Desk**
-(`shawndibble/neocom-desk`). Do exactly one ticket, end to end, then stop.
+(`neocomdesk/neocom-desk`). Do exactly one ticket, end to end, then stop.
 
 **This run is safe to execute concurrently with other `/next-ticket` runs on the
 same machine.** It never touches the checkout it's invoked from — it fetches
@@ -212,7 +212,8 @@ converge — very unlikely), abandon and report that `develop` would not settle.
 ### Pre-commit hook, then CI
 
 A pre-commit hook (`lint-staged`: `eslint --fix` + `prettier --write` on
-staged files, then `npm run typecheck`) runs on every commit, in every
+staged files, then the source-guard tests when `src/` changed, then
+`npm run typecheck`) runs on every commit, in every
 worktree. Step 3 (`setup-worktree.mjs`) installs it explicitly via
 `npx husky` right after `npm ci`, rather than relying on npm's `prepare`
 lifecycle script — this agent's sandboxed shell forces `ignore-scripts`,

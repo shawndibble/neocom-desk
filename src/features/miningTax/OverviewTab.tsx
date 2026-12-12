@@ -95,6 +95,7 @@ import type { DailyRatePoint, TypeComparisonPoint } from './MiningYieldCharts';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { Well } from '@/components/ui/Well';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { COL_DATE } from '@/components/ui/dataTableWidths';
 import {
   bestValueByDate,
   rowRefineAppraisal,
@@ -374,6 +375,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
       id: 'date',
       header: t('miningTax.dateColumn'),
       headerTooltip: t('miningTax.dateEveHint'),
+      width: COL_DATE,
       render: (row) => row.entry.date,
       cellClassName: () => 'text-accent',
       sortValue: (row) => row.entry.date,
@@ -694,6 +696,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
                       columns={columns}
                       rows={visibleRows}
                       rowKey={rowKey}
+                      virtualize="auto"
                       label={t('miningTax.overviewTab')}
                       stackLayout="dense"
                       {...overviewSort}

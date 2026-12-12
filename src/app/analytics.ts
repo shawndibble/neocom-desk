@@ -1,4 +1,4 @@
-import type { CaptureResult, PostHog } from 'posthog-js';
+import type { CaptureResult, PostHog } from 'posthog-js/dist/module.slim.no-external';
 import { useAnalyticsEnabled } from './analyticsPref';
 import { whenPageIdle } from './analyticsIdle';
 import { setUsageSink } from '@/lib/reportUsage';
@@ -56,7 +56,7 @@ let analyticsPromise: Promise<PostHog | null> | undefined;
 
 async function loadAnalytics(): Promise<PostHog | null> {
   if (!isAnalyticsConfigured()) return null;
-  const { default: posthog } = await import('posthog-js');
+  const { default: posthog } = await import('posthog-js/dist/module.slim.no-external');
   posthog.init(import.meta.env.VITE_POSTHOG_KEY ?? '', {
     api_host: import.meta.env.VITE_POSTHOG_HOST || DEFAULT_HOST,
     persistence: 'localStorage',

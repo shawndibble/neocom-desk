@@ -60,7 +60,7 @@ export function planShipSilhouettes(ships, ccpTypes, graphics, resIndex) {
   return { ships: planned, files, missing };
 }
 
-async function fetchBytes(url, userAgent) {
+export async function fetchBytes(url, userAgent) {
   let lastErr;
   for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt++) {
     try {

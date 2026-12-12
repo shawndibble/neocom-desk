@@ -8,5 +8,12 @@ workers_dev = false
 preview_urls = false
 routes = [{ pattern = "api.neocomdesk.com", custom_domain = true }]
 
+# Per-IP cap at the edge, before a request reaches the function and its
+# Firestore transaction (the function's own 30/h limit runs after both).
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
+
 [observability]
 enabled = true

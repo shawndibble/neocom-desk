@@ -69,7 +69,7 @@ describe('SkillPlans Optimize queue', () => {
     expect(stored[0]!.entries).toHaveLength(2);
     expect(stored[0]!.markers?.length).toBeGreaterThan(0);
     await waitFor(() => expect(window.location.pathname).toBe(`/skills/plans/${stored[0]!.id}`));
-    expect(await screen.findByText(/^Made "Skill queue · /)).toBeInTheDocument();
+    expect(await screen.findAllByText(/^Made "Skill queue · /)).not.toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(window.location.pathname).toBe('/skills/plans'));

@@ -15,7 +15,7 @@ import {
   handleNotificationClick,
   urlFromNotificationData,
 } from '@/features/notifications/notificationClick';
-import { HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE } from '@/features/fittings/ring/hologram/skinsUrl';
+import { HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE } from '@/features/fittings/ring/skinsUrl';
 import { handlePush, type PushEnv } from '@/features/notifications/pushHandler';
 import { recordFeedEntry } from '@/features/notifications/feed';
 import { resolvePublicNames, resolvePushNames } from '@/features/notifications/pushNames';
@@ -91,7 +91,7 @@ registerRoute(
 );
 
 registerRoute(
-  ({ url }) => isHologramIndex(url, self.location.origin, scopePath),
+  ({ url }) => isHologramIndex(url),
   new NetworkFirst({
     cacheName: HOLOGRAM_INDEX_CACHE,
     plugins: [cacheOnly200, notHtml],

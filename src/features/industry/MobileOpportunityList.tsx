@@ -361,7 +361,7 @@ export function MobileOpportunityList({
         <div
           role="region"
           aria-label={t('industry.opportunitiesCompareBar')}
-          className="sticky bottom-[var(--bottom-nav-clearance)] z-30 -mx-1 mt-2 flex items-center gap-2 rounded-xs border border-accent-dim bg-panel-2 py-1.5 pr-1.5 pl-3 shadow-lg md:bottom-3"
+          className="sticky bottom-[var(--bottom-action-clearance)] z-30 -mx-1 mt-2 flex items-center gap-2 rounded-xs border border-accent-dim bg-panel-2 py-1.5 pr-1.5 pl-3 shadow-lg md:bottom-3"
         >
           <span className="flex-1 text-sm text-text-dim">
             {t('industry.opportunitiesSelectedCount', { count: selectedRows.length })}

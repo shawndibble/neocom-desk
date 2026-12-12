@@ -36,7 +36,7 @@ test('the Payee ledger fits a phone, its running balance on screen', async ({ pa
   });
   await pressCardAction(page, 'Ledger', ROOK.name);
   const ledger = page.getByRole('dialog', { name: ROOK.name });
-  await expect(ledger).toContainText(new RegExp(`Owes\\s*\u2212${isk(2 * DAY_TAX)} ISK`));
+  await expect(ledger).toContainText(new RegExp(`Owes\\s*${isk(2 * DAY_TAX)} ISK`));
   const width = page.viewportSize()!.width;
   const box = await ledger.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);

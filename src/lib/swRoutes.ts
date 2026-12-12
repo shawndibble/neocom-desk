@@ -1,5 +1,5 @@
 import { typeIconUrl } from '@/lib/eveImages';
-import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/hologram/skinsUrl';
+import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/skinsUrl';
 
 const EVE_IMAGE_ORIGIN = 'https://images.evetech.net';
 const SNAPSHOT_ORIGIN = 'https://data.neocomdesk.com';
@@ -75,16 +75,15 @@ export function isHologramAsset(url: URL, selfOrigin: string, baseUrl: string): 
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}decals/`)) return true;
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}planes/`)) return true;
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}effects/`)) return true;
-  if (url.origin !== selfOrigin) return false;
-  return (
-    url.pathname.startsWith(`${baseUrl}hologram/`) ||
-    (url.pathname.startsWith(`${baseUrl}assets/`) && url.pathname.endsWith('.dat'))
-  );
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}occlusion/`)) return true;
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}hulls/`)) return true;
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}normals/`)) return true;
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}stances/`)) return true;
+  return url.origin === selfOrigin && url.pathname.startsWith(`${baseUrl}hologram/`);
 }
 
-export function isHologramIndex(url: URL, selfOrigin: string, baseUrl: string): boolean {
+export function isHologramIndex(url: URL): boolean {
   return (
-    url.href === `${HOLOGRAM_SKINS_URL}skins.json` ||
-    (url.origin === selfOrigin && url.pathname === `${baseUrl}hologram-files.json`)
+    url.href === `${HOLOGRAM_SKINS_URL}skins.json` || url.href === `${HOLOGRAM_SKINS_URL}ships.json`
   );
 }

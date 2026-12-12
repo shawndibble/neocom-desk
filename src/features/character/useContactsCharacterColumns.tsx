@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StandingIcon, type DataTableColumn } from '@/components/ui';
+import { COL_SMALL_NUMBER } from '@/components/ui/dataTableWidths';
 import { HintText } from '@/components/ui/HintText';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import { useUrlSort } from '@/lib/useUrlState';
@@ -88,6 +89,7 @@ export function useContactsCharacterColumns({
       type: {
         id: 'type',
         header: t('contacts.type'),
+        width: '13ch',
         className: 'text-text-dim',
         render: (contact) => {
           const label = t(contactTypeLabelKey(contact));
@@ -98,6 +100,7 @@ export function useContactsCharacterColumns({
       affiliation: {
         id: 'affiliation',
         header: t('contacts.affiliation'),
+        minWidth: '18ch',
         headerTooltip: t('contacts.affiliationHeaderTooltip'),
         render: (contact) => {
           const row = affiliationRows.get(contact.contact_id);
@@ -135,10 +138,14 @@ export function useContactsCharacterColumns({
             : entityName(contactNames, row.corporationId);
         },
       },
-      achievement: achievementColumn(t, (contact) => contact.contact_id, achievements, true),
+      achievement: {
+        ...achievementColumn(t, (contact) => contact.contact_id, achievements, true),
+        width: '20ch',
+      },
       labels: {
         id: 'labels',
         header: t('contacts.labels'),
+        width: '20ch',
         render: (contact) => {
           const names = contactLabelNames(contact, contactLabels);
           if (names.length === 0) return <EmptyCell />;
@@ -155,6 +162,7 @@ export function useContactsCharacterColumns({
         id: 'standing',
         header: t('contacts.standing'),
         align: 'center',
+        width: '10ch',
         cardCorner: true,
         render: (contact) => <StandingIcon value={contact.standing} />,
         sortValue: (contact) => contact.standing,
@@ -163,6 +171,7 @@ export function useContactsCharacterColumns({
         id: 'flags',
         header: t('contacts.flags'),
         align: 'center',
+        width: COL_SMALL_NUMBER,
         className: 'max-sm:hidden!',
         render: (contact) =>
           contact.is_blocked === true || contact.is_watched === true ? (
@@ -191,6 +200,7 @@ export function useContactsCharacterColumns({
       {
         id: 'name',
         header: t('contacts.name'),
+        minWidth: '22ch',
         primary: true,
         render: (contact) => (
           <ContactNameCell

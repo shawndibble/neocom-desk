@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IskAmount, TypeIcon, type DataTableColumn } from '@/components/ui';
+import { COL_ISK } from '@/components/ui/dataTableWidths';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { DEFAULT_PROBLEM_THRESHOLDS } from '@/engine/market/orderProblems';
 import { formatMarketIsk } from '@/lib/isk';
@@ -82,7 +83,8 @@ export function useOpenOrderTableColumns({
       {
         id: 'location',
         header: t('market.orders.fixList.colLocation'),
-        className: 'whitespace-nowrap',
+        width: '16ch',
+        className: 'truncate whitespace-nowrap',
         phoneHidden: true,
         sortValue: (row) => (row.systemId === null ? undefined : systemNames.get(row.systemId)),
         render: (row) => (row.systemId !== null && systemNames.get(row.systemId)) || dash,
@@ -90,6 +92,7 @@ export function useOpenOrderTableColumns({
       {
         id: 'problem',
         header: t('market.orders.fixList.colProblem'),
+        width: '18ch',
         className: 'whitespace-nowrap',
         sortValue: badgeSortValue,
         sortFirst: 'desc',
@@ -105,6 +108,7 @@ export function useOpenOrderTableColumns({
       {
         id: 'doThis',
         header: t('market.orders.fixList.colDoThis'),
+        minWidth: '24ch',
         className: 'font-semibold',
         render: (row) => (
           <WorkThroughTableSlot
@@ -125,6 +129,7 @@ export function useOpenOrderTableColumns({
         id: 'price',
         header: t('market.orders.fixList.colPrice'),
         ...figure,
+        width: COL_ISK,
         sortValue: (row) => row.price,
         render: (row) => (
           <>
@@ -137,6 +142,7 @@ export function useOpenOrderTableColumns({
         id: 'stationCheapest',
         header: t('market.orders.fixList.colStationCheapest'),
         ...figure,
+        width: COL_ISK,
         sortValue: (row) =>
           row.station.beatsMe ? (row.station.bestPrice ?? undefined) : undefined,
         render: (row) =>
@@ -155,6 +161,7 @@ export function useOpenOrderTableColumns({
         id: 'floor',
         header: t('market.orders.floorLabel'),
         ...figure,
+        width: COL_ISK,
         sortValue: (row) => row.floor?.relist,
         render: (row) =>
           row.floor ? (
@@ -169,6 +176,7 @@ export function useOpenOrderTableColumns({
         id: 'remaining',
         header: t('orders.remaining'),
         ...figure,
+        width: '18ch',
         sortValue: (row) => (row.volumeTotal > 0 ? row.volumeRemain / row.volumeTotal : 0),
         render: (row) => formatOrderRemaining(row.volumeRemain, row.volumeTotal),
       },
@@ -176,6 +184,7 @@ export function useOpenOrderTableColumns({
         id: 'expires',
         header: t('orders.expires'),
         ...figure,
+        width: '14ch',
         sortValue: (row) => row.expiry?.expiresAt,
         render: (row) =>
           row.expiry ? (
@@ -192,6 +201,7 @@ export function useOpenOrderTableColumns({
       id: 'iskTiedUp',
       header: t('market.orders.fixList.colIskTiedUp'),
       ...figure,
+      width: '14ch',
       sortValue: (row) => row.iskTiedUp,
       render: (row) => <IskAmount value={row.iskTiedUp} />,
     };

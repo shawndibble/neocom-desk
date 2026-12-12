@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CaptureResult } from 'posthog-js';
+import type { CaptureResult } from 'posthog-js/dist/module.slim.no-external';
 
 const posthog = vi.hoisted(() => ({
   failImport: true,
@@ -7,7 +7,7 @@ const posthog = vi.hoisted(() => ({
   capture: vi.fn(),
 }));
 
-vi.mock('posthog-js', () => {
+vi.mock('posthog-js/dist/module.slim.no-external', () => {
   if (posthog.failImport) throw new TypeError('Failed to fetch dynamically imported module');
   return { default: { init: posthog.init, capture: posthog.capture } };
 });

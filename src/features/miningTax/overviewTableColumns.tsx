@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { DataTableDenseCell, IskAmount, IskDelta, type DataTableColumn } from '@/components/ui';
+import { COL_ISK, COL_QUANTITY } from '@/components/ui/dataTableWidths';
 import { SecurityValue } from '@/features/assets/assetBrowserRows';
 import { RefineFigureButton } from '@/features/market/RefineFigureButton';
 import { formatCount } from '@/lib/formatCount';
@@ -57,12 +58,14 @@ export function overviewColumnsById({
   return {
     character: {
       id: 'character',
+      width: '20ch',
       header: t('miningTax.characterColumn'),
       render: (row) => <span>{row.characterName}</span>,
       sortValue: (row) => row.characterName,
     },
     system: {
       id: 'system',
+      width: '18ch',
       header: t('miningTax.systemColumn'),
       render: (row) => (
         <DataTableDenseCell>
@@ -80,6 +83,7 @@ export function overviewColumnsById({
     },
     units: {
       id: 'units',
+      width: COL_QUANTITY,
       header: t('miningTax.overview.unitsColumn'),
       align: 'right',
       className: 'whitespace-nowrap tabular-nums',
@@ -89,6 +93,7 @@ export function overviewColumnsById({
     },
     volume: {
       id: 'volume',
+      width: '16ch',
       header: t('miningTax.overview.volumeColumn'),
       align: 'right',
       className: 'whitespace-nowrap tabular-nums',
@@ -100,6 +105,7 @@ export function overviewColumnsById({
     },
     rawValue: {
       id: 'rawValue',
+      width: COL_ISK,
       header: t('miningTax.overview.oreValue', { side: valueOnWord }),
       align: 'right',
       className: 'whitespace-nowrap',
@@ -109,6 +115,7 @@ export function overviewColumnsById({
     },
     buyValue: {
       id: 'buyValue',
+      width: COL_ISK,
       header: t('miningTax.overview.buyValue'),
       align: 'right',
       className: 'whitespace-nowrap',
@@ -118,6 +125,7 @@ export function overviewColumnsById({
     },
     sellValue: {
       id: 'sellValue',
+      width: COL_ISK,
       header: t('miningTax.overview.sellValue'),
       align: 'right',
       className: 'whitespace-nowrap',
@@ -127,6 +135,7 @@ export function overviewColumnsById({
     },
     refineValue: {
       id: 'refineValue',
+      width: COL_ISK,
       header: t('miningTax.overview.refineValue'),
       align: 'right',
       className: 'whitespace-nowrap',
@@ -146,6 +155,7 @@ export function overviewColumnsById({
     },
     refineDelta: {
       id: 'refineDelta',
+      width: COL_ISK,
       header: t('miningTax.overview.refineDelta'),
       headerTooltip: t('miningTax.overview.refineDeltaHint'),
       align: 'right',

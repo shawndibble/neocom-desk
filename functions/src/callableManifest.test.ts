@@ -111,6 +111,7 @@ const WIRE_NAMES = [
   'corpTaxBook:declineCorpTaxBookGroupingByTokenCallable',
   'corpTaxBook:stopCorpTaxBookRemindersCallable',
   'corpTaxBook:claimPlayerCharactersCallable',
+  'corpTaxBook:unlinkPlayerCharacterCallable',
   'corpTaxBook:declineCorpTaxBookLinkCallable',
   'vetting:getVettingCorpCallable',
   'vetting:startVettingCallable',

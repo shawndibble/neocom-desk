@@ -252,19 +252,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Player layer (Player, Self-proven link): written only by
-    // claimPlayerCharactersCallable (admin). A Player is readable by its own
-    // Characters (uids holds `char:{id}` per member); a Character's proof doc is
-    // readable by that Character alone, never listed. No client writes.
+    // Player layer (Player, Self-proven link): Admin SDK only. A uid check
+    // would let a sold Character, which keeps its uid, read its seller's Player.
     match /players/{playerId} {
-      allow get, list: if request.auth != null && request.auth.uid in resource.data.uids;
-      allow write: if false;
+      allow read, write: if false;
     }
 
     match /playerCharacters/{characterId} {
-      allow get: if request.auth != null && request.auth.uid == 'char:' + characterId;
-      allow list: if false;
-      allow write: if false;
+      allow read, write: if false;
     }
 
     // Projection rows (issue #358, ADR 0010, GLOSSARY.md round 45): one doc
@@ -311,8 +306,9 @@ service cloud.firestore {
     // share can't be rewritten after it was sent, and a write to a taken id is
     // refused rather than merged. `type` mirrors SHARE_TYPES; the appraisal
     // item cap mirrors MAX_SNAPSHOT_ITEMS, the fitting code cap
-    // MAX_FITTING_SHARE_CODE_LENGTH. `expiresAt` allows a day of client
-    // clock skew past the 7 the client asks for.
+    // MAX_FITTING_SHARE_CODE_LENGTH. A survey's `v` is its payload version (the
+    // client writes 1). `expiresAt` allows a day of client clock skew past the 7
+    // the client asks for.
     match /shares/{shareId} {
       allow get: if resource.data.expiresAt > request.time;
       allow list: if false;
@@ -334,6 +330,9 @@ service cloud.firestore {
             && request.resource.data.payload.items.size() <= 1000))
         && (request.resource.data.type != 'survey'
           || (request.resource.data.payload.keys().hasOnly(['v', 'owner', 'prefill'])
+            && request.resource.data.payload.get('v', null) is int
+            && request.resource.data.payload.v >= 1
+            && request.resource.data.payload.v <= 100
             && (!('owner' in request.resource.data.payload)
               || (request.auth != null
                 && request.resource.data.payload.owner is string
@@ -345,6 +344,8 @@ service cloud.firestore {
                 && request.resource.data.payload.prefill.get('notes', '').size() <= 4000
                 && request.resource.data.payload.prefill.get('location', {}) is map
                 && request.resource.data.payload.prefill.get('location', {}).keys().hasOnly(['id', 'name'])
+                && (request.resource.data.payload.prefill.get('location', {}).get('id', null) == null
+                  || request.resource.data.payload.prefill.get('location', {}).get('id', null) is int)
                 && request.resource.data.payload.prefill.get('location', {}).get('name', '') is string
                 && request.resource.data.payload.prefill.get('location', {}).get('name', '').size() <= 480
                 && request.resource.data.payload.prefill.get('tax', {}) is map

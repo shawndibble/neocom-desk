@@ -213,7 +213,7 @@ link is a ticket that may arrive empty.
 
 ## 8. File the tickets
 
-One ticket per surface, `gh issue create` against `shawndibble/neocom-desk`
+One ticket per surface, `gh issue create` against `neocomdesk/neocom-desk`
 (`docs/agents/issue-tracker.md`, heredoc body).
 
 **Labels: `--label enhancement --label ready-for-agent`** (`--label bug` when

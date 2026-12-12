@@ -12,6 +12,7 @@ import {
 import { refiningEfficiency, type CharacterModifiers } from '@/engine/industry/characterModifiers';
 import { undercutPrice } from '@/engine/market/priceTick';
 import { buyOrderReaches, walkSellIntoBuys } from '@/engine/market/buyReach';
+import { netPerUnitAt } from '@/engine/market/orderFloor';
 
 export type OrderExitKind = 'hold' | 'undercutStation' | 'dumpToBuyOrder' | 'reprocess';
 
@@ -75,7 +76,7 @@ function dumpExit(
   return {
     kind: 'dumpToBuyOrder',
     price: walk.average,
-    netPerUnit: walk.average - row.floor.fill,
+    netPerUnit: netPerUnitAt(walk.average, row.floor),
     dump: {
       topBid: walk.topBid,
       topBidTakes: walk.topBidTakes,
@@ -104,7 +105,7 @@ function reprocessExit(row: OpenOrderRow, input: ReprocessingInput): OrderExit |
     return {
       kind: 'reprocess',
       price: 0,
-      netPerUnit: -row.floor.fill,
+      netPerUnit: netPerUnitAt(0, row.floor),
       unitsLeftOver: yielded.unitsLeftOver,
     };
   }
@@ -113,7 +114,7 @@ function reprocessExit(row: OpenOrderRow, input: ReprocessingInput): OrderExit |
   return {
     kind: 'reprocess',
     price,
-    netPerUnit: price - row.floor.fill,
+    netPerUnit: netPerUnitAt(price, row.floor),
     partial: !value.pricedAll,
     unitsLeftOver: yielded.unitsLeftOver,
   };
@@ -127,7 +128,7 @@ export function orderExits({
 }: OrderExitsInput): OrderExit[] {
   if (row.isBuyOrder || !row.floor) return [];
   const exits: OrderExit[] = [
-    { kind: 'hold', price: row.price, netPerUnit: row.price - row.floor.fill },
+    { kind: 'hold', price: row.price, netPerUnit: netPerUnitAt(row.price, row.floor) },
   ];
 
   const rivalPrice = row.deepUndercut?.byScope.station?.price ?? row.station.bestPrice;
@@ -192,7 +193,7 @@ export function hubHaulGaps({ row, hubs, competitors }: HubHaulGapsInput): HubHa
           price: hub.buyMax,
           overLocal: hub.buyMax - local,
           totalIsk: (hub.buyMax - local) * row.volumeRemain,
-          netPerUnit: row.floor ? hub.buyMax - row.floor.fill : null,
+          netPerUnit: row.floor ? netPerUnitAt(hub.buyMax, row.floor) : null,
           ...(hub.jumps ? { jumps: hub.jumps } : {}),
         },
       ];

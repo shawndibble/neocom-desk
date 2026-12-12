@@ -40,13 +40,13 @@ export function ActionResult({
 export function SettingsPanelLoading({ title }: { title?: string }) {
   return (
     <Panel title={title}>
-      <Spinner />
+      <Spinner block="panel" />
     </Panel>
   );
 }
 
 export function SettingsFormLoading() {
-  return <Spinner />;
+  return <Spinner block="panel" />;
 }
 
 export function CheckboxField({

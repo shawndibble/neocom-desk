@@ -1616,7 +1616,7 @@
       "section": {
         "fixFirst": "Fix this first",
         "makeFlyable": "Make Flyable",
-        "implants": "Implants",
+        "implants": "Implants & boosters",
         "noDownside": "No downside",
         "tradeOffs": "Trade-offs"
       },
@@ -1683,9 +1683,9 @@
       "skills": "Skills",
       "skillsCount": "{{count}} to train",
       "seeAllInWhatToTrain": "See all in What to train",
-      "implantsHelp_one": "{{count}} implant would help",
-      "implantsHelp_other": "{{count}} implants would help",
-      "findImplants": "Find implants",
+      "implantsHelp_one": "{{count}} implant or booster would help",
+      "implantsHelp_other": "{{count}} implants or boosters would help",
+      "findImplants": "Find implants & boosters",
       "settingsLabel": "Search settings",
       "summaryNoCap": "no budget",
       "summaryCap": "budget {{cap}}",
@@ -2011,7 +2011,9 @@
       "removeHeader": "Remove",
       "pickLimit": "Compare up to 4 at a time. Untick one first.",
       "compareTitle": "Variations side by side",
-      "ownStatsLoading": "Loading each variant's stats…"
+      "ownStatsLoading": "Loading each variant's stats…",
+      "compareFailed": "Couldn't work out how some variations change your fit.",
+      "fitsUnknown": "Fit unknown"
     },
     "damageProfile": {
       "label": "Damage profile",
@@ -5344,7 +5346,7 @@
       "stays": {
         "eyebrow": "Stays",
         "name": "Your login stays on this device",
-        "desc": "The refresh token lives in this device's storage, never on our server or in a log. Two opt-in features keep their own narrow token while on: Alerts when closed and Corp Tax Book sync."
+        "desc": "The refresh token lives in this device's storage, never on our server or in a log. A few opt-in features keep their own narrow token on our server while on: Alerts when closed, a Corp Tax Book's Automatic sync, and joining a Corp Tax Book as a moon owner."
       },
       "costs": {
         "eyebrow": "Costs",
@@ -5391,11 +5393,11 @@
       },
       "stores": {
         "q": "What does it store, and where?",
-        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. Two opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; and a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on. Turn either off, or remove the character, and its token is deleted."
+        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. A few opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on; and joining a Corp Tax Book as a moon owner, limited to that corporation's mining ledger and structure locations and the connecting character's notifications. Turn one off, leave the book, or remove the character, and its token is deleted."
       },
       "delete": {
         "q": "Can I leave and delete my data?",
-        "a": "Yes. Settings › Log out & delete › Delete all data deletes every character's synced data from our server, then erases everything on this device. Anything you shared with a Community is removed by leaving that Community. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it."
+        "a": "Yes. Settings › Log out & delete › Delete all data deletes every character's synced data, and the record of which characters are yours, from our server, then erases everything on this device. Anything you shared with a Community is removed by leaving that Community. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it."
       },
       "phone": {
         "q": "Does it work on a phone?",
@@ -10196,6 +10198,7 @@
       "recreated_one": "Recreated {{name}} with {{count}} entry.",
       "recreated_other": "Recreated {{name}} with {{count}} entries.",
       "rateNeeded": "Enter a tax % from 0 to 100.",
+      "nameLookupFailed": "Couldn't look up the name, so the Payee can't be recreated yet.",
       "unknownEntity": "EVE id {{id}}"
     },
     "changePayee": {
@@ -12630,6 +12633,8 @@
     "slowedTo": "Slowed to {{percent}}% of its first day",
     "stopsAt": "Stops {{clock}}",
     "storageUnknown": "Can't tell yet",
+    "notFilling": "Not filling",
+    "storageStopped": "Extractors stopped",
     "afterHaul": "After your haul ({{haul}}) ✓",
     "stalls": "Stalls {{span}} before your haul",
     "nothingMade": "Nothing made yet",
@@ -12797,6 +12802,7 @@
       "storedTotal": "Worth at the hub",
       "fullIn": "Full in {{in}}; you haul {{haul}}.",
       "fullUnknown": "Fill time can't be read yet.",
+      "notFilling": "Not filling: every extractor has stopped.",
       "storageUnknown": "Storage can't be read for this colony yet.",
       "asOfOpened": "As of the last time you opened this colony in game.",
       "lastUpdateValue": "{{local}} · {{eve}} EVE",
@@ -14173,18 +14179,25 @@
       "meta": "Top 10 offers that pass your filters, ranked by Sell now ISK/LP",
       "close": "Close the plan",
       "colOffer": "Offer",
-      "colTimes": "Times",
+      "colTimes": "Redeem",
+      "times_one": "{{count, number}} time",
+      "times_other": "{{count, number}} times",
       "colLp": "LP",
       "colIskCost": "ISK cost",
       "colTurnIns": "Required",
       "colIncome": "Instant income",
+      "affixLp": " LP",
+      "affixIsk": " ISK",
       "ownedUsed_one": "{{count}} owned",
       "ownedUsed_other": "{{count}} owned",
       "ownedAt_one": "{{count}} owned, in {{place}}",
       "ownedAt_other": "{{count}} owned, in {{place}}",
       "ownedAtMore_one": "{{count}} owned, in {{place}} and {{more}} more",
       "ownedAtMore_other": "{{count}} owned, in {{place}} and {{more}} more",
-      "headline": "Spends {{spent}} of {{balance}} LP → <income></income> instant income, <profit></profit> profit ({{rate}} ISK/LP). Needs <purchases></purchases> for purchases.",
+      "statProfit": "Profit",
+      "statRate": "({{rate}} ISK/LP)",
+      "statPurchases": "Buy first",
+      "statLpValue": "{{spent}} / {{balance}}",
       "empty": "Nothing in this store earns ISK on instant sell right now.",
       "emptyStopped": "No redemption to plan right now.",
       "stopLp": "Stopped: the {{lp}} LP left isn't enough for the next offer, {{name}}.",
@@ -16953,7 +16966,7 @@
           "securityRoute": "<route>Travel › Route Safety</route> lists every system on a route with its security and the ships destroyed there in the last hour. In its Route rules, the Route preference “{{preference}}” picks higher-security systems, even when the route is longer.",
           "learnMore": "<uni>EVE University’s New Player Index</uni> explains the game’s core ideas, and its <money>Making Money</money> page compares ways to earn ISK. Account, billing and in-game problems go to <ccp>CCP’s support site</ccp>, not to Neocom Desk."
         },
-        "delete": "Settings › Log out & delete › Delete all data removes every Character's synced data from our server, then erases this device. Another logged-in device keeps its own copy and can sync it back. Log out of all characters clears this device only. Delete all data also offers to leave your Communities (ticked by default), which deletes what you shared there, plus your Requests and Pledges, right away; untick it to stay in them. A Community's admin can't leave, so a Community you run is skipped: hand it over or delete it, which deletes it for every Member. A Character with no sync for 90 days is removed from its Communities automatically. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it; How long is my data stored? says when they go.",
+        "delete": "Settings › Log out & delete › Delete all data removes every Character's synced data, and the record of which Characters are yours, from our server, then erases this device. Another logged-in device keeps its own copy and can sync it back. Log out of all characters clears this device only. Delete all data also offers to leave your Communities (ticked by default), which deletes what you shared there, plus your Requests and Pledges, right away; untick it to stay in them. A Community's admin can't leave, so a Community you run is skipped: hand it over or delete it, which deletes it for every Member. A Character with no sync for 90 days is removed from its Communities automatically. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it; How long is my data stored? says when they go.",
         "install": "<link>Settings › App & backup › Install this app</link> shows the steps for your browser, or an Install button if it has one. On iPhone and iPad, installing is also what makes notifications work.",
         "update": "The app updates itself in the background. To get a new version right now, go to Settings › App & backup and press Update now or Check for updates. It checks and reloads.",
         "pushKinds": "Alerts with a known time: a skill level finishing, training stopping or a queue ending, an industry job finishing (yours or your corporation's), a courier delivery due, a contract or market order about to expire, a clone jump ready, a PI extraction finishing or an extractor expiring, a calendar event starting, a structure low on fuel, and EVE timers such as a reinforcement ending. Alerts when closed adds EVE's own notifications, such as a structure under attack, nearby Incursions and raidable skyhooks, and, if you add mail, new mail, for each Character you turn it on for. Everything else, including Community alerts, needs the app open. Quiet time (a daily no-push window, set per device) silences every closed-app push; the alerts still appear in your Alerts list. Turn them on in Settings › Notifications.",
@@ -17013,7 +17026,7 @@
           "contractHistory": "A year of your own contracts, longer than the 30 days EVE returns. Removed with the Character. Not in backups.",
           "jobHistory": "Delivered industry jobs, kept after EVE stops listing them. Removed with the Character.",
           "login": "Your EVE login token.",
-          "loginNote": "It never leaves this device. Alerts when closed is the one opt-in exception: it keeps a separate, encrypted token on our server, limited to notifications, plus location and mail headers if you add them, for each character you turn it on for, deleted when you turn it off or remove the character. A Corp Tax Book's Automatic sync is the other: an officer who turns it on leaves a separate, encrypted token with a few corporation reads on our server, deleted when they or the CEO turn it off or they lose the role.",
+          "loginNote": "It never leaves this device. A few opt-in features keep a separate, encrypted token on our server instead. Alerts when closed keeps one limited to notifications, plus location and mail headers if you add them, for each character you turn it on for, deleted when you turn it off or remove the character. A Corp Tax Book's Automatic sync keeps one with a few corporation reads for the officer who turns it on, deleted when they or the CEO turn it off or they lose the role. Joining a Corp Tax Book as a moon owner keeps one limited to that corporation's mining ledger and structure locations and the connecting character's notifications, deleted when the moon owner leaves the book or is removed.",
           "preferences": "Display settings (text size, time format) and the sorts, filters and sections each page remembers.",
           "ansiblex": "Route Safety's Ansiblex jump gate list, and whether Route Safety uses it. Structure access is private alliance information, so it never leaves this device."
         },
@@ -17033,7 +17046,7 @@
           "title": "Kept for your corporation",
           "description": "Only if your corporation uses SRP or a Corp Tax Book, or you shared a Vetting report with a corporation. These are the corporation's records, not yours: they sit on our server (Google Firebase) under the corporation's ID, and Delete all data leaves them with it. A Vetting report is the exception: the pilot can delete their own from its status page.",
           "srp": "SRP Claims: the killmail, the Character's name and ID, the hull, system and loss value, the fleet or FC and note you gave, the Reimbursement and the claim's state. Also the corporation's SRP settings, its Doctrine Fits and its SRP log: each filing (with the pilot's name, killmail, hull and amount) and each officer action. The CEO, Directors and Accountants read all of it; a pilot reads only their own claims.",
-          "corpTaxBook": "The Corp Tax Book: what each Character mined at the refineries it covers (corp members, Guests, and miners at a moon owner's refineries it collects for), the late notices sent, the payments that pay each Miner's oldest days, write-offs and corrections (an officer can reverse one, and it stays on record marked reversed), the day each Miner is recorded paid through, an officer's limit on how much of a short day is forgiven, a miner's own \"I paid this another way\" declarations and disputes of a line with the officers' answers, a log of who did each, and which books bill each Character (kept under that Character's ID), the groups of Characters an officer set up or removed (a Miner's characters, and any an officer added from outside the corporation by name, which see nothing of the group until their owner logs in as them). Logging in with several Characters also lets the app prove they are one Player: for each, a one-way owner hash and the time it was proven are kept (never a token), readable only by those Characters, and a corporation sees a link only for a Character in its own book. The CEO, Directors, Accountants and Junior Accountants read the whole book; a corp member reads only their own lines; a moon owner reads only its own mined volume, rate, amount due and payouts, never what each miner owes. A late notice's link, sent by mail, shows that notice and what the Miner owes now to whoever has the link. With Pop Sharing on, each shared moon's pop (refinery, moon, Pop Time, ore make-up if shared, notes and rate, never ISK) is kept for the pilots in the audiences the officers chose, until the belt expires; a Community admin's block of a sharing corporation is kept in the Community.",
+          "corpTaxBook": "The Corp Tax Book: what each Character mined at the refineries it covers (corp members, Guests, and miners at a moon owner's refineries it collects for), the late notices sent, the payments that pay each Miner's oldest days, write-offs and corrections (an officer can reverse one, and it stays on record marked reversed), the day each Miner is recorded paid through, an officer's limit on how much of a short day is forgiven, a miner's own \"I paid this another way\" declarations and disputes of a line with the officers' answers, a log of who did each, and which books bill each Character (kept under that Character's ID), the groups of Characters an officer set up or removed (a Miner's characters, and any an officer added from outside the corporation by name, which see nothing of the group until their owner logs in as them). Logging in with several Characters also lets the app prove they are one Player: for each, a one-way owner hash and the time it was proven are kept (never a token), read only by our server, and a corporation sees a link only for a Character in its own book. The CEO, Directors, Accountants and Junior Accountants read the whole book; a corp member reads only their own lines; a moon owner reads only its own mined volume, rate, amount due and payouts, never what each miner owes. A late notice's link, sent by mail, shows that notice and what the Miner owes now to whoever has the link. With Pop Sharing on, each shared moon's pop (refinery, moon, Pop Time, ore make-up if shared, notes and rate, never ISK) is kept for the pilots in the audiences the officers chose, until the belt expires; a Community admin's block of a sharing corporation is kept in the Community.",
           "vetting": "Vetting: for a pilot who applied to a corporation or shared a review with it, a report of what one read of their Characters found. It holds each Character's name, corporation, age and skill points, the flags raised with up to 10 rows behind each (who a wallet, contract, contact or mail row was with, when, and the ISK), and every row the read returned, kept as it was read: the last 30 days of wallet journal and contracts, every contact, mail headers (who wrote to whom, never a subject or text), every trained skill, corporation history and kill history from zKillboard (the last 12 months of kills and losses, who was on them), which the corporation's officers can browse, the pilot's note and their answers to the corporation's questions, the invite link it started from, and who opened or decided it. No mail subject or text is kept, and no login is kept. The corporation's CEO, Directors and Personnel Managers read it; the pilot sees who opened it and can delete it. Also the corporation's watchlist, questions, invite links and settings, and which of its reviewers opened the vetting page in the last 30 days, used only to send the alert for a new report."
         },
         "notes": {
@@ -17085,7 +17098,7 @@
           "push": "Push notification text, if on:",
           "pushKept": "the next 72 hours of alerts, plus alerts already sent for 30 days.",
           "idle": "An account no device has synced in:",
-          "idleKept": "90 days, then all of its synced data is deleted and the Character is removed from its Communities. A Community it administers is deleted.",
+          "idleKept": "90 days, then all of its synced data is deleted and the Character is removed from its Communities and from the record of which Characters are yours. A Community it administers is deleted.",
           "community": "What you shared in a Community:",
           "communityKept": "until you leave, an admin removes you, or the Community is deleted. Then it is deleted right away.",
           "communityRequests": "Community Requests, with their Pledges:",
@@ -20190,6 +20203,7 @@
     },
     "activityLoading": "Loading the last hour of jumps and kills…",
     "activityUnavailable": "Some last-hour figures couldn't be loaded. They show as —, not zero.",
+    "shipMassUnavailable": "Ship data didn't load, so this route doesn't account for your ship.",
     "dataAgeNote": "Jumps and kills cover the last hour and update about hourly.",
     "notApplicable": "N/A",
     "wormholeSpace": "ESI doesn't report wormhole space",

@@ -31,11 +31,6 @@ import { StatPreviewProvider } from './statPreview';
 import type { FittingStatsDelta } from '@/engine/fittings/variationDelta';
 import { StatsHeadingLabel } from './StatsHeadingLabel';
 import { StatsScopePanel, StatsScopeTrigger } from './StatsScopePanels';
-import {
-  defaultTacticalMode,
-  tacticalModeKind,
-  tacticalModesFor,
-} from '@/engine/fittings/tacticalModes';
 
 interface FittingStatsSectionsProps {
   stats: FittingStats | null;
@@ -143,13 +138,6 @@ export function FittingStatsSections({
   const weatherName = useWeatherName(
     statsWeatherTypeId === undefined ? sessionWeather : statsWeatherTypeId
   );
-  const mode =
-    fitting?.mode !== undefined &&
-    tacticalModesFor(fitting.shipTypeId).includes(fitting.mode) &&
-    fitting.mode !== defaultTacticalMode(fitting.shipTypeId)
-      ? tacticalModeKind(fitting.mode)
-      : undefined;
-
   const pilotWarnings = [
     pilot?.missingSkills && t('fittings.stats.pilot.missing', { count: pilot.missingSkills }),
     (pilot?.skillsUnknown || (stats && !skillsKnown)) && t('fittings.stats.pilot.skillsUnknown'),
@@ -162,7 +150,6 @@ export function FittingStatsSections({
     <>
       {[
         weatherName ?? t('fittings.weather.none'),
-        mode && t(`fittings.mode.kind.${mode}`),
         projectedShips > 0 && t('fittings.stats.situation.projected', { count: projectedShips }),
         typedBursts > 0 && t('fittings.stats.situation.seen', { count: typedBursts }),
       ]
@@ -265,6 +252,12 @@ export function FittingStatsSections({
           </div>
         )}
 
+        {tacticalMode && (
+          <div className="border-b border-line px-3 py-2">
+            <StatFields>{tacticalMode}</StatFields>
+          </div>
+        )}
+
         {group('damageTank', [...damage, ...tank])}
         {group('ship', ship)}
 
@@ -329,11 +322,6 @@ export function FittingStatsSections({
             </>
           ) : (
             <>
-              {tacticalMode && (
-                <div className="border-b border-line px-3 py-2">
-                  <StatFields>{tacticalMode}</StatFields>
-                </div>
-              )}
               {abyssal &&
                 section(
                   'abyssal',

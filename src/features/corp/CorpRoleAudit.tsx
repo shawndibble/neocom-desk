@@ -260,7 +260,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
     return list;
   }, [t, audit?.titlesKnown, loadedAt]);
 
-  if (!snapshot.hydrated) return <Spinner />;
+  if (!snapshot.hydrated) return <Spinner block="page" />;
 
   const loadFailed = data === null || audit === null;
   const directors = holders.filter((holder) => holder.isDirector).length;
@@ -292,7 +292,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
           hint={data?.needsReauth ? t('corp.roles.needsGrantHint') : t('corp.roles.loadFailedHint')}
           onRetry={snapshot.refresh}
           resetKey={snapshot.activeCharacterId}
-          busy={<Spinner />}
+          busy={<Spinner block="page" />}
         >
           <div className="space-y-4">
             {audit?.fromCache && (

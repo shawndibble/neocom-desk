@@ -67,7 +67,10 @@ export async function loadRattingWidget(characterId: number): Promise<RattingWid
   const wallet = await import('@/features/character/wallet');
   if (!(await wallet.hasWalletScope(characterId))) return NONE;
   const { cached, needsReauth } = await wallet.loadWalletJournalHistory(characterId);
-  if (!cached) return { ...NONE, needsReauth };
+  if (!cached) {
+    if (needsReauth) return NONE;
+    throw new Error('The wallet journal could not be read');
+  }
   return withNames(
     [{ characterId, entries: cached.data }],
     cached.fetchedAt,

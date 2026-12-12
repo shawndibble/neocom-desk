@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { skinFiles } from './hologramUpload.mjs';
+import { contentTypeOf, skinFiles } from './hologramUpload.mjs';
 
 let dir;
 
@@ -20,18 +20,26 @@ async function put(folder, name) {
 }
 
 describe('skinFiles', () => {
-  it('lists the images of the sets, decals, planes and effects folders, and nothing else', async () => {
+  it('lists the hulls, their normal maps and the images of the skin folders, and nothing else', async () => {
+    await put('hulls', 'mf4_t1.ff.hull');
+    await put('normals', 'mf4_ngm-123456.aa.webp');
     await put('sets', 'hull.aa.webp');
     await put('sets', 'notes.txt');
     await put('decals', 'hull__faction.bb.webp');
     await put('planes', 'caustics-fa02c0.cc.webp');
     await put('effects', 'lightning-cb914d.dd.webp');
+    await put('occlusion', 'hull.ee.webp');
+    await put('stances', 'ade3_t3.ab.json');
     await put('other', 'stray.webp');
     expect(await skinFiles(dir)).toEqual([
       'sets/hull.aa.webp',
       'decals/hull__faction.bb.webp',
       'planes/caustics-fa02c0.cc.webp',
       'effects/lightning-cb914d.dd.webp',
+      'occlusion/hull.ee.webp',
+      'hulls/mf4_t1.ff.hull',
+      'normals/mf4_ngm-123456.aa.webp',
+      'stances/ade3_t3.ab.json',
     ]);
   });
 
@@ -42,5 +50,13 @@ describe('skinFiles', () => {
 
   it('fails for a folder that is not a skin build', async () => {
     await expect(skinFiles(dir)).rejects.toThrow();
+  });
+});
+
+describe('contentTypeOf', () => {
+  it('serves each uploaded file as what it is', () => {
+    expect(contentTypeOf('hulls/a.ff.hull')).toBe('application/octet-stream');
+    expect(contentTypeOf('sets/a.aa.webp')).toBe('image/webp');
+    expect(contentTypeOf('stances/a.ab.json')).toBe('application/json');
   });
 });

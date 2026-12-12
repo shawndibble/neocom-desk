@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
-import { loadHologramRuntime } from './hologramRuntime';
+import type { ShipView } from '@neocomdesk/eve-ship-hologram';
+import { loadHologram } from './hologramRuntime';
+import type { TacticalModeKind } from '@/engine/fittings/tacticalModes';
 import { ShipRender } from './Readout';
 
 type Status = 'loading' | 'shown' | 'failed';
 
-export function ShipHologram({ typeId, compact = false }: { typeId: number; compact?: boolean }) {
+export function ShipHologram({
+  typeId,
+  compact = false,
+  stance,
+}: {
+  typeId: number;
+  compact?: boolean;
+  stance?: TacticalModeKind;
+}) {
   const holder = useRef<HTMLDivElement>(null);
+  const shownShip = useRef<ShipView | null>(null);
+  const stanceNow = useRef(stance);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
   useEffect(() => {
@@ -18,6 +30,11 @@ export function ShipHologram({ typeId, compact = false }: { typeId: number; comp
   const unavailable = status === 'failed';
 
   useEffect(() => {
+    stanceNow.current = stance;
+    if (stance) shownShip.current?.setStance(stance, animate.current);
+  }, [stance]);
+
+  useEffect(() => {
     const host = holder.current;
     if (!host || unavailable) return;
     const canvas = document.createElement('canvas');
@@ -25,23 +42,29 @@ export function ShipHologram({ typeId, compact = false }: { typeId: number; comp
     host.append(canvas);
     const controller = new AbortController();
     const { signal } = controller;
-    loadHologramRuntime()
-      .then(async ({ hologram, showShip, loadSkin }) => {
-        const shown = await showShip(canvas, hologram, typeId, {
+    loadHologram()
+      .then((hologram) =>
+        hologram.show(canvas, typeId, {
           signal,
+          stance: stanceNow.current,
+          animate: animate.current,
           glide: false,
           compact,
           onLost: () => setStatus('failed'),
-        });
-        if (!signal.aborted) setStatus('shown');
-        const skin = await loadSkin(typeId, shown.partCount, signal).catch(() => null);
-        if (skin) shown.applySkin(skin, animate.current);
+        })
+      )
+      .then((shown) => {
+        if (signal.aborted) return;
+        shownShip.current = shown;
+        setStatus('shown');
+        if (stanceNow.current) shown.setStance(stanceNow.current, false);
       })
       .catch(() => {
         if (!signal.aborted) setStatus((now) => (now === 'shown' ? now : 'failed'));
       });
     return () => {
       controller.abort();
+      shownShip.current = null;
       canvas.remove();
     };
   }, [typeId, unavailable, compact]);

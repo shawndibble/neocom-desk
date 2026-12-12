@@ -7,6 +7,8 @@ import {
   type PlayerLayerDeps,
   type PlayerLayerStore,
   type PlayerTx,
+  unlinkPlayerCharacter,
+  unlinkPlayerCharacterHandler,
 } from './playerLayer.js';
 import type { EveTokenClaims } from './verifyEveToken.js';
 
@@ -171,5 +173,125 @@ describe('claimPlayerCharactersHandler', () => {
         auth: { uid: 'char:7', token: { ownerHash: 'h' } },
       } as never)
     ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('unlinkPlayerCharacter', () => {
+  it('is a no-op for a character with no link', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2)]);
+    expect(await unlinkPlayerCharacter(deps, 9, null)).toEqual({ unlinked: false });
+    expect(players.get('1')?.characterIds).toEqual([1, 2]);
+    expect(links.size).toBe(2);
+  });
+
+  it('deletes the link and the Player when it was the last member', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(7), [tok(7)]);
+    expect(await unlinkPlayerCharacter(deps, 7, null)).toEqual({ unlinked: true });
+    expect(links.size).toBe(0);
+    expect(players.size).toBe(0);
+  });
+
+  it('removes a non-key member from its Player and leaves other Players alone', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2), tok(3)]);
+    await claimPlayerCharacters(deps, caller(8), [tok(8), tok(9)]);
+    await unlinkPlayerCharacter({ ...deps, now: () => 5_000 }, 2, null);
+    expect(links.has(2)).toBe(false);
+    expect(players.get('1')).toEqual({
+      id: '1',
+      characterIds: [1, 3],
+      uids: ['char:1', 'char:3'],
+      updatedAt: new Date(5_000).toISOString(),
+    });
+    expect(players.get('8')?.characterIds).toEqual([8, 9]);
+    expect(links.get(9)?.playerId).toBe('8');
+  });
+
+  it('re-keys the Player when the unlinked character named it, so its id is gone', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2), tok(3)]);
+    await unlinkPlayerCharacter(deps, 1, null);
+    expect(players.has('1')).toBe(false);
+    expect(players.get('2')).toMatchObject({ id: '2', characterIds: [2, 3] });
+    expect(links.get(2)?.playerId).toBe('2');
+    expect(links.get(3)?.playerId).toBe('2');
+  });
+});
+
+describe('unlinkPlayerCharacter on hand-built Players', () => {
+  const link = (id: number, playerId: string, ownerHash = 'h'): PlayerCharacterDoc => ({
+    characterId: id,
+    playerId,
+    ownerHash,
+    provenAt: 'x',
+  });
+  const player = (id: string, ids: number[]): PlayerDoc => ({
+    id,
+    characterIds: ids,
+    uids: ids.map((x) => `char:${x}`),
+    updatedAt: 'x',
+  });
+
+  it('keeps the Player id when another member named it', async () => {
+    const { deps, players, links } = setup();
+    players.set('300', player('300', [50, 300, 400]));
+    for (const id of [50, 300, 400]) links.set(id, link(id, '300'));
+    await unlinkPlayerCharacter(deps, 400, null);
+    expect([...players.keys()]).toEqual(['300']);
+    expect(players.get('300')?.characterIds).toEqual([50, 300]);
+    expect(links.get(50)?.playerId).toBe('300');
+  });
+
+  it('re-keys past a taken id to the next free remaining member', async () => {
+    const { deps, players, links } = setup();
+    players.set('1', player('1', [1, 2, 3]));
+    players.set('2', player('2', [9]));
+    for (const id of [1, 2, 3]) links.set(id, link(id, '1'));
+    await unlinkPlayerCharacter(deps, 1, null);
+    expect(players.has('1')).toBe(false);
+    expect(players.get('2')?.characterIds).toEqual([9]);
+    expect(players.get('3')?.characterIds).toEqual([2, 3]);
+    expect(links.get(2)?.playerId).toBe('3');
+  });
+
+  it('leaves a Player that does not list the character alone', async () => {
+    const { deps, players, links } = setup();
+    players.set('5', player('5', [5, 6]));
+    links.set(7, link(7, '5'));
+    expect(await unlinkPlayerCharacter(deps, 7, null)).toEqual({ unlinked: true });
+    expect(links.has(7)).toBe(false);
+    expect(players.get('5')).toEqual(player('5', [5, 6]));
+  });
+
+  it('keeps a link proven by a different owner', async () => {
+    const { deps, players, links } = setup();
+    players.set('4', player('4', [4]));
+    links.set(4, link(4, '4', 'new'));
+    expect(await unlinkPlayerCharacter(deps, 4, 'old')).toEqual({ unlinked: false });
+    expect(links.has(4)).toBe(true);
+    expect(players.has('4')).toBe(true);
+  });
+});
+
+describe('unlinkPlayerCharacterHandler', () => {
+  it('unlinks only the signed-in character', async () => {
+    const { deps, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2)]);
+    const handler = unlinkPlayerCharacterHandler(deps);
+    const res = await handler({
+      data: { characterId: 1 },
+      auth: { uid: 'char:2', token: { ownerHash: 'h' } },
+    } as never);
+    expect(res).toEqual({ unlinked: true });
+    expect([...links.keys()]).toEqual([1]);
+    await expect(handler({ data: {}, auth: undefined } as never)).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+    expect(
+      await handler({ data: {}, auth: { uid: 'char:1', token: { ownerHash: 'other' } } } as never)
+    ).toEqual({ unlinked: false });
+    expect([...links.keys()]).toEqual([1]);
   });
 });

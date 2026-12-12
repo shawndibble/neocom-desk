@@ -15,10 +15,10 @@ export function orderVerdict(
 ): OrderVerdict | null {
   if (row.isBuyOrder || !row.floor) return null;
 
-  if (row.problem === 'belowFloor') {
+  if (summary?.kind === 'belowFloor') {
     return {
       kind: 'raisePrice',
-      amount: row.floor.relist - row.price,
+      amount: summary.lossPerUnit,
       price: roundPriceUp(row.floor.relist),
     };
   }

@@ -336,10 +336,12 @@ describe('PlanetaryIndustry', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('reads a colony with no readable extraction program as unknown storage, never blank', async () => {
+  it('reads a colony whose extractors all stopped as not filling, never unknown or blank', async () => {
     await renderIndustryRoutes();
     const panel = await colonyPanelFor(/Jita IV/);
-    expect(within(panel).getByText("Can't tell yet")).toBeInTheDocument();
+    expect(within(panel).getByText('Not filling')).toBeInTheDocument();
+    expect(within(panel).getByText('Extractors stopped')).toBeInTheDocument();
+    expect(within(panel).queryByText("Can't tell yet")).not.toBeInTheDocument();
   });
 
   it('leads with the next thing to do, and when to log in', async () => {

@@ -22,6 +22,10 @@ export interface OrderFloor {
   fill: number;
 }
 
+export function netPerUnitAt(price: number, floor: OrderFloor): number {
+  return price - floor.fill;
+}
+
 export function orderFloor(inputs: OrderFloorInputs): OrderFloor | null {
   const {
     unitCost,

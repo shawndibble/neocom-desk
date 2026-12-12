@@ -63,7 +63,7 @@ test('a short settle up part-pays the newest day, and the ledger shows the rest'
   await expect(page.getByRole('group', { name: ROOK.name })).toContainText(isk(owedNow));
   await page.getByRole('button', { name: `Open the ledger of ${ROOK.name}` }).click();
   const ledger = page.getByRole('dialog', { name: ROOK.name });
-  await expect(ledger).toContainText(new RegExp(`Owes\\s*\u2212${isk(owedNow)} ISK`));
+  await expect(ledger).toContainText(new RegExp(`Owes\\s*${isk(owedNow)} ISK`));
   const payment = ledger
     .getByRole('table', { name: 'Ledger' })
     .getByRole('row', { name: /Payment/ });

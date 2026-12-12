@@ -40,11 +40,14 @@ export interface FittingVariationsPanelProps {
   fittedName: string;
   rows: readonly VariationRow[];
   onSelect: (typeId: number) => void;
+  onRetry: () => void;
   view: VariationView;
   dispatch: (action: VariationViewAction) => void;
 }
 
 function FitsCell({ row, t }: { row: VariationRow; t: Translate }) {
+  if (row.failed)
+    return <span className="text-text-dim">{t('fittings.variations.fitsUnknown')}</span>;
   if (row.fits === null || row.canFly === null) {
     return <span className="text-text-dim">{t('common.loading')}</span>;
   }
@@ -78,7 +81,8 @@ function FoldedChangesCell({
   t: Translate;
 }) {
   const [open, setOpen] = useState(false);
-  if (row.delta === null) return <span className="text-text-dim">{t('common.loading')}</span>;
+  if (row.delta === null)
+    return <span className="text-text-dim">{row.failed ? '—' : t('common.loading')}</span>;
   const folded = foldedChanges(row.delta, columns);
   if (folded.length === 0) return <span className="text-text-dim">—</span>;
   return (
@@ -158,12 +162,13 @@ function PhoneChanges({
     row.delta === null
       ? []
       : statChanges(row.delta).filter((change) => columns.includes(change.key));
-  if (row.delta !== null && fitChanges.length === 0 && own.length === 0 && folded.length === 0) {
+  const settled = row.delta !== null || row.failed;
+  if (settled && fitChanges.length === 0 && own.length === 0 && folded.length === 0) {
     return null;
   }
   return (
     <div className="rounded-xs border border-line bg-bg/40 px-2 py-1.5">
-      {row.delta === null ? (
+      {!settled ? (
         <p className="text-xs text-text-dim">{t('common.loading')}</p>
       ) : (
         fitChanges.length > 0 && (
@@ -206,6 +211,7 @@ export function FittingVariationsPanel({
   fittedName,
   rows,
   onSelect,
+  onRetry,
   view,
   dispatch,
 }: FittingVariationsPanelProps) {
@@ -344,7 +350,8 @@ export function FittingVariationsPanel({
       return change ? statDeltaValue(change) : 0;
     },
     render: (row) => {
-      if (row.delta === null) return <span className="text-text-dim">{t('common.loading')}</span>;
+      if (row.delta === null)
+        return <span className="text-text-dim">{row.failed ? '—' : t('common.loading')}</span>;
       const change = statChangeFor(row.delta, key);
       return change ? <StatDelta change={change} /> : <span className="text-text-dim">—</span>;
     },
@@ -472,6 +479,14 @@ export function FittingVariationsPanel({
           <TableActionsMenu name={t('fittings.variations.title')} tableExport={tableExport} />
         </div>
       </div>
+      {rows.some((row) => row.failed) && (
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-xs text-danger">
+          <span>{t('fittings.variations.compareFailed')}</span>
+          <Button size="sm" onClick={onRetry}>
+            {t('common.retry')}
+          </Button>
+        </p>
+      )}
       <TableScroll>
         <DataTable
           {...tableExport.tableProps}

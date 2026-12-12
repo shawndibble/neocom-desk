@@ -23,7 +23,7 @@ const MAP_LEFT_VISIBLE_PX = 48;
 
 const PLACEMENT_CLASS = {
   map: 'absolute bottom-0 z-10',
-  page: 'fixed bottom-[var(--bottom-nav-clearance)] z-30 md:bottom-0 md:pb-[env(safe-area-inset-bottom)]',
+  page: 'fixed bottom-[var(--bottom-action-clearance)] z-30 md:bottom-0 md:pb-[env(safe-area-inset-bottom)]',
 } as const;
 
 interface PanelProps extends Omit<PanelSectionProps, 'system'> {

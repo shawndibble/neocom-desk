@@ -1,5 +1,6 @@
 import { db } from '@/db';
 import { clearRouteSnapshots } from '@/lib/routeSnapshotCache';
+import { unlinkPlayerCharacter } from '@/features/corpTaxBook/playerApi';
 import { haltSync, purgeCharacterRemoteData, signOutOfSync } from '@/sync';
 import {
   isCommunityAdmin,
@@ -26,6 +27,7 @@ export async function purgeAllRemoteCharacterData(): Promise<number[]> {
       unpurged.push(characterId);
     }
     await deleteAlertGrantsBestEffort([characterId]);
+    await withTimeout(unlinkPlayerCharacter(characterId).catch(() => undefined));
   }
   return unpurged;
 }

@@ -1762,9 +1762,13 @@
      safe-area inset; the extra 0.75rem keeps the focus ring clear too. */
   :root {
     /* What a bottom-pinned control must clear on a phone: the tab bar's
-       height plus the safe-area inset. Also the Build Opportunities
-       compare bar's offset. */
+       height plus the safe-area inset. --bottom-action-clearance also
+       clears the onboarding banner while it shows. */
     --bottom-nav-clearance: calc(3.5rem + env(safe-area-inset-bottom));
+    --bottom-action-clearance: max(
+      var(--bottom-nav-clearance),
+      var(--onboarding-banner-clearance, 0px)
+    );
   }
   /* Every bottom-pinned bar publishes its own term via useStickyClearance
      (src/lib); unset terms are 0px. */

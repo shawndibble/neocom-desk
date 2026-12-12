@@ -68,7 +68,7 @@ Numbering is stable; later runs cite these by number. Append, never renumber.
 
 ## Filed candidates
 
-`SHIP`/`NARROW`/`KEEP` is the hostile review's verdict, not the ticket's fate (#858 carried `SHIP` and was closed). Check `gh api repos/shawndibble/neocom-desk/issues/<n>` before calling one open.
+`SHIP`/`NARROW`/`KEEP` is the hostile review's verdict, not the ticket's fate (#858 carried `SHIP` and was closed). Check `gh api repos/neocomdesk/neocom-desk/issues/<n>` before calling one open.
 
 - **Share and reach:** #6975 link previews, both stages approved (static `og:` tags, then a Worker route on the main domain for the shared-fitting path, no new subdomain; `20261203-220715`); #6979 skill-finished alert names the hulls it unlocked (text only, only when a hull unlocks).
 - **Data the app already holds:** #7304 NARROW Public Info Corporation and Alliance tabs show an "At war" line from the open-wars list (EVETrace; aggressor, defender or ally, so not `warsAgainst`; three names then "+N"; never prints "no wars" because the list only reaches back `ACTIVE_WARS_HORIZON_IDS`; owner to confirm against `20261112-055723`). #6983 command palette, NARROWED by the owner to Settings fields by name (owned records out, `20261203-224018`); #6989 owned blueprints "In job until" (awaits the owner's live check that a busy blueprint still appears in the owned list; jEveAssets #516); #6992 Fitting implant picker offers each jump clone's set.

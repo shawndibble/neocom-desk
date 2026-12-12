@@ -14,7 +14,7 @@ import {
 import { restartCadenceYield } from '@/engine/pi/restartCadence';
 import { extractorProgramsFromPins } from '@/engine/pi/colonyPins';
 import { colonyPlan } from '../colonyPlan';
-import { type BuiltColonyAdvice } from '../systemPlanetModel';
+import { allExtractionStopped, type BuiltColonyAdvice } from '../systemPlanetModel';
 import { builtColonyEarnings, saleableOutputPerHour } from '../colonyEarningsModel';
 import { colonyHoursToFull } from '../colonyThroughput';
 import { plannerPolicy, type PlannerColonyRow } from '../goalPlannerModel';
@@ -50,10 +50,7 @@ export function analyseColony(args: {
     salesTaxPct: books.salesTaxPct,
   };
 
-  const allStopped =
-    colony.extractors.length > 0 &&
-    colony.stoppedExtraction !== null &&
-    colony.stoppedExtraction.count >= colony.extractors.length;
+  const allStopped = allExtractionStopped(colony);
 
   const earningsOf = (a: BuiltColonyAdvice) => builtColonyEarnings(a, pi, earnOpts);
   const baseEarnings = earningsOf(colony);

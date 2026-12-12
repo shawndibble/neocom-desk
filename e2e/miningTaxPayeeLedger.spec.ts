@@ -30,7 +30,7 @@ async function openLedger(page: Page) {
   await openPersonalTax(page, data, { characterId: CHARACTER_ID, mining: personalLedger(DAYS) });
   await page.getByRole('button', { name: `Open the ledger of ${ROOK.name}` }).click();
   const ledger = page.getByRole('dialog', { name: ROOK.name });
-  await expect(ledger).toContainText(new RegExp(`Owes\\s*\u2212${isk(2 * DAY_TAX)} ISK`));
+  await expect(ledger).toContainText(new RegExp(`Owes\\s*${isk(2 * DAY_TAX)} ISK`));
   return ledger;
 }
 
@@ -131,10 +131,10 @@ test('Unlink says so with an Undo that links the same payment back', async ({ pa
   const ledger = await openLedger(page);
   await bodyRows(ledger).filter({ hasText: 'Payment' }).click();
   await ledger.getByRole('button', { name: 'Unlink' }).click();
-  await expect(ledger).toContainText(new RegExp(`Owes\\s*\u2212${isk(3 * DAY_TAX)} ISK`));
+  await expect(ledger).toContainText(new RegExp(`Owes\\s*${isk(3 * DAY_TAX)} ISK`));
   const toast = page.getByRole('status').filter({ hasText: /Unlinked the .* ISK payment/ });
   await expect(toast).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(ledger).toContainText(new RegExp(`Owes\\s*\u2212${isk(2 * DAY_TAX)} ISK`));
+  await expect(ledger).toContainText(new RegExp(`Owes\\s*${isk(2 * DAY_TAX)} ISK`));
   await expect(ledger).toContainText(`${day(PAID_BACK)}Payment by wallet transfer`);
 });

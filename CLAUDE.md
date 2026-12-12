@@ -78,8 +78,9 @@ dev`) — Shawn frequently has another agent working there at the same
   the gate. While iterating: `npm run typecheck` and `npx vitest run <file>` for
   the files you touched, never a whole directory. `/code-review` sub-agents are
   read-only and must never run tests, lint, typecheck or build.
-- A pre-commit hook (husky + lint-staged) lints/formats staged files and
-  typechecks, but only once installed — run `npm run verify-hooks -- --fix`
+- A pre-commit hook (husky + lint-staged) lints/formats staged files, runs
+  the source-guard tests when `src/` changed, and typechecks, but only once
+  installed — run `npm run verify-hooks -- --fix`
   after any fresh clone or `npm ci` (`prepare` is skipped when
   `ignore-scripts` is set). Worktree setup does this for you.
 - **At most three agents at once may commit or run tests** (the pre-commit
@@ -100,7 +101,7 @@ dev`) — Shawn frequently has another agent working there at the same
 
 ### Issue tracker
 
-Work is tracked as GitHub issues in `shawndibble/neocom-desk` via the `gh` CLI.
+Work is tracked as GitHub issues in `neocomdesk/neocom-desk` via the `gh` CLI.
 Blocking edges are free text in a `## Blocked by` section, not native GitHub
 dependencies. See `docs/agents/issue-tracker.md`.
 

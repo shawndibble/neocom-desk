@@ -1,47 +1,18 @@
-// @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { HOLOGRAM_SKINS_URL } from './skinsUrl';
 
-const loadHologram = vi.fn();
-const fetchDat = vi.fn();
+const createHologram = vi.fn((urls: unknown) => ({ urls }));
+vi.mock('@neocomdesk/eve-ship-hologram', () => ({ createHologram }));
 
-async function freshRuntime() {
-  vi.resetModules();
-  vi.doMock('@eveshipfit/hologram', () => ({ loadHologram }));
-  vi.doMock('@eveshipfit/hologram/dist/hologram.dat?url', () => ({ default: '/assets/h.dat' }));
-  return import('./hologramRuntime');
-}
-
-function datResponse(ok = true) {
-  return { ok, status: ok ? 200 : 503, arrayBuffer: async () => new Uint8Array([1, 2]).buffer };
-}
-
-beforeEach(() => {
-  loadHologram.mockReset().mockResolvedValue({ typeIds: () => [] });
-  fetchDat.mockReset();
-  vi.stubGlobal('fetch', fetchDat);
-});
-
-describe('loadHologramRuntime', () => {
-  it('shares one load between callers and serves the hulls from /hologram/', async () => {
-    fetchDat.mockResolvedValue(datResponse());
-    const { loadHologramRuntime } = await freshRuntime();
-    const [a, b] = await Promise.all([loadHologramRuntime(), loadHologramRuntime()]);
+describe('loadHologram', () => {
+  it('makes one hologram of our hosted build, and the backdrop the app serves', async () => {
+    const { loadHologram } = await import('./hologramRuntime');
+    const [a, b] = await Promise.all([loadHologram(), loadHologram()]);
     expect(a).toBe(b);
-    expect(fetchDat).toHaveBeenCalledTimes(1);
-    expect(loadHologram).toHaveBeenCalledWith(
-      { bytes: new Uint8Array([1, 2]) },
-      { baseUrl: `${window.location.origin}/hologram/` }
-    );
-  });
-
-  it('tries again on the next call after a failed load', async () => {
-    fetchDat.mockResolvedValueOnce(datResponse(false)).mockResolvedValue(datResponse());
-    const { loadHologramRuntime } = await freshRuntime();
-    await expect(loadHologramRuntime()).rejects.toThrow('hologram.dat: 503');
-    await expect(loadHologramRuntime()).resolves.toMatchObject({
-      showShip: expect.any(Function),
-      loadSkin: expect.any(Function),
+    expect(createHologram).toHaveBeenCalledTimes(1);
+    expect(createHologram).toHaveBeenCalledWith({
+      baseUrl: HOLOGRAM_SKINS_URL,
+      backdropUrl: '/hologram/',
     });
-    expect(fetchDat).toHaveBeenCalledTimes(2);
   });
 });
