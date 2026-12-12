@@ -62,28 +62,33 @@
         You log in with your EVE Online account through CCP's own official login (EVE SSO) — Neocom
         Desk never sees or stores your EVE account password. Once logged in, the app reads game data
         tied to the character(s) you authorize: things like skills, assets, wallet transactions,
-        industry jobs, market orders, location and ship, clones, contacts, standings, in-game mail
-        and notifications, and corporation-level data such as corp wallets or member rosters, read
-        only as far as your in-game corporation roles allow.
+        industry jobs, blueprints, market orders, contracts, planetary colonies, saved fittings,
+        killmails, the calendar, loyalty points, location and ship, clones and implants, contacts,
+        standings, in-game mail and notifications, and corporation-level data such as corp wallets
+        or member rosters, read only as far as your in-game corporation roles allow.
       </p>
       <p id="writes">
-        Most of this access is read-only. Six actions in the app write back to your EVE account on
-        your behalf, only when you take them: marking a mail as read, sending a mail you composed in
-        the app (including a Community invite or Pledge mail, below), responding
-        (accept/decline/tentative) to a calendar event invite, saving a fitting to your in-game
-        fittings, setting your autopilot waypoints, and opening a window (such as an item, contract
-        or market window) in your game client. The login screen's &ldquo;Log in with custom
-        permissions&rdquo; lets you grant less, and EVE's own consent screen lists every permission
-        before you approve it.
+        Most of this access is read-only. These actions in the app write back to your EVE account on
+        your behalf, only when you take them: marking a mail as read or unread, deleting a mail,
+        sending a mail (one you wrote, or one the app drafts for you to send, such as a Community
+        invite or Pledge mail, an SRP or vetting decision, or a Corp Tax Book Statement or Late
+        notice), responding (accept/decline/tentative) to a calendar event invite, saving a fitting
+        to your in-game fittings (which deletes the old one when you choose to overwrite it),
+        setting your autopilot waypoints, and opening a window (such as an item, contract or market
+        window) in your game client. A normal login asks for none of these write permissions; the
+        app asks for each one the first time you use it. The login screen's &ldquo;Log in with
+        custom permissions&rdquo; lets you choose more or less, and EVE's own consent screen lists
+        every permission before you approve it.
       </p>
 
       <h2 id="storage">Where your data lives</h2>
       <p>
         Most of what the app reads is cached locally on your own device, in your browser's storage
-        (IndexedDB, local storage and the installed app's cache). Neocom Desk has no account or
-        password of its own and sets no cookies of its own. Your EVE login session (refresh token)
-        stays on your device — it is not sent to any server the app operator controls, and never
-        appears in logs. Your browser talks to CCP's login and ESI servers directly.
+        (IndexedDB, local and session storage and the installed app's cache). Neocom Desk has no
+        account or password of its own and sets no cookies of its own. Your EVE login session
+        (refresh token) stays on your device — it is not sent to any server the app operator
+        controls, and never appears in logs. Your browser talks to CCP's login and ESI servers
+        directly.
       </p>
       <p>
         A few opt-in features are exceptions, each with its own separate, narrow token. If you turn
@@ -95,14 +100,16 @@
         re-authorize it). An encrypted copy of that separate token is stored on the app operator's
         server (Google Firebase), so the server can check for new notifications while the app is
         closed. It cannot read assets, wallet, skills or anything else, and it is never written to
-        your device or to logs. About every 15 minutes the server uses it to read that character's
-        notifications from EVE and pushes the types you enabled to your device through Google's push
-        service; each push carries the notification's type, time and (size-capped) text. With the
-        location permission it also reads which solar system the character is in, and pushes an
-        Incursion or raidable skyhook within the number of jumps you chose. With the mail permission
-        it also reads that character's mail <em>headers</em> (the list of mails with sender, subject
-        and time, never a message body, mailing list or label) and pushes each new mail, not sent by
-        the character itself, to the devices that enabled new-mail alerts.
+        your device or to logs. About every 15 minutes (hourly for a device that has not opened the
+        app in two weeks, and not at all for a device that has not opened the app in 90 days) the
+        server uses it to read that character's notifications from EVE and pushes the types you
+        enabled to your device through Google's push service; each push carries the notification's
+        type, time and (size-capped) text. With the location permission it also reads which solar
+        system the character is in, and pushes an Incursion or raidable skyhook within the number of
+        jumps you chose. With the mail permission it also reads that character's mail
+        <em>headers</em> (the list of mails with sender, subject and time, never a message body,
+        mailing list or label) and pushes each new mail, not sent by the character itself, to the
+        devices that enabled new-mail alerts.
         <strong
           >Each such push carries the mail's sender and subject and passes through Google's push
           service, and your device shows them in its pop-up, so they can appear on a lock
@@ -135,8 +142,9 @@
         settle). It cannot read mail, assets or skills, send mail or move ISK, and it never issues a
         Statement or sends a mail. It is never written to your device or to logs. The token is
         deleted and revoked with EVE when the officer or the corporation's CEO turns Automatic sync
-        off, when the officer loses the role or leaves the corporation, or after 90 days without a
-        sync.
+        off, when the book is turned off, when the officer loses the role or leaves the corporation,
+        when EVE stops accepting it, or once no device has synced the officer's character for 90
+        days.
       </p>
       <p>
         Moon owners have another. If your corporation joins another corporation's Corp Tax Book as a
@@ -147,9 +155,14 @@
         server (Google Firebase), one per moon-owning corporation, and the server uses it to read
         what was mined at your refineries, and your moons' extraction notices, into that Corp Tax
         Book. It cannot read mail, assets, skills or wallets, send mail or move ISK. It is never
-        written to your device or to logs. The token is deleted and revoked with EVE when your
-        corporation leaves the book or is removed from it, 30 days after it stops working, or after
-        90 days without a sync.
+        written to your device or to logs. The character who signs in for it does not have to use
+        Neocom Desk. The token is deleted and revoked with EVE when your corporation leaves the book
+        or is removed from it, or the book is deleted. It is deleted at once if EVE refuses it, and
+        30 days after it starts failing if it keeps failing (for example, the character lost its
+        role or left the corporation). If that character also uses Neocom Desk, it is also deleted
+        once no device has synced the character for 90 days. Otherwise there is no time limit: while
+        your corporation stays in the book and the token keeps working, the server keeps it. You can
+        revoke it at any time in that character's EVE account's authorized applications.
       </p>
       <p>
         <strong>Push notifications</strong> are also opt-in and keep data on the server, though no
@@ -163,8 +176,7 @@
         times and your time zone are stored with the device's registration too. For the alerts the
         server can raise on its own, the registration also lists which of them you turned on for
         this device and what they need: your Quickbar price targets (item, name, target price and
-        the trade hub) for price alerts, and your minimum ISK for ship-lost alerts. The server then
-        reads public market prices and each such character's public zKillboard losses, and keeps its
+        the trade hub) for price alerts. The server then reads public market prices and keeps its
         last reading with the registration.
       </p>
       <p id="sync">
@@ -176,14 +188,23 @@
         not your name, email, or any real-world identity. Under that ID, a copy of what you make in
         the app is stored on Google Firebase: Skill Plans, Build Plans, Production Runs, your Market
         Quickbar, pinned stations, PI picks, Moon Mining payees and assignments, saved Fittings,
-        your daily net worth history, alerts you have already seen, and a list of your synced
-        settings and preferences. What the app reads from EVE (assets, wallet, mail and so on) is
-        not part of this. Removing a character from the app only clears it from that device. Its
-        synced data is deleted from Firebase automatically once no device has synced that character
-        for 90 days, or right away with <strong>Delete all data</strong> in the app's Settings. When
-        you delete a synced record, a deletion marker stays for 30 days so your other devices catch
-        up, then goes too. Community data, below, is separate unless you choose to leave your
-        Communities in the same step.
+        your active cerebral accelerators, your daily net worth history, alerts you have already
+        seen, and a list of your synced settings and preferences. What the app reads from EVE
+        (assets, wallet, mail and so on) is not part of this. Removing a character from the app only
+        clears it from that device. Its synced data is deleted from Firebase automatically once no
+        device has synced that character for 90 days, or right away with
+        <strong>Delete all data</strong> in the app's Settings. When you delete a synced record, a
+        deletion marker stays for 30 days so your other devices catch up, then goes too. Community
+        data, below, is separate unless you choose to leave your Communities in the same step.
+      </p>
+      <p>
+        <strong>Which characters are yours.</strong> When you log in, the app proves to the server
+        which characters you are logged in with together, and the server records that they belong to
+        one player: their EVE character IDs, EVE's owner code for each (which changes if a character
+        is transferred) and an ID for the link, never a name or your EVE account's details. Only
+        those characters can read the whole link; a Corp Tax Book you mine for sees it only for your
+        characters in that book, and uses it to group them as one miner. It has no time limit: it is
+        not removed by <strong>Delete all data</strong> or the 90-day clean-up.
       </p>
       <p>
         If you export a <strong>backup</strong> (Settings &rarr; Data &amp; storage), the app writes
@@ -220,7 +241,13 @@
         </li>
         <li>
           the Pledges you make: quantities, what you marked delivered, and the IDs of the contracts
-          behind it, taken from your finished contracts on your device.
+          behind it, taken from your finished contracts on your device;
+        </li>
+        <li>
+          the Fleet Payouts you run: a name, the ISK and how it is split, which Members are in it,
+          and each pilot's name (a pilot does not have to be a Member), share and whether it was
+          paid. Every Member sees the payout; a Member sees only their own share, and a pilot who is
+          not a Member is seen by you alone.
         </li>
       </ul>
       <p>
@@ -228,12 +255,13 @@
         EVE and not to the app's server, which only records who was mailed and when to enforce a
         daily limit. Everything you shared is deleted right away when you leave, are removed, or the
         Community is deleted. Requests expire 30 days after they are posted or last extended, and
-        are deleted, with their Pledges, 7 days after they expire or close. If no device has synced
-        a character for 90 days it is removed from its Communities, and a Community it administers
-        is deleted. <strong>Delete all data</strong> can leave your Communities in the same step (a
-        checkbox, on by default, shown when a character belongs to one), which deletes everything
-        they shared there right away. A Community you administer can't be left, so it stays until
-        you delete it or hand it to another Member.
+        are deleted, with their Pledges, 7 days after they expire or close. A Fleet Payout expires
+        30 days after it is made and is deleted 7 days later, or sooner when the Member who runs it
+        deletes it or leaves. If no device has synced a character for 90 days it is removed from its
+        Communities, and a Community it administers is deleted. <strong>Delete all data</strong> can
+        leave your Communities in the same step (a checkbox, on by default, shown when a character
+        belongs to one), which deletes everything they shared there right away. A Community you
+        administer can't be left, so it stays until you delete it or hand it to another Member.
       </p>
 
       <h2 id="corp-records">SRP and the Corp Tax Book (corporation records)</h2>
@@ -260,23 +288,30 @@
           bill each character (kept under that character's ID rather than the corporation's). The
           CEO, Directors, Accountants and Junior Accountants can read the whole book; a corp member
           can read only their own lines; a moon owner can read only its own mined volume, rate,
-          amount due and payouts, never what each miner owes. A Statement's verify link, sent by
+          amount due and payouts, never what each miner owes. Notes a miner files about a Statement
+          (for example that they paid another way) are kept with it. If officers share moon
+          extraction times (Shared Pops) with their own corporation, their Communities or their
+          alliance, those pilots see each moon's refinery, system and pop time, the ore make-up and
+          how much was mined if shared, and, if someone marked it fully mined, that character's
+          name; a Shared Pop is removed 3 days after it ends. A Statement's verify link, sent by
           in-game mail, shows that Statement to whoever has the link, without logging in.
         </li>
         <li>
           <strong>Vetting reports:</strong> if you apply to a corporation through its apply link, or
           share a review an officer asked for, our server reads the characters you log in with once
           (wallet journal, contacts, who your mail was with, contracts and skills) using a
-          short-lived access token, and keeps no login. It stores a report: each character's name,
+          short-lived access token, and keeps no login. It also reads each character's public kills
+          and losses from zKillboard (the last 365 days). It stores a report: each character's name,
           corporation, age and skill points, the flags raised with up to 10 rows behind each (who
           the row was with, when, and the ISK), every row the read returned, kept as it was read
           (the last 30 days of wallet journal and contracts, every contact, mail headers, every
-          trained skill and your corporation history), your note and your answers to the
-          corporation's questions, the invite link you came from, and who opened or decided it. No
-          mail subject or text is kept. The corporation's CEO, Directors and Personnel Managers can
-          read it; you can see who opened it. Also the corporation's watchlist, questions, invite
-          links and vetting settings, and which of its reviewers opened the vetting page in the last
-          30 days, used only to decide who is sent the alert for a new report.
+          trained skill, your corporation history and the zKillboard kills and losses), your note
+          and your answers to the corporation's questions, the invite link you came from, and who
+          opened or decided it. No mail subject or text is kept. The corporation's CEO, Directors
+          and Personnel Managers can read it; you can see who opened it. Also the corporation's
+          watchlist, questions, invite links and vetting settings, and which of its reviewers opened
+          the vetting page in the last 30 days, used only to decide who is sent the alert for a new
+          report.
         </li>
       </ul>
       <p>How long each is kept is under <a href="#retention">How long it is kept</a>.</p>
@@ -290,7 +325,11 @@
         account or character ID attached. Anyone who has the link can read it without logging in,
         and anyone with a Survey link can add scans to it. A Share Link stops working after 7 days
         and is then deleted automatically by Firebase, which can take up to a day longer. The app
-        has no way to delete one sooner.
+        has no way to delete one sooner. A Short start link (a short link to the page that starts a
+        mining Survey, with its location, payee, rate and notes filled in) is the exception: it is
+        kept 60 days. To limit how many of those one person can make, the server keeps a hash of
+        your IP address and a count for about an hour, removed automatically by Firebase up to a day
+        later.
       </p>
 
       <h2 id="crash-reports">Crash and error reporting</h2>
@@ -300,8 +339,9 @@
         contain EVE character or item IDs), and browser and device details. The app is set not to
         attach your IP address, and request and response bodies are not captured. A sample of page
         loads (about one in five) also sends performance timings. Reports are tagged only as a new
-        or returning visitor, using a timestamp kept on your device. Authorization codes, tokens,
-        and similar secrets are automatically stripped before anything is sent.
+        or returning visitor and roughly how long ago you first visited (a day, a week, a month or
+        more), using a timestamp kept on your device, plus the app's version. Authorization codes,
+        tokens, and similar secrets are automatically stripped before anything is sent.
       </p>
 
       <h2 id="analytics">Analytics</h2>
@@ -313,13 +353,16 @@
         you used (for example adding a widget, sorting or exporting a table, copying or downloading,
         opening a dialog, using search or a filter, changing a setting, adding or removing a
         character, or turning on an alert or sync grant), never what you typed, the data shown or
-        the value chosen, plus the technical details PostHog's library collects on its own, such as
-        browser and device type and an anonymous identifier kept in your browser. No session
-        recordings, no clicks or text, no referrer, and no IP address are kept. This is not tied to
-        your name, email, or EVE character. You can turn it off in Settings &rsaquo; Data &amp;
-        storage &rsaquo; Analytics (on by default). When it is off, PostHog is never loaded and
-        nothing is sent; the choice stays on this device. Blocking analytics in your browser also
-        works.
+        the value chosen (except whether a switch was turned on or off), plus the page's title,
+        roughly how many characters you have, whether you use the installed app, the app's version
+        and the technical details PostHog's library collects on its own, such as browser and device
+        type and an anonymous identifier kept in your browser. No session recordings, no clicks or
+        text, no referrer, and no IP address are kept. This is not tied to your name, email, or EVE
+        character. You can turn it off in Settings &rsaquo; Data &amp; storage &rsaquo; Analytics
+        (on by default). When it is off, PostHog is never loaded and nothing is sent; the choice
+        stays on this device. Blocking analytics in your browser also works. Separately, the app's
+        server tells PostHog which of its own actions ran and whether they failed, with no
+        character, corporation or device ID; the Analytics switch does not affect this.
       </p>
 
       <h2 id="never">What is never done with your data</h2>
@@ -332,41 +375,57 @@
       <h2 id="third-parties">Third parties involved</h2>
       <p>
         Your browser contacts these directly, so each sees your IP address along with the request
-        itself:
+        itself (for PostHog and Janice, which the app reaches through its own Cloudflare addresses,
+        Cloudflare sees it instead):
       </p>
       <ul>
         <li>
           <strong>CCP Games</strong> — source of all EVE Online game data: the ESI API
           (<code>esi.evetech.net</code>, which also sees your access token and the character IDs you
-          read), the EVE SSO login (<code>login.eveonline.com</code>) and the Image Server
-          (<code>images.evetech.net</code>, for portraits and item icons).
+          read), the EVE SSO login (<code>login.eveonline.com</code>), the static game data
+          (<code>sde.evetech.net</code>) and the Image Server (<code>images.evetech.net</code>, for
+          portraits and item icons).
         </li>
         <li>
           <strong>Google</strong> (Firebase) — sync and Community storage, SRP Claims and Corp Tax
-          Books, Share Links, login for sync, our server functions, push delivery and Analytics.
+          Books, Share Links, login for sync, our server functions and push delivery.
         </li>
         <li><strong>Sentry</strong> — crash and error reporting.</li>
+        <li>
+          <strong>PostHog</strong> — usage analytics, reached through the app's own address
+          (<code>t.neocomdesk.com</code>, run on Cloudflare).
+        </li>
         <li>
           <strong>GitHub</strong> — hosts this site and the app, so it sees ordinary web-server
           requests for it.
         </li>
         <li>
-          <strong>Cloudflare</strong> — serves the public contract snapshots the app downloads
-          (<code>data.neocomdesk.com</code>); nothing about you is in them.
+          <strong>Cloudflare</strong> — serves the public data files the app downloads
+          (<code>data.neocomdesk.com</code>: contract snapshots, wars, help videos and the like;
+          nothing about you is in them), and runs the app's small helper addresses: the analytics
+          address above, Short start link creation (<code>api.neocomdesk.com</code>), the Janice
+          relay below and the preview card for shared fitting links.
         </li>
         <li>
           Community EVE services, only when you use the page that needs them:
           <strong>zKillboard</strong> (kill history, Threat reads and Route Safety send the IDs of
           the pilots, systems, regions or hulls you look at), <strong>Fuzzwork</strong> (market
           prices: a station or region and item type IDs), <strong>EVE-Scout</strong> (Thera and
-          Turnur connections; no IDs) and <strong>EVE Workbench</strong> (the fit ID when you load a
-          Workbench fit link).
+          Turnur connections; no IDs), <strong>EVE Workbench</strong> (the fit ID when you load a
+          Workbench fit link), <strong>Janice</strong> (the items you pasted, when you choose to
+          open an appraisal in Janice, through <code>janice.neocomdesk.com</code>) and
+          <strong>YouTube</strong> (help and tour videos, from <code>youtube-nocookie.com</code>,
+          only when you play one).
         </li>
       </ul>
       <p>
         The app operator's server also fetches public market, contract and fit data from ESI, EVE
-        Ref and EVE Workbench; none of that involves you. The server's function logs, kept by Google
-        Cloud, can contain character IDs and error messages when something fails, never tokens.
+        Ref and EVE Workbench; none of that involves you. Three server reads do: vetting reads a
+        pilot's public zKillboard kills and losses (above), filing an SRP Claim reads that killmail
+        from zKillboard, and valuing an abyssal module sends its type and item ID to
+        <strong>Mutamarket</strong>, which can add that module to Mutamarket's own database. The
+        server's function logs, kept by Google Cloud, can contain character, corporation and device
+        IDs and error messages when something fails, never tokens.
       </p>
 
       <p>
@@ -395,7 +454,10 @@
           days; a closed Request 7 days after it closes. Everything else you shared stays until you
           leave, are removed, or the Community is deleted.
         </li>
-        <li>Share Links: 7 days.</li>
+        <li>
+          Share Links: 7 days; Short start links 60 days. The IP hash that limits link-making: about
+          an hour.
+        </li>
         <li>
           SRP Claims: a Paid or Rejected claim is deleted 365 days after it closes (the clean-up
           runs daily), and its entries in the SRP log (the filing and each officer action on it) are
@@ -421,12 +483,19 @@
         </li>
         <li>
           Corp Tax Book Automatic sync token: until the officer or the corporation's CEO turns it
-          off, the officer loses the role or leaves the corporation, or the 90-day idle clean-up
-          above.
+          off, the book is turned off, the officer loses the role or leaves the corporation, EVE
+          stops accepting it, or the 90-day idle clean-up above.
         </li>
         <li>
           Moon owner token: until the moon owner's corporation leaves the Corp Tax Book or is
-          removed from it, 30 days after it stops working, or the 90-day idle clean-up above.
+          removed from it, the book is deleted, EVE refuses it, or 30 days after it starts failing.
+          The 90-day idle clean-up applies only if the character who signed in for it uses Neocom
+          Desk; otherwise there is no time limit while it keeps working.
+        </li>
+        <li>Which characters are yours: no time limit.</li>
+        <li>
+          Fleet Payouts: 37 days after they are made, or sooner when the Member who runs one deletes
+          it or leaves the Community. Shared Pops: 3 days after the pop.
         </li>
       </ul>
 
