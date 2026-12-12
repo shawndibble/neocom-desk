@@ -103,7 +103,9 @@ const effectReader = createEffectReader(open, readGr2);
 
 const out = resolve(values.out);
 await Promise.all(
-  ['hulls', 'normals'].map((folder) => rm(join(out, folder), { recursive: true, force: true }))
+  ['hulls', 'normals', 'stances'].map((folder) =>
+    rm(join(out, folder), { recursive: true, force: true })
+  )
 );
 
 async function savedFile(folder, name, bytes, extension) {
@@ -164,6 +166,7 @@ const hullAreas = {};
 const hullOcclusion = {};
 const hullSpins = {};
 const hullMoves = {};
+const hullStances = {};
 let loopedHulls = 0;
 let otherwiseMoving = 0;
 let heldBones = 0;
@@ -291,11 +294,19 @@ for (const hullName of new Set(Object.values(shipTypes))) {
         shown,
         attached: coneBones(readSpotlightSets(hull)),
         lights: lightBones(readSpriteSets(hull)),
+        engines: engines[hullName],
       });
       heldBones += spins.held;
       if (spins.entry) hullSpins[hullName] = spins.entry;
       moves = spins.moves.entry;
       if (moves) hullMoves[hullName] = moves;
+      if (moves && spins.moves.stances)
+        hullStances[hullName] = await savedFile(
+          'stances',
+          hullName,
+          JSON.stringify(spins.moves.stances),
+          'json'
+        );
       if (spins.moves.looped > 0) loopedHulls += 1;
       if (spins.refused && !spins.moves.entry) otherwiseMoving += 1;
       if (spins.problem)
@@ -678,6 +689,7 @@ await writeFile(
     areas: hullAreas,
     spins: hullSpins,
     moves: hullMoves,
+    stances: hullStances,
     decals: decalEntries,
     planes,
     planeTints: planeColors,
