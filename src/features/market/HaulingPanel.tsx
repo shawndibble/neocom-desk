@@ -99,6 +99,7 @@ import { rememberHaulingSummary, summarizeHaulingRows } from './haulingSummary';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { useHaulingFees, useHaulingScan } from './useHaulingScan';
 import { useOrderSlots } from './useOrderSlots';
+import { useOwnListings } from './haulingOwnListings';
 import { useLoopColumnPicker } from './useHaulingLoopColumns';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
@@ -316,6 +317,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   );
   const fees = useHaulingFees(activeCharacterId);
   const { slots: actualSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
+  const { listings, reload: reloadListings } = useOwnListings();
   const slotLimit = useHaulingSlotLimit((s) => s.value);
   const setSlotLimit = useHaulingSlotLimit((s) => s.setValue);
   useHydratedStore(useHaulingSlotLimit);
@@ -338,6 +340,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     fill: sellNowFill,
     editing: loopEditing,
   } = useHaulingLoop({
+    listings,
     hubIds: params.hubs,
     characterId: activeCharacterId,
     categoryId,
@@ -362,8 +365,8 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const refreshDisabled = fetchedAt === null;
 
   const viewRows = useMemo(
-    () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at) : []),
-    [state, fees]
+    () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at, listings) : []),
+    [state, fees, listings]
   );
   const { shown, hidden } = useMemo(
     () => filterHaulingRows(viewRows, rowFilters),
@@ -417,6 +420,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     filters: rowFilters,
     groups,
     scannedTypeIds,
+    listings,
   });
   const tableRows = useMemo(
     () => (fill.addedRows.length === 0 ? shown : [...shown, ...fill.addedRows]),
@@ -446,14 +450,16 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const refreshLoop = useCallback(() => {
     refreshLoopScan();
     reloadSlots();
-  }, [refreshLoopScan, reloadSlots]);
+    reloadListings();
+  }, [refreshLoopScan, reloadSlots, reloadListings]);
   const reload = useCallback(() => {
     refresh();
     reloadSlots();
+    reloadListings();
     const dropped = resetFill();
     if (dropped.size === 0) return;
     setOverrides((current) => new Map([...current].filter(([id]) => !dropped.has(id))));
-  }, [refresh, reloadSlots, resetFill, setOverrides]);
+  }, [refresh, reloadSlots, reloadListings, resetFill, setOverrides]);
   useEffect(() => {
     onRefreshInfoChange?.({
       refresh: loopShape ? refreshLoop : reload,
