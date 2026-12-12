@@ -47,7 +47,7 @@ Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in
     `scripts/lib/e2eRelevance.mjs`'s safe list (docs, `functions/`, workflows other than
     `ci.yml`, unit tests, and the like).
   - **Corp Tax Book specs** (`e2e-book`, against the Firebase emulators, see "Running the
-    app against the Firebase emulators" below, ~11 minutes) run on a PR only when its
+    app against the Firebase emulators" below, two runners) run on a PR only when its
     change can reach them: `functions/`, the rules, their harness and specs, or code under
     `src/` whose path names tax, mining, moons, sync or db (`needsBookE2eOnPr`).
   - **Functions and rules tests** (`rules`: the `functions/` typecheck and tests and the
@@ -296,12 +296,12 @@ and its CI shards skip them; they have their own config and CI job.
   the other worktree's run to end, or stop your own servers, `npm run emulators` too. Run one
   book spec file at a time, `--workers=1`. If your Playwright browser build is not the pinned one, point
   `launchOptions.executablePath` at yours in an uncommitted wrapper config; never commit it.
-- **In CI:** the `e2e-book` job in `ci.yml`, one runner in the Playwright container (the pinned
-  browser) with Java added, ~5 minutes in all. It runs from the dev server, not `build`'s
+- **In CI:** the `e2e-book` job in `ci.yml`, two `--shard` runners in the Playwright container
+  (the pinned browser) with Java added, each starting its own emulators. It runs from the dev server, not `build`'s
   `dist/`: the app reaches the emulators only in a dev build (`emulatorsOn`). It is gated by
   `needsBookE2e` (`scripts/lib/e2eRelevance.mjs`), which unlike the e2e shards' gate runs it for
   `functions/`, the rules and the emulator config, and it reports through the required `e2e`
-  check. Its report uploads as `playwright-report-book` on failure.
+  check. Its report uploads as `playwright-report-book-shard-<n>` on failure.
 - **Writing one:** one worker, so each test wipes the emulator and seeds its own book
   (`e2e/support/taxBook`: `BookSeed` writes the server's layout with flat prices, so one mined
   day owes exactly 1,000,000; `bookScenarios.ts` holds the books specs share; `memberSeed.ts` the
