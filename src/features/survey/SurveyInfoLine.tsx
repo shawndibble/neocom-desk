@@ -28,7 +28,7 @@ export function SurveyInfoLine({
       <>
         {survey && (
           <SurveyPopLinkPrompt
-            key={survey.id}
+            key={`pop-${survey.id}`}
             moon={moon}
             survey={survey}
             characterId={characterId}
