@@ -153,7 +153,7 @@ export const FILE_COST_BYTES = 4096;
 interface Cluster {
   roots: Set<string>;
   leaves: string[];
-  size: number;
+  bytes: number;
   partner?: Cluster;
   gain: number;
   merged?: boolean;
@@ -162,7 +162,14 @@ interface Cluster {
 function mergeGain(a: Cluster, b: Cluster, fileCost: number): number {
   let shared = 0;
   for (const root of a.roots) if (b.roots.has(root)) shared++;
-  return shared * fileCost - (b.roots.size - shared) * a.size - (a.roots.size - shared) * b.size;
+  return shared * fileCost - (b.roots.size - shared) * a.bytes - (a.roots.size - shared) * b.bytes;
+}
+
+function offerPartner(cluster: Cluster, other: Cluster, fileCost: number): void {
+  const gain = mergeGain(cluster, other, fileCost);
+  if (gain <= cluster.gain) return;
+  cluster.gain = gain;
+  cluster.partner = other;
 }
 
 function mergeClusters(clusters: Cluster[], fileCost: number): Cluster[] {
@@ -170,12 +177,7 @@ function mergeClusters(clusters: Cluster[], fileCost: number): Cluster[] {
     a.partner = undefined;
     a.gain = 0;
     for (const b of clusters) {
-      if (b === a || b.merged) continue;
-      const gain = mergeGain(a, b, fileCost);
-      if (gain > a.gain) {
-        a.gain = gain;
-        a.partner = b;
-      }
+      if (b !== a && !b.merged) offerPartner(a, b, fileCost);
     }
   };
   clusters.forEach(findPartner);
@@ -187,18 +189,12 @@ function mergeClusters(clusters: Cluster[], fileCost: number): Cluster[] {
     b.merged = true;
     for (const root of b.roots) a.roots.add(root);
     a.leaves.push(...b.leaves);
-    a.size += b.size;
+    a.bytes += b.bytes;
     findPartner(a);
     for (const c of clusters) {
       if (c.merged || c === a) continue;
       if (c.partner === a || c.partner === b) findPartner(c);
-      else {
-        const gain = mergeGain(c, a, fileCost);
-        if (gain > c.gain) {
-          c.gain = gain;
-          c.partner = a;
-        }
-      }
+      else offerPartner(c, a, fileCost);
     }
   }
 }
@@ -239,6 +235,7 @@ export function planLocaleSplit(
 
   const namedBy = new Map<string, string[]>();
   for (const file of Object.keys(sources).sort()) {
+    if (file.endsWith('.stories.tsx')) continue;
     for (const leaf of referencedLeaves(sources[file], leaves, sections)) {
       const files = namedBy.get(leaf);
       if (files) files.push(file);
@@ -251,17 +248,17 @@ export function planLocaleSplit(
   for (const [leaf, files] of namedBy) {
     if (files.some((file) => startupFiles.has(file))) continue;
     const roots = [...new Set(files.flatMap((file) => rootsByFile.get(file) ?? [file]))].sort();
-    const signature = roots.join('\n');
-    let cluster = byRoots.get(signature);
+    const rootsKey = roots.join('\n');
+    let cluster = byRoots.get(rootsKey);
     if (!cluster) {
-      cluster = { roots: new Set(roots), leaves: [], size: 0, gain: 0 };
-      byRoots.set(signature, cluster);
+      cluster = { roots: new Set(roots), leaves: [], bytes: 0, gain: 0 };
+      byRoots.set(rootsKey, cluster);
     }
     cluster.leaves.push(leaf);
-    cluster.size += leaf.length - leaf.lastIndexOf('.') + getLeaf(en, leaf).length;
+    cluster.bytes += leaf.length - leaf.lastIndexOf('.') + getLeaf(en, leaf).length;
   }
   const clusters = mergeClusters(
-    [...byRoots.keys()].sort().map((signature) => byRoots.get(signature)!),
+    [...byRoots.keys()].sort().map((rootsKey) => byRoots.get(rootsKey)!),
     fileCost
   );
   const bySignature = new Map<string, string[]>();

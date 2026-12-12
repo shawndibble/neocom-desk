@@ -194,6 +194,13 @@ describe('planLocaleSplit merging by chunk', () => {
     ]);
   });
 
+  it('ignores stories, which are never built', () => {
+    const withStory = { ...sources, '/src/Other.stories.tsx': `t('market.sortAsc')` };
+    const built = planLocaleSplit(EN, withStory, LAZY, new Set(), '/src');
+    expect(built.importsByFile.has('/src/Other.stories.tsx')).toBe(false);
+    expect((built.shell.market as LocaleTree).sortAsc).toBe('Ascending');
+  });
+
   it('makes every file import the group of each key it names, after merging', () => {
     const merged = plan();
     for (const [file, code] of Object.entries(sources)) {
