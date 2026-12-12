@@ -368,7 +368,7 @@ describe('FittingStartScreen', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Save to EVE' }));
     const loads = loadInGameFittingsMock.mock.calls.length;
 
-    await userEvent.click(screen.getByRole('button', { name: 'Finish save' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Finish save' }));
 
     await waitFor(() => expect(loadInGameFittingsMock).toHaveBeenCalledTimes(loads + 1));
   });
