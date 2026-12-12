@@ -89,12 +89,8 @@ describe('ClosedDayConflictNotice', () => {
     render(<ClosedDayConflictNotice plan={plan} names={names} onFix={onFix} />);
     await user.click(screen.getByRole('button', { name: 'Fix my records' }));
     expect(onFix).not.toHaveBeenCalled();
-    expect(
-      screen.getByText('Brass Corp: 40 Zeolites at 10% → 70 Zeolites at 10%')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Rock Hound: 60 Zeolites at 5% → 30 Zeolites at 5%')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Brass Corp: Zeolites 40 → 70')).toBeInTheDocument();
+    expect(screen.getByText('Rock Hound: Zeolites 60 → 30')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Fix my records' }));
     expect(onFix).toHaveBeenCalledTimes(1);
   });

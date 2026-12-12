@@ -194,6 +194,17 @@ export function planClosedDayFix(day: ClosedDay, paidInto: ReadonlySet<string>):
   return { ...base, state: blockers.length > 0 ? 'conflict' : 'fix', fixes, blockers };
 }
 
+export function fixChanges(before: FixTerms, after: FixTerms) {
+  const was = heldOf(before.oreLines);
+  const is = heldOf(after.oreLines);
+  return {
+    ore: [...new Set([...was.keys(), ...is.keys()])]
+      .map((typeId) => ({ typeId, before: was.get(typeId) ?? 0, after: is.get(typeId) ?? 0 }))
+      .filter((l) => l.before !== l.after),
+    rate: before.taxPct === after.taxPct ? null : { before: before.taxPct, after: after.taxPct },
+  };
+}
+
 export type ClosedDayDifference =
   | { kind: 'overListed'; corporationId: number; payeeId: string; lines: OreLine[] }
   | { kind: 'elsewhere'; corporationIds: number[]; payeeId: string; lines: OreLine[] }
