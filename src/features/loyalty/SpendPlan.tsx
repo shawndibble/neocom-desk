@@ -209,8 +209,9 @@ function PlanBody({
         header: t('loyaltyStore.spendPlan.colTurnIns'),
         align: 'right',
         stackEdge: 'below',
+        cellClassName: (r) => (r.turnIns.length === 0 ? '[.dt-stacked_&]:hidden!' : undefined),
         render: (r) => {
-          if (r.turnIns.length === 0) return <span className="[.dt-stacked_&]:hidden">—</span>;
+          if (r.turnIns.length === 0) return '—';
           const ownedLabel = ownedNote(r, view, t);
           const toBuy = turnInsToBuy(r);
           return (

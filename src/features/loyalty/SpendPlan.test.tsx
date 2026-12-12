@@ -242,4 +242,13 @@ describe('SpendPlanPanel', () => {
     expect(screen.getByText('5× Caldari Navy Tag')).toBeInTheDocument();
     expect(screen.getByText('1 owned')).toBeInTheDocument();
   });
+
+  it('leads the totals with profit and its ISK/LP, and counts redemptions in words', () => {
+    renderPlan(view({}));
+    expect(screen.getByText('Profit').parentElement).toHaveTextContent(
+      /^Profit300K.*\(1,000 ISK\/LP\)$/
+    );
+    expect(screen.getByText('300 / 350')).toBeInTheDocument();
+    expect(screen.getByText('3 times')).toBeInTheDocument();
+  });
 });
