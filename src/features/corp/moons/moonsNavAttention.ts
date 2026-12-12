@@ -99,8 +99,11 @@ export function useMoonsAttentionPoll() {
   const corporationId = useActiveCorporationId();
   useEffect(() => {
     if (characterId === null || corporationId === null) return;
-    const seat = joinTabElection('poller', () => refresh());
     const focusGap = createMinGap(FOCUS_REFRESH_MIN_GAP_MS);
+    const seat = joinTabElection('poller', () => refreshIfDue());
+    function refreshIfDue() {
+      if (focusGap.due()) refresh();
+    }
     function refresh() {
       if (document.visibilityState !== 'visible' || !seat.isLeader() || !isOnline()) return;
       focusGap.mark();
@@ -110,14 +113,11 @@ export function useMoonsAttentionPoll() {
     }
     refresh();
     const timer = setInterval(refresh, MOONS_ATTENTION_POLL_MS);
-    const onVisible = () => {
-      if (focusGap.due()) refresh();
-    };
-    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('visibilitychange', refreshIfDue);
     return () => {
       seat.leave();
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('visibilitychange', refreshIfDue);
     };
   }, [characterId, corporationId]);
 }

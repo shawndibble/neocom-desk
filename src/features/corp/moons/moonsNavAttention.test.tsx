@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { db } from '@/db';
 import { FOCUS_REFRESH_MIN_GAP_MS } from '@/lib/minGap';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
@@ -28,17 +29,21 @@ describe('Moons nav attention on focus', () => {
     });
     useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const get = vi.spyOn(db.settings, 'get');
     renderHook(() => useMoonsAttentionPoll());
-    await vi.waitFor(() => expect(getSyncAuth).toHaveBeenCalledTimes(1));
+    expect(get).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(getSyncAuth).toHaveBeenCalled());
+    get.mockClear();
     const focus = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
 
     vi.advanceTimersByTime(FOCUS_REFRESH_MIN_GAP_MS / 2);
     await focus();
-    expect(getSyncAuth).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(FOCUS_REFRESH_MIN_GAP_MS / 2);
     await focus();
     await focus();
-    await vi.waitFor(() => expect(getSyncAuth).toHaveBeenCalledTimes(2));
+    expect(get).toHaveBeenCalledTimes(1);
+    get.mockRestore();
   });
 });

@@ -74,7 +74,7 @@ beforeEach(() => {
 describe('loadBoard', () => {
   it('reads the whole board the first time, newest first', async () => {
     const board = await loadBoard(1, 'c1', 0);
-    expect(board.requests.map((r) => r.id)).toEqual(['a', 'b']);
+    expect(board.requests.map((r) => r.id)).toEqual(['b', 'a']);
     expect(store.calls).toEqual(['version', 'requests', 'pledges']);
   });
 

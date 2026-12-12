@@ -33,6 +33,7 @@ vi.mock('@/lib/tabLeader', () => ({
 }));
 
 import {
+  BADGE_REQUESTS_MAX_AGE_MS,
   markRequestsSeen,
   refreshRequestBadge,
   rememberCommunityWatch,
@@ -210,9 +211,15 @@ describe('request badge board version', () => {
     expect(result.current).toBe(2);
   });
 
-  it('drops an expired Request from the count with no query', async () => {
+  it('drops what has expired, reading again only once the held Requests are old', async () => {
     const result = await firstRead();
-    await act(() => refreshRequestBadge(1, NOW + 2 * DAY_MS));
+    await act(() => refreshRequestBadge(1, NOW + BADGE_REQUESTS_MAX_AGE_MS - 1));
+    expect(requestStore.loadRequestsSince).not.toHaveBeenCalled();
+    expect(result.current).toBe(2);
+
+    requestStore.loadRequestsSince.mockResolvedValue([request('b', { expiresAt: NOW })]);
+    await act(() => refreshRequestBadge(1, NOW + BADGE_REQUESTS_MAX_AGE_MS));
+    expect(requestStore.loadRequestsSince).toHaveBeenCalledTimes(1);
     expect(result.current).toBe(0);
   });
 
@@ -304,23 +311,27 @@ describe('request badge poll: which tab reads', () => {
     await vi.waitFor(() => expect(store.loadMyCommunitiesCached).toHaveBeenCalledTimes(1));
   });
 
-  it('skips a focus that follows the last read too closely', async () => {
+  it('skips a focus or a tab takeover that follows the last read too closely', async () => {
     await rememberCommunityWatch(1, [community('c1')]);
     useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     setVisibility('visible');
+    const get = vi.spyOn(db.settings, 'get');
+    const reads = () => get.mock.calls.filter(([key]) => String(key) === 'communityWatch:1').length;
     renderHook(() => useRequestBadgePoll());
-    await vi.waitFor(() => expect(store.loadMyCommunitiesCached).toHaveBeenCalledTimes(1));
     const focus = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(reads()).toBe(1);
 
     vi.advanceTimersByTime(FOCUS_REFRESH_MIN_GAP_MS / 2);
     await focus();
-    expect(store.loadMyCommunitiesCached).toHaveBeenCalledTimes(1);
+    await act(async () => leader.onChange());
+    expect(reads()).toBe(1);
 
     vi.advanceTimersByTime(FOCUS_REFRESH_MIN_GAP_MS / 2);
     await focus();
     await focus();
-    await vi.waitFor(() => expect(store.loadMyCommunitiesCached).toHaveBeenCalledTimes(2));
+    expect(reads()).toBe(2);
+    get.mockRestore();
   });
 
   it('reads nothing in a visible tab that is not the leader, then reads once it leads', async () => {

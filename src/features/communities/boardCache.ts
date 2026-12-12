@@ -12,15 +12,13 @@ import {
   loadRequests,
   loadRequestsActiveSince,
 } from './requestStore';
+import { createVersionedCache } from './versionedCache';
 
 export const BOARD_MAX_AGE_MS = 15 * MINUTE_MS;
 
 interface CachedBoard {
   requests: Map<string, CommunityRequest>;
-  pledges: PledgesByRequest;
-  stamp: number;
-  reset: number;
-  loadedAt: number;
+  pledges: PledgesByRequest | null;
 }
 
 export interface Board {
@@ -28,7 +26,7 @@ export interface Board {
   pledges: PledgesByRequest | null;
 }
 
-const cache = new Map<string, CachedBoard>();
+const cache = createVersionedCache<CachedBoard>(BOARD_MAX_AGE_MS);
 
 export function clearBoardCache(): void {
   cache.clear();
@@ -63,56 +61,35 @@ async function readWhole(characterId: number, communityId: string): Promise<Boar
   return { requests, pledges };
 }
 
+async function readChanged(
+  characterId: number,
+  communityId: string,
+  held: CachedBoard
+): Promise<CachedBoard> {
+  const heldPledges: PledgesByRequest = held.pledges ?? new Map();
+  const [changedRequests, changedPledges] = await Promise.all([
+    loadRequestsActiveSince(characterId, communityId, requestDeltaSince(held.requests.values())),
+    loadCommunityPledgesSince(characterId, communityId, pledgeMark(heldPledges)),
+  ]);
+  const requests = new Map(held.requests);
+  for (const request of changedRequests) requests.set(request.id, request);
+  return { requests, pledges: mergePledges(heldPledges, changedPledges) };
+}
+
 export async function loadBoard(
   characterId: number,
   communityId: string,
   now = Date.now()
 ): Promise<Board> {
-  const key = `${characterId}:${communityId}`;
   const version = await loadBoardVersion(characterId, communityId);
   if (version === null) return readWhole(characterId, communityId);
-  const held = cache.get(key);
-  const fresh =
-    held !== undefined && now - held.loadedAt < BOARD_MAX_AGE_MS && held.reset === version.reset;
-  if (held && fresh) {
-    if (held.stamp === version.stamp) {
-      return { requests: newestFirst(held.requests.values()), pledges: held.pledges };
-    }
-    try {
-      const [changedRequests, changedPledges] = await Promise.all([
-        loadRequestsActiveSince(
-          characterId,
-          communityId,
-          requestDeltaSince(held.requests.values())
-        ),
-        loadCommunityPledgesSince(characterId, communityId, pledgeMark(held.pledges)),
-      ]);
-      const requests = new Map(held.requests);
-      for (const request of changedRequests) requests.set(request.id, request);
-      const next: CachedBoard = {
-        requests,
-        pledges: mergePledges(held.pledges, changedPledges),
-        stamp: version.stamp,
-        reset: version.reset,
-        loadedAt: held.loadedAt,
-      };
-      cache.set(key, next);
-      return { requests: newestFirst(requests.values()), pledges: next.pledges };
-    } catch (err) {
-      console.warn('Community board delta could not be read; reading it whole', err);
-    }
-  }
-  const board = await readWhole(characterId, communityId);
-  if (board.pledges) {
-    cache.set(key, {
-      requests: new Map(board.requests.map((r) => [r.id, r])),
-      pledges: board.pledges,
-      stamp: version.stamp,
-      reset: version.reset,
-      loadedAt: now,
-    });
-  } else {
-    cache.delete(key);
-  }
-  return board;
+  const board = await cache.load(`${characterId}:${communityId}`, version, now, {
+    whole: async () => {
+      const { requests, pledges } = await readWhole(characterId, communityId);
+      return { requests: new Map(requests.map((r) => [r.id, r])), pledges };
+    },
+    delta: (held) => readChanged(characterId, communityId, held),
+    keep: (value) => value.pledges !== null,
+  });
+  return { requests: newestFirst(board.requests.values()), pledges: board.pledges };
 }
