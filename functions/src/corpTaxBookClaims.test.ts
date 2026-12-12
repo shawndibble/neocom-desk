@@ -75,6 +75,10 @@ describe('minerReaderIds', () => {
       minerReaderIds({ characterIds: [1, 2, 3], officerClaimed: [2], pendingConfirmation: [3] })
     ).toEqual([1]);
   });
+
+  it('leaves out a Character seen under a new owner', () => {
+    expect(minerReaderIds({ characterIds: [1, 2], ownerChangedIds: [2] })).toEqual([1]);
+  });
 });
 
 describe('minerUidsOf', () => {

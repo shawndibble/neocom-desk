@@ -1029,6 +1029,7 @@ function minerReaders(minerId: string, miner: Data | undefined): number[] {
     characterIds: miner.characterIds as number[],
     officerClaimed: (miner.officerClaimed as number[] | undefined) ?? [],
     pendingConfirmation: (miner.pendingConfirmation as number[] | undefined) ?? [],
+    ownerChangedIds: miner.ownerChangedIds as number[] | undefined,
   });
 }
 
@@ -1120,6 +1121,7 @@ const minerDocOf = (miner: Data | undefined) =>
     characterIds: (miner.characterIds as number[] | undefined) ?? [],
     officerClaimed: miner.officerClaimed as number[] | undefined,
     pendingConfirmation: miner.pendingConfirmation as number[] | undefined,
+    ownerChangedIds: miner.ownerChangedIds as number[] | undefined,
   };
 
 async function confirmDeclaration(
@@ -1423,6 +1425,7 @@ function readersAfterUnlink(miner: Data, characterId: number): string[] {
     characterIds: (miner.characterIds as number[]).filter((x) => x !== characterId),
     officerClaimed: miner.officerClaimed as number[] | undefined,
     pendingConfirmation: miner.pendingConfirmation as number[] | undefined,
+    ownerChangedIds: miner.ownerChangedIds as number[] | undefined,
   }).map((x) => `char:${x}`);
 }
 

@@ -4,6 +4,7 @@ import { createActionGroup, type CallableHandler } from './callableRouter.js';
 import { trackServer } from './serverAnalytics.js';
 import { claimPlayerCharactersHandler, unlinkPlayerCharacterHandler } from './playerLayer.js';
 import { firestorePlayerLayerStore } from './playerLayerStore.js';
+import { noteCharacterOwner } from './corpTaxBookOwnerChange.js';
 import type { CallableAction } from './callableManifest.js';
 import { runDailyHousekeeping } from './dailyHousekeeping.js';
 import {
@@ -391,6 +392,11 @@ export const mintFirebaseToken = onCall<{ accessToken?: unknown }>(
       }
     );
 
+    await noteCharacterOwner(firestore(), claims.characterId, claims.ownerHash).catch((err) =>
+      logError('Corp Tax Book owner check failed', {
+        error: err instanceof Error ? err.message : err,
+      })
+    );
     const uid = uidForCharacter(claims.characterId);
     const token = await getAuth().createCustomToken(uid, { ownerHash: claims.ownerHash });
     return { token, uid, ownerHash: claims.ownerHash };
