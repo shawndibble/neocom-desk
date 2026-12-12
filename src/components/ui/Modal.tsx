@@ -19,7 +19,7 @@ import { RowTappableContext } from './tooltipHold';
 import { useOverlayHistory } from '@/lib/useOverlayHistory';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useSheetSwipe } from './useSheetSwipe';
-import { ConfirmDialog } from './ConfirmDialog';
+import { useDiscardGuard } from './useDiscardGuard';
 
 export type ModalPlacement =
   'center' | 'top' | 'sheet' | 'sheet-full' | 'medium' | 'detail' | 'wide' | 'page' | 'media';
@@ -105,8 +105,8 @@ export function Modal({
   returnFocusFallback,
 }: ModalProps) {
   const { t } = useTranslation();
-  const [askingDiscard, setAskingDiscard] = useState(false);
-  const requestClose = () => (dirty ? setAskingDiscard(true) : onClose());
+  const discard = useDiscardGuard(dirty);
+  const requestClose = () => discard.guard(onClose);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressBeganInside = useRef(false);
   const isPhone = useIsPhone();
@@ -240,20 +240,7 @@ export function Modal({
           </PortalContainerProvider>
         )}
       </dialog>
-      {open && askingDiscard && (
-        <ConfirmDialog
-          open
-          title={t('common.discardInputTitle')}
-          body={t('common.discardInputBody')}
-          actionLabel={t('common.discardInputConfirm')}
-          cancelLabel={t('common.discardInputKeep')}
-          closeOnBack={false}
-          onConfirm={async () => {
-            onClose();
-          }}
-          onClose={() => setAskingDiscard(false)}
-        />
-      )}
+      {open && discard.prompt}
     </>
   );
 }
