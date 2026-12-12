@@ -92,7 +92,8 @@ function raiseFor(
   snapshot: OrderDetailSnapshot,
   deep: RegionCompetition | null
 ): RaiseRoom | null {
-  if (row.isBuyOrder || row.station.beatsMe || !row.feeRates) return null;
+  if (row.isBuyOrder || row.stationName === null || row.station.beatsMe || !row.feeRates)
+    return null;
   if (!deep || deep.truncated) return null;
   return raiseRoom(row, deep.competitors, ownOrderIdSet(snapshot.openOrders), row.feeRates);
 }

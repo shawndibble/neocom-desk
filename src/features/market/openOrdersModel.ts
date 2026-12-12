@@ -16,8 +16,8 @@ import {
   orderFloor,
   type OrderFloor,
   orderFeeRates,
+  type OrderFeeRates,
 } from '@/engine/market/orderFloor';
-import type { OrderFeeRates } from '@/engine/market/raiseRoom';
 import { structureBrokerPct } from '@/engine/market/structureFee';
 import type { StructureFees } from '@/features/market/structureFees';
 import type { ResolvedStandings } from '@/engine/market/standings';

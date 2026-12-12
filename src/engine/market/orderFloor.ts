@@ -4,7 +4,6 @@ import {
   relistBreakEvenPriceAtBrokerPct,
   salesTaxPct,
 } from '@/engine/industry/fees';
-import type { OrderFeeRates } from './raiseRoom';
 
 export interface OrderFloorInputs {
   unitCost: number;
@@ -22,6 +21,12 @@ export interface OrderFloor {
   feeDiscountFactor?: number;
   relist: number;
   fill: number;
+}
+
+export interface OrderFeeRates {
+  brokerPct: number;
+  taxPct: number;
+  advancedBrokerRelationsLevel: number;
 }
 
 export function orderFeeRates(
@@ -86,7 +91,7 @@ export function orderFloor(inputs: OrderFloorInputs): OrderFloor | null {
           advancedBrokerRelationsLevel
         );
   const taxFactor = structureBrokerPct === undefined ? feeDiscountFactor : undefined;
-  const tax = salesTaxPct(accountingLevel, taxFactor);
+  const { taxPct: tax } = orderFeeRates(inputs);
   const fill = unitCost / (1 - tax / 100);
 
   return { relist: relist as number, fill, feeDiscountFactor: taxFactor };

@@ -1,14 +1,10 @@
 import { modifyOrderFee } from '@/engine/industry/fees';
+import type { OrderFeeRates } from './orderFloor';
 import { undercutPrice } from './priceTick';
 import type { CompetingOrder } from './undercut';
 
-export interface OrderFeeRates {
-  brokerPct: number;
-  taxPct: number;
-  advancedBrokerRelationsLevel: number;
-}
-
 export interface RaiseRoom {
+  nextAsk: number;
   price: number;
   netGain: number;
 }
@@ -36,5 +32,5 @@ export function raiseRoom(
     rates.advancedBrokerRelationsLevel
   );
   const netGain = extra - fee;
-  return netGain > 0 ? { price, netGain } : null;
+  return netGain > 0 ? { nextAsk, price, netGain } : null;
 }

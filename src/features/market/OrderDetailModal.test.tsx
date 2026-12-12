@@ -1377,11 +1377,14 @@ describe('OrderDetailModal — room to raise (#7425)', () => {
       stationChecked: true,
       deep: { competitors: [], fetchedAt: Date.now(), truncated: false },
       row: { ...BASE_ROW, deepUndercut: { worst: null, byScope: { system: null, region: null } } },
-      raise: { price: 649.9, netGain: 1200 },
+      raise: { nextAsk: 650, price: 649.9, netGain: 1200 },
     });
     expandAll();
     expect(screen.getByText('You are the cheapest seller here')).toBeInTheDocument();
-    expect(screen.getByText(/You could raise to 649\.9.* ISK/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/The next seller here asks 650.* You could raise to/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '649.90' })).toBeInTheDocument();
   });
 
   it('says nothing about raising without room', () => {

@@ -456,6 +456,7 @@ describe('assembleOrderDetailView — room to raise (#7425)', () => {
     expect(assembleOrderDetailView(row, SNAPSHOT, NOTHING_LOADED).raise).toBeNull();
     expect(view(true).raise).toBeNull();
     expect(view(false, { isBuyOrder: true }).raise).toBeNull();
+    expect(view(false, { stationName: null }).raise).toBeNull();
     expect(
       view(false, { station: { bestPrice: 90, beatsMe: true, gapIsk: 10, gapPct: 10 } }).raise
     ).toBeNull();

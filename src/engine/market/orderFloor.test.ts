@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderFloor, netPerUnitAt } from './orderFloor';
+import { orderFeeRates, orderFloor, netPerUnitAt } from './orderFloor';
 import { relistBreakEvenPrice, breakEvenPrice, salesTaxPct } from '@/engine/industry/fees';
 
 describe('orderFloor', () => {
@@ -316,5 +316,27 @@ describe('netPerUnitAt', () => {
   it('nets a unit sold at a price against the fill floor, since a sale with no edit owes tax and no second broker fee', () => {
     expect(netPerUnitAt(500, { relist: 700, fill: 600 })).toBe(-100);
     expect(netPerUnitAt(650, { relist: 700, fill: 600 })).toBe(50);
+  });
+});
+
+describe('orderFeeRates', () => {
+  const inputs = {
+    accountingLevel: 5,
+    brokerRelationsLevel: 5,
+    advancedBrokerRelationsLevel: 4,
+    feeDiscountFactor: 0.5,
+  };
+
+  it('discounts both rates at an NPC station', () => {
+    const rates = orderFeeRates(inputs);
+    expect(rates.brokerPct).toBeCloseTo(0.75, 12);
+    expect(rates.taxPct).toBeCloseTo(1.6875, 12);
+    expect(rates.advancedBrokerRelationsLevel).toBe(4);
+  });
+
+  it('takes the structure broker rate and drops the hub discount', () => {
+    const rates = orderFeeRates({ ...inputs, structureBrokerPct: 1.2 });
+    expect(rates.brokerPct).toBe(1.2);
+    expect(rates.taxPct).toBeCloseTo(3.375, 12);
   });
 });
