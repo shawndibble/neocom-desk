@@ -118,3 +118,24 @@ describe.each(OWN_KINDS)('a Miner’s own %s', (kind) => {
     await assertFails(setDoc(doc(as(OFFICER), `${BOOK}/${kind}/new`), { amount: 0 }));
   });
 });
+
+describe('a Character seen under a new owner (#7376)', () => {
+  const seed = (line: Record<string, unknown>, miner: Record<string, unknown>) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `${BOOK}/observed/sold`), { characterId: MINER, ...line });
+      await setDoc(doc(db, `${BOOK}/miners/m1`), { characterIds: [MINER, 5], ...miner });
+    });
+
+  it('reads the old owner’s line and Miner while its uid is still on them', async () => {
+    await seed({ uid: `char:${MINER}` }, { uids: [`char:${MINER}`, 'char:5'] });
+    await assertSucceeds(getDoc(doc(as(MINER), `${BOOK}/observed/sold`)));
+    await assertSucceeds(getDoc(doc(as(MINER), `${BOOK}/miners/m1`)));
+  });
+
+  it('reads neither once the server dropped the uid', async () => {
+    await seed({}, { uids: ['char:5'], ownerChangedIds: [MINER] });
+    await assertFails(getDoc(doc(as(MINER), `${BOOK}/observed/sold`)));
+    await assertFails(getDoc(doc(as(MINER), `${BOOK}/miners/m1`)));
+  });
+});
