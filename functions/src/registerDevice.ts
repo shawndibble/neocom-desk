@@ -1,5 +1,9 @@
 import { verifyEveAccessToken, type VerifyOptions } from './verifyEveToken.js';
-import type { ProjectionRowInput } from './projectionRow.js';
+import {
+  MAX_ROWS_PER_CHARACTER,
+  PROJECTION_HORIZON_MS,
+  type ProjectionRowInput,
+} from './projectionRow.js';
 import { parseQuietHours, type QuietHours } from './quietHours.js';
 import { parseServerEvents, parseServerInputs, type ServerEventInputs } from './serverEvents.js';
 import type { NearbyRouteRules } from './nearbyAlerts.js';
@@ -21,13 +25,11 @@ export interface DeviceCharacterInput {
 export const MAX_EVE_TYPES = 200;
 const MAX_EVE_TYPE_LENGTH = 100;
 export const MAX_CHARACTERS = 100;
-export const MAX_ROWS_PER_CHARACTER = 500;
 const MAX_EVENT_ID_LENGTH = 256;
 const MAX_TEXT_LENGTH = 1024;
 const MAX_FCM_TOKEN_LENGTH = 4096;
 const MAX_ACCESS_TOKEN_LENGTH = 16_384;
 const OCCURRENCE_KEY_PATTERN = /^[A-Za-z0-9_:.-]{1,200}$/;
-const PROJECTION_HORIZON_MS = 72 * HOUR_MS;
 const CLOCK_SKEW_MS = 6 * HOUR_MS;
 
 export interface RegisterDeviceInput {

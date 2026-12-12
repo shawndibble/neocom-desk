@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { verifyEveAccessToken } from './verifyEveToken.js';
 import { HOUR_MS } from './timeConstants.js';
+import { MAX_ROWS_PER_CHARACTER } from './projectionRow.js';
 import {
   MAX_CHARACTERS,
-  MAX_ROWS_PER_CHARACTER,
   buildDeviceRegistration,
   parseRegisterDeviceInput,
   type RegisterDeviceInput,
