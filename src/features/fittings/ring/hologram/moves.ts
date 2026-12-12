@@ -4,12 +4,15 @@ const HEAD = 6;
 const TURN_KEY = 5;
 const SHIFT_KEY = 4;
 const STRAIGHT = 0.9999995;
+const CARRY_FIELDS = 4;
+const TURN = 2 * Math.PI;
 
 export interface MoveEntry {
   unit: number;
   bones: number[][];
   vertices: number[];
   lights?: number[];
+  carries?: number[];
 }
 
 const isCount = (value: number) => Number.isInteger(value) && value >= 0;
@@ -113,6 +116,74 @@ export function shiftAt(
   }
 }
 
+function carriedTurns(carries: unknown, data: Float64Array, starts: Int32Array): Float64Array {
+  const count = starts.length - 1;
+  const carried = new Float64Array(count * CARRY_FIELDS);
+  if (!Array.isArray(carries)) return carried;
+  for (const bone of carries as unknown[]) {
+    if (typeof bone !== 'number' || !Number.isInteger(bone) || bone < 1 || bone > count) continue;
+    const first = starts[bone - 1]! + HEAD + 1;
+    const last = first + (data[starts[bone - 1]! + 5]! - 1) * TURN_KEY;
+    const ax = data[first]!;
+    const ay = data[first + 1]!;
+    const az = data[first + 2]!;
+    const aw = data[first + 3]!;
+    const bx = data[last]!;
+    const by = data[last + 1]!;
+    const bz = data[last + 2]!;
+    const bw = data[last + 3]!;
+    const x = bw * -ax + bx * aw - by * az + bz * ay;
+    const y = bw * -ay + bx * az + by * aw - bz * ax;
+    const z = bw * -az - bx * ay + by * ax + bz * aw;
+    const w = bw * aw + bx * ax + by * ay + bz * az;
+    const sine = Math.hypot(x, y, z);
+    if (sine === 0) continue;
+    const at = (bone - 1) * CARRY_FIELDS;
+    carried[at] = x / sine;
+    carried[at + 1] = y / sine;
+    carried[at + 2] = z / sine;
+    carried[at + 3] = 2 * Math.atan2(sine, w);
+  }
+  return carried;
+}
+
+function carryOn(
+  carried: Float64Array,
+  at: number,
+  loops: number,
+  turn: Float64Array,
+  shift: Float64Array,
+  rest: ArrayLike<number>,
+  restAt: number
+): void {
+  const half = ((loops * carried[at + 3]!) % TURN) / 2;
+  const sine = Math.sin(half);
+  const x = carried[at]! * sine;
+  const y = carried[at + 1]! * sine;
+  const z = carried[at + 2]! * sine;
+  const w = Math.cos(half);
+  const tx = turn[0]!;
+  const ty = turn[1]!;
+  const tz = turn[2]!;
+  const tw = turn[3]!;
+  turn[0] = w * tx + x * tw + y * tz - z * ty;
+  turn[1] = w * ty - x * tz + y * tw + z * tx;
+  turn[2] = w * tz + x * ty - y * tx + z * tw;
+  turn[3] = w * tw - x * tx - y * ty - z * tz;
+  const rx = rest[restAt]!;
+  const ry = rest[restAt + 1]!;
+  const rz = rest[restAt + 2]!;
+  const sx = shift[0]! - rx;
+  const sy = shift[1]! - ry;
+  const sz = shift[2]! - rz;
+  const cx = y * sz - z * sy + w * sx;
+  const cy = z * sx - x * sz + w * sy;
+  const cz = x * sy - y * sx + w * sz;
+  shift[0] = rx + sx + 2 * (y * cz - z * cy);
+  shift[1] = ry + sy + 2 * (z * cx - x * cz);
+  shift[2] = rz + sz + 2 * (x * cy - y * cx);
+}
+
 export function unpackMoves(
   entry: MoveEntry | null | undefined,
   vertices: number,
@@ -140,6 +211,7 @@ export function unpackMoves(
       for (let field = 1; field < 4; field++) data[start + at + field] = row[at + field]! * unit;
     }
   });
+  const carried = carriedTurns(entry.carries, data, starts);
   const placed = stillPose();
   const turn = new Float64Array(4);
   const shift = new Float64Array(3);
@@ -149,12 +221,16 @@ export function unpackMoves(
       const duration = data[start + 3]!;
       const turns = data[start + 5]!;
       const shiftsFrom = start + HEAD + turns * TURN_KEY;
-      const at =
+      const loops = seconds === null || duration === 0 ? 0 : Math.floor(seconds / duration);
+      const within =
         seconds === null || duration === 0
           ? 0
-          : (((seconds % duration) + duration) % duration) * (data[start + 4]! / duration);
+          : Math.min(duration, Math.max(0, seconds - loops * duration));
+      const at = within * (data[start + 4]! / (duration || 1));
       turnAt(data, start + HEAD, turns, at, turn);
       shiftAt(data, shiftsFrom, (starts[i + 1]! - shiftsFrom) / SHIFT_KEY, at, shift);
+      if (loops !== 0 && carried[i * CARRY_FIELDS + 3] !== 0)
+        carryOn(carried, i * CARRY_FIELDS, loops, turn, shift, data, shiftsFrom + 1);
       const px = data[start]!;
       const py = data[start + 1]!;
       const pz = data[start + 2]!;

@@ -204,16 +204,25 @@ would drop every other ship's skin. Always upload the output of a full build.
   clients only. Open a Hulk: the three domes stand raised on the spine, the rotators under them turn and the
   eight pistons slide.
 - `<hull>: its idle pose and moving parts stay as bound (...)` leaves that hull as it was (its `spins` entry,
-  if any, still turns): `(<bone> changes size)`, `(<bone> follows loops of two lengths)`,
-  `(<bone> is not bound where its skeleton puts it)` for a bone bound with a scale or with no bind matrix,
-  `(N shown vertices are not in its mesh)`, `(N vertices sit on two bones)`,
+  if any, still turns): `(<bone> follows loops of two lengths)`,
+  `(<bone> is not bound where its skeleton puts it)` for a bone with no bind matrix or one that does not undo
+  its bind pose, `(N shown vertices are not in its mesh)`, `(N vertices sit on two bones)` for vertices no
+  triangle settles,
   `(N moving bones, more than 48)` (`MAX_MOVES` in `scripts/lib/hologramMoves.mjs`, `MAX_BONES` in
   `src/features/fittings/ring/hologram/pose.ts`; raise both together and count the vertex shaders' uniforms
-  against WebGL 2's 256), `(N keys, more than 1024)` (`MAX_KEYS`) and `(they could not be read: ...)` for a
-  fault in the reading itself. Watch the size of `skins.json` after a client build that adds animated hulls:
-  `moves` was 45 KB gzipped when added.
+  against WebGL 2's 256), `(N keys, more than 2048)` (`MAX_KEYS`, a cap on the index's size only, reached after
+  the fit was tried at each of `LOOSER`) and `(they could not be read: ...)` for a fault in the reading itself,
+  which includes `the bone X is stretched unevenly`. Watch the size of `skins.json` after a client build that
+  adds animated hulls: `moves` is 93 KB gzipped, half of it six structures and the Leviathan.
 - `<hull>: <bones> ends its loop away from where it starts` is a note, not a fault: the hull has its entry and
-  the part snaps back once a loop, as CCP's loop does. Twelve hulls print it today.
+  the part snaps back once a loop, as CCP's loop does. Fourteen hulls print it today. A part that turns on
+  about one line is not named: its bone is listed in the entry's `carries` and the client carries the turn
+  into the next loop (open a Vargur and watch the dish for six seconds). An older client ignores `carries`.
+- More notes that leave the entry in place: `<bones> changes size, and is shown at the size it is bound at`
+  (the 'Draccous' Fortizar's cargo boxes), `N vertices two parts share follow one of them`,
+  `its keys are fitted N times looser, to stay under 2048`, and
+  `<bones> held at the idle pose for the spotlight or engine it carries`. The record is
+  `docs/context/decisions/20261211-211245-the-ring-ship-carries-a-turn-past-its.md`.
 
 ## When CCP changes the texture format
 

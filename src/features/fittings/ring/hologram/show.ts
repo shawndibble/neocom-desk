@@ -3,7 +3,7 @@ import { Camera } from './camera';
 import { addControls } from './controls';
 import { loadFiles } from './load';
 import { createScene } from './scene';
-import { skinBitmaps, type Skin } from './skin';
+import { skinBitmaps, type IdlePose, type Skin } from './skin';
 
 const FILL_MS = 1300;
 
@@ -13,6 +13,7 @@ export interface ShowOptions {
   glide?: boolean;
   onLost?: () => void;
   compact?: boolean;
+  pose?: Promise<IdlePose | null>;
 }
 
 export interface ShownShip {
@@ -27,7 +28,7 @@ export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
   typeId: number,
-  { signal, controls = canvas, glide = true, onLost, compact = false }: ShowOptions
+  { signal, controls = canvas, glide = true, onLost, compact = false, pose }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
   const gl = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false });
@@ -97,6 +98,12 @@ export async function showShip(
     observer.disconnect();
     visibility.disconnect();
     if (frame !== undefined) cancelAnimationFrame(frame);
+  });
+
+  void pose?.then((idle) => {
+    if (idle === null || signal.aborted || scene.skinned) return;
+    camera.refit(scene.setPose(idle));
+    wake();
   });
 
   return {

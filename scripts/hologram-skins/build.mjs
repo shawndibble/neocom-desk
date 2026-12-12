@@ -314,7 +314,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       const unmoved = spins.moves.problem ?? spins.moves.refused;
       if (unmoved)
         problems.push(`${hullName}: its idle pose and moving parts stay as bound (${unmoved})`);
-      if (spins.moves.seams) problems.push(`${hullName}: ${spins.moves.seams}`);
+      for (const note of spins.moves.notes) problems.push(`${hullName}: ${note}`);
     } catch (error) {
       problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
     }

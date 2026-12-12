@@ -4,6 +4,7 @@ import {
   isBound,
   keyedTrack,
   keysOf,
+  LOOSER,
   MAX_KEYS,
   MAX_MOVES,
   moveRow,
@@ -12,6 +13,8 @@ import {
   restPlaced,
   rigidOf,
   slerp,
+  turnOnLine,
+  unsized,
 } from './hologramMoves.mjs';
 import { about, angleBetween, inverse, rotate } from './hologramSpins.mjs';
 
@@ -60,10 +63,18 @@ describe('rigidOf', () => {
     }
   });
 
-  it('is nothing for a matrix that changes size or mirrors', () => {
-    const placing = { rotation: identity, position: [0, 0, 0] };
-    expect(rigidOf(matrixOf(placing, 1.5))).toBeNull();
+  it('reads the one size of a matrix that is evenly larger or smaller', () => {
+    const placing = { rotation: about([0, 1, 0], 2), position: [4, 5, 6] };
+    const read = rigidOf(matrixOf(placing, 1.5));
+    expect(read.size).toBeCloseTo(1.5, 9);
+    expect(angleBetween(read.rotation, placing.rotation)).toBeCloseTo(0, 6);
+    expect(rigidOf(matrixOf(placing)).size).toBeCloseTo(1, 9);
+  });
+
+  it('is nothing for a matrix that stretches one way or mirrors', () => {
+    expect(rigidOf([1, 0, 0, 0, 0, 1.5, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])).toBeNull();
     expect(rigidOf([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1])).toBeNull();
+    expect(rigidOf(new Array(16).fill(0))).toBeNull();
   });
 });
 
@@ -80,6 +91,63 @@ describe('isBound', () => {
     expect(isBound(bind, off, 1000)).toBe(true);
     expect(isBound(bind, inverse({ ...bind, rotation: about([0, 1, 0], 1.01) }), 100)).toBe(false);
     expect(isBound(bind, null, 100)).toBe(false);
+  });
+
+  it('takes a bone bound at another size when its matrix undoes that size too', () => {
+    const large = { ...bind, size: 8 };
+    expect(isBound(large, inverse(large), 100)).toBe(true);
+    expect(isBound(large, inverse(bind), 100)).toBe(false);
+    expect(isBound(large, inverse({ ...large, size: 8.1 }), 100)).toBe(false);
+  });
+});
+
+describe('unsized', () => {
+  it('is the placing itself when it changes no size', () => {
+    const placing = { rotation: about([0, 0, 1], 1), position: [1, 2, 3], size: 1 };
+    expect(unsized(placing, [5, 5, 5])).toBe(placing);
+    const bare = { rotation: identity, position: [1, 2, 3] };
+    expect(unsized(bare, [5, 5, 5])).toBe(bare);
+  });
+
+  it('keeps the turn and where the pivot goes, and drops the size', () => {
+    const quarter = about([0, 0, 1], Math.PI / 2);
+    const rigid = unsized({ rotation: quarter, position: [1, 0, 0], size: 2 }, [3, 0, 0]);
+    expect(rigid.size).toBeUndefined();
+    close(
+      rotate(rigid.rotation, [3, 0, 0]).map((value, i) => value + rigid.position[i]),
+      [1, 6, 0]
+    );
+    close(
+      rotate(rigid.rotation, [4, 0, 0]).map((value, i) => value + rigid.position[i]),
+      [1, 7, 0]
+    );
+  });
+});
+
+describe('turnOnLine', () => {
+  const turnedBy = (angles, wobble = 0) =>
+    angles.map((angle, i) => {
+      const rotation = about([wobble * (i % 2), 0, 1], angle);
+      return { rotation, position: [0, 0, 0] };
+    });
+  const steps = (total, count = 60) =>
+    Array.from({ length: count + 1 }, (_, i) => (total * i * i) / (count * count));
+
+  it('is how far a part turns about one line, however unevenly', () => {
+    expect(turnOnLine(turnedBy(steps(5)), [0, 0, 0], 100)).toBeCloseTo(5, 6);
+    expect(turnOnLine(turnedBy(steps(7.5)), [0, 0, 0], 100)).toBeCloseTo(7.5, 6);
+  });
+
+  it('is nothing for a part that does not turn, whose line wanders, or that leaves the line', () => {
+    expect(turnOnLine(turnedBy(steps(0)), [0, 0, 0], 100)).toBe(0);
+    expect(turnOnLine(turnedBy(steps(5), 0.1), [0, 0, 0], 100)).toBe(0);
+    const sliding = turnedBy(steps(5)).map((sample, i) => ({
+      ...sample,
+      position: [i / 60, 0, 0],
+    }));
+    expect(turnOnLine(sliding, [0, 0, 0], 100)).toBe(0);
+    const along = turnedBy(steps(5)).map((sample, i) => ({ ...sample, position: [0, 0, i / 60] }));
+    expect(turnOnLine(along, [0, 0, 0], 100)).toBeCloseTo(5, 6);
   });
 });
 
@@ -347,12 +415,112 @@ describe('hullMoves', () => {
     expect(moves({ base: { ...base, tracks: open } }).seams).toEqual(['Piston']);
   });
 
-  it('refuses a hull with a bone whose size is animated, or bound at another size', () => {
-    const scaled = {
-      ...base,
-      tracks: new Map([...base.tracks, ['Rotor', { ...base.tracks.get('Rotor'), scaled: true }]]),
+  const uneven = (total, duration, count = 48) => ({
+    degree: 1,
+    knots: Array.from({ length: count + 1 }, (_, i) => (duration * i) / count),
+    controls: Array.from({ length: count + 1 }, (_, i) =>
+      about([0, 0, 1], (total * i * i) / (count * count))
+    ),
+  });
+  const withRotor = (orientation) => ({
+    ...base,
+    tracks: new Map([...base.tracks, ['Rotor', track(orientation, constant([5, 0, 0]))]]),
+  });
+
+  it('carries a part that goes round but not a whole turn, and does not name its seam', () => {
+    for (const orientation of [turning([0, 0, 1], 15 / 16, 4), uneven(7, 4)]) {
+      const found = moves({ base: withRotor(orientation) });
+      expect(found.tracks[2].carry).toBe(true);
+      expect(found.seams).toEqual([]);
+    }
+  });
+
+  it('carries nothing that closes, swings a little way, or slides away', () => {
+    expect(moves().tracks.map((each) => each?.carry ?? false)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    const swung = moves({ base: withRotor(uneven(0.5, 4)) });
+    expect(swung.tracks[2].carry).toBe(false);
+    expect(swung.seams).toEqual(['Rotor']);
+    const open = new Map([
+      ...base.tracks,
+      ['Piston', track(parked, linear([0, 5, 0], [0, 7, 0], 4))],
+    ]);
+    expect(moves({ base: { ...base, tracks: open } }).tracks[1].carry).toBe(false);
+  });
+
+  it('names the held bones', () => {
+    expect(moves({ attached: [1, 4] }).holds).toEqual(['Piston', 'Fan']);
+    expect(moves().holds).toEqual([]);
+  });
+
+  it('fits looser when asked, with fewer keys', () => {
+    const eased = withRotor(uneven(2 * Math.PI, 4, 480));
+    const tight = moves({ base: eased }).tracks[2].turn.length;
+    expect(moves({ base: eased, loose: 4 }).tracks[2].turn.length).toBeLessThan(tight);
+  });
+
+  const large = [2, 0, 0, 0, 2, 0, 0, 0, 2];
+  const sizedBones = () => {
+    const made = [
+      bone('Root', -1, [0, 0, 0], { scaleShear: large }),
+      bone('Lift', 0, [0, 5, 0]),
+      bone('Box', 0, [5, 0, 0], { scaleShear: large }),
+    ];
+    const at = [
+      { rotation: identity, position: [0, 0, 0], size: 2 },
+      { rotation: identity, position: [0, 10, 0], size: 2 },
+      { rotation: identity, position: [10, 0, 0], size: 4 },
+    ];
+    return made.map((each, i) => ({ ...each, placed: inverse(at[i]) }));
+  };
+  const sizeCurve = (curve) => ({ size: () => curve });
+  const sizedBase = (boxSize) => ({
+    duration: 4,
+    tracks: new Map([
+      ['Root', { ...track(parked), ...sizeCurve(constant(large)) }],
+      ['Lift', track(parked, sliding([0, 5, 0], [0, 7, 0], 4))],
+      ['Box', { ...track(parked, constant([5, 0, 0])), ...sizeCurve(boxSize) }],
+    ]),
+  });
+  const sizedMoves = (boxSize) =>
+    hullMoves({
+      bones: sizedBones(),
+      base: sizedBase(boxSize),
+      layer: null,
+      drawn: new Set([0, 1, 2]),
+      size: 50,
+    });
+
+  it('moves the parts of a skeleton bound at another size by that size', () => {
+    const { tracks, refused, sizes } = sizedMoves(constant(large));
+    expect(refused).toBeNull();
+    expect(sizes).toEqual([]);
+    expect(tracks[0]).toBeNull();
+    expect(tracks[2]).toBeNull();
+    close(tracks[1].pivot, [0, 10, 0], 3);
+    close(tracks[1].shift[1][1], [0, 4, 0], 3);
+  });
+
+  it('names a part whose size changes, and keeps it where its bone goes', () => {
+    const growing = {
+      degree: 1,
+      knots: [0, 2, 4],
+      controls: [large, large.map((value) => value * 3), large],
     };
-    expect(moves({ base: scaled }).refused).toBe('Rotor changes size');
+    const { tracks, refused, sizes } = sizedMoves(growing);
+    expect(refused).toBeNull();
+    expect(sizes).toEqual(['Box']);
+    expect(tracks[2]).toBeNull();
+    const held = sizedMoves(constant(large.map((value) => value * 3)));
+    expect(held.sizes).toEqual(['Box']);
+  });
+
+  it('refuses a hull with a bone bound where its skeleton does not put it', () => {
     const loose = bones.map((each) => (each.name === 'Flap' ? { ...each, placed: null } : each));
     expect(
       hullMoves({ bones: loose, base, layer: null, drawn: new Set([3]), size: 50 }).refused
@@ -408,7 +576,7 @@ describe('movingParts', () => {
 
   it('has no entry for a hull slice 1 already shows whole', () => {
     expect(movingParts(hull(2, turns))).toEqual({
-      seams: null,
+      notes: [],
       entry: null,
       refused: null,
       problem: null,
@@ -440,7 +608,7 @@ describe('movingParts', () => {
       throw new Error('no mesh');
     };
     expect(movingParts(broken)).toEqual({
-      seams: null,
+      notes: [],
       entry: null,
       refused: null,
       problem: 'they could not be read: no mesh',
@@ -453,8 +621,77 @@ describe('movingParts', () => {
     const open = (each) => [each.name, track(parked, linear(each.position, [9, 9, 0], 4))];
     const found = movingParts(hull(1, open));
     expect(found.entry.bones).toHaveLength(1);
-    expect(found.seams).toBe('Part0 ends its loop away from where it starts');
-    expect(movingParts(hull(1, slides)).seams).toBeNull();
+    expect(found.notes).toEqual(['Part0 ends its loop away from where it starts']);
+    expect(found.entry.carries).toBeUndefined();
+    expect(movingParts(hull(1, slides)).notes).toEqual([]);
+  });
+
+  it('lists the bones that carry their turn into the next loop, by their number', () => {
+    const mixed = (each, i) =>
+      i === 1
+        ? [each.name, track(turning(up, 15 / 16, 4), constant(each.position))]
+        : slides(each, i);
+    const found = movingParts(hull(3, mixed));
+    expect(found.entry.bones).toHaveLength(3);
+    expect(found.entry.carries).toEqual([2]);
+    expect(found.notes).toEqual([]);
+  });
+
+  it('fits a hull with too many keys looser until it has few enough, and says so', () => {
+    const wavy = (each) => [
+      each.name,
+      track(parked, {
+        degree: 1,
+        knots: Array.from({ length: 3001 }, (_, i) => i / 30),
+        controls: Array.from({ length: 3001 }, (_, i) => [1 + 0.04 * (i % 2), i / 300, 0]),
+      }),
+    ];
+    const busy = hull(1, wavy);
+    busy.base.duration = 100;
+    const found = movingParts(busy);
+    expect(found.problem).toBeNull();
+    expect(found.entry.bones).toHaveLength(1);
+    expect(found.notes.at(-1)).toMatch(
+      new RegExp(`^its keys are fitted [${LOOSER.slice(1).join('')}] times looser`)
+    );
+  });
+
+  it('names the bones held for what they carry, with or without an entry', () => {
+    const held = { ...hull(2, slides), attached: [1] };
+    expect(movingParts(held).notes).toEqual([
+      'Part0 held at the idle pose for the spotlight or engine it carries',
+    ]);
+    const only = { ...hull(1, slides), attached: [1] };
+    expect(movingParts(only)).toMatchObject({
+      entry: null,
+      held: 1,
+      notes: ['Part0 held at the idle pose for the spotlight or engine it carries'],
+    });
+  });
+
+  it('gives a vertex two parts share to the part its triangles are on', () => {
+    const twin = hull(2, slides);
+    const mesh = twin.mesh;
+    mesh.vertices = [...mesh.vertices, { position: [1, 0, 0], normal: up, uv: [0, 0] }];
+    twin.vertexBindings = [0, 1, 2, 2];
+    mesh.parts = new Map([
+      [
+        0,
+        [
+          [0, 1, 2],
+          [3, 2, 2],
+        ],
+      ],
+    ]);
+    const shown = twin.shown();
+    twin.shown = () => ({ ...shown, indices: Uint32Array.of(0, 1, 0) });
+    expect(movingParts(twin).problem).toBe('1 vertices sit on two bones');
+    twin.shown = () => ({ ...shown, indices: Uint32Array.of(2, 1, 2) });
+    const found = movingParts(twin);
+    expect(found.problem).toBeNull();
+    expect(found.entry.bones).toHaveLength(1);
+    expect(found.entry.bones[0].slice(0, 3)).toEqual([2, 0, 0]);
+    expect(found.entry.vertices).toEqual([0, 1, 1, 2]);
   });
 
   it('names the problem of more moving bones than the shaders hold', () => {

@@ -1,12 +1,13 @@
 import hologramUrl from '@eveshipfit/hologram/dist/hologram.dat?url';
 import type { Hologram } from '@eveshipfit/hologram';
 import type { showShip } from './hologram/show';
-import type { loadSkin } from './hologram/skin';
+import type { loadIdlePose, loadSkin } from './hologram/skin';
 
 export interface HologramRuntime {
   hologram: Hologram;
   showShip: typeof showShip;
   loadSkin: typeof loadSkin;
+  loadIdlePose: typeof loadIdlePose;
 }
 
 let loading: Promise<HologramRuntime> | null = null;
@@ -28,7 +29,12 @@ async function load(): Promise<HologramRuntime> {
     { bytes },
     { baseUrl: `${window.location.origin}${import.meta.env.BASE_URL}hologram/` }
   );
-  return { hologram, showShip: show.showShip, loadSkin: skin.loadSkin };
+  return {
+    hologram,
+    showShip: show.showShip,
+    loadSkin: skin.loadSkin,
+    loadIdlePose: skin.loadIdlePose,
+  };
 }
 
 export function loadHologramRuntime(): Promise<HologramRuntime> {

@@ -124,6 +124,62 @@ describe('a posed move', () => {
   });
 });
 
+describe('a carried turn', () => {
+  const wheel = [5, 0, 0, 2, 60, 2, 0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 0, 0, 0, 0];
+  const raised = [5, 0, 0, 2, 60, 2, 0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 0, 0, 0, 300];
+  const spoke = (turn: number) => [5 + Math.cos(turn), Math.sin(turn), 0];
+
+  it('snaps back at the end of its loop when the entry does not carry it', () => {
+    const moves = unpackMoves(entry([wheel]), 5, 0)!;
+    moves.pose(3);
+    close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
+  });
+
+  it('goes on from where its loop ended, loop after loop', () => {
+    const moves = unpackMoves(entry([wheel], { carries: [1] }), 5, 0)!;
+    moves.pose(1);
+    close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
+    moves.pose(1.999);
+    const before = placed(moves, 1, [6, 0, 0]);
+    moves.pose(2.001);
+    const after = placed(moves, 1, [6, 0, 0]);
+    expect(Math.hypot(after[0]! - before[0]!, after[1]! - before[1]!)).toBeLessThan(0.002);
+    moves.pose(3);
+    close(placed(moves, 1, [6, 0, 0]), spoke((3 * Math.PI) / 4));
+    moves.pose(7);
+    close(placed(moves, 1, [6, 0, 0]), spoke((7 * Math.PI) / 4));
+    close(placed(moves, 1, [5, 0, 0]), [5, 0, 0]);
+  });
+
+  it('keeps where the idle pose puts the part, which the carried turn goes about', () => {
+    const moves = unpackMoves(entry([raised], { carries: [1] }), 5, 0)!;
+    moves.pose(5);
+    close(placed(moves, 1, [5, 0, 0]), [5, 0, 3]);
+    close(placed(moves, 1, [6, 0, 0]), [5 + Math.cos((5 * Math.PI) / 4), -HALF, 3]);
+  });
+
+  it('holds the first pose when asked to, and stays exact after a long time', () => {
+    const moves = unpackMoves(entry([wheel], { carries: [1] }), 5, 0)!;
+    moves.pose(null);
+    close(placed(moves, 1, [6, 0, 0]), [6, 0, 0]);
+    moves.pose(16e6 + 1);
+    close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4), 3);
+    expect(Math.hypot(...moves.turns.subarray(4, 8))).toBeCloseTo(1, 6);
+  });
+
+  it('carries only the bones the entry names, and ignores a name it cannot follow', () => {
+    const moves = unpackMoves(entry([wheel, wheel], { carries: [2] }), 5, 0)!;
+    moves.pose(3);
+    close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
+    close(placed(moves, 2, [6, 0, 0]), spoke((3 * Math.PI) / 4));
+    for (const carries of [[0], [3], [1.5], 'all', [Number.NaN]] as unknown as number[][]) {
+      const loose = unpackMoves(entry([wheel], { carries }), 5, 0)!;
+      loose.pose(3);
+      close(placed(loose, 1, [6, 0, 0]), spoke(Math.PI / 4));
+    }
+  });
+});
+
 describe('turnAt', () => {
   const keys = [0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 60, 1, 0, 0, 0];
   const turn = (at: number) => {

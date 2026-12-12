@@ -10,6 +10,10 @@ import {
   SPIN_FIT,
   spinEntry,
   turningParts,
+  compose,
+  inverse,
+  sizeOf,
+  skeletonPoses,
   vertexBones,
 } from './hologramSpins.mjs';
 
@@ -91,6 +95,23 @@ describe('decodeCurve', () => {
     expect(curve.controls).toEqual([
       [10, 20, 30],
       [11, 22, 33],
+    ]);
+  });
+
+  it('reads a quantised size curve as one size along every axis', () => {
+    const one = 0x3f80;
+    const curve = decodeCurve({
+      format: 'D9I1K16uC16u',
+      degree: 1,
+      OneOverKnotScaleTrunc: [one],
+      ControlScale: [0.5],
+      ControlOffset: [1],
+      KnotsControls: [0, 5, 0, 4],
+    });
+    expect(curve.knots).toEqual([0, 5]);
+    expect(curve.controls).toEqual([
+      [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      [3, 0, 0, 0, 3, 0, 0, 0, 3],
     ]);
   });
 
@@ -650,6 +671,85 @@ describe('vertexBones', () => {
     );
     expect(found.unclear).toBe(1);
     expect(found.missing).toBe(1);
+  });
+});
+
+describe('vertexBones settling a vertex two bones share', () => {
+  const up = [0, 0, 1];
+  const at = (x, bone) => ({ position: [x, 0, 0], normal: up, uv: [0, 0], bone });
+  const source = [at(0, 1), at(1, 1), at(1, 2), at(2, 2), at(3, 2)];
+  const shown = (indices) => ({
+    origin: [0, 0, 0],
+    step: 0.5,
+    vertices: 4,
+    vertexData: Float32Array.from([0, 1, 2, 3].flatMap((x) => [x, 0, 0, ...up, 0, 0])),
+    indices,
+  });
+
+  it('leaves it unclear unless asked to settle', () => {
+    expect(vertexBones(source, shown([1, 2, 3])).unclear).toBe(1);
+  });
+
+  it('gives it to the bone the rest of its triangles are on', () => {
+    const found = vertexBones(source, shown([1, 2, 3]), true);
+    expect([...found.bones]).toEqual([1, 2, 2, 2]);
+    expect(found).toMatchObject({ unclear: 0, shared: 0 });
+    expect([...vertexBones(source, shown([0, 1, 0]), true).bones]).toEqual([1, 1, 2, 2]);
+  });
+
+  it('gives one that triangles of both bones use to the bone with more of them, and counts it', () => {
+    const found = vertexBones(source, shown([1, 2, 3, 0, 1, 2]), true);
+    expect([...found.bones]).toEqual([1, 2, 2, 2]);
+    expect(found).toMatchObject({ unclear: 0, shared: 1 });
+  });
+
+  it('leaves it unclear when no triangle tells', () => {
+    expect(vertexBones(source, shown([0, 2, 3]), true).unclear).toBe(1);
+    expect(vertexBones(source, { ...shown([]), indices: undefined }, true).unclear).toBe(1);
+  });
+});
+
+describe('a pose with a size', () => {
+  const quarter = about([0, 0, 1], Math.PI / 2);
+
+  it('places what a sized bone carries further out, and undoes itself', () => {
+    const outer = { rotation: quarter, position: [1, 0, 0], size: 2 };
+    const inner = { rotation: [0, 0, 0, 1], position: [3, 0, 0], size: 1.5 };
+    const both = compose(outer, inner);
+    close(both.position, [1, 6, 0]);
+    expect(both.size).toBe(3);
+    const back = compose(inverse(outer), outer);
+    close(back.position, [0, 0, 0]);
+    expect(back.size).toBeCloseTo(1, 12);
+  });
+
+  it('reads one size from an even scale, and refuses a stretch or a shear', () => {
+    expect(sizeOf(undefined, 'A')).toBe(1);
+    expect(sizeOf(null, 'A')).toBe(1);
+    expect(sizeOf([2, 0, 0, 0, 2, 0, 0, 0, 2], 'A')).toBe(2);
+    expect(() => sizeOf([2, 0, 0, 0, 1, 0, 0, 0, 2], 'Arm')).toThrow(
+      'the bone Arm is stretched unevenly'
+    );
+    expect(() => sizeOf([1, 0.1, 0, 0, 1, 0, 0, 0, 1], 'Arm')).toThrow(/Arm/);
+  });
+
+  it('is carried by a skeleton only when asked for', () => {
+    const bones = [
+      {
+        name: 'Root',
+        parent: -1,
+        position: [0, 0, 0],
+        orientation: [0, 0, 0, 1],
+        scaleShear: [2, 0, 0, 0, 2, 0, 0, 0, 2],
+      },
+      { name: 'Arm', parent: 0, position: [1, 0, 0], orientation: [0, 0, 0, 1] },
+    ];
+    const sized = skeletonPoses({ bones, base: null, layer: null, sized: true });
+    const plain = skeletonPoses({ bones, base: null, layer: null });
+    close(sized.bind(sized.chainOf(1)).position, [2, 0, 0]);
+    expect(sized.bind(sized.chainOf(1)).size).toBe(2);
+    close(plain.bind(plain.chainOf(1)).position, [1, 0, 0]);
+    expect(plain.bind(plain.chainOf(1)).size).toBe(1);
   });
 });
 
