@@ -277,8 +277,10 @@ describe('HaulingPanel rows select, the rail shows the detail', () => {
     ];
     renderPanel();
     expect(await screen.findByText('You list 40')).toBeInTheDocument();
-    await userEvent.setup().click(row());
+    const user = userEvent.setup();
+    await user.click(row());
     expect(screen.getByText(/You list 40 at /)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show the math' }));
     expect(screen.getByText(/lowest of your listing/)).toBeInTheDocument();
   });
 
