@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { poseBeforeSkin } from './show';
 import type { IdlePose } from './skin';
 
-const idle: IdlePose = { moves: null, spins: null, lights: [] };
+const idle: IdlePose = { moves: null, spins: null, lights: [], engines: [], cones: [] };
 
 function fake(skinned = false) {
   const scene = { skinned, setPose: vi.fn(() => 1.5) };

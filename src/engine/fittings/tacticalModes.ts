@@ -53,3 +53,9 @@ export function tacticalModeKind(modeTypeId: number): TacticalModeKind | undefin
 export function defaultTacticalMode(shipTypeId: number): number | undefined {
   return tacticalModesFor(shipTypeId)[0];
 }
+
+export function activeTacticalMode(shipTypeId: number, mode?: number): number | undefined {
+  return mode !== undefined && tacticalModesFor(shipTypeId).includes(mode)
+    ? mode
+    : defaultTacticalMode(shipTypeId);
+}

@@ -14,6 +14,7 @@ import {
   inverse,
   sizeOf,
   skeletonPoses,
+  STANCE_CLIPS,
   vertexBones,
 } from './hologramSpins.mjs';
 
@@ -599,18 +600,27 @@ describe('controllerLoops', () => {
   it('names the idle loop a controller plays, and the layer loop it plays on the layer mask', () => {
     expect(
       controllerLoops(controller(['Tr2Controller', 'Tr2ActionPlayMeshAnimation', 'NormalLoop']))
-    ).toEqual({ base: 'NormalLoop', layer: null });
+    ).toEqual({ base: 'NormalLoop', layer: null, stance: false });
     expect(
       controllerLoops(
         controller(['Tr2ActionPlayMeshAnimation', 'animation', 'Layer1Loop', 'TrackMaskLayer1'])
       )
-    ).toEqual({ base: null, layer: 'Layer1Loop' });
+    ).toEqual({ base: null, layer: 'Layer1Loop', stance: false });
+  });
+
+  it('sees a stance controller only when it plays every mode and every change between them', () => {
+    const stance = ['Tr2ActionPlayMeshAnimation', 'TrackMaskStance'];
+    const clips = STANCE_CLIPS.map(({ name }) => name);
+    expect(controllerLoops(controller([...stance, ...clips])).stance).toBe(true);
+    expect(controllerLoops(controller([...stance, ...clips.slice(1)])).stance).toBe(false);
+    expect(clips).toContain('Defensive2Speed');
+    expect(clips).toContain('SniperModeLoop');
   });
 
   it('names nothing for a controller that plays no mesh animation', () => {
     expect(
       controllerLoops(controller(['Tr2Controller', 'Tr2ActionPlaySound', 'NormalLoop']))
-    ).toEqual({ base: null, layer: null });
+    ).toEqual({ base: null, layer: null, stance: false });
   });
 });
 

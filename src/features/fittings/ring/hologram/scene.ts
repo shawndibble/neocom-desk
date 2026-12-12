@@ -30,6 +30,15 @@ import {
 } from './pose';
 import { unpackSpins } from './spins';
 import {
+  isStanceKind,
+  overlayParts,
+  StanceDirector,
+  unpackStances,
+  type StanceEntry,
+  type StanceKind,
+  type Stances,
+} from './stances';
+import {
   finishShaders,
   gridShaders,
   hullShaders,
@@ -118,9 +127,11 @@ export function createScene(
   gl.uniform1i(programs.skin.uniform('occlusionMap'), 7);
   gl.uniform3fv(programs.skin.uniform('shadowRight'), SHADOW_RIGHT);
   gl.uniform3fv(programs.skin.uniform('shadowUp'), SHADOW_UP);
-  gl.useProgram(programs.light.program);
-  gl.uniform3fv(programs.light.uniform('centre'), hull.centre);
-  gl.uniform1f(programs.light.uniform('size'), hull.size);
+  for (const followed of [programs.light, programs.engine]) {
+    gl.useProgram(followed.program);
+    gl.uniform3fv(followed.uniform('centre'), hull.centre);
+    gl.uniform1f(followed.uniform('size'), hull.size);
+  }
   gl.useProgram(programs.shadow.program);
   gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
   gl.uniform1f(programs.shadow.uniform('size'), hull.size);
@@ -158,7 +169,7 @@ export function createScene(
     shifts: spun.uniform('boneShifts'),
   });
   const spinPrograms = [programs.hull, programs.skin, programs.shadow, glows.program].map(posedBy);
-  const lightProgram = posedBy(programs.light);
+  const riderPrograms = [programs.light, programs.engine].map(posedBy);
   const lightPose = stillPose(MAX_LIGHT_BONES);
   let lightBones = new Uint8Array(0);
   const setReach = (reach: number) => {
@@ -172,9 +183,32 @@ export function createScene(
   let spins: Posed | null = null;
   let live = liveness(false, null);
   let follows = new Uint8Array(0);
-  let posedFrom: { moves: unknown; spins: unknown; lights: number; reach: number } | null = null;
-  const poseSpins = (posed: Posed, seconds: number | null) => {
+  let posedFrom: {
+    moves: unknown;
+    spins: unknown;
+    lights: number;
+    stances: unknown;
+    reach: number;
+  } | null = null;
+  let lastIdle: IdlePose | null = null;
+  let stanceEntry: StanceEntry | null = null;
+  let stances: Stances | null = null;
+  let director: StanceDirector | null = null;
+  let stanceKind: StanceKind = 'defense';
+  let stancePending = false;
+  let riderStart = { cones: 0, engines: 0 };
+  const coneSlot = (cone: number) => follows[riderStart.cones + cone] ?? 0;
+  const engineSlot = (engine: number) => follows[riderStart.engines + engine] ?? 0;
+  const poseSpins = (posed: Posed, seconds: number | null, now: number | null = seconds) => {
     posed.pose(seconds);
+    if (stances !== null && director !== null) {
+      const frame = director.frame(now ?? time);
+      const clip = stances.clips.get(frame.clip);
+      if (clip) {
+        clip.pose(isStanceKind(frame.clip) ? seconds : frame.seconds);
+        overlayParts(posed, clip, stances.parts);
+      }
+    }
     for (let i = 0; i < spinPrograms.length; i++) {
       const spun = spinPrograms[i]!;
       gl.useProgram(spun.program);
@@ -182,9 +216,11 @@ export function createScene(
       gl.uniform3fv(spun.shifts, posed.shifts);
     }
     copyBones(posed, lightBones, lightPose);
-    gl.useProgram(lightProgram.program);
-    gl.uniform4fv(lightProgram.turns, lightPose.turns);
-    gl.uniform3fv(lightProgram.shifts, lightPose.shifts);
+    for (const rider of riderPrograms) {
+      gl.useProgram(rider.program);
+      gl.uniform4fv(rider.turns, lightPose.turns);
+      gl.uniform3fv(rider.shifts, lightPose.shifts);
+    }
   };
   const renderShadow = () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
@@ -306,6 +342,10 @@ export function createScene(
     if (engines.length > 0) {
       select(programs.engine);
       gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
+      gl.uniform4fv(
+        programs.engine.uniform('cones'),
+        engines.flatMap((_, i) => [0, 0, engineSlot(i), 0])
+      );
       gl.uniform1f(programs.engine.uniform('time'), time);
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
       gl.uniform1f(programs.engine.uniform('mode'), 1);
@@ -319,7 +359,12 @@ export function createScene(
       );
       gl.uniform4fv(
         programs.engine.uniform('cones'),
-        cones.map(([, , , , width, intensity]) => [width * CONE_WIDTH, intensity, 0, 0]).flat()
+        cones.flatMap(([, , , , width, intensity], i) => [
+          width * CONE_WIDTH,
+          intensity,
+          coneSlot(i),
+          0,
+        ])
       );
       gl.uniform3fv(
         programs.engine.uniform('coneHues'),
@@ -367,10 +412,12 @@ export function createScene(
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
     time = seconds;
-    if (spins !== null && live.posing) {
-      poseSpins(spins, seconds);
+    const shifting = director?.moving(seconds) ?? false;
+    if (spins !== null && (live.posing || shifting || stancePending)) {
+      poseSpins(spins, live.posing ? seconds : null, seconds);
       if (colors !== null) renderShadow();
     }
+    stancePending = shifting;
     const select = ({ program, uniform }: Program) => {
       gl.useProgram(program);
       gl.uniform3fv(uniform('eye'), position);
@@ -407,22 +454,36 @@ export function createScene(
     drawSkin(select);
   };
   const setPose = (idle: IdlePose) => {
+    lastIdle = idle;
     const lit = Math.min(idle.lights.length, MAX_LIGHTS);
     if (
       posedFrom?.moves === idle.moves &&
       posedFrom.spins === idle.spins &&
-      posedFrom.lights === lit
+      posedFrom.lights === lit &&
+      posedFrom.stances === stanceEntry
     ) {
       if (spins !== null) poseSpins(spins, null);
       return posedFrom.reach;
     }
-    const moves = unpackMoves(idle.moves, hull.vertices, lit);
+    const riders = { cones: idle.cones.length, engines: idle.engines.length };
+    riderStart = { cones: lit, engines: lit + riders.cones };
+    const moves = unpackMoves(idle.moves, hull.vertices, lit, riders);
     spins = moves ?? unpackSpins(idle.spins, hull.vertices, lit);
+    stances = unpackStances(stanceEntry, idle.moves, hull.vertices, lit, riders);
+    const lengths = stances?.lengths;
+    director = lengths
+      ? new StanceDirector(director?.kind ?? stanceKind, (clip) => lengths.get(clip) ?? 0)
+      : null;
+    const stanceTimes = [...(stances?.clips ?? [])].map(
+      ([clip, posed]) => [posed, isStanceKind(clip) ? null : (lengths?.get(clip) ?? 0) / 2] as const
+    );
     const placings = moves
-      ? loopTimes(moves).map((seconds) => {
-          moves.pose(seconds);
-          return placedVertices(moves, whole.vertexData, 8);
-        })
+      ? [...loopTimes(moves).map((seconds) => [moves, seconds] as const), ...stanceTimes].map(
+          ([posed, seconds]) => {
+            posed.pose(seconds);
+            return placedVertices(posed, whole.vertexData, 8);
+          }
+        )
       : null;
     showPieces(placings ? dropFloatingPieces(whole, placings) : hull);
     const reach =
@@ -442,12 +503,27 @@ export function createScene(
       gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
       poseSpins(spins, null);
     }
-    posedFrom = { moves: idle.moves, spins: idle.spins, lights: lit, reach };
+    posedFrom = { moves: idle.moves, spins: idle.spins, lights: lit, stances: stanceEntry, reach };
     return reach;
   };
   return {
     draw,
     setPose,
+    setStances(entry: StanceEntry | null): number | null {
+      stanceEntry = entry;
+      if (lastIdle === null) return null;
+      const reach = setPose(lastIdle);
+      if (colors !== null) renderShadow();
+      return reach;
+    },
+    setStance(kind: StanceKind, animate: boolean, seconds: number) {
+      stanceKind = kind;
+      director?.request(kind, seconds, animate);
+      stancePending = true;
+    },
+    shifting(seconds: number) {
+      return stancePending || (director?.moving(seconds) ?? false);
+    },
     setSkin(skin: Skin, turns: boolean) {
       for (const texture of [
         ...skinTextures,
@@ -481,7 +557,7 @@ export function createScene(
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
       const reach = setPose(skin);
       live = liveness(turns, spins);
-      follows.forEach((slot, light) => {
+      follows.slice(0, lightCount).forEach((slot, light) => {
         looks[light * 4 + 3] = slot;
       });
       draws = areaDraws(partTriangles, skin.areaRuns, pieces.source);

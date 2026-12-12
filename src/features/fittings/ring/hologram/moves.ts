@@ -14,8 +14,17 @@ export interface MoveEntry {
   bones: number[][];
   vertices: number[];
   lights?: number[];
+  cones?: number[];
+  engines?: number[];
   carries?: number[];
 }
+
+export interface Riders {
+  cones: number;
+  engines: number;
+}
+
+const NO_RIDERS: Riders = { cones: 0, engines: 0 };
 
 const isCount = (value: number) => Number.isInteger(value) && value >= 0;
 
@@ -193,9 +202,13 @@ function swingAbout(
 export function unpackMoves(
   entry: MoveEntry | null | undefined,
   vertices: number,
-  lights: number
+  lights: number,
+  { cones, engines }: Riders = NO_RIDERS
 ): Posed | null {
-  const runs = unpackRuns(entry, MAX_BONES, vertices, lights, isRow);
+  const runs = unpackRuns(entry, MAX_BONES, vertices, lights, isRow, [
+    [entry?.cones, cones],
+    [entry?.engines, engines],
+  ]);
   if (!entry || runs === null) return null;
   const { unit } = entry;
   if (!(Number.isFinite(unit) && unit > 0)) return null;
