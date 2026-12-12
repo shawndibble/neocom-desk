@@ -1,8 +1,9 @@
 name: Public data - active wars
 
 # Publishes the open-wars list to R2 (active-wars/wars.json) every 6 h; the
-# app reads it from https://data.neocomdesk.com. Pattern and secrets:
-# public-data-job.yml.
+# app reads it from https://data.neocomdesk.com. GitHub starts scheduled runs hours late,
+# so a Cloudflare Worker also fires workflow_dispatch on time (workers/public-data-dispatch);
+# this `schedule:` is the fallback. Pattern and secrets: public-data-job.yml.
 on:
   schedule:
     - cron: '17 3,9,15,21 * * *'

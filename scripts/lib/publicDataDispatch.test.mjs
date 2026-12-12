@@ -19,6 +19,9 @@ describe('workflowsForCron', () => {
       'public-data-hauling-books.yml',
     ]);
   });
+  it('maps the 6 h cron to the active wars workflow', () => {
+    expect(workflowsForCron('17 */6 * * *')).toEqual(['public-data-active-wars.yml']);
+  });
   it('returns nothing for an unknown cron', () => {
     expect(workflowsForCron('0 0 * * *')).toEqual([]);
   });
