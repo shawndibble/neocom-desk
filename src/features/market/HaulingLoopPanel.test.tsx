@@ -106,7 +106,7 @@ const ready: HaulingLoopState = {
   preference: 'shortest',
 };
 
-function renderPanel(
+function panel(
   state: HaulingLoopState,
   budgetSet = false,
   orderSlots: OrderSlots | null = null,
@@ -114,24 +114,24 @@ function renderPanel(
   editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} },
   route: LoopRoute = { all: false, set: () => {} }
 ) {
-  return render(
-    withItemActions(
-      <MemoryRouter>
-        <HaulingLoopPanel
-          state={state}
-          refresh={() => {}}
-          budgetSet={budgetSet}
-          cargoSet={false}
-          orderSlots={orderSlots}
-          fill={fill}
-          editing={editing}
-          route={route}
-          cargoControl={<button type="button">Ship</button>}
-        />
-      </MemoryRouter>
-    )
+  return withItemActions(
+    <MemoryRouter>
+      <HaulingLoopPanel
+        state={state}
+        refresh={() => {}}
+        budgetSet={budgetSet}
+        cargoSet={false}
+        orderSlots={orderSlots}
+        fill={fill}
+        editing={editing}
+        route={route}
+        cargoControl={<button type="button">Ship</button>}
+      />
+    </MemoryRouter>
   );
 }
+
+const renderPanel = (...args: Parameters<typeof panel>) => render(panel(...args));
 
 describe('HaulingLoopPanel', () => {
   const withOther = (profit: number, iskPerJump: number) =>
@@ -352,8 +352,58 @@ describe('HaulingLoopPanel', () => {
       null,
       { locked: true, edit: () => {}, replan }
     );
+    expect(screen.getByText('Nothing on these lanes is worth carrying')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Re-plan the loop' }));
     expect(replan).toHaveBeenCalled();
+  });
+
+  const noSlots = {
+    ...ready,
+    loop: {
+      ...ready.loop!,
+      profit: 0,
+      iskPerJump: 0,
+      legs: ready.loop!.legs.map((leg) => ({
+        ...leg,
+        plan: { ...plan([]), binding: 'slots' as const },
+      })),
+    },
+  } as HaulingLoopState;
+
+  it('says the order slots are the limit when no leg carries anything, and offers the fill', () => {
+    const set = vi.fn();
+    renderPanel(noSlots, false, { free: 0, total: 77 }, { status: 'off', retry: () => {}, set });
+    expect(screen.queryByText('Nothing on these lanes is worth carrying')).toBeNull();
+    expect(screen.getByText('0 free of 77')).toBeTruthy();
+    expect(screen.getAllByText('empty · no free order slot')).toHaveLength(3);
+    expect(screen.getByText(/Your free order slots are the limit/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Fly in Route Safety' })).toBeNull();
+    fireEvent.click(screen.getByLabelText('Fill the rest with Sell now items'));
+    expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('opens the first carrying leg once the fill makes an empty loop carry', () => {
+    const view = renderPanel(noSlots);
+    expect(screen.queryByText('Sell at Amarr')).toBeNull();
+    view.rerender(panel(ready));
+    expect(screen.getByText('Sell at Amarr')).toBeTruthy();
+  });
+
+  it('falls back to the first carrying leg when the picked one stops carrying', () => {
+    const view = renderPanel(ready);
+    fireEvent.click(screen.getByText('Amarr → Dodixie'));
+    expect(screen.getByText('Sell at Dodixie')).toBeTruthy();
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    view.rerender(
+      panel({
+        ...ready,
+        loop: {
+          ...ready.loop!,
+          legs: legs.map((leg, i) => (i === 1 ? { ...leg, plan: plan([]) } : leg)),
+        },
+      } as HaulingLoopState)
+    );
+    expect(screen.getByText('Sell at Amarr')).toBeTruthy();
   });
 
   it('says the route is kept while edited, and re-plans on request', () => {
