@@ -109,11 +109,12 @@
         <li>
           <strong>Corp Tax Book Automatic sync:</strong> if you turned it on for a corporation's
           book, the server holds an encrypted, narrow-scope token for your character. Turning it off
-          in the book's settings (or the corporation's CEO revoking it), or your character losing
-          the role or leaving the corporation, deletes that token from the server and revokes it
-          with EVE. <strong>Delete all data</strong> does not reach it; it is deleted automatically
-          after 90 days without a sync, and you can revoke it at any time in your EVE account's
-          authorized applications.
+          in the book's settings (or the corporation's CEO revoking it), turning the book off, your
+          character losing the role or leaving the corporation, or EVE no longer accepting it
+          deletes that token from the server and revokes it with EVE.
+          <strong>Delete all data</strong> does not reach it; it is deleted automatically once no
+          device has synced your character for 90 days, and you can revoke it at any time in your
+          EVE account's authorized applications.
         </li>
         <li>
           <strong>Corp Tax Book moon owner:</strong> if your corporation is a moon owner in a Corp
@@ -122,9 +123,18 @@
           that corporation's mining ledger, structure locations and that character's notifications.
           Your corporation leaving the book, being removed from it, or the book being deleted
           deletes that token from the server and revokes it with EVE. If it stops working, it is
-          deleted at the latest 30 days later. <strong>Delete all data</strong> does not reach it;
-          it is deleted automatically after 90 days without a sync of the character who connected
-          it, and you can revoke it at any time in your EVE account's authorized applications.
+          deleted at the latest 30 days later. <strong>Delete all data</strong> does not reach it.
+          The 90-day clean-up deletes it only if the character who signed in for it uses Neocom Desk
+          and no device has synced that character for 90 days; a character that only signed in for
+          this (for example a CEO alt) never starts that clock, so the token stays while your
+          corporation is in the book and it keeps working. You can revoke it at any time in that
+          character's EVE account's authorized applications.
+        </li>
+        <li>
+          <strong>Which characters are yours:</strong> when you log in, the server records which
+          characters you are logged in with together (their character IDs, never a name), so a Corp
+          Tax Book can group them as one miner. <strong>Delete all data</strong> and the 90-day
+          clean-up do not remove this record; it has no time limit.
         </li>
         <li>
           <strong>Push notifications:</strong> if you turned them on, the server holds this device's
@@ -155,12 +165,14 @@
       <p>
         If a character joined a Community, the <strong>Delete all data</strong> confirmation offers
         <strong>Also leave my Communities</strong>, ticked by default. Leaving deletes what the
-        character shared there, including its Requests and Pledges, right away. Untick it and the
-        Community keeps that data until you open <strong>Communities</strong>, pick the Community
-        and choose <strong>Leave</strong>. A Community's admin can't leave, so a Community you run
-        is skipped: hand it to another Member or delete it (which deletes it for every Member).
-        Otherwise a character no device has synced for 90 days is removed from its Communities
-        automatically, and a Community it administers is deleted.
+        character shared there, including its Requests, Pledges and the Fleet Payouts it runs, right
+        away. A Fleet Payout someone else runs that names your character stays until it expires (37
+        days after it was made). Untick it and the Community keeps that data until you open
+        <strong>Communities</strong>, pick the Community and choose <strong>Leave</strong>. A
+        Community's admin can't leave, so a Community you run is skipped: hand it to another Member
+        or delete it (which deletes it for every Member). Otherwise a character no device has synced
+        for 90 days is removed from its Communities automatically, and a Community it administers is
+        deleted.
       </p>
 
       <h2 id="corp-records">SRP Claims and the Corp Tax Book</h2>
@@ -202,7 +214,9 @@
       <p>
         Uninstalling the app, or clearing its site data on your device, immediately deletes all
         locally cached data for every character. Synced data left on the server, and any token
-        listed above, is deleted after 90 days without a sync. To delete it sooner, use
+        listed above, is deleted after 90 days without a sync, except a moon owner token held by a
+        character that never used the app, which stays while it keeps working. To delete it sooner,
+        use
         <strong>Delete all data</strong> above and turn off or leave the features in the list above,
         or revoke the token yourself in your EVE account's authorized applications.
       </p>

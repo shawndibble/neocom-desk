@@ -81,7 +81,7 @@ export function LandingHeader({
             aria-hidden={!ctaOut}
             className={cx(
               'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:flex max-md:justify-center max-md:border-t max-md:border-accent/30 max-md:bg-bg/95 max-md:px-4 max-md:pt-2.5 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-              'max-md:translate-y-full max-md:data-[open=true]:translate-y-0 max-md:motion-safe:transition-transform max-md:motion-safe:duration-300',
+              'max-md:invisible max-md:translate-y-full max-md:data-[open=true]:visible max-md:data-[open=true]:translate-y-0 max-md:motion-safe:transition-[translate,visibility] max-md:motion-safe:duration-300',
               'md:grid md:grid-cols-[0fr] md:data-[open=true]:grid-cols-[1fr] md:motion-safe:transition-[grid-template-columns] md:motion-safe:duration-300 md:motion-safe:ease-out'
             )}
           >
