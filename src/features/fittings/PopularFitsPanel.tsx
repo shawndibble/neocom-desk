@@ -245,7 +245,7 @@ export function PopularFitsPanel({
 
   const lossStatus: ReactNode =
     losses === null ? (
-      <Spinner size="sm" delayMs={200} label={t('fittings.popular.loading')} />
+      <Spinner size="sm" showLabel delayMs={200} label={t('fittings.popular.loading')} />
     ) : !losses.ok ? (
       <LiveNote className="text-xs text-warning">
         {t(zkillFailureKey(losses.reason, 'fittings.popular.failed'))}
@@ -255,7 +255,7 @@ export function PopularFitsPanel({
     ) : null;
   const guideStatus: ReactNode =
     guides.status === 'loading' ? (
-      <Spinner size="sm" delayMs={200} label={t('fittings.popular.workbench.loading')} />
+      <Spinner size="sm" showLabel delayMs={200} label={t('fittings.popular.workbench.loading')} />
     ) : guides.status === 'failed' ? (
       <LiveNote className="text-xs text-warning">{t('fittings.popular.workbench.failed')}</LiveNote>
     ) : guides.status === 'empty' && (filter === 'guide' || rows.length === 0) ? (
@@ -445,7 +445,7 @@ function InlineMissingSkills({
   fittingName: string;
 }) {
   const missing = useMissingSkillRows(entries, characterId);
-  if (!missing) return <Spinner size="sm" delayMs={200} />;
+  if (!missing) return <Spinner size="sm" showLabel delayMs={200} />;
   return (
     <MissingSkillsList
       entries={entries}

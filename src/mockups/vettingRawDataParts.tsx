@@ -127,8 +127,7 @@ function useFlaggedReview(): VettingReview | null {
 
 export function ProposedReport({ children }: { children?: ReactNode }) {
   const review = useFlaggedReview();
-  if (review === null || review.assessment === null)
-    return <Spinner block="page" label="Loading" />;
+  if (review === null || review.assessment === null) return <Spinner block="page" />;
   const assessment = review.assessment;
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 py-4">

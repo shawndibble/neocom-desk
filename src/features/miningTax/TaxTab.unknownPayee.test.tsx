@@ -70,6 +70,7 @@ const state = vi.hoisted(() => ({
   payments: [] as MadePayment[],
   pulled: true,
   bookOwned: new Set<string>(),
+  namesDown: false,
 }));
 
 const snapshot = {
@@ -118,10 +119,20 @@ vi.mock('@/features/miningTax/madePayments', () => ({
 vi.mock('@/features/character/names', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/character/names')>()),
   resolveNames: async (ids: readonly number[]) =>
-    new Map(ids.map((id) => [id, id === STRANGER ? 'Plenitude Highsec Police' : `#${id}`])),
+    state.namesDown
+      ? new Map<number, string>()
+      : new Map(ids.map((id) => [id, id === STRANGER ? 'Plenitude Highsec Police' : `#${id}`])),
   resolveCategories: async (ids: readonly number[]) =>
     new Map(ids.map((id) => [id, 'corporation' as const])),
 }));
+vi.mock('./payeeLookup', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('./payeeLookup')>();
+  return {
+    ...mod,
+    lookupPayeeNames: async (names: readonly string[]) =>
+      new Map(names.map((name) => [mod.payeeNameKey(name), { status: 'none' as const }])),
+  };
+});
 
 const { TaxTab } = await import('./TaxTab');
 
@@ -164,6 +175,7 @@ beforeEach(async () => {
   state.payments = [];
   state.pulled = true;
   state.bookOwned = new Set();
+  state.namesDown = false;
   await db.miningTaxAssignments.clear();
   await db.miningTaxPaymentLinks.clear();
   await db.payees.clear();
@@ -410,5 +422,29 @@ describe('TaxTab: entries of a deleted Payee', () => {
       'a-2026-10-10': created!.id,
       'a-2026-10-11': created!.id,
     });
+  });
+
+  it('never recreates the Payee under a placeholder name when the name lookup fails', async () => {
+    state.payments = [payment(STRANGER)];
+    state.namesDown = true;
+    const user = renderTab();
+
+    await openAttention(user);
+    expect(
+      await screen.findByText("Couldn't look up the name, so the Payee can't be recreated yet.")
+    ).toBeInTheDocument();
+    const recreate = screen.getByRole('button', { name: 'Recreate Payee and reassign' });
+    expect(recreate).toHaveAttribute('aria-disabled', 'true');
+    await user.click(recreate);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect((await db.payees.toArray()).find((p) => p.entityId === STRANGER)).toBeUndefined();
+
+    state.namesDown = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(recreate).not.toHaveAttribute('aria-disabled'));
+    await user.click(recreate);
+    expect(
+      await screen.findByRole('dialog', { name: 'Recreate Plenitude Highsec Police' })
+    ).toBeInTheDocument();
   });
 });

@@ -60,7 +60,7 @@ function Rail() {
       .open(2119876543, VETTING_FIXTURE_CORPORATION.corporationId, VETTING_FIXTURE_REVIEWS.waiting)
       .then((found) => setReview({ ...found, state: 'open', barred: true }));
   }, []);
-  if (review === null) return <Spinner block="page" label="Loading" />;
+  if (review === null) return <Spinner block="page" />;
   return (
     <VettingDecision
       review={review}

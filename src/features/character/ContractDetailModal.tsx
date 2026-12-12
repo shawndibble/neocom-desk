@@ -372,11 +372,7 @@ export function ContractDetailModal({
             hint={t('contracts.detailItemsFailedHint')}
             onRetry={itemsLoad.retry}
             resetKey={contract.contract_id}
-            busy={
-              <div className="flex justify-center py-4">
-                <Spinner size="sm" label={t('common.loading')} />
-              </div>
-            }
+            busy={<Spinner block="panel" size="sm" />}
           >
             {items !== undefined &&
               (items.list.length === 0 ? (

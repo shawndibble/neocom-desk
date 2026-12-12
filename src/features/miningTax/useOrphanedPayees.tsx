@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import type { MiningTaxAssignmentRecord, PayeeRecord } from '@/db';
@@ -55,6 +55,7 @@ export function useOrphanedPayees({
   setToast,
 }: Args) {
   const { t } = useTranslation();
+  const reasonId = useId();
   const [changeRequest, setChangeRequest] = useState<ChangePayeeRequest | null>(null);
   const [recreate, setRecreate] = useState<RecreateTarget | null>(null);
   const [assignOrphans, setAssignOrphans] = useState<readonly MiningTaxAssignmentRecord[] | null>(
@@ -96,8 +97,9 @@ export function useOrphanedPayees({
   ]
     .sort()
     .join(',');
+  const [nameAttempt, retryNames] = useReducer((n: number) => n + 1, 0);
   const entities = useKeyedLoad(
-    entityKey === '' ? null : entityKey,
+    entityKey === '' ? null : `${entityKey}@${nameAttempt}`,
     useCallback(async () => {
       const ids = entityKey.split(',').map(Number);
       const [names, categories] = await Promise.all([resolveNames(ids), resolveCategories(ids)]);
@@ -197,34 +199,48 @@ export function useOrphanedPayees({
           },
         ];
       }
-      const name =
-        entities.data?.names.get(target.entityId) ??
-        t('miningTax.orphaned.unknownEntity', { id: target.entityId });
+      const resolved = entities.data?.names.get(target.entityId);
+      const name = resolved ?? t('miningTax.orphaned.unknownEntity', { id: target.entityId });
       const category = entities.data?.categories.get(target.entityId);
+      const lookupFailed = entities.status !== 'loading' && resolved === undefined;
+      const lookupReasonId = `${reasonId}-${group.payeeId}`;
       return [
         {
           id: `orphaned:${group.payeeId}`,
           tone: 'warning',
           title: t('miningTax.attention.orphanedPaidTo', { count, name }),
-          detail: detailFor(group.assignments),
+          detail: (
+            <>
+              {lookupFailed && (
+                <p id={lookupReasonId}>{t('miningTax.orphaned.nameLookupFailed')}</p>
+              )}
+              {detailFor(group.assignments)}
+            </>
+          ),
           action: (
             <>
               <Button
                 size="sm"
                 loading={entities.status === 'loading'}
-                aria-disabled={entities.status !== 'ready' || undefined}
+                aria-disabled={resolved === undefined || undefined}
+                aria-describedby={lookupFailed ? lookupReasonId : undefined}
                 onClick={() =>
-                  entities.status === 'ready' &&
+                  resolved !== undefined &&
                   setRecreate({
                     group,
                     entityId: target.entityId,
-                    name,
+                    name: resolved,
                     kind: isNewPayeeKind(category) ? category : undefined,
                   })
                 }
               >
                 {t('miningTax.attention.orphanedRecreate')}
               </Button>
+              {lookupFailed && (
+                <Button size="sm" onClick={retryNames}>
+                  {t('common.retry')}
+                </Button>
+              )}
               {dismissButton(group.assignments)}
             </>
           ),
@@ -250,7 +266,7 @@ export function useOrphanedPayees({
       });
     }
     return items;
-  }, [pending, entities, madePayments, changed, dismissOrphans, names, setToast, t]);
+  }, [pending, entities, madePayments, changed, dismissOrphans, names, reasonId, setToast, t]);
 
   const openChangePayee = useCallback(
     (rows: readonly DisplayRow[]) => setChangeRequest({ rows, onlyDeletedPayees: false }),
