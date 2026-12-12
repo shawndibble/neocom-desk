@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@/i18n';
 import type { SpendPlanResult, SpendStop } from '@/engine/loyalty/spendPlan';
 import type { LoyaltyOfferRow } from './offerRows';
@@ -250,5 +250,11 @@ describe('SpendPlanPanel', () => {
     );
     expect(screen.getByText('300 / 350')).toBeInTheDocument();
     expect(screen.getByText('3 times')).toBeInTheDocument();
+    cleanup();
+    renderPlan({
+      ...view({}),
+      result: { ...view({}).result, rows: [{ ...view({}).result.rows[0]!, redemptions: 1_200 }] },
+    });
+    expect(screen.getByText('1,200 times')).toBeInTheDocument();
   });
 });

@@ -184,11 +184,7 @@ function PlanBody({
         id: 'times',
         header: t('loyaltyStore.spendPlan.colTimes'),
         align: 'right',
-        render: (r) =>
-          t('loyaltyStore.spendPlan.times', {
-            count: r.redemptions,
-            formatted: formatCount(r.redemptions),
-          }),
+        render: (r) => t('loyaltyStore.spendPlan.times', { count: r.redemptions }),
       },
       {
         id: 'lp',
@@ -269,7 +265,7 @@ function PlanBody({
             }
           />
           <StatChip
-            label={t('loyaltyStore.spendPlan.statIncome')}
+            label={t('loyaltyStore.spendPlan.colIncome')}
             value={<IskAmount value={result.totals.income} decimals={0} />}
           />
           <StatChip
@@ -277,7 +273,7 @@ function PlanBody({
             value={<IskAmount value={result.totals.purchases} decimals={0} />}
           />
           <StatChip
-            label={t('loyaltyStore.spendPlan.statLp')}
+            label={t('loyaltyStore.spendPlan.colLp')}
             value={t('loyaltyStore.spendPlan.statLpValue', {
               spent: formatCount(result.totals.lpSpent),
               balance: formatCount(playerLp ?? 0),
