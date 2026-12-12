@@ -79,13 +79,13 @@ export function useModuleVariations({
   const { attempt, fail, clear, retry } = useRetryableLoad();
 
   useEffect(() => {
+    clear();
     if (!variants || members.length === 0) return;
     let cancelled = false;
     const controller = new AbortController();
-    clear();
     void (async () => {
       const typeIds = members.map((member) => member.typeId);
-      let candidateChecks: ReturnType<typeof variants.engine.checkCandidates> | null = null;
+      let candidateChecks: ReturnType<typeof variants.engine.checkCandidates>;
       try {
         candidateChecks = variants.engine.checkCandidates(
           variants.fitting.shipTypeId,
@@ -93,15 +93,22 @@ export function useModuleVariations({
           typeIds,
           variants.profile
         );
-      } catch {}
+      } catch {
+        fail();
+        setComputed({
+          variants,
+          slot,
+          slotIndex,
+          attempt,
+          byTypeId: new Map(),
+          failed: new Set(typeIds),
+        });
+        return;
+      }
       const entries: [number, ComputedEntry][] = [];
       const failed = new Set<number>();
       for (const member of members) {
         if (cancelled) return;
-        if (candidateChecks === null) {
-          failed.add(member.typeId);
-          continue;
-        }
         try {
           const swapped = swapModuleType(variants.fitting, slot, slotIndex, member.typeId);
           const { before, after } = await variants.compare(swapped, controller.signal);
