@@ -402,7 +402,6 @@ const vec3 DUST_FRESNEL = vec3(0.019, 0.017, 0.014);
 const vec3 SUN_LIGHT = vec3(2.0) * 0.6667;
 const float AMBIENT_FLOOR = 0.12;
 const float AMBIENT_GAIN = 5.0;
-const float MIRROR_FLOOR = 0.06;
 const float SHADOWED_SUN = 0.55;
 const float WRAP = 0.4;
 const float SHADOW_BLUR = 3.5;
@@ -556,7 +555,7 @@ void main() {
   vec3 ambient = (surroundings(normal, 1.0) + AMBIENT_FLOOR) / PI * AMBIENT_GAIN;
   vec3 light = diffuse * (scattered * SUN_LIGHT * key + (1.0 - around) * ambient);
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * SUN_LIGHT * key;
-  light += (surroundings(reflect(-toEye, normal), roughness) + MIRROR_FLOOR) * around;
+  light += surroundings(reflect(-toEye, normal), roughness) * around;
   light *= open;
   if (pointCount > 0) light += pointLit(diffuse + fresnel, normal);
 
