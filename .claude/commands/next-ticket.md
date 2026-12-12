@@ -5,7 +5,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Skill, Agent, Task, TodoWrit
 ---
 
 You are running one iteration of the autonomous ticket loop for **Neocom Desk**
-(`shawndibble/neocom-desk`). Do exactly one ticket, end to end, then stop.
+(`neocomdesk/neocom-desk`). Do exactly one ticket, end to end, then stop.
 
 **This run is safe to execute concurrently with other `/next-ticket` runs on the
 same machine.** It never touches the checkout it's invoked from — it fetches

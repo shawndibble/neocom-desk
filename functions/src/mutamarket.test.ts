@@ -139,7 +139,7 @@ describe('MutamarketProxy', () => {
     });
     const headers = h.moduleCalls()[0].init.headers as Record<string, string>;
     expect(headers['User-Agent']).toBe(MUTAMARKET_USER_AGENT);
-    expect(MUTAMARKET_USER_AGENT).toContain('github.com/shawndibble/neocom-desk');
+    expect(MUTAMARKET_USER_AGENT).toContain('github.com/neocomdesk/neocom-desk');
   });
 
   it('answers not-imported on a 404 without an import ask, and never POSTs', async () => {

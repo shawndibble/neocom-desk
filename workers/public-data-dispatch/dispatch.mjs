@@ -1,4 +1,4 @@
-export const REPO = 'shawndibble/neocom-desk';
+export const REPO = 'neocomdesk/neocom-desk';
 export const REF = 'develop';
 
 export const SCHEDULES = {

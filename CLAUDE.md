@@ -100,7 +100,7 @@ dev`) — Shawn frequently has another agent working there at the same
 
 ### Issue tracker
 
-Work is tracked as GitHub issues in `shawndibble/neocom-desk` via the `gh` CLI.
+Work is tracked as GitHub issues in `neocomdesk/neocom-desk` via the `gh` CLI.
 Blocking edges are free text in a `## Blocked by` section, not native GitHub
 dependencies. See `docs/agents/issue-tracker.md`.
 

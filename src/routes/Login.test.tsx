@@ -181,7 +181,7 @@ describe('Login', () => {
     renderLogin();
     expect(await screen.findByRole('link', { name: /free & open source/i })).toHaveAttribute(
       'href',
-      'https://github.com/shawndibble/neocom-desk'
+      'https://github.com/neocomdesk/neocom-desk'
     );
   });
 

@@ -4,7 +4,7 @@ import { isPlainRecord } from './guards.js';
 const MUTAMARKET_API = 'https://mutamarket.com/api';
 const MUTAMARKET_SITE = 'https://mutamarket.com';
 
-export const MUTAMARKET_USER_AGENT = `${ESI_USER_AGENT}; contact: https://github.com/shawndibble/neocom-desk/issues`;
+export const MUTAMARKET_USER_AGENT = `${ESI_USER_AGENT}; contact: https://github.com/neocomdesk/neocom-desk/issues`;
 
 export const ESTIMATE_TTL_MS = 6 * 60 * 60 * 1000;
 export const NO_ESTIMATE_TTL_MS = 24 * 60 * 60 * 1000;

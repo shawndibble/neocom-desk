@@ -1,4 +1,4 @@
-export const REPO_URL = 'https://github.com/shawndibble/neocom-desk';
+export const REPO_URL = 'https://github.com/neocomdesk/neocom-desk';
 
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/channel/UCJRi7Ep1ivGnp2Mgd1srJfQ';
 
