@@ -208,35 +208,41 @@ export function claimPlayerCharactersHandler(deps: PlayerLayerDeps) {
 
 export async function unlinkPlayerCharacter(
   deps: Pick<PlayerLayerDeps, 'store' | 'now'>,
-  characterId: number
+  characterId: number,
+  ownerHash?: string
 ): Promise<{ unlinked: boolean }> {
   return deps.store.transact(async (tx) => {
     const link = (await tx.getLinks([characterId])).get(characterId);
-    if (!link) return { unlinked: false };
+    if (!link || (ownerHash !== undefined && link.ownerHash !== ownerHash)) {
+      return { unlinked: false };
+    }
     const pid = link.playerId;
     const player = (await tx.getPlayers([pid])).get(pid);
     const remaining = (player?.characterIds ?? []).filter((id) => id !== characterId);
-    const nextId = remaining.length > 0 ? String(Math.min(...remaining)) : pid;
-    const rekey = nextId !== pid && !(await tx.getPlayers([nextId])).has(nextId);
-    const rest = rekey ? await tx.getLinks(remaining) : new Map<number, PlayerCharacterDoc>();
+    const named = pid === String(characterId) && remaining.length > 0;
+    const taken = named ? await tx.getPlayers(remaining.map(String)) : new Map<string, PlayerDoc>();
+    const free = [...remaining].sort(byId).find((id) => !taken.has(String(id)));
+    const nextId = named && free !== undefined ? String(free) : pid;
+    const rest =
+      nextId !== pid ? await tx.getLinks(remaining) : new Map<number, PlayerCharacterDoc>();
     tx.deleteLink(characterId);
+    if (!player?.characterIds.includes(characterId)) return { unlinked: true };
     if (remaining.length === 0) {
-      if (player) tx.deletePlayer(pid);
+      tx.deletePlayer(pid);
       return { unlinked: true };
     }
-    if (!rekey) {
-      tx.setPlayer(playerDoc(remaining, pid, deps.now()));
-      return { unlinked: true };
-    }
-    tx.deletePlayer(pid);
+    if (nextId !== pid) tx.deletePlayer(pid);
     tx.setPlayer(playerDoc(remaining, nextId, deps.now()));
-    for (const doc of rest.values())
+    for (const doc of rest.values()) {
       if (doc.playerId === pid) tx.setLink({ ...doc, playerId: nextId });
+    }
     return { unlinked: true };
   });
 }
 
 export function unlinkPlayerCharacterHandler(deps: Pick<PlayerLayerDeps, 'store' | 'now'>) {
-  return async (request: CallableRequest<unknown>): Promise<{ unlinked: boolean }> =>
-    unlinkPlayerCharacter(deps, signedInCharacter(callerFromAuth(request.auth)));
+  return async (request: CallableRequest<unknown>): Promise<{ unlinked: boolean }> => {
+    const caller = callerFromAuth(request.auth);
+    return unlinkPlayerCharacter(deps, signedInCharacter(caller), caller.ownerHash);
+  };
 }

@@ -17095,7 +17095,7 @@
           "push": "Push notification text, if on:",
           "pushKept": "the next 72 hours of alerts, plus alerts already sent for 30 days.",
           "idle": "An account no device has synced in:",
-          "idleKept": "90 days, then all of its synced data is deleted and the Character is removed from its Communities. A Community it administers is deleted.",
+          "idleKept": "90 days, then all of its synced data is deleted and the Character is removed from its Communities and from the record of which Characters are yours. A Community it administers is deleted.",
           "community": "What you shared in a Community:",
           "communityKept": "until you leave, an admin removes you, or the Community is deleted. Then it is deleted right away.",
           "communityRequests": "Community Requests, with their Pledges:",
