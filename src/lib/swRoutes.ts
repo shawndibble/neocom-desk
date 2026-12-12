@@ -78,6 +78,7 @@ export function isHologramAsset(url: URL, selfOrigin: string, baseUrl: string): 
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}occlusion/`)) return true;
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}hulls/`)) return true;
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}normals/`)) return true;
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}stances/`)) return true;
   return url.origin === selfOrigin && url.pathname.startsWith(`${baseUrl}hologram/`);
 }
 

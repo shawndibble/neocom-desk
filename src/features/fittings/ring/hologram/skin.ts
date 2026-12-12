@@ -2,6 +2,7 @@ import { readEffectDraws, type EffectDraws, type EffectSet } from './effects';
 import type { GlowSet } from './glows';
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
 import type { MoveEntry } from './moves';
+import type { StanceEntry } from './stances';
 import type { SpinEntry } from './spins';
 type Rgb = [number, number, number];
 
@@ -114,6 +115,7 @@ interface SkinIndex {
   areas?: Record<string, number[][]>;
   spins?: Record<string, SpinEntry>;
   moves?: Record<string, MoveEntry>;
+  stances?: Record<string, string>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   planes?: Record<string, PlaneSet<string>[]>;
   planeTints?: Record<string, number[][]>;
@@ -146,7 +148,7 @@ function loadIndex(): Promise<SkinIndex | null> {
   return index;
 }
 
-export type IdlePose = Pick<Skin, 'spins' | 'moves' | 'lights'>;
+export type IdlePose = Pick<Skin, 'spins' | 'moves' | 'lights' | 'engines' | 'cones'>;
 
 export async function loadIdlePose(typeId: number): Promise<IdlePose | null> {
   const skins = await loadIndex();
@@ -156,7 +158,22 @@ export async function loadIdlePose(typeId: number): Promise<IdlePose | null> {
     spins: skins?.spins?.[hull] ?? null,
     moves: skins?.moves?.[hull] ?? null,
     lights: skins?.lights?.[hull] ?? [],
+    engines: skins?.engines?.[hull] ?? [],
+    cones: skins?.cones?.[hull] ?? [],
   };
+}
+
+export async function loadStances(
+  typeId: number,
+  signal: AbortSignal
+): Promise<StanceEntry | null> {
+  const skins = await loadIndex();
+  const [hull] = skins?.types[typeId] ?? [];
+  const file = hull === undefined ? undefined : skins?.stances?.[hull];
+  if (file === undefined) return null;
+  const response = await fetch(`${BASE}stances/${file}.json`, { signal });
+  if (!response.ok) throw new Error(`stances/${file}.json: ${response.status}`);
+  return (await response.json()) as StanceEntry;
 }
 
 export async function loadSkin(

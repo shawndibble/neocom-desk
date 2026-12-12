@@ -46,10 +46,16 @@ export function tacticalModesFor(shipTypeId: number): readonly number[] {
   return (TACTICAL_MODES[shipTypeId] ?? []).map(([mode]) => mode);
 }
 
-export function tacticalModeKind(modeTypeId: number): TacticalModeKind | undefined {
-  return KIND_BY_MODE.get(modeTypeId);
+export function tacticalModeKind(modeTypeId: number | undefined): TacticalModeKind | undefined {
+  return modeTypeId === undefined ? undefined : KIND_BY_MODE.get(modeTypeId);
 }
 
 export function defaultTacticalMode(shipTypeId: number): number | undefined {
   return tacticalModesFor(shipTypeId)[0];
+}
+
+export function activeTacticalMode(shipTypeId: number, mode?: number): number | undefined {
+  return mode !== undefined && tacticalModesFor(shipTypeId).includes(mode)
+    ? mode
+    : defaultTacticalMode(shipTypeId);
 }
