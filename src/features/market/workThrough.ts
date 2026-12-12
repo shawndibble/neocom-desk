@@ -81,8 +81,8 @@ export function clickTimePrice(
     .map((o) => o.price);
   if (rivals.length === 0) return { kind: 'noRival' };
   const price = row.isBuyOrder
-    ? outbidPrice(Math.max(...rivals))
-    : undercutPrice(Math.min(...rivals));
+    ? outbidPrice(rivals.reduce((a, b) => Math.max(a, b)))
+    : undercutPrice(rivals.reduce((a, b) => Math.min(a, b)));
   if (price === null) return { kind: 'noRival' };
   return {
     kind: 'price',
