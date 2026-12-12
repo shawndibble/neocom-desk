@@ -64,6 +64,7 @@ function renderDialog(
     unreachableHubs?: ReadonlySet<string>;
     pricesFor?: typeof pricesFor;
     alsoRows?: MoonMiningTaxRow[];
+    payeeIdFor?: (payeeId: string, characterId: number) => string;
   } = {}
 ) {
   render(
@@ -81,6 +82,7 @@ function renderDialog(
         pricesFor={extra.pricesFor ?? pricesFor}
         unreachableHubs={extra.unreachableHubs}
         alsoRows={extra.alsoRows}
+        payeeIdFor={extra.payeeIdFor}
         busy={false}
         onAssigned={onAssigned}
         onCancel={vi.fn()}
@@ -171,6 +173,14 @@ describe('AssignDialog — other Characters in the same session', () => {
         taxOwed: 2_000,
       }),
     ]);
+  });
+
+  it("stores the open row under its own Character's record of the Payee", async () => {
+    renderDialog([payee()], undefined, row, vi.fn(), { payeeIdFor: () => 'own-record' });
+
+    await userEvent.click(screen.getByRole('button', { name: /^Assign( to |$)/ }));
+
+    expect(mockedCreate).toHaveBeenCalledWith(expect.objectContaining({ payeeId: 'own-record' }));
   });
 
   it('shows the ore it would assign for each of them', () => {

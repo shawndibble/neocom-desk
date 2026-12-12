@@ -203,13 +203,12 @@ export function AssignDialog({
     const inputFor = (
       target: MoonMiningTaxRow,
       lines: OreLine[],
-      value: { estimatedValue: number; taxOwed: number },
-      targetPayeeId: string
+      value: { estimatedValue: number; taxOwed: number }
     ) => ({
       characterId: target.characterId,
       date: target.entry.date,
       solarSystemId: target.entry.solarSystemId,
-      payeeId: targetPayeeId,
+      payeeId: payeeIdFor?.(payeeId, target.characterId) ?? payeeId,
       oreLines: lines,
       entryOreLines: target.entry.oreLines,
       releasedTypeIds: (target.bookTakenOreLines ?? []).map((l) => l.typeId),
@@ -219,11 +218,10 @@ export function AssignDialog({
       label,
     });
     await run(async () => {
-      let result = await assign(inputFor(row, selectedLines, { estimatedValue, taxOwed }, payeeId));
+      let result = await assign(inputFor(row, selectedLines, { estimatedValue, taxOwed }));
       for (const other of includedOthers) {
         if (!result.ok && result.reason !== 'already-assigned') break;
-        const otherPayeeId = payeeIdFor?.(payeeId, other.row.characterId) ?? payeeId;
-        result = await assign(inputFor(other.row, other.lines, other.value, otherPayeeId));
+        result = await assign(inputFor(other.row, other.lines, other.value));
       }
       return result;
     }, onAssigned);
@@ -389,7 +387,7 @@ export function AssignDialog({
                     </span>
                   </span>
                   <span className="tabular-nums text-text-dim">
-                    {maskIsk(Math.round(other.value.taxOwed))}
+                    {`${maskIsk(Math.round(other.value.taxOwed))} ISK`}
                   </span>
                 </label>
               </li>
