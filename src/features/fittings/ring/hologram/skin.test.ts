@@ -58,10 +58,41 @@ describe('loadIdlePose', () => {
     };
     fetchMock.mockImplementation(async () => json(posed));
     const { loadIdlePose } = await freshSkin();
-    expect(await loadIdlePose(587)).toEqual({ moves, spins, lights: posed.lights.mf4_t1 });
-    expect(await loadIdlePose(9)).toEqual({ moves: null, spins: null, lights: [] });
+    expect(await loadIdlePose(587)).toEqual({
+      moves,
+      spins,
+      lights: posed.lights.mf4_t1,
+      engines: [],
+      cones: [],
+    });
+    expect(await loadIdlePose(9)).toEqual({
+      moves: null,
+      spins: null,
+      lights: [],
+      engines: [],
+      cones: [],
+    });
     expect(await loadIdlePose(1)).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('loadStances', () => {
+  it('fetches the stance file the index names for the hull, and nothing for a hull without one', async () => {
+    const entry = { bones: [1] };
+    fetchMock.mockImplementation(async (url: string) =>
+      json(url.endsWith('skins.json') ? { ...index, stances: { mf4_t1: 'mf4_t1.ab' } } : entry)
+    );
+    const { loadStances } = await freshSkin();
+    const signal = new AbortController().signal;
+    expect(await loadStances(587, signal)).toEqual(entry);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      expect.stringMatching(/stances\/mf4_t1\.ab\.json$/),
+      {
+        signal,
+      }
+    );
+    expect(await loadStances(9, signal)).toBeNull();
   });
 });
 
