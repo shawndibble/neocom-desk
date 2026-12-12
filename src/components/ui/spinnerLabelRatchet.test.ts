@@ -3,7 +3,7 @@ import { appSourceFiles, ratchet } from '@/test/sourceRatchet';
 const offenders = appSourceFiles()
   .filter(({ source }) =>
     [...source.matchAll(/<Spinner\b([^>]*)>/g)].some(
-      ([, props]) => !/\bblock=|\bshowLabel\b/.test(props ?? '')
+      ([, props]) => !/\bblock=|\bshowLabel(?!=\{false\})\b/.test(props ?? '')
     )
   )
   .map(({ path }) => path);
