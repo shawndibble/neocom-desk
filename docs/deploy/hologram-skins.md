@@ -108,7 +108,13 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    - `effects drawn without <part> on N hulls (<three of them>)`: the hulls are drawn, less that part. Expected
      today for the four SoCT hulls: `their flicker, held at its middle value`. Any other part on one of them
      is a regression. `the light they cast on the hull` prints only for a hull named in
-     `POINT_LIGHTS_OFF`; every other hull's child-file lights arrive under `pointLights` instead.
+     `POINT_LIGHTS_OFF` (today the Sarathiel, Apostle and Dagon, Lif, Hel, Nyx and Vendetta) or one whose
+     point lights could not be read; every other hull's child-file lights arrive under `pointLights` instead.
+   - `point lights are switched off for <names>, which no ship flies: check the name` (or `glow decals are
+...`): a name in `POINT_LIGHTS_OFF` or `GLOW_DECALS_OFF` is not a hull of the game's data, so it switches
+     nothing off. A hull that is merely outside an `--only` build does not print it.
+   - `glow decals left out on N hulls (<three of them>): <reason>`: the faintest decals past the limits below,
+     or decals in a mirrored box.
    - `effects drawn in part on N hulls (<three of them>): <reason>`: one of a drawn hull's child files was
      refused whole, for that reason. None today.
    - `<hull>: its effects could not be read (...)`: the hull's list of child sets failed; its effects are left
@@ -162,12 +168,14 @@ would drop every other ship's skin. Always upload the output of a full build.
   `soctde1_t1`) and `effects.groups.soctbase` is `["primary", "soctbase_fx"]`; the files the layers name are in
   `effects/`. In the ring a pale blue sheet fills the ship's ring, its texture drifting, and thin arcs join the
   pylons.
-- `pointLights` has an entry for about 126 hulls, per faction, among them the six mining barges and exhumers
+- `pointLights` has an entry for about 121 hulls, per faction, among them the six mining barges and exhumers
   and the Praxis, Gnosis and Sunesis; the Apotheosis gets none, as its lights are steered by a controller
   variable. Each entry is seven numbers a light (place and radius in the hull's normalised space, then the
   colour as the game's shader gets it), brightest first, at most 16 lights, none under a level of 1. In the
   ring the trench around a Hulk's generator domes is lit pale blue and a Covetor's orange. Every hull is
-  built unless it is named in `POINT_LIGHTS_OFF` in `scripts/hologram-skins/build.mjs`; the falloff and the
+  built unless it is named in `POINT_LIGHTS_OFF` in `scripts/hologram-skins/build.mjs`, which holds five
+  capital hulls whose long-reach lights flood their plating (`angdn1_t1`, `afaux1_t1`, `mfaux1_t1`, `mca1_t1`,
+  `gca1_t1`); the falloff and the
   one tuned gain are in `docs/context/decisions/20261211-124108-the-ring-ship-is-lit-by-its-own.md`, the cap,
   the floor and the ceiling in
   `docs/context/decisions/20261211-180650-point-lights-and-glow-decals-are-built-for.md`. Expected build lines:
@@ -236,8 +244,9 @@ every hull not named in `GLOW_DECALS_OFF` (`scripts/hologram-skins/build.mjs`), 
 `glows.<hull>` lists sets of two plane textures (the `DecalTransparencyMap`, then the `DecalGlowMap`, both in `planes/`) with 20 numbers a decal (the box
 transform, 1 for cylindrical, the mask's repeats, scroll x and y, turn, offset x and y, tint slot), and `glowTints.<hull>__<faction>` gives each slot's light
 (the faction colour named by `glowColorType`, times `DecalIntensityData`, squared for a flat decal). Sets with a `visibilityGroup` and decals in a mirrored box (a negative `scaling`) are left out. A hull
-keeps at most 4 pairs of textures (each is one more draw of the hull a frame) and 16 decals, the ones with the largest lit area times intensity;
-seven hulls lose decals to that today. The build lists both as problems. The client adds them as light over the hull (`glowLayer.ts`). See
+keeps at most 4 pairs of textures (each is one more draw of the hull a frame) and 16 decals: taken strongest first by lit area times intensity, a decal is kept
+while there is room for it and for its pair. The limit of 4 pairs is the build's alone (`MAX_GLOW_PAIRS` in `scripts/lib/hologramGlows.mjs`); the client draws
+every set an entry lists and has no such number. Seven hulls lose decals to the limits today. The build lists both as problems. The client adds them as light over the hull (`glowLayer.ts`). See
 `docs/context/decisions/20261211-171835-glow-decals-draw-at-rest-on-the-six.md` and
 `docs/context/decisions/20261211-180650-point-lights-and-glow-decals-are-built-for.md`.
 

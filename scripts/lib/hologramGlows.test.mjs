@@ -168,19 +168,42 @@ describe('pickGlows', () => {
     expect(thin.sets.map((set) => set.maps[0])).toEqual(['res:/gradient_t.dds']);
   });
 
-  it('keeps the pairs of maps that shed the most light, as many as the ring may draw, and drops the others whole', () => {
+  const pairsOf = (picked) => picked.sets.map((set) => [set.maps[0], set.items.length]);
+
+  it('draws the pairs of maps of the strongest decals, as many as the build allows, and drops the others whole', () => {
     const pairs = Array.from({ length: MAX_GLOW_PAIRS + 2 }, (_, i) => `sign${i}`);
-    const items = pairs.flatMap((name, i) => [sized(i === 1 ? 1 : 10 + i, 1, name)]);
+    const items = pairs.map((name, i) => sized(i === 1 ? 1 : 10 + i, 1, name));
     const many = [...items, sized(0.25, 1, 'sign0'), sized(0.25, 1, 'sign1')];
     const picked = pickGlows(primary(many), [0, 0, 0], 1);
-    expect(picked.sets.map((set) => [set.maps[0], set.items.length])).toEqual([
+    expect(pairsOf(picked)).toEqual([
       ['res:/sign2_t.dds', 1],
       ['res:/sign3_t.dds', 1],
       ['res:/sign4_t.dds', 1],
       ['res:/sign5_t.dds', 1],
     ]);
-    expect(picked.sets).toHaveLength(MAX_GLOW_PAIRS);
     expect(picked.dropped).toBe(4);
+  });
+
+  it('keeps a pair of one strong decal over a pair of many faint ones that add up to more', () => {
+    const strong = Array.from({ length: MAX_GLOW_PAIRS }, (_, i) => sized(20 + i, 1, `sign${i}`));
+    const faint = Array.from({ length: MAX_GLOWS }, () => sized(2, 1, 'crowd'));
+    const picked = pickGlows(primary([...faint, ...strong]), [0, 0, 0], 1);
+    expect(pairsOf(picked)).toEqual(strong.map((_, i) => [`res:/sign${i}_t.dds`, 1]));
+    expect(picked.dropped).toBe(MAX_GLOWS);
+  });
+
+  it('fills the room the strongest decals leave with the next strongest of the pairs it draws', () => {
+    const lone = sized(50, 1, 'lone');
+    const crowd = Array.from({ length: MAX_GLOWS + 2 }, (_, i) => sized(i + 1, 1, 'crowd'));
+    const others = Array.from({ length: MAX_GLOW_PAIRS }, (_, i) =>
+      sized(0.5 - i / 10, 1, `sign${i}`)
+    );
+    const picked = pickGlows(primary([...others, ...crowd, lone]), [0, 0, 0], 1);
+    expect(pairsOf(picked)).toEqual([
+      ['res:/crowd_t.dds', MAX_GLOWS - 1],
+      ['res:/lone_t.dds', 1],
+    ]);
+    expect(picked.dropped).toBe(3 + MAX_GLOW_PAIRS);
   });
 
   it('gives nothing for a hull without glow decals', () => {

@@ -1,4 +1,6 @@
 export const MAX_POINT_LIGHTS = 16;
+export const POINT_KNEE = 0.55;
+export const POINT_PEAK = 0.8;
 const LIGHT_FLOATS = 7;
 
 export interface PackedPointLights {
@@ -24,4 +26,12 @@ export function packPointLights(entry: unknown): PackedPointLights {
     count += 1;
   }
   return { count, spots, hues };
+}
+
+export function cappedLight(shed: readonly number[]): number[] {
+  const most = Math.max(...shed);
+  if (most <= POINT_KNEE) return [...shed];
+  const room = POINT_PEAK - POINT_KNEE;
+  const scale = (POINT_KNEE + room * (1 - Math.exp((POINT_KNEE - most) / room))) / most;
+  return shed.map((value) => value * scale);
 }

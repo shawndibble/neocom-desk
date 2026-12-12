@@ -266,23 +266,11 @@ export function pointLightEntry(lights, centre, size) {
   };
 }
 
-export async function pickPointLights({
-  reader,
-  picks,
-  hulls,
-  types,
-  factionGroups,
-  factionColors,
-}) {
+export async function pickPointLights({ reader, picks, types, factionGroups, factionColors }) {
   const pointLights = {};
   const left = new Map();
   const note = (what, hull) => left.set(what, (left.get(what) ?? new Set()).add(hull));
-  for (const hull of hulls) {
-    const pick = picks[hull];
-    if (!pick) {
-      note('the hull is not in this build', hull);
-      continue;
-    }
+  for (const [hull, pick] of Object.entries(picks)) {
     const factions = new Set(types.filter(([name]) => name === hull).map(([, faction]) => faction));
     for (const faction of factions) {
       const colors = factionColors[faction];
@@ -322,4 +310,10 @@ export async function pickPointLights({
       ([what, names]) => `point lights left out on ${listed([...names])}: ${what}`
     ),
   };
+}
+
+export function unflownProblems(what, names, flown) {
+  const lost = names.filter((name) => !flown.has(name));
+  if (lost.length === 0) return [];
+  return [`${what} are switched off for ${lost.join(', ')}, which no ship flies: check the name`];
 }

@@ -52,10 +52,11 @@ import {
   effectEntries,
   effectMeshes,
   effectTextures,
+  listed,
   pickEffects,
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
-import { pickPointLights } from '../lib/hologramPointLights.mjs';
+import { pickPointLights, unflownProblems } from '../lib/hologramPointLights.mjs';
 import { MAX_GLOW_PAIRS, MAX_GLOWS, pickGlows } from '../lib/hologramGlows.mjs';
 import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
 import { restPlaced } from '../lib/hologramMoves.mjs';
@@ -168,10 +169,12 @@ const planePicks = {};
 const factionColors = {};
 const factionPlanes = {};
 const effectPicks = {};
-const POINT_LIGHTS_OFF = [];
+const POINT_LIGHTS_OFF = ['angdn1_t1', 'afaux1_t1', 'mfaux1_t1', 'mca1_t1', 'gca1_t1'];
 const lightPicks = {};
 const GLOW_DECALS_OFF = [];
 const glowPicks = {};
+const glowsDropped = [];
+const glowsMirrored = [];
 const factionGroups = {};
 const sets = new Map();
 const problems = [];
@@ -216,14 +219,8 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       if (!GLOW_DECALS_OFF.includes(hullName)) {
         const picked = pickGlows(hullDecals[hullName].sets, centre, size);
         if (picked.sets.length > 0) glowPicks[hullName] = picked;
-        if (picked.dropped > 0)
-          problems.push(
-            `${hullName}: ${picked.dropped} glow decals left out, the faintest past the ${MAX_GLOWS} decals and ${MAX_GLOW_PAIRS} pairs of textures a hull may carry`
-          );
-        if (picked.mirrored > 0)
-          problems.push(
-            `${hullName}: ${picked.mirrored} glow decals in a mirrored box, so they are not drawn`
-          );
+        if (picked.dropped > 0) glowsDropped.push(hullName);
+        if (picked.mirrored > 0) glowsMirrored.push(hullName);
       }
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
@@ -493,12 +490,24 @@ problems.push(...effectPickProblems);
 const { pointLights, problems: pointLightProblems } = await pickPointLights({
   reader: effectReader,
   picks: lightPicks,
-  hulls: Object.keys(lightPicks),
   types: Object.values(types),
   factionGroups,
   factionColors,
 });
 problems.push(...pointLightProblems);
+if (glowsDropped.length > 0)
+  problems.push(
+    `glow decals left out on ${listed(glowsDropped)}: the faintest, past the ${MAX_GLOWS} decals and ${MAX_GLOW_PAIRS} pairs of textures a hull may carry`
+  );
+if (glowsMirrored.length > 0)
+  problems.push(
+    `glow decals left out on ${listed(glowsMirrored)}: they sit in a mirrored box, so they are not drawn`
+  );
+const flownHulls = new Set(typeHulls.values());
+problems.push(
+  ...unflownProblems('point lights', POINT_LIGHTS_OFF, flownHulls),
+  ...unflownProblems('glow decals', GLOW_DECALS_OFF, flownHulls)
+);
 const drawnEffects = Object.values(effectDraws).flatMap((pick) =>
   pick.sets.map((set) => set.draws)
 );

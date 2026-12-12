@@ -14,14 +14,6 @@ const parameterOf = (item, name) =>
 const litArea = ([deep, wide, high], cylindrical) =>
   cylindrical ? Math.PI * Math.max(wide, high) * deep : wide * high;
 
-const brightest = (weighed, most) =>
-  new Set(
-    weighed
-      .toSorted((a, b) => b.weight - a.weight)
-      .slice(0, most)
-      .map(({ key }) => key)
-  );
-
 function glowDecals(sets) {
   const found = [];
   let mirrored = 0;
@@ -40,7 +32,6 @@ function glowDecals(sets) {
       const [strength = 1] = parameterOf(item, 'DecalIntensityData');
       const intensity = cylindrical ? strength : strength * strength;
       found.push({
-        key: found.length,
         item,
         cylindrical,
         maps,
@@ -54,24 +45,22 @@ function glowDecals(sets) {
 }
 
 function shedMost(found) {
-  const pairs = new Map();
-  for (const { pair, weight } of found) pairs.set(pair, (pairs.get(pair) ?? 0) + weight);
-  const drawn = brightest(
-    [...pairs].map(([key, weight]) => ({ key, weight })),
-    MAX_GLOW_PAIRS
-  );
-  const kept = brightest(
-    found.filter(({ pair }) => drawn.has(pair)),
-    MAX_GLOWS
-  );
-  return found.filter(({ key }) => kept.has(key));
+  const pairs = new Set();
+  const kept = new Set();
+  for (const glow of found.toSorted((a, b) => b.weight - a.weight)) {
+    if (kept.size === MAX_GLOWS) break;
+    if (!pairs.has(glow.pair) && pairs.size === MAX_GLOW_PAIRS) continue;
+    pairs.add(glow.pair);
+    kept.add(glow);
+  }
+  return found.filter((glow) => kept.has(glow));
 }
 
 export function pickGlows(sets, centre, size) {
   const { tints, slot } = tintSlots();
   const { found, mirrored } = glowDecals(sets);
   const kept = shedMost(found);
-  const picked = [];
+  const picked = new Map();
   for (const { item, cylindrical, maps, pair, intensity } of kept) {
     const [scrollX = 0, scrollY = 0, turn = 0, repeats = 0] = parameterOf(
       item,
@@ -88,12 +77,11 @@ export function pickGlows(sets, centre, size) {
         saturation: 1,
       }),
     ];
-    const group = picked.find((other) => other.pair === pair);
-    if (group) group.items.push(row);
-    else picked.push({ pair, maps, items: [row] });
+    if (!picked.has(pair)) picked.set(pair, { maps, items: [] });
+    picked.get(pair).items.push(row);
   }
   return {
-    sets: picked.map(({ maps, items }) => ({ maps, items })),
+    sets: [...picked.values()],
     tints,
     dropped: found.length - kept.length,
     mirrored,
