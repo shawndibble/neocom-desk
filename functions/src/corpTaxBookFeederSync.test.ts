@@ -262,6 +262,12 @@ describe('feederViewDayMoved', () => {
     );
   });
 
+  it('is true once the day’s open prices have landed', () => {
+    expect(feederViewDayMoved(at('2026-10-19T02:00:00Z'), at('2026-10-19T03:30:00Z'), 0.5)).toBe(
+      true
+    );
+  });
+
   it('is true when no read went well before', () => {
     expect(feederViewDayMoved(undefined, at('2026-10-19T00:40:00Z'), 0.5)).toBe(true);
   });

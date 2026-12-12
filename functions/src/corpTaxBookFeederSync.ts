@@ -283,16 +283,16 @@ export interface FeederReadRecord {
   rowsChanged?: number;
 }
 
+export const OPEN_PRICES_LAND_MS = 3 * HOUR_MS;
+
 export function feederViewDayMoved(
   lastReadWellAt: number | undefined,
   now: number,
   graceHours: number
 ): boolean {
-  const grace = graceHours * HOUR_MS;
-  return (
-    lastReadWellAt === undefined ||
-    utcDay(lastReadWellAt) !== utcDay(now) ||
-    utcDay(lastReadWellAt - grace) !== utcDay(now - grace)
+  if (lastReadWellAt === undefined) return true;
+  return [0, graceHours * HOUR_MS, OPEN_PRICES_LAND_MS].some(
+    (shift) => utcDay(lastReadWellAt - shift) !== utcDay(now - shift)
   );
 }
 
