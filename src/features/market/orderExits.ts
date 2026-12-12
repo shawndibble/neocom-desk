@@ -12,6 +12,7 @@ import {
 import { refiningEfficiency, type CharacterModifiers } from '@/engine/industry/characterModifiers';
 import { undercutPrice } from '@/engine/market/priceTick';
 import { buyOrderReaches, walkSellIntoBuys } from '@/engine/market/buyReach';
+import { netIfSoldAsListed } from '@/engine/market/orderFloor';
 
 export type OrderExitKind = 'hold' | 'undercutStation' | 'dumpToBuyOrder' | 'reprocess';
 
@@ -127,7 +128,7 @@ export function orderExits({
 }: OrderExitsInput): OrderExit[] {
   if (row.isBuyOrder || !row.floor) return [];
   const exits: OrderExit[] = [
-    { kind: 'hold', price: row.price, netPerUnit: row.price - row.floor.fill },
+    { kind: 'hold', price: row.price, netPerUnit: netIfSoldAsListed(row.price, row.floor) },
   ];
 
   const rivalPrice = row.deepUndercut?.byScope.station?.price ?? row.station.bestPrice;

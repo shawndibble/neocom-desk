@@ -1,5 +1,6 @@
 import type { JumpsAwayResult } from '@/engine/clone/jumpsAway';
 import { salesTax } from '@/engine/industry/fees';
+import { netIfSoldAsListed } from '@/engine/market/orderFloor';
 import { COMPARED_HUBS } from '@/market/hubs';
 import type { ReprocessingType } from '@/sde/types';
 import type { OpenOrdersPageSnapshot } from './openOrdersPageSnapshot';
@@ -81,7 +82,7 @@ export function relistFees(
 export function keepPerUnit(row: OpenOrderRow, verdict: OrderAdvice['verdict']): number | null {
   if (row.isBuyOrder || !row.floor) return null;
   if (verdict?.kind === 'matchThem' && verdict.amount !== null) return verdict.amount;
-  return row.price - row.floor.fill;
+  return netIfSoldAsListed(row.price, row.floor);
 }
 
 export function assembleOrderDetailView(

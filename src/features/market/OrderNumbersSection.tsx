@@ -7,6 +7,7 @@ import { IskDelta } from '@/components/ui/IskDelta';
 import { formatCount } from '@/lib/formatCount';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
+import { netIfSoldAsListed } from '@/engine/market/orderFloor';
 
 export function OrderNumbersSection({
   row,
@@ -34,7 +35,7 @@ export function OrderNumbersSection({
   const sellPastExpiry =
     sell.kind === 'known' && row.expiry !== null && sell.daysToClear > row.expiry.daysLeft;
   const rank = stationRank(row, deep);
-  const netIfSellsAsListed = row.floor ? row.price - row.floor.fill : null;
+  const netIfSellsAsListed = row.floor ? netIfSoldAsListed(row.price, row.floor) : null;
 
   const numbersTrailing =
     sell.kind === 'known'
