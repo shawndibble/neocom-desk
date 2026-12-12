@@ -5,7 +5,7 @@ import { changedFiles } from './lib/changedFiles.mjs';
 import { needsFullUnitRun, parseVitestListFiles, shardCount, shardMatrix } from './lib/ciPlan.mjs';
 import { isUnitTestFile } from './lib/testShards.mjs';
 
-const SHARD_TARGET_WEIGHT = 300;
+const SHARD_TARGET_WEIGHT = 400;
 const MAX_SHARDS = 4;
 
 const outFile = process.argv[2];

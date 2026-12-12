@@ -23,11 +23,11 @@ describe('weightsFromVitestReports', () => {
     testResults: suites.map(([name, start, end]) => ({ name, startTime: start, endTime: end })),
   });
 
-  it('turns each file wall time into whole seconds under a repo-relative path', () => {
+  it('turns each file wall time into tenths of a second under a repo-relative path', () => {
     const weights = weightsFromVitestReports([
       report(['/home/runner/work/neocom-desk/neocom-desk/src/routes/Mail.test.tsx', 0, 12_400]),
     ]);
-    expect(weights).toEqual({ 'src/routes/Mail.test.tsx': 12 });
+    expect(weights).toEqual({ 'src/routes/Mail.test.tsx': 12.4 });
   });
 
   it('strips a local clone or worktree prefix as well as the CI one', () => {
@@ -41,9 +41,11 @@ describe('weightsFromVitestReports', () => {
     expect(weights).toEqual({ 'src/a.test.ts': 2, 'src/b.test.ts': 3, 'src/c.test.ts': 4 });
   });
 
-  it('never weighs a file at zero', () => {
-    const weights = weightsFromVitestReports([report(['/x/neocom-desk/src/a.test.ts', 0, 40])]);
-    expect(weights['src/a.test.ts']).toBe(1);
+  it('keeps a fast file near its real cost but never at zero', () => {
+    const weights = weightsFromVitestReports([
+      report(['/x/neocom-desk/src/a.test.ts', 0, 40], ['/x/neocom-desk/src/b.test.ts', 0, 260]),
+    ]);
+    expect(weights).toEqual({ 'src/a.test.ts': 0.01, 'src/b.test.ts': 0.3 });
   });
 
   it('averages a file that appears in several reports', () => {

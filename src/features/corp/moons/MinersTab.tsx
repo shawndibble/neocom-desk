@@ -56,6 +56,7 @@ import { MarkNotTaxDialog, ReasonDialog, RecordPaymentDialog } from './BookDialo
 import { AccountStatus } from './AccountStatus';
 import { accountSortValue } from '@/engine/corpTaxBook/bookSections';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { COL_ISK } from '@/components/ui/dataTableWidths';
 
 const PARAMS = {
   q: textParam(),
@@ -169,6 +170,7 @@ export function MinersTab() {
     },
     {
       id: 'standing',
+      width: '10ch',
       header: t('corpTaxBook.moons.cols.inCorp'),
       render: (m) => <StandingWord standing={m.standing} />,
       sortValue: (m) => STANDING_RANK.indexOf(m.standing),
@@ -176,6 +178,7 @@ export function MinersTab() {
     },
     {
       id: 'owed',
+      width: COL_ISK,
       header: t('corpTaxBook.moons.cols.owed'),
       align: 'right',
       className: 'tabular-nums',
@@ -185,6 +188,7 @@ export function MinersTab() {
     },
     {
       id: 'overdue',
+      width: '16ch',
       header: t('corpTaxBook.moons.cols.overdue'),
       render: (m) =>
         m.overdueDays === null && !m.paused ? (
@@ -198,6 +202,7 @@ export function MinersTab() {
     },
     {
       id: 'account',
+      width: '16ch',
       header: t('corpTaxBook.moons.cols.account'),
       render: (m) => <AccountStatus account={view.internals.byMiner.get(m.id)?.account} />,
       sortValue: (m) => accountSortValue(view.internals.byMiner.get(m.id)?.account),
@@ -205,6 +210,7 @@ export function MinersTab() {
     },
     {
       id: 'credit',
+      width: COL_ISK,
       header: t('corpTaxBook.moons.cols.credit'),
       align: 'right',
       className: 'tabular-nums',
@@ -214,6 +220,7 @@ export function MinersTab() {
     },
     {
       id: 'paid',
+      width: '14ch',
       header: t('corpTaxBook.moons.cols.lastPaid'),
       render: (m) => (m.lastPaidAt ? atDate(m.lastPaidAt, zone) : <span data-dense-omit>—</span>),
       sortValue: (m) => m.lastPaidAt ?? '',
@@ -380,6 +387,7 @@ export function MinersTab() {
               columns={columns}
               rows={sortedRows}
               rowKey={(m) => m.id}
+              virtualize="auto"
               onRowClick={(m) => navigate(minerPath(m.id))}
               rowHref={(m) => minerPath(m.id)}
               stacked={cards}

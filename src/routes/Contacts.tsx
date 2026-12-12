@@ -380,6 +380,7 @@ export function Contacts() {
                       columns={columns}
                       rows={filteredContacts}
                       rowKey={(contact) => contact.contact_id}
+                      virtualize="auto"
                       {...characterSortProps}
                       mobileSort
                       stackLayout="dense"
