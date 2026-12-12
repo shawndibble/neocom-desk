@@ -1025,12 +1025,7 @@ function minerCharacters(minerId: string, miner: Data | undefined): number[] {
 
 function minerReaders(minerId: string, miner: Data | undefined): number[] {
   if (!miner) return minerCharacters(minerId, miner);
-  return minerReaderIds({
-    characterIds: miner.characterIds as number[],
-    officerClaimed: (miner.officerClaimed as number[] | undefined) ?? [],
-    pendingConfirmation: (miner.pendingConfirmation as number[] | undefined) ?? [],
-    ownerChangedIds: miner.ownerChangedIds as number[] | undefined,
-  });
+  return minerReaderIds(minerDocOf(miner)!);
 }
 
 function requireDirectorAbove(c: EditCtx, amounts: readonly number[]): void {
@@ -1421,11 +1416,10 @@ function aliasesAfter(
 }
 
 function readersAfterUnlink(miner: Data, characterId: number): string[] {
+  const doc = minerDocOf(miner)!;
   return minerReaderIds({
-    characterIds: (miner.characterIds as number[]).filter((x) => x !== characterId),
-    officerClaimed: miner.officerClaimed as number[] | undefined,
-    pendingConfirmation: miner.pendingConfirmation as number[] | undefined,
-    ownerChangedIds: miner.ownerChangedIds as number[] | undefined,
+    ...doc,
+    characterIds: doc.characterIds.filter((x) => x !== characterId),
   }).map((x) => `char:${x}`);
 }
 
