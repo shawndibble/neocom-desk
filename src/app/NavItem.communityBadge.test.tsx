@@ -14,7 +14,10 @@ const store = vi.hoisted(() => {
   };
 });
 vi.mock('@/features/communities/communityStore', () => store);
-const requests = vi.hoisted(() => ({ loadRequestsSince: vi.fn() }));
+const requests = vi.hoisted(() => ({
+  loadRequestsSince: vi.fn(),
+  loadBoardVersion: vi.fn(async () => null),
+}));
 vi.mock('@/features/communities/requestStore', () => requests);
 
 import { refreshRequestBadge, resetRequestBadge } from '@/features/communities/requestBadge';

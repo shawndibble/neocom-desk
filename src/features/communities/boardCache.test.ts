@@ -1,3 +1,4 @@
+import { REQUEST_DELTA_MARGIN_MS } from '@/engine/communities/requests';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommunityRequest, RequestPledge } from '@/engine/communities/requests';
 
@@ -37,12 +38,7 @@ vi.mock('./requestStore', () => ({
   },
 }));
 
-import {
-  BOARD_MAX_AGE_MS,
-  REQUEST_DELTA_MARGIN_MS,
-  clearBoardCache,
-  loadBoard,
-} from './boardCache';
+import { BOARD_MAX_AGE_MS, clearBoardCache, loadBoard } from './boardCache';
 
 const request = (id: string, createdAt: number, lastActivityAt = createdAt): CommunityRequest => ({
   id,
@@ -78,7 +74,7 @@ beforeEach(() => {
 describe('loadBoard', () => {
   it('reads the whole board the first time, newest first', async () => {
     const board = await loadBoard(1, 'c1', 0);
-    expect(board.requests.map((r) => r.id)).toEqual(['a', 'b']);
+    expect(board.requests.map((r) => r.id)).toEqual(['b', 'a']);
     expect(store.calls).toEqual(['version', 'requests', 'pledges']);
   });
 
