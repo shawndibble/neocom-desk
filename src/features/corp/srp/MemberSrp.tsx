@@ -68,11 +68,7 @@ export function MemberSrp({ characterId, corporationId }: MemberSrpProps) {
 
   let body;
   if (status.state === 'loading') {
-    body = (
-      <div className="flex justify-center py-10">
-        <Spinner />
-      </div>
-    );
+    body = <Spinner block="page" />;
   } else if (status.state === 'failed') {
     body = <LoadFailedState title={t('srpMember.loadFailed')} onRetry={data.retry} />;
   } else if (!status.value.enabled || !status.value.settings) {
@@ -256,7 +252,7 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
     ) : lost.state === 'failed' ? (
       <LoadFailedState title={t('srpMember.lost.loadFailed')} onRetry={data.retry} />
     ) : lost.state === 'loading' ? (
-      <Spinner />
+      <Spinner size="sm" showLabel />
     ) : lost.state === 'ready' && !hasLostRows ? (
       <EmptyState title={t('srpMember.lost.empty.title')} hint={t('srpMember.lost.empty.hint')} />
     ) : null;
@@ -270,7 +266,7 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
       {data.claims.state === 'failed' ? (
         <LoadFailedState onRetry={data.retry} />
       ) : data.claims.state === 'loading' ? (
-        <Spinner />
+        <Spinner size="sm" showLabel />
       ) : claims.length > 0 ? (
         <MemberClaimsList
           claims={claims}
