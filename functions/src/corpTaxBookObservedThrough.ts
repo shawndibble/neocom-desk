@@ -30,6 +30,16 @@ export function isSettledRow(
   return dayStart + DAY_MS + SETTLED_GRACE_MS <= readAt;
 }
 
+export function splitSettled<T extends { structureId: number; date: string }>(
+  rows: readonly T[],
+  through: ObservedThrough
+): { settled: T[]; toMerge: T[] } {
+  const settled: T[] = [];
+  const toMerge: T[] = [];
+  for (const r of rows) (isSettledRow(r, through) ? settled : toMerge).push(r);
+  return { settled, toMerge };
+}
+
 export function advanceObservedThrough(
   through: ObservedThrough,
   reads: readonly LedgerRead[]
