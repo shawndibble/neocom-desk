@@ -41,6 +41,7 @@ describe('loadHologramRuntime', () => {
     await expect(loadHologramRuntime()).resolves.toMatchObject({
       showShip: expect.any(Function),
       loadSkin: expect.any(Function),
+      loadIdlePose: expect.any(Function),
     });
     expect(fetchDat).toHaveBeenCalledTimes(2);
   });

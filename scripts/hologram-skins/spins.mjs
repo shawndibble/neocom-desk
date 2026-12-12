@@ -39,10 +39,12 @@ function readLoop(animations, name) {
     for (const track of group.get('TransformTracks')) {
       const scale = track.get('ScaleShearCurve').get('CurveData');
       const scaleFormat = scale?.names().find((member) => member.startsWith(HEADER));
+      let size;
       tracks.set(track.get('Name'), {
         orientation: decodeCurve(rawCurve(track.get('OrientationCurve'))),
         position: decodeCurve(rawCurve(track.get('PositionCurve'))),
         scaled: !STILL_SCALES.has(scaleFormat?.slice(HEADER.length)),
+        size: () => (size ??= decodeCurve(rawCurve(track.get('ScaleShearCurve')))),
       });
     }
   }
@@ -79,12 +81,13 @@ export function readSpins({ file, hull, played, mesh, shown, attached = [], ligh
     .get('Skeletons')[0]
     .get('Bones')
     .map((bone) => {
-      const { position, orientation } = bone.get('Transform');
+      const { position, orientation, scaleShear } = bone.get('Transform');
       return {
         name: bone.get('Name'),
         parent: bone.get('ParentIndex')[0],
         position,
         orientation,
+        scaleShear,
         layered: (bone.get('ExtendedData')?.get(LAYER_MASK)?.[0] ?? 0) !== 0,
         masked: otherMask(bone.get('ExtendedData')),
         placed: rigidOf(bone.get('InverseWorldTransform') ?? null),

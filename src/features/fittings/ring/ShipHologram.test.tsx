@@ -4,15 +4,18 @@ import { ShipHologram } from './ShipHologram';
 
 const showShip = vi.fn();
 const loadSkin = vi.fn();
+const loadIdlePose = vi.fn(async (): Promise<unknown> => null);
 const applySkin = vi.fn();
 const hologram = { ship: () => ({}) };
 vi.mock('./hologramRuntime', () => ({
-  loadHologramRuntime: () => Promise.resolve({ hologram, showShip, loadSkin }),
+  loadHologramRuntime: () => Promise.resolve({ hologram, showShip, loadSkin, loadIdlePose }),
 }));
 
 afterEach(() => {
   showShip.mockReset();
   loadSkin.mockReset();
+  loadIdlePose.mockReset();
+  loadIdlePose.mockResolvedValue(null);
   applySkin.mockReset();
 });
 
@@ -42,13 +45,25 @@ describe('ShipHologram', () => {
         HTMLCanvasElement,
         unknown,
         number,
-        { signal: AbortSignal },
+        { signal: AbortSignal; pose: Promise<unknown> },
       ];
       expect(typeId).toBe(587);
+      expect(loadIdlePose).toHaveBeenCalledWith(587);
+      await expect(options.pose).resolves.toBeNull();
       expect(container.contains(canvas)).toBe(true);
       unmount();
       expect(options.signal.aborted).toBe(true);
       expect(canvas.isConnected).toBe(false);
+    });
+
+    it('shows the hologram without its idle pose when the pose cannot be loaded', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      loadIdlePose.mockRejectedValue(new Error('offline'));
+      render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(showShip).toHaveBeenCalledTimes(1));
+      const options = showShip.mock.calls[0]?.[3] as { pose: Promise<unknown> };
+      await expect(options.pose).resolves.toBeNull();
     });
 
     it('draws no picture while it loads, and the canvas appears without gliding', async () => {

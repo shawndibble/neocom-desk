@@ -14,6 +14,7 @@ export interface Posed {
   shifts: Float32Array;
   moving: boolean;
   period: number;
+  carry?: number;
   pose: (seconds: number | null) => void;
 }
 
@@ -78,8 +79,17 @@ export function copyBones(
   }
 }
 
-export const loopTimes = ({ period }: Pick<Posed, 'period'>): (number | null)[] =>
-  period > 0 ? [null, period / 3, (2 * period) / 3] : [null];
+const CARRY_STEP = Math.PI / 4;
+const CARRY_STEPS = 7;
+
+export function loopTimes({ period, carry = 0 }: Pick<Posed, 'period' | 'carry'>) {
+  if (!(period > 0)) return [null];
+  const times: (number | null)[] = [null, period / 3, (2 * period) / 3];
+  if (!(carry > 0)) return times;
+  const stride = Math.max(1, Math.round(CARRY_STEP / carry));
+  for (let step = 1; step <= CARRY_STEPS; step++) times.push(step * stride * period);
+  return times;
+}
 
 export function posedReach(
   placings: Float32Array[],

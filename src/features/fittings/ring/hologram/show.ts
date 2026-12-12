@@ -3,7 +3,7 @@ import { Camera } from './camera';
 import { addControls } from './controls';
 import { loadFiles } from './load';
 import { createScene } from './scene';
-import { skinBitmaps, type Skin } from './skin';
+import { skinBitmaps, type IdlePose, type Skin } from './skin';
 
 const FILL_MS = 1300;
 
@@ -13,6 +13,7 @@ export interface ShowOptions {
   glide?: boolean;
   onLost?: () => void;
   compact?: boolean;
+  pose?: Promise<IdlePose | null>;
 }
 
 export interface ShownShip {
@@ -23,11 +24,31 @@ export interface ShownShip {
 const SUPERSAMPLE = 2;
 const MAX_CANVAS = 2048;
 
+interface PosedScene {
+  readonly skinned: boolean;
+  setPose(idle: IdlePose): number;
+}
+
+export function poseBeforeSkin(
+  pose: Promise<IdlePose | null>,
+  signal: AbortSignal,
+  scene: PosedScene,
+  posed: (reach: number) => void
+): Promise<void> {
+  return pose.then(
+    (idle) => {
+      if (idle === null || signal.aborted || scene.skinned) return;
+      posed(scene.setPose(idle));
+    },
+    () => undefined
+  );
+}
+
 export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
   typeId: number,
-  { signal, controls = canvas, glide = true, onLost, compact = false }: ShowOptions
+  { signal, controls = canvas, glide = true, onLost, compact = false, pose }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
   const gl = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false });
@@ -98,6 +119,12 @@ export async function showShip(
     visibility.disconnect();
     if (frame !== undefined) cancelAnimationFrame(frame);
   });
+
+  if (pose)
+    void poseBeforeSkin(pose, signal, scene, (reach) => {
+      camera.refit(reach);
+      wake();
+    });
 
   return {
     partCount: files.hull.parts.length,

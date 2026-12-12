@@ -75,6 +75,18 @@ function scaledPositions(raw, lanes) {
   };
 }
 
+function scaledSizes(raw) {
+  const count = raw.KnotsControls.length / 2;
+  const scale = truncatedFloat(raw.OneOverKnotScaleTrunc[0]);
+  return {
+    knots: raw.KnotsControls.slice(0, count).map((value) => value / scale),
+    controls: raw.KnotsControls.slice(count).map((value) => {
+      const size = value * raw.ControlScale[0] + raw.ControlOffset[0];
+      return [size, 0, 0, 0, size, 0, 0, 0, size];
+    }),
+  };
+}
+
 const DECODERS = {
   DaIdentity: () => ({ knots: [], controls: [] }),
   DaConstant32f: (raw) => ({ knots: [], controls: [raw.Controls] }),
@@ -91,6 +103,8 @@ const DECODERS = {
   D3I1K8uC8u: (raw) => scaledPositions(raw, 1),
   D3K16uC16u: (raw) => scaledPositions(raw, 3),
   D3K8uC8u: (raw) => scaledPositions(raw, 3),
+  D9I1K16uC16u: scaledSizes,
+  D9I1K8uC8u: scaledSizes,
 };
 
 export function decodeCurve(raw) {
@@ -155,14 +169,38 @@ export const angleBetween = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(dot(a, 
 export const about = (axis, angle) => [...scale(axis, Math.sin(angle / 2)), Math.cos(angle / 2)];
 
 export const IDENTITY = { rotation: [0, 0, 0, 1], position: [0, 0, 0] };
-export const compose = (outer, inner) => ({
-  rotation: unit(multiply(outer.rotation, inner.rotation)),
-  position: add(rotate(outer.rotation, inner.position), outer.position),
-});
-export const inverse = ({ rotation, position }) => {
-  const back = conjugate(rotation);
-  return { rotation: back, position: scale(rotate(back, position), -1) };
+export const placedSize = (placing) => placing.size ?? 1;
+export const compose = (outer, inner) => {
+  const size = placedSize(outer);
+  const arm = size === 1 ? inner.position : scale(inner.position, size);
+  return {
+    rotation: unit(multiply(outer.rotation, inner.rotation)),
+    position: add(rotate(outer.rotation, arm), outer.position),
+    size: size * placedSize(inner),
+  };
 };
+export const inverse = (placing) => {
+  const size = placedSize(placing);
+  const back = conjugate(placing.rotation);
+  return {
+    rotation: back,
+    position: scale(rotate(back, placing.position), -1 / size),
+    size: 1 / size,
+  };
+};
+
+const EVEN_SIZE = 0.001;
+const SAME_SIZE = 0.000001;
+
+export function sizeOf(nine, name) {
+  if (!nine) return 1;
+  const size = (nine[0] + nine[4] + nine[8]) / 3;
+  const even = nine.every(
+    (value, i) => Math.abs(value - (i % 4 === 0 ? size : 0)) <= EVEN_SIZE * Math.abs(size)
+  );
+  if (!even || size <= 0) throw new Error(`the bone ${name} is stretched unevenly`);
+  return Math.abs(size - 1) < SAME_SIZE ? 1 : size;
+}
 
 export function isStill(samples, near, size) {
   const moved = (sample) => subtract(add(rotate(sample.rotation, near), sample.position), near);
@@ -227,7 +265,7 @@ export function controllerLoops(bytes) {
 
 export const STILL = { still: true };
 
-export function skeletonPoses({ bones, base, layer, masks = false }) {
+export function skeletonPoses({ bones, base, layer, masks = false, sized = false }) {
   bones.forEach((bone, index) => {
     if (bone.parent >= index || bone.parent < -1)
       throw new Error(`the bone ${bone.name} comes before the bone that carries it`);
@@ -235,12 +273,18 @@ export function skeletonPoses({ bones, base, layer, masks = false }) {
   const loopOf = (bone) => (bone.layered && layer?.tracks.has(bone.name) ? layer : base);
   const trackOf = (bone) =>
     masks && bone.masked ? undefined : loopOf(bone)?.tracks.get(bone.name);
+  const bound = (bone) => ({
+    rotation: bone.orientation,
+    position: bone.position,
+    size: sized ? sizeOf(bone.scaleShear, bone.name) : 1,
+  });
   const local = (bone, time) => {
     const track = trackOf(bone);
-    if (!track) return { rotation: bone.orientation, position: bone.position };
+    if (!track) return bound(bone);
     return {
       rotation: unit(curveValue(track.orientation, time) ?? IDENTITY.rotation),
       position: curveValue(track.position, time) ?? IDENTITY.position,
+      size: sized && track.size ? sizeOf(curveValue(track.size(), time), bone.name) : 1,
     };
   };
   const chainOf = (index) => {
@@ -253,8 +297,7 @@ export function skeletonPoses({ bones, base, layer, masks = false }) {
   return {
     chainOf,
     trackOf,
-    bind: (chain) =>
-      world(chain, (link) => ({ rotation: link.orientation, position: link.position })),
+    bind: (chain) => world(chain, bound),
     posed: (chain, time) => world(chain, (link) => local(link, time)),
     scaled: (chain) => chain.some((link) => trackOf(link)?.scaled),
     lengths: (chain) => [
@@ -262,7 +305,9 @@ export function skeletonPoses({ bones, base, layer, masks = false }) {
         chain
           .filter((link) => {
             const track = trackOf(link);
-            return track && (isCurved(track.orientation) || isCurved(track.position));
+            if (!track) return false;
+            const resized = sized && track.size !== undefined && isCurved(track.size());
+            return isCurved(track.orientation) || isCurved(track.position) || resized;
           })
           .map((link) => loopOf(link).duration)
       ),
@@ -303,21 +348,21 @@ export function hullMotions({ bones, drawn, attached = [], lights = [], measure,
   const values = bones.map(() => null);
   for (const index of drawn) {
     const { value, refused } = motionOf(index);
-    if (refused) return { values, refused, held: 0, follows: [] };
+    if (refused) return { values, refused, holding: [], follows: [] };
     if (value) values[index] = value;
   }
   const isHeld = heldBones(bones, attached, (index) => motionOf(index).still === true);
-  let held = 0;
+  const holding = [];
   for (let index = 0; index < values.length; index++) {
     if (values[index] === null || !isHeld(index)) continue;
     values[index] = heldAt(motionOf(index));
-    held += 1;
+    holding.push(index);
   }
   const follows = lights.map((index) => {
     if (index === null || index < 0 || index >= bones.length) return null;
     return isHeld(index) ? heldAt(motionOf(index)) : (motionOf(index).value ?? null);
   });
-  return { values, refused: null, held, follows };
+  return { values, refused: null, holding, follows };
 }
 
 export function hullSpins({ bones, base, layer, drawn, size, attached = [], lights = [] }) {
@@ -336,7 +381,7 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
     const spin = fitSpin(samples, bind.position, size);
     return spin === null ? { refused: `${bone.name} slides or turns unevenly` } : { value: spin };
   };
-  const { values, refused, held, follows } = hullMotions({
+  const { values, refused, holding, follows } = hullMotions({
     bones,
     drawn,
     attached,
@@ -344,10 +389,38 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
     measure,
     heldAt: () => null,
   });
-  return { spins: values, refused, held, follows };
+  return { spins: values, refused, held: holding.length, follows };
 }
 
-export function vertexBones(source, { origin, step, vertices, vertexData }) {
+function settleShared(bones, doubts, indices) {
+  const votes = new Map(doubts.map(([vertex]) => [vertex, new Map()]));
+  for (let first = 0; first < indices.length; first += 3) {
+    const corners = [indices[first], indices[first + 1], indices[first + 2]];
+    for (const corner of corners) {
+      const tally = votes.get(corner);
+      if (!tally) continue;
+      for (const other of corners)
+        if (!votes.has(other)) tally.set(bones[other], (tally.get(bones[other]) ?? 0) + 1);
+    }
+  }
+  let settled = 0;
+  let shared = 0;
+  for (const [vertex, candidates] of doubts) {
+    const counts = candidates.map((bone) => votes.get(vertex).get(bone) ?? 0);
+    const most = Math.max(...counts);
+    if (most === 0) continue;
+    bones[vertex] = candidates[counts.indexOf(most)];
+    settled += 1;
+    if (counts.filter((count) => count > 0).length > 1) shared += 1;
+  }
+  return { settled, shared };
+}
+
+export function vertexBones(
+  source,
+  { origin, step, vertices, vertexData, indices },
+  settle = false
+) {
   const keyOf = (position) =>
     position.map((value, axis) => Math.round((value - origin[axis]) / step)).join(',');
   const places = new Map();
@@ -357,7 +430,7 @@ export function vertexBones(source, { origin, step, vertices, vertexData }) {
     places.get(key).push(vertex);
   }
   const bones = new Uint8Array(vertices);
-  let unclear = 0;
+  const doubts = [];
   let missing = 0;
   for (let i = 0; i < vertices; i++) {
     const row = Array.from(vertexData.subarray(i * HULL_STRIDE, (i + 1) * HULL_STRIDE));
@@ -374,9 +447,15 @@ export function vertexBones(source, { origin, step, vertices, vertexData }) {
     }
     const ranked = [...nearest].sort((a, b) => a[1] - b[1]);
     bones[i] = ranked[0][0];
-    if (ranked.length > 1 && ranked[1][1] - ranked[0][1] < SAME_VERTEX) unclear += 1;
+    if (ranked.length > 1 && ranked[1][1] - ranked[0][1] < SAME_VERTEX)
+      doubts.push([
+        i,
+        ranked.filter(([, apart]) => apart - ranked[0][1] < SAME_VERTEX).map(([bone]) => bone),
+      ]);
   }
-  return { bones, unclear, missing };
+  const { settled, shared } =
+    settle && indices ? settleShared(bones, doubts, indices) : { settled: 0, shared: 0 };
+  return { bones, unclear: doubts.length - settled, missing, shared };
 }
 
 export const round6 = (value) => Math.round(value * 1000000) / 1000000 || 0;
@@ -387,7 +466,7 @@ const spinRow = (spin) =>
 export const spinEntry = (spins, source, shown, follows = []) =>
   partEntry(spins.map(spinRow), source, shown, follows.map(spinRow));
 
-export function partEntry(boneRows, source, shown, followRows = []) {
+export function partEntry(boneRows, source, shown, followRows = [], settle = false) {
   const rows = [];
   const numberOf = new Map();
   const number = (row) => {
@@ -403,15 +482,19 @@ export function partEntry(boneRows, source, shown, followRows = []) {
   const followed = followRows.map(number);
   const found = vertexBones(
     source.map((vertex) => ({ ...vertex, bone: numbered[vertex.bone] })),
-    shown
+    shown,
+    settle
   );
   const used = [...new Set([...found.bones, ...followed])]
     .filter((bone) => bone > 0)
     .sort((a, b) => a - b);
   const renumbered = new Map(used.map((bone, i) => [bone, i + 1]));
+  const listed = (bone) => renumbered.get(bone) ?? 0;
   return {
+    numbers: [...numbered, ...followed].map(listed),
     unclear: found.unclear,
     missing: found.missing,
+    shared: found.shared,
     entry:
       used.length === 0
         ? null
@@ -461,19 +544,20 @@ export function boundParts({
   };
 }
 
-export function listedParts(parts, bound, values, follows, row, limits) {
-  const { entry, unclear, missing } = partEntry(
+export function listedParts(parts, bound, values, follows, row, limits, settle = false) {
+  const { entry, numbers, unclear, missing, shared } = partEntry(
     values.map(row),
     bound.source,
     parts.shown(),
-    follows.map(row)
+    follows.map(row),
+    settle
   );
   const problem = [
     missing > 0 && `${missing} shown vertices are not in its mesh`,
     unclear > 0 && `${unclear} vertices sit on two bones`,
     ...(entry ? limits(entry) : []),
   ].find(Boolean);
-  return { entry, problem: problem || null };
+  return { entry, numbers, problem: problem || null, shared };
 }
 
 export function turningParts(parts) {

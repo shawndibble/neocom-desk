@@ -26,9 +26,10 @@ export function ShipHologram({ typeId, compact = false }: { typeId: number; comp
     const controller = new AbortController();
     const { signal } = controller;
     loadHologramRuntime()
-      .then(async ({ hologram, showShip, loadSkin }) => {
+      .then(async ({ hologram, showShip, loadSkin, loadIdlePose }) => {
         const shown = await showShip(canvas, hologram, typeId, {
           signal,
+          pose: loadIdlePose(typeId).catch(() => null),
           glide: false,
           compact,
           onLost: () => setStatus('failed'),

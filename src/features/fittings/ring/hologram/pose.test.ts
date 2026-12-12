@@ -132,6 +132,28 @@ describe('loopTimes', () => {
   it('is the still pose and two more thirds of the longest loop', () => {
     expect(loopTimes({ period: 6 })).toEqual([null, 2, 4]);
     expect(loopTimes({ period: 0 })).toEqual([null]);
+    expect(loopTimes({ period: 6, carry: 0 })).toEqual([null, 2, 4]);
+    expect(loopTimes({ period: 0, carry: 1 })).toEqual([null]);
+  });
+
+  const turnsAt = (carry: number) =>
+    loopTimes({ period: 6, carry })
+      .slice(3)
+      .map((time) => (((Math.floor(time! / 6) * carry) % (2 * Math.PI)) * 180) / Math.PI);
+
+  it('adds later loops an eighth of a turn apart for a part that carries its turn', () => {
+    const eighths = [45, 90, 135, 180, 225, 270, 315];
+    turnsAt(Math.PI / 180).forEach((turn, i) => expect(turn).toBeCloseTo(eighths[i]!, 6));
+    turnsAt((22.5 * Math.PI) / 180).forEach((turn, i) => expect(turn).toBeCloseTo(eighths[i]!, 6));
+    expect(loopTimes({ period: 6, carry: Math.PI / 4 }).slice(3)).toEqual([
+      6, 12, 18, 24, 30, 36, 42,
+    ]);
+  });
+
+  it('covers the turn of a part that carries a large part of a turn each loop', () => {
+    const turns = turnsAt((160 * Math.PI) / 180).sort((a, b) => a - b);
+    const gaps = [...turns, turns[0]! + 360].map((turn, i, all) => (i ? turn - all[i - 1]! : 0));
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(80.000001);
   });
 });
 

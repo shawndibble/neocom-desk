@@ -46,6 +46,25 @@ const smartLayer = (maps: unknown[]) => ({
   scrolls: [],
 });
 
+describe('loadIdlePose', () => {
+  it('gives the parts and the lights of the hull from the index alone', async () => {
+    const moves = { unit: 0.01, bones: [], vertices: [] };
+    const spins = { bones: [[0, 0, 0, 0, 0, 1, 0.5]], vertices: [0, 3, 1, 2] };
+    const posed = {
+      ...index,
+      moves: { mf4_t1: moves },
+      spins: { mf4_t1: spins },
+      lights: { mf4_t1: [[0, 0, 0, 1, 0, 0, 0]] },
+    };
+    fetchMock.mockImplementation(async () => json(posed));
+    const { loadIdlePose } = await freshSkin();
+    expect(await loadIdlePose(587)).toEqual({ moves, spins, lights: posed.lights.mf4_t1 });
+    expect(await loadIdlePose(9)).toEqual({ moves: null, spins: null, lights: [] });
+    expect(await loadIdlePose(1)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('loadSkin', () => {
   it('loads each set of a type once, and leaves a part without a set empty', async () => {
     fetchMock.mockImplementation(async (url: string) =>

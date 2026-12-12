@@ -13,7 +13,7 @@ import { createGlowLayer } from './glowLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import { packPointLights } from './pointLights';
-import { recessShading, skinEffects, type Cone, type Skin } from './skin';
+import { recessShading, skinEffects, type Cone, type IdlePose, type Skin } from './skin';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 import { unpackMoves } from './moves';
 import {
@@ -170,6 +170,8 @@ export function createScene(
   const boneBuffer = gl.createBuffer();
   let spins: Posed | null = null;
   let live = liveness(false, null);
+  let follows = new Uint8Array(0);
+  let posedFrom: { moves: unknown; spins: unknown; lights: number; reach: number } | null = null;
   const poseSpins = (posed: Posed, seconds: number | null) => {
     posed.pose(seconds);
     for (let i = 0; i < spinPrograms.length; i++) {
@@ -403,8 +405,48 @@ export function createScene(
     drawLight(programs.finish);
     drawSkin(select);
   };
+  const setPose = (idle: IdlePose) => {
+    const lit = Math.min(idle.lights.length, MAX_LIGHTS);
+    if (
+      posedFrom?.moves === idle.moves &&
+      posedFrom.spins === idle.spins &&
+      posedFrom.lights === lit
+    ) {
+      if (spins !== null) poseSpins(spins, null);
+      return posedFrom.reach;
+    }
+    const moves = unpackMoves(idle.moves, hull.vertices, lit);
+    spins = moves ?? unpackSpins(idle.spins, hull.vertices, lit);
+    const placings = moves
+      ? loopTimes(moves).map((seconds) => {
+          moves.pose(seconds);
+          return placedVertices(moves, whole.vertexData, 8);
+        })
+      : null;
+    showPieces(placings ? dropFloatingPieces(whole, placings) : hull);
+    const reach =
+      Math.max(hull.radius, placings ? posedReach(placings, 8, hull.centre) : 0) / hull.size;
+    setReach(reach);
+    if (spins === null) {
+      follows = new Uint8Array(0);
+      lightBones = follows;
+      gl.disableVertexAttribArray(3);
+    } else {
+      const followed = lightSlots(spins.lights);
+      lightBones = followed.bones;
+      follows = followed.slots;
+      gl.bindBuffer(gl.ARRAY_BUFFER, boneBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
+      poseSpins(spins, null);
+    }
+    posedFrom = { moves: idle.moves, spins: idle.spins, lights: lit, reach };
+    return reach;
+  };
   return {
     draw,
+    setPose,
     setSkin(skin: Skin, turns: boolean) {
       for (const texture of [
         ...skinTextures,
@@ -436,38 +478,16 @@ export function createScene(
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
-      const moves = unpackMoves(skin.moves, hull.vertices, lightCount);
-      spins = moves ?? unpackSpins(skin.spins, hull.vertices, lightCount);
+      const reach = setPose(skin);
       live = liveness(turns, spins);
-      const placings = moves
-        ? loopTimes(moves).map((seconds) => {
-            moves.pose(seconds);
-            return placedVertices(moves, whole.vertexData, 8);
-          })
-        : null;
-      showPieces(placings ? dropFloatingPieces(whole, placings) : hull);
-      const reach =
-        Math.max(hull.radius, placings ? posedReach(placings, 8, hull.centre) : 0) / hull.size;
-      setReach(reach);
+      follows.forEach((slot, light) => {
+        looks[light * 4 + 3] = slot;
+      });
       draws = areaDraws(partTriangles, skin.areaRuns, pieces.source);
       glowRuns = shownRuns(
         draws,
         skinTextures.map((texture) => texture !== null)
       );
-      if (spins === null) {
-        gl.disableVertexAttribArray(3);
-      } else {
-        const followed = lightSlots(spins.lights);
-        lightBones = followed.bones;
-        followed.slots.forEach((slot, light) => {
-          looks[light * 4 + 3] = slot;
-        });
-        gl.bindBuffer(gl.ARRAY_BUFFER, boneBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(3);
-        gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
-        poseSpins(spins, null);
-      }
       const pointLights = packPointLights(skin.pointLights);
       gl.useProgram(programs.skin.program);
       gl.uniform1i(programs.skin.uniform('pointCount'), pointLights.count);

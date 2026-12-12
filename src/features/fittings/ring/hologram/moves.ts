@@ -4,12 +4,17 @@ const HEAD = 6;
 const TURN_KEY = 5;
 const SHIFT_KEY = 4;
 const STRAIGHT = 0.9999995;
+const CARRY_FIELDS = 4;
+const CARRY_GROUP = 5;
+const CARRY_LEAST = 0.000001;
+const TURN = 2 * Math.PI;
 
 export interface MoveEntry {
   unit: number;
   bones: number[][];
   vertices: number[];
   lights?: number[];
+  carries?: number[];
 }
 
 const isCount = (value: number) => Number.isInteger(value) && value >= 0;
@@ -113,6 +118,78 @@ export function shiftAt(
   }
 }
 
+function carriedTurns(carries: unknown, count: number): Float64Array {
+  const carried = new Float64Array(count * CARRY_FIELDS);
+  if (!Array.isArray(carries) || carries.length % CARRY_GROUP !== 0) return carried;
+  const listed = carries as unknown[];
+  for (let from = 0; from < listed.length; from += CARRY_GROUP) {
+    const [bone, x, y, z, angle] = listed.slice(from, from + CARRY_GROUP) as number[];
+    const length = Math.hypot(x!, y!, z!);
+    if (!Number.isInteger(bone) || bone! < 1 || bone! > count) continue;
+    if (!Number.isFinite(angle) || !Number.isFinite(length) || length === 0) continue;
+    carried.set([x! / length, y! / length, z! / length, angle!], (bone! - 1) * CARRY_FIELDS);
+  }
+  return carried;
+}
+
+function slowestCarry(carried: Float64Array): number {
+  let slowest = 0;
+  for (let at = 3; at < carried.length; at += CARRY_FIELDS) {
+    const part = Math.abs(carried[at]!) % TURN;
+    const wrapped = Math.min(part, TURN - part);
+    if (wrapped > CARRY_LEAST && (slowest === 0 || wrapped < slowest)) slowest = wrapped;
+  }
+  return slowest;
+}
+
+function carriedBy(carried: Float64Array, at: number, loops: number, out: Float64Array): void {
+  const half = ((loops * carried[at + 3]!) % TURN) / 2;
+  const sine = Math.sin(half);
+  out[0] = carried[at]! * sine;
+  out[1] = carried[at + 1]! * sine;
+  out[2] = carried[at + 2]! * sine;
+  out[3] = Math.cos(half);
+}
+
+function turnOn(by: Float64Array, turn: Float64Array): void {
+  const x = by[0]!;
+  const y = by[1]!;
+  const z = by[2]!;
+  const w = by[3]!;
+  const tx = turn[0]!;
+  const ty = turn[1]!;
+  const tz = turn[2]!;
+  const tw = turn[3]!;
+  turn[0] = w * tx + x * tw + y * tz - z * ty;
+  turn[1] = w * ty - x * tz + y * tw + z * tx;
+  turn[2] = w * tz + x * ty - y * tx + z * tw;
+  turn[3] = w * tw - x * tx - y * ty - z * tz;
+}
+
+function swingAbout(
+  by: Float64Array,
+  shift: Float64Array,
+  rest: ArrayLike<number>,
+  restAt: number
+): void {
+  const x = by[0]!;
+  const y = by[1]!;
+  const z = by[2]!;
+  const w = by[3]!;
+  const rx = rest[restAt]!;
+  const ry = rest[restAt + 1]!;
+  const rz = rest[restAt + 2]!;
+  const sx = shift[0]! - rx;
+  const sy = shift[1]! - ry;
+  const sz = shift[2]! - rz;
+  const cx = y * sz - z * sy + w * sx;
+  const cy = z * sx - x * sz + w * sy;
+  const cz = x * sy - y * sx + w * sz;
+  shift[0] = rx + sx + 2 * (y * cz - z * cy);
+  shift[1] = ry + sy + 2 * (z * cx - x * cz);
+  shift[2] = rz + sz + 2 * (x * cy - y * cx);
+}
+
 export function unpackMoves(
   entry: MoveEntry | null | undefined,
   vertices: number,
@@ -140,6 +217,8 @@ export function unpackMoves(
       for (let field = 1; field < 4; field++) data[start + at + field] = row[at + field]! * unit;
     }
   });
+  const carried = carriedTurns(entry.carries, count);
+  const more = new Float64Array(4);
   const placed = stillPose();
   const turn = new Float64Array(4);
   const shift = new Float64Array(3);
@@ -149,12 +228,19 @@ export function unpackMoves(
       const duration = data[start + 3]!;
       const turns = data[start + 5]!;
       const shiftsFrom = start + HEAD + turns * TURN_KEY;
-      const at =
+      const loops = seconds === null || duration === 0 ? 0 : Math.floor(seconds / duration);
+      const within =
         seconds === null || duration === 0
           ? 0
-          : (((seconds % duration) + duration) % duration) * (data[start + 4]! / duration);
+          : Math.min(duration, Math.max(0, seconds - loops * duration));
+      const at = within * (data[start + 4]! / (duration || 1));
       turnAt(data, start + HEAD, turns, at, turn);
       shiftAt(data, shiftsFrom, (starts[i + 1]! - shiftsFrom) / SHIFT_KEY, at, shift);
+      if (loops > 0 && carried[i * CARRY_FIELDS + 3] !== 0) {
+        carriedBy(carried, i * CARRY_FIELDS, loops, more);
+        turnOn(more, turn);
+        swingAbout(more, shift, data, shiftsFrom + 1);
+      }
       const px = data[start]!;
       const py = data[start + 1]!;
       const pz = data[start + 2]!;
@@ -176,5 +262,5 @@ export function unpackMoves(
   };
   pose(null);
   const period = Math.max(...entry.bones.map((row) => row[3]!));
-  return { ...runs, ...placed, moving: period > 0, period, pose };
+  return { ...runs, ...placed, moving: period > 0, period, carry: slowestCarry(carried), pose };
 }

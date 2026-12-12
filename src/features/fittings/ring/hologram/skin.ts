@@ -146,6 +146,19 @@ function loadIndex(): Promise<SkinIndex | null> {
   return index;
 }
 
+export type IdlePose = Pick<Skin, 'spins' | 'moves' | 'lights'>;
+
+export async function loadIdlePose(typeId: number): Promise<IdlePose | null> {
+  const skins = await loadIndex();
+  const [hull] = skins?.types[typeId] ?? [];
+  if (hull === undefined) return null;
+  return {
+    spins: skins?.spins?.[hull] ?? null,
+    moves: skins?.moves?.[hull] ?? null,
+    lights: skins?.lights?.[hull] ?? [],
+  };
+}
+
 export async function loadSkin(
   typeId: number,
   partCount: number,
