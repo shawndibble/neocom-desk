@@ -42,7 +42,8 @@ import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
-import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
+import { HaulingItemDetail } from './HaulingItemDetail';
+import { HaulingItemActions } from './HaulingHiddenItems';
 import type {
   HaulingLoopResult,
   HaulingLoopState,
@@ -384,16 +385,19 @@ function LegItems({
 function LoopShell({
   cargoControl,
   meta,
+  hiddenNote,
   children,
 }: {
   cargoControl: ReactNode;
   meta?: ReactNode;
+  hiddenNote: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <Panel padded={false} title={t('market.hauling.loop.title')} meta={meta} actions={cargoControl}>
       {children}
+      <div className="px-3 empty:hidden">{hiddenNote}</div>
     </Panel>
   );
 }
@@ -407,6 +411,7 @@ function LoopReady({
   fill,
   editing,
   route,
+  hiddenNote,
 }: {
   result: HaulingLoopResult;
   budgetSet: boolean;
@@ -416,6 +421,7 @@ function LoopReady({
   fill: LoopFill | null;
   editing: LoopEditing;
   route: LoopRoute;
+  hiddenNote: ReactNode;
 }) {
   const { t } = useTranslation();
   const { loop, hubOf, startHub, startSystemId, preference } = result;
@@ -444,7 +450,7 @@ function LoopReady({
 
   if (!loop || (firstCarrying === null && !capped)) {
     return (
-      <LoopShell cargoControl={cargoControl}>
+      <LoopShell cargoControl={cargoControl} hiddenNote={hiddenNote}>
         <EmptyState
           title={t('market.hauling.loop.nothingTitle')}
           hint={t('market.hauling.loop.nothingHint')}
@@ -517,6 +523,7 @@ function LoopReady({
     <div ref={legsRef} className="flex flex-col gap-4">
       <LoopShell
         cargoControl={cargoControl}
+        hiddenNote={hiddenNote}
         meta={t(route.all ? 'market.hauling.loop.everyHubOrder' : 'market.hauling.loop.bestOrder')}
       >
         <div className="px-3 py-3">
@@ -670,6 +677,7 @@ export function HaulingLoopPanel({
   fill,
   editing,
   route,
+  hiddenNote,
 }: {
   state: HaulingLoopState;
   refresh: () => void;
@@ -680,17 +688,18 @@ export function HaulingLoopPanel({
   fill: LoopFill | null;
   editing: LoopEditing;
   route: LoopRoute;
+  hiddenNote: ReactNode;
 }) {
   const { t } = useTranslation();
   if (state.status === 'idle')
     return (
-      <LoopShell cargoControl={cargoControl}>
+      <LoopShell cargoControl={cargoControl} hiddenNote={hiddenNote}>
         <EmptyState title={t('market.hauling.loop.pickTwo')} />
       </LoopShell>
     );
   if (state.status === 'error')
     return (
-      <LoopShell cargoControl={cargoControl}>
+      <LoopShell cargoControl={cargoControl} hiddenNote={hiddenNote}>
         <EmptyState
           title={t('market.hauling.errorTitle')}
           hint={t('market.hauling.errorHint')}
@@ -704,7 +713,7 @@ export function HaulingLoopPanel({
       total: state.total,
     });
     return (
-      <LoopShell cargoControl={cargoControl}>
+      <LoopShell cargoControl={cargoControl} hiddenNote={hiddenNote}>
         <div className="flex flex-col gap-2 px-3 py-6">
           <LiveStatus>{text}</LiveStatus>
           <span className="text-sm text-text-dim">{text}</span>
@@ -724,6 +733,7 @@ export function HaulingLoopPanel({
       fill={fill}
       editing={editing}
       route={route}
+      hiddenNote={hiddenNote}
     />
   );
 }

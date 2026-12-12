@@ -125,6 +125,7 @@ function panel(
         fill={fill}
         editing={editing}
         route={route}
+        hiddenNote={null}
         cargoControl={<button type="button">Ship</button>}
       />
     </MemoryRouter>
