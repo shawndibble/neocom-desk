@@ -1,6 +1,6 @@
 import { fillRuns } from './areaDraws';
 
-export const MAX_BONES = 48;
+export const MAX_BONES = 64;
 export const MAX_SPINS = 16;
 export const MAX_LIGHT_BONES = 16;
 
@@ -39,15 +39,21 @@ export function unpackRuns(
   most: number,
   vertices: number,
   lights: number,
-  isRow: (row: number[]) => boolean
+  isRow: (row: number[]) => boolean,
+  riders: readonly (readonly [runs: unknown, count: number])[] = []
 ): Pick<Posed, 'bones' | 'lights'> | null {
   if (!entry || !Array.isArray(entry.bones)) return null;
   const rows = entry.bones as number[][];
   if (rows.length === 0 || rows.length > most || !rows.every(isRow)) return null;
   const bones = new Uint8Array(vertices);
-  const follows = new Uint8Array(lights);
+  const follows = new Uint8Array(riders.reduce((sum, [, count]) => sum + count, lights));
   if (!fillRuns(entry.vertices, bones, 0, vertices)) return null;
   if (entry.lights !== undefined && !fillRuns(entry.lights, follows, 0, lights)) return null;
+  let at = lights;
+  for (const [runs, count] of riders) {
+    if (runs !== undefined && !fillRuns(runs, follows, at, at + count)) return null;
+    at += count;
+  }
   const listed = (bone: number) => bone <= rows.length;
   if (!bones.every(listed) || !follows.every(listed)) return null;
   return { bones, lights: follows };

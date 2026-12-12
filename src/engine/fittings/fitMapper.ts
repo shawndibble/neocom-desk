@@ -1,7 +1,7 @@
 import type { Fit, FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { sideEffectsSwitchedOn } from './boosterSideEffects';
 import { fighterTubes } from './inventoryFlags';
-import { defaultTacticalMode, tacticalModesFor } from './tacticalModes';
+import { activeTacticalMode } from './tacticalModes';
 import { normaliseMutation, type MutaplasmidLookup } from './mutaplasmids';
 import type { SlotOf } from './implantFinder';
 import type { DamageProfile, Fitting, FittingModule, ItemMutation, PilotProfile } from './types';
@@ -113,11 +113,7 @@ export function fittingToDogmaFit(
     })),
   ];
 
-  const modes = tacticalModesFor(fitting.shipTypeId);
-  const mode =
-    fitting.mode !== undefined && modes.includes(fitting.mode)
-      ? fitting.mode
-      : defaultTacticalMode(fitting.shipTypeId);
+  const mode = activeTacticalMode(fitting.shipTypeId, fitting.mode);
 
   return {
     name: fitting.name,

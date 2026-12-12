@@ -2,8 +2,24 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const REQUIRED_FOLDER = 'sets';
-const FOLDERS = [REQUIRED_FOLDER, 'decals', 'planes', 'effects', 'occlusion', 'hulls', 'normals'];
-const EXTENSIONS = ['.webp', '.hull'];
+const FOLDERS = [
+  REQUIRED_FOLDER,
+  'decals',
+  'planes',
+  'effects',
+  'occlusion',
+  'hulls',
+  'normals',
+  'stances',
+];
+const TYPES = {
+  '.webp': 'image/webp',
+  '.hull': 'application/octet-stream',
+  '.json': 'application/json',
+};
+const EXTENSIONS = Object.keys(TYPES);
+
+export const contentTypeOf = (name) => TYPES[name.slice(name.lastIndexOf('.'))];
 
 export async function skinFiles(dir) {
   const names = [];

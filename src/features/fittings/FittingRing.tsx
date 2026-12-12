@@ -27,6 +27,7 @@ import { cargoGroups } from '@/engine/fittings/fittingEdit';
 import type { HardpointKindOf } from '@/engine/fittings/hardpoints';
 import { moduleKey } from '@/engine/fittings/skillGaps';
 import { showsDrones } from '@/engine/fittings/stats';
+import { activeTacticalMode, tacticalModeKind } from '@/engine/fittings/tacticalModes';
 import {
   FITTING_SLOT_KINDS,
   type Fitting,
@@ -276,7 +277,12 @@ export function FittingRing({
               height: pct(disc * 2),
             }}
           >
-            <ShipHologram key={fitting.shipTypeId} typeId={fitting.shipTypeId} compact={compact} />
+            <ShipHologram
+              key={fitting.shipTypeId}
+              typeId={fitting.shipTypeId}
+              compact={compact}
+              stance={tacticalModeKind(activeTacticalMode(fitting.shipTypeId, fitting.mode))}
+            />
           </div>
           <svg
             viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`}
