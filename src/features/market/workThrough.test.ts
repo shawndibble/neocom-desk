@@ -200,6 +200,15 @@ describe('clickTimePrice', () => {
     const row = openOrderRow({ orderId: 1, price: 0.02, locationId: station });
     expect(clickTimePrice(row, [sell(2, 0.01)], new Set([1]))).toEqual({ kind: 'noRival' });
   });
+
+  it('prices against a 150k-order book without throwing', () => {
+    const bid = openOrderRow({ orderId: 1, isBuyOrder: true, price: 3, locationId: station });
+    const book = Array.from({ length: 150_000 }, (_, i) => buy(i + 2, 1 + (i % 3)));
+    expect(clickTimePrice(bid, book, new Set([1]))).toEqual({ kind: 'price', price: 3.01 });
+    const row = openOrderRow({ orderId: 1, price: 5, locationId: station });
+    const asks = Array.from({ length: 150_000 }, (_, i) => sell(i + 2, 2 + (i % 3)));
+    expect(clickTimePrice(row, asks, new Set([1]))).toEqual({ kind: 'price', price: 1.99 });
+  });
 });
 
 describe('isNotChanged', () => {
