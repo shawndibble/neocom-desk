@@ -4,6 +4,8 @@ import { addControls } from './controls';
 
 function setup() {
   const element = document.createElement('div');
+  Object.defineProperty(element, 'clientWidth', { value: 400 });
+  element.setPointerCapture = vi.fn();
   const camera = { zoom: vi.fn(), rotate: vi.fn() };
   const onMove = vi.fn();
   const abort = new AbortController();
@@ -13,7 +15,11 @@ function setup() {
     element.dispatchEvent(event);
     return event;
   };
-  return { camera, onMove, abort, wheel };
+  const send = (type: string, id: number, x: number, y: number, pointerType = 'touch') => {
+    const event = new MouseEvent(type, { clientX: x, clientY: y, button: 0, cancelable: true });
+    element.dispatchEvent(Object.assign(event, { pointerId: id, pointerType }));
+  };
+  return { camera, onMove, abort, wheel, send };
 }
 
 describe('addControls wheel', () => {
@@ -37,5 +43,40 @@ describe('addControls wheel', () => {
     const event = wheel({ deltaY: 100 });
     expect(camera.zoom).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe('addControls drag', () => {
+  it('turns and tilts the hull under a mouse', () => {
+    const { camera, send } = setup();
+    send('pointerdown', 1, 100, 100, 'mouse');
+    send('pointermove', 1, 80, 120, 'mouse');
+    expect(camera.rotate).toHaveBeenCalledWith(0.2, 0.2);
+  });
+
+  it('only turns the hull under one finger, leaving a vertical swipe to the page', () => {
+    const { camera, send } = setup();
+    send('pointerdown', 1, 100, 100);
+    send('pointermove', 1, 80, 120);
+    expect(camera.rotate).toHaveBeenCalledWith(0.2, 0);
+  });
+
+  it('tilts the hull when two fingers move up or down together', () => {
+    const { camera, send } = setup();
+    send('pointerdown', 1, 100, 100);
+    send('pointerdown', 2, 200, 100);
+    send('pointermove', 1, 100, 140);
+    send('pointermove', 2, 200, 140);
+    expect(camera.rotate).toHaveBeenNthCalledWith(1, 0, 0.2);
+    expect(camera.rotate).toHaveBeenNthCalledWith(2, 0, 0.2);
+  });
+
+  it('zooms without tilting when two fingers pinch level', () => {
+    const { camera, send } = setup();
+    send('pointerdown', 1, 100, 100);
+    send('pointerdown', 2, 200, 100);
+    send('pointermove', 2, 300, 100);
+    expect(camera.zoom).toHaveBeenCalledWith(0.5);
+    expect(camera.rotate).not.toHaveBeenCalled();
   });
 });

@@ -13,9 +13,9 @@ export function addControls(
       y: number;
     }
   >();
-  const spread = () => {
+  const pair = () => {
     const [a, b] = [...pointers.values()];
-    return a && b && Math.hypot(a.x - b.x, a.y - b.y);
+    return a && b && { spread: Math.hypot(a.x - b.x, a.y - b.y), middle: (a.y + b.y) / 2 };
   };
   const touchAction = element.style.touchAction;
   element.style.touchAction = 'pan-y';
@@ -32,13 +32,17 @@ export function addControls(
   listen('pointermove', (event) => {
     const before = pointers.get(event.pointerId);
     if (before === undefined) return;
-    const spreadBefore = spread();
+    const pairBefore = pair();
     pointers.set(event.pointerId, event);
-    const spreadNow = spread();
-    if (spreadBefore && spreadNow) {
-      camera.zoom(spreadBefore / spreadNow);
+    const pairNow = pair();
+    const scale = ROTATION / element.clientWidth;
+    if (pairBefore && pairNow) {
+      const { spread, middle } = pairNow;
+      if (pairBefore.spread && spread && spread !== pairBefore.spread) {
+        camera.zoom(pairBefore.spread / spread);
+      }
+      if (middle !== pairBefore.middle) camera.rotate(0, (middle - pairBefore.middle) * scale);
     } else {
-      const scale = ROTATION / element.clientWidth;
       const pitch = event.pointerType === 'touch' ? 0 : event.y - before.y;
       camera.rotate((before.x - event.x) * scale, pitch * scale);
     }
