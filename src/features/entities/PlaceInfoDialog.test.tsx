@@ -158,6 +158,8 @@ vi.mock('@/features/places/regions', () => ({
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { db } from '@/db';
 import { writeCached } from '@/esi/cache';
+import { loadSystemActivity } from '@/features/route/routeSafetyData';
+import { HOUR_MS } from '@/lib/age';
 import { seedCharacter } from '@/test/seed';
 import { useTimeFormat } from '@/lib/timeFormat';
 import { usePlayHours } from './systemInfo/playHours';
@@ -169,6 +171,10 @@ function renderPlace(id: number, onBack?: () => void) {
       <PlaceInfoDialog id={id} onClose={vi.fn()} onBack={onBack} />
     </MemoryRouter>
   );
+}
+
+function activitySection(): HTMLElement {
+  return screen.getByRole('heading', { name: 'Activity' }).closest('section')!;
 }
 
 beforeEach(() => {
@@ -273,6 +279,29 @@ describe('PlaceInfoDialog', () => {
     expect(
       screen.getByRole('img', { name: /1 ship destroyed in the last 24 hours/ })
     ).toBeInTheDocument();
+  });
+
+  it('shows no data age beside Last hour while the feed is within its refresh window', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText('412')).toBeInTheDocument();
+    expect(activitySection().querySelector('time')).toBeNull();
+  });
+
+  it('shows how old the last-hour numbers are once the cached feed is stale', async () => {
+    const fresh = vi.mocked(loadSystemActivity).getMockImplementation()!;
+    vi.mocked(loadSystemActivity).mockImplementation(async () => ({
+      ...(await fresh()),
+      fetchedAt: new Date(Date.now() - 3 * HOUR_MS),
+    }));
+    try {
+      renderPlace(30000142);
+      expect(await screen.findByText('412')).toBeInTheDocument();
+      expect(activitySection().querySelector('time')).toHaveTextContent('3h ago');
+      const neighbours = screen.getByRole('heading', { name: 'Neighbours' }).closest('section')!;
+      expect(neighbours.querySelector('time')).toHaveTextContent('3h ago');
+    } finally {
+      vi.mocked(loadSystemActivity).mockImplementation(fresh);
+    }
   });
 
   it('lists the neighbouring systems with their last-hour ship kills', async () => {
