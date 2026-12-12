@@ -1,0 +1,80 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MenuGroup, MenuHint, MenuItem, Toast } from '@/components/ui';
+import { colonyTemplate } from '@/engine/pi/colonyTemplate';
+import type { CharacterPlanet, CharacterPlanetDetail } from '@/esi/endpoints';
+import { writeToClipboard } from '@/lib/clipboard';
+import { slugifyForFilename } from '@/lib/csv';
+import { downloadTextFile } from '@/lib/download';
+import type { PiData } from '@/sde/types';
+import { PLANET_TYPE_ID } from '../planetTypeIcons';
+
+export function useColonyTemplate({
+  planet,
+  detail,
+  pi,
+  radiusKm,
+  productName,
+}: {
+  planet: CharacterPlanet;
+  detail: CharacterPlanetDetail | null;
+  pi: PiData | null;
+  radiusKm: number | null;
+  productName: string | null;
+}) {
+  const { t } = useTranslation();
+  const hintId = useId();
+  const [copy, setCopy] = useState<{ failed: boolean; count: number } | null>(null);
+  const name = t('piColonies.template.name', {
+    product: productName ?? t(`pi.planetType.${planet.planet_type}`),
+    level: planet.upgrade_level,
+  });
+  const template =
+    detail && pi
+      ? colonyTemplate(detail, pi, {
+          comment: name,
+          commandCenterLevel: planet.upgrade_level,
+          radiusKm,
+          planetTypeId: PLANET_TYPE_ID[planet.planet_type],
+        })
+      : null;
+  const json = template && JSON.stringify(template);
+  const report = (failed: boolean) =>
+    setCopy((prev) => ({ failed, count: (prev?.count ?? 0) + 1 }));
+
+  const menuGroup = json && (
+    <MenuGroup id="copy">
+      <MenuItem
+        aria-describedby={hintId}
+        onSelect={() =>
+          void writeToClipboard(json).then(
+            () => report(false),
+            () => report(true)
+          )
+        }
+      >
+        {t('piColonies.template.copy')}
+      </MenuItem>
+      <MenuItem
+        aria-describedby={hintId}
+        onSelect={() =>
+          downloadTextFile(`${slugifyForFilename(name)}.json`, json, 'application/json')
+        }
+      >
+        {t('piColonies.template.download')}
+      </MenuItem>
+      <MenuHint id={hintId}>{t('piColonies.template.hint')}</MenuHint>
+    </MenuGroup>
+  );
+
+  const toast = copy && (
+    <Toast
+      message={t(copy.failed ? 'piColonies.template.copyFailed' : 'piColonies.template.copied')}
+      instance={copy.count}
+      tone={copy.failed ? 'danger' : undefined}
+      onClose={() => setCopy(null)}
+    />
+  );
+
+  return { menuGroup, toast };
+}

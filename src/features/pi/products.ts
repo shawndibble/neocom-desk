@@ -48,4 +48,4 @@ export function peekPlannableTypeIds(): ReadonlySet<number> | null {
   return resolvedIds;
 }
 
-export { productBySchematicId } from './productMap';
+export { productBySchematicId } from '@/engine/pi/productMap';

@@ -450,3 +450,51 @@ describe('demandFromAggregate', () => {
     ).toEqual(summarizeDemand([], TODAY));
   });
 });
+
+describe('estimateSale with your own listings', () => {
+  const ladder: LadderLevel[] = [
+    { price: 100, units: 10, orders: 1 },
+    { price: 120, units: 20, orders: 2 },
+  ];
+  const mine = (price: number, orders = 1): LadderLevel[] => [{ price, units: 10, orders }];
+  const sale = (ownLadder: LadderLevel[], recentSalePrice: number, book = ladder) =>
+    estimateSale({ ladder: book, dailyVolume: 5, recentSalePrice, ownLadder })!;
+
+  it('does not undercut you when your order is the cheapest', () => {
+    expect(sale(mine(100), 500)).toMatchObject({ price: 100, ownPrice: 100 });
+  });
+
+  it('follows recent sales below your price', () => {
+    expect(sale(mine(100), 80).price).toBe(80);
+  });
+
+  it('takes one tick under the cheapest listing that is not yours when that is lower', () => {
+    const book = [
+      { price: 100, units: 10, orders: 1 },
+      { price: 100.1, units: 5, orders: 1 },
+    ];
+    expect(sale(mine(100.2), 500, book)).toMatchObject({ price: 99.99, ownPrice: null });
+  });
+
+  it('has nothing to undercut when every listing is yours', () => {
+    expect(sale(mine(100), 500, [ladder[0]!])).toMatchObject({
+      price: 100,
+      ownPrice: 100,
+      undercutPrice: null,
+    });
+  });
+
+  it('still undercuts another seller at your price', () => {
+    const shared = [{ price: 100, units: 15, orders: 2 }];
+    expect(sale(mine(100), 500, shared).price).toBe(99.99);
+  });
+
+  it('keeps your price when the book still shows units you have since sold', () => {
+    const stale = [{ price: 100, units: 50, orders: 1 }];
+    expect(sale([{ price: 100, units: 2, orders: 1 }], 500, stale).price).toBe(100);
+  });
+
+  it('keeps your price exact when it is not on a legal tick', () => {
+    expect(sale(mine(100.05), 500, [ladder[1]!]).price).toBe(100.05);
+  });
+});

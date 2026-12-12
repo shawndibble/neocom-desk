@@ -9,6 +9,7 @@ import '@/i18n';
 import { TRADE_HUBS } from '@/market/hubs';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useHaulingBudget, useHaulingCargo } from './haulingCargo';
+import { useHaulingHidden } from './haulingHidden';
 import { DEFAULT_HAULING_FILTER, useHaulingFilterPref } from './haulingFilterPref';
 import type { ListHaulingScanRow } from './haulingData';
 import type { HaulingScanState } from './useHaulingScan';
@@ -109,8 +110,10 @@ const ANY_FROM_READY: HaulingScanState = {
 
 let mainState: HaulingScanState | null = null;
 let orderSlots: { free: number; total: number } | null = null;
+let ownOrders: { orders: object[] }[] = [];
 const scanModes: string[] = [];
 const scanCalls: { from: unknown; to: unknown; enabled: boolean }[] = [];
+const refreshScan = vi.fn();
 vi.mock('./useHaulingScan', () => ({
   useHaulingScan: (
     from: unknown,
@@ -123,7 +126,7 @@ vi.mock('./useHaulingScan', () => ({
     scanCalls.push({ from, to, enabled });
     const state =
       mainState ?? (from === 'any' ? ANY_FROM_READY : mode === 'instant' ? INSTANT_READY : READY);
-    return { state, refresh: vi.fn() };
+    return { state, refresh: refreshScan };
   },
   useHaulingFees: () => ({ accountingLevel: 5, brokerRelationsLevel: 4, at: () => FEES }),
 }));
@@ -134,6 +137,9 @@ vi.mock('./useHaulingLoop', () => ({
     fill: { status: 'off', retry: vi.fn() },
     editing: { locked: false, edit: vi.fn(), replan: vi.fn() },
   }),
+}));
+vi.mock('./openOrdersData', () => ({
+  loadAllCharactersOpenOrders: () => Promise.resolve({ entries: ownOrders, skipped: [] }),
 }));
 vi.mock('./useOrderSlots', () => ({
   useOrderSlots: () => ({ slots: orderSlots, reload: vi.fn() }),
@@ -245,6 +251,7 @@ beforeEach(() => {
   useActiveCharacter.setState({ activeCharacterId: null });
   mainState = null;
   orderSlots = null;
+  ownOrders = [];
   fillState = { status: 'idle' };
   fillInput = null;
   fillFind.mockClear();
@@ -256,6 +263,7 @@ beforeEach(() => {
   panelRem = Infinity;
   useHaulingFilterPref.setState({ hydrated: true, value: DEFAULT_HAULING_FILTER });
   useHaulingBudget.setState({ hydrated: true, value: null });
+  useHaulingHidden.setState({ hydrated: true, value: [] });
 });
 afterEach(() => {
   useHaulingCargo.setState({ value: null });
@@ -264,6 +272,21 @@ afterEach(() => {
 });
 
 describe('HaulingPanel rows select, the rail shows the detail', () => {
+  it('says how many units you already list at the destination, in the row and its detail', async () => {
+    ownOrders = [
+      {
+        orders: [{ type_id: 2048, location_id: AMARR.stationId, price: 120, volume_remain: 40 }],
+      },
+    ];
+    renderPanel();
+    expect(await screen.findByText('You list 40')).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(row());
+    expect(screen.getByText(/You list 40 at /)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show the math' }));
+    expect(screen.getByText(/lowest of your listing/)).toBeInTheDocument();
+  });
+
   it('has no row ⋮ or row menu; the item’s menu lives in its detail', async () => {
     const user = userEvent.setup();
     const { actions } = renderPanel();
@@ -274,6 +297,25 @@ describe('HaulingPanel rows select, the rail shows the detail', () => {
     await user.click(screen.getByRole('button', { name: 'More actions for Damage Control II' }));
     expect(actions.requestBlueprints).toHaveBeenCalled();
     expect(await screen.findByRole('menuitem', { name: 'View in Market' })).toBeInTheDocument();
+  });
+
+  it('hides an item from its ⋮ menu, counts it, and restores it', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(row());
+    await user.click(screen.getByRole('button', { name: 'More actions for Damage Control II' }));
+    await user.click(await screen.findByRole('menuitem', { name: "Don't suggest this item" }));
+    expect(await screen.findByText('1 hidden by you')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /include damage control ii/i })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Show hidden items' }));
+    await user.click(screen.getByRole('button', { name: 'Restore Damage Control II' }));
+    expect(await screen.findByText('Nothing is hidden.')).toHaveFocus();
+    expect(refreshScan).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(refreshScan).toHaveBeenCalledTimes(1);
+    expect(row()).toBeInTheDocument();
   });
 
   it('a click selects the row and shows its detail in the rail; a second click clears it', async () => {

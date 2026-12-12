@@ -3,6 +3,7 @@ import { haulingFlags, lotEconomics, type HaulingFlag } from '@/engine/market/ha
 import { profitableDepth, type TripCandidate } from '@/engine/market/haulingPlan';
 import type { TradeHub } from '@/market/hubs';
 import type { HaulingScanRow } from './haulingData';
+import { withOwnListing, type OwnListings } from './haulingOwnListings';
 
 export type HaulingFeesAt = (hub: TradeHub) => AppraisalNetFees;
 
@@ -39,9 +40,10 @@ function toCandidate(row: HaulingScanRow, fees: AppraisalNetFees): TripCandidate
 
 export function toViewRows(
   rows: readonly HaulingScanRow[],
-  feesAt: HaulingFeesAt
+  feesAt: HaulingFeesAt,
+  listings?: OwnListings
 ): HaulingViewRow[] {
-  return rows.map((row) => toViewRow(row, feesAt(row.toHub)));
+  return rows.map((row) => toViewRow(withOwnListing(row, listings), feesAt(row.toHub)));
 }
 
 function toViewRow(row: HaulingScanRow, fees: AppraisalNetFees): HaulingViewRow {
@@ -94,6 +96,7 @@ export interface HaulingFilters {
   minMarginPct: number;
   steadyOnly: boolean;
   maxUnitPrice: number | null;
+  hiddenIds?: ReadonlySet<number>;
 }
 
 export interface FilteredHaulingRows {
@@ -108,6 +111,7 @@ export function filterHaulingRows(
   const shown: HaulingViewRow[] = [];
   const hidden = { tooDear: 0, thin: 0, slow: 0, lowMargin: 0 };
   for (const listed of rows) {
+    if (filters.hiddenIds?.has(listed.typeId)) continue;
     const unitPrice = listed.buyLadder[0]?.price;
     if (
       filters.maxUnitPrice !== null &&

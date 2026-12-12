@@ -14,7 +14,7 @@ import { ItemInfoLink } from '@/features/entities';
 import { routeToHref } from '@/features/route/routeSafetyLink';
 import { formatSignedPct } from './format';
 import { HaulingFlagWord } from './HaulingFlagWord';
-import { ItemMoreActions } from './ItemContextMenu';
+import { HaulingItemActions } from './HaulingHiddenItems';
 import { MarketItemLink } from './MarketItemLink';
 import { marketIskTone, signedMarketIsk } from '@/lib/signedIsk';
 import type { InstantHaulingScanRow, ListHaulingScanRow } from './haulingData';
@@ -33,10 +33,6 @@ export interface HaulingItemDetailProps {
   loadNote?: string;
   showTitle?: boolean;
   laneActions?: ReactNode;
-}
-
-export function HaulingItemActions({ row }: { row: HaulingViewRow }) {
-  return <ItemMoreActions typeId={row.typeId} itemName={row.name} variant="ghost" size="sm" />;
 }
 
 const plannedUnits = (line: TripLine | undefined) =>
@@ -83,6 +79,15 @@ function Header({
           to: row.toHub.systemName,
         })}
       </span>
+      {row.mode === 'list' && row.listed && (
+        <span className="whitespace-nowrap">
+          ·{' '}
+          {t(`market.hauling.itemDetail.${row.listed.mixed ? 'youListFrom' : 'youListAt'}`, {
+            units: formatCount(row.listed.units),
+            price: formatMarketIsk(row.listed.price),
+          })}
+        </span>
+      )}
     </span>
   );
 
@@ -366,9 +371,15 @@ function TheMath({
 }
 
 function whyPriceKey(sale: ListHaulingScanRow['sale']) {
-  const tick = sale.undercutPrice < sale.lowestAsk;
-  const rounded = sale.price < Math.min(sale.undercutPrice, sale.recentSalePrice);
-  if (tick) return rounded ? 'whyTickRounded' : 'whyTick';
+  const { ownPrice, undercutPrice } = sale;
+  const rounded =
+    sale.price < Math.min(ownPrice ?? Infinity, undercutPrice ?? Infinity, sale.recentSalePrice);
+  if (ownPrice != null) {
+    if (undercutPrice === null) return rounded ? 'whyOwnOnlyRounded' : 'whyOwnOnly';
+    return rounded ? 'whyOwnRounded' : 'whyOwn';
+  }
+  if (undercutPrice !== null && undercutPrice < sale.lowestAsk)
+    return rounded ? 'whyTickRounded' : 'whyTick';
   return rounded ? 'whyAskRounded' : 'whyAsk';
 }
 
@@ -396,7 +407,7 @@ function ListingBody({
       <OrderTable
         title={t('market.hauling.detail.ordersTitle', { hub: to.systemName })}
         rows={withYourListing(row.destLadder, sale.price, plannedUnits(line) ?? row.suggestedUnits)}
-        markLabel={t('market.hauling.itemDetail.yourListing')}
+        markLabel={t(`market.hauling.itemDetail.${row.listed ? 'thisLoad' : 'yourListing'}`)}
       />
       <div className="flex flex-col gap-0.5">
         <Label>{t('market.hauling.itemDetail.sellsIn')}</Label>
@@ -437,7 +448,8 @@ function ListingBody({
           </b>{' '}
           {t(`market.hauling.itemDetail.${whyPriceKey(sale)}`, {
             recent: formatMarketIsk(sale.recentSalePrice),
-            undercut: formatMarketIsk(sale.undercutPrice),
+            undercut: formatMarketIsk(sale.undercutPrice ?? 0),
+            own: formatMarketIsk(sale.ownPrice ?? 0),
           })}
         </p>
         <p className="text-xs text-text-dim">

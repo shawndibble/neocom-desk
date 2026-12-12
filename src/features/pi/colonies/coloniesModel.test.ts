@@ -204,6 +204,7 @@ function row(overrides: Partial<ColonyCheckRow> = {}): ColonyCheckRow {
     planetId: 1,
     systemId: 1,
     planetType: 'temperate',
+    radiusKm: null,
     status: 'healthy',
     extractor: { expiryMs: NOW + 50 * HOUR_MS, remainingFraction: 0.7, due: 1, total: 1 },
     slowedToFraction: null,

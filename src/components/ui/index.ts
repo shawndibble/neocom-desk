@@ -125,6 +125,7 @@ export {
   MenuItem,
   DisabledMenuItem,
   MenuCheckboxItem,
+  MenuHint,
   MenuLabel,
   MenuRadioGroup,
   MenuRadioItem,
