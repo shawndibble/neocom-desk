@@ -24,6 +24,26 @@ export interface ShownShip {
 const SUPERSAMPLE = 2;
 const MAX_CANVAS = 2048;
 
+interface PosedScene {
+  readonly skinned: boolean;
+  setPose(idle: IdlePose): number;
+}
+
+export function poseBeforeSkin(
+  pose: Promise<IdlePose | null>,
+  signal: AbortSignal,
+  scene: PosedScene,
+  posed: (reach: number) => void
+): Promise<void> {
+  return pose.then(
+    (idle) => {
+      if (idle === null || signal.aborted || scene.skinned) return;
+      posed(scene.setPose(idle));
+    },
+    () => undefined
+  );
+}
+
 export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
@@ -100,11 +120,11 @@ export async function showShip(
     if (frame !== undefined) cancelAnimationFrame(frame);
   });
 
-  void pose?.then((idle) => {
-    if (idle === null || signal.aborted || scene.skinned) return;
-    camera.refit(scene.setPose(idle));
-    wake();
-  });
+  if (pose)
+    void poseBeforeSkin(pose, signal, scene, (reach) => {
+      camera.refit(reach);
+      wake();
+    });
 
   return {
     partCount: files.hull.parts.length,

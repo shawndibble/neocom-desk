@@ -134,20 +134,22 @@ describe('turnOnLine', () => {
     Array.from({ length: count + 1 }, (_, i) => (total * i * i) / (count * count));
 
   it('is how far a part turns about one line, however unevenly', () => {
-    expect(turnOnLine(turnedBy(steps(5)), [0, 0, 0], 100)).toBeCloseTo(5, 6);
-    expect(turnOnLine(turnedBy(steps(7.5)), [0, 0, 0], 100)).toBeCloseTo(7.5, 6);
+    expect(turnOnLine(turnedBy(steps(5)), [0, 0, 0], 100).angle).toBeCloseTo(5, 6);
+    const round = turnOnLine(turnedBy(steps(7.5)), [0, 0, 0], 100);
+    expect(round.angle).toBeCloseTo(7.5, 6);
+    close(round.axis, [0, 0, 1]);
   });
 
   it('is nothing for a part that does not turn, whose line wanders, or that leaves the line', () => {
-    expect(turnOnLine(turnedBy(steps(0)), [0, 0, 0], 100)).toBe(0);
-    expect(turnOnLine(turnedBy(steps(5), 0.1), [0, 0, 0], 100)).toBe(0);
+    expect(turnOnLine(turnedBy(steps(0)), [0, 0, 0], 100)).toBeNull();
+    expect(turnOnLine(turnedBy(steps(5), 0.1), [0, 0, 0], 100)).toBeNull();
     const sliding = turnedBy(steps(5)).map((sample, i) => ({
       ...sample,
       position: [i / 60, 0, 0],
     }));
-    expect(turnOnLine(sliding, [0, 0, 0], 100)).toBe(0);
+    expect(turnOnLine(sliding, [0, 0, 0], 100)).toBeNull();
     const along = turnedBy(steps(5)).map((sample, i) => ({ ...sample, position: [0, 0, i / 60] }));
-    expect(turnOnLine(along, [0, 0, 0], 100)).toBeCloseTo(5, 6);
+    expect(turnOnLine(along, [0, 0, 0], 100).angle).toBeCloseTo(5, 6);
   });
 });
 
@@ -375,12 +377,12 @@ describe('hullMoves', () => {
   });
 
   it('holds a moving bone that something is attached to at its first idle pose', () => {
-    const { tracks, held, follows } = moves({ attached: [1, 4], lights: [1, 2, 4, null] });
+    const { tracks, holds, follows } = moves({ attached: [1, 4], lights: [1, 2, 4, null] });
     expect(tracks[1]).toBeNull();
     expect(tracks[4].duration).toBe(0);
     expect(tracks[4].turn).toHaveLength(1);
     close(tracks[4].shift[0][1], [0, 0, 3], 3);
-    expect(held).toBe(2);
+    expect(holds).toHaveLength(2);
     expect(follows[0]).toBeNull();
     expect(follows[1]).toBe(tracks[2]);
     expect(follows[2]).toBe(tracks[4]);
@@ -401,7 +403,7 @@ describe('hullMoves', () => {
       size: 50,
       attached: [3],
     });
-    expect(found.held).toBe(0);
+    expect(found.holds).toEqual([]);
     expect(found.tracks[3].duration).toBe(0);
     expect(found.tracks[5].duration).toBe(4);
   });
@@ -428,29 +430,36 @@ describe('hullMoves', () => {
   });
 
   it('carries a part that goes round but not a whole turn, and does not name its seam', () => {
-    for (const orientation of [turning([0, 0, 1], 15 / 16, 4), uneven(7, 4)]) {
+    const turns = [
+      [turning([0, 0, 1], 15 / 16, 4), (15 / 16) * 2 * Math.PI],
+      [uneven(7, 4), 7],
+    ];
+    for (const [orientation, angle] of turns) {
       const found = moves({ base: withRotor(orientation) });
-      expect(found.tracks[2].carry).toBe(true);
+      close(found.tracks[2].carry.axis, [0, 0, 1]);
+      expect(found.tracks[2].carry.angle).toBeCloseTo(angle, 6);
+      expect(found.seams).toEqual([]);
+    }
+  });
+
+  it('takes a turn that ends a frame short of whole as a whole turn, with no seam', () => {
+    for (const turns of [119 / 120, 239 / 120, 121 / 120]) {
+      const found = moves({ base: withRotor(turning([0, 0, 1], turns, 4)) });
+      expect(found.tracks[2].carry).toBeNull();
       expect(found.seams).toEqual([]);
     }
   });
 
   it('carries nothing that closes, swings a little way, or slides away', () => {
-    expect(moves().tracks.map((each) => each?.carry ?? false)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect(moves().tracks.every((each) => (each?.carry ?? null) === null)).toBe(true);
     const swung = moves({ base: withRotor(uneven(0.5, 4)) });
-    expect(swung.tracks[2].carry).toBe(false);
+    expect(swung.tracks[2].carry).toBeNull();
     expect(swung.seams).toEqual(['Rotor']);
     const open = new Map([
       ...base.tracks,
       ['Piston', track(parked, linear([0, 5, 0], [0, 7, 0], 4))],
     ]);
-    expect(moves({ base: { ...base, tracks: open } }).tracks[1].carry).toBe(false);
+    expect(moves({ base: { ...base, tracks: open } }).tracks[1].carry).toBeNull();
   });
 
   it('names the held bones', () => {
@@ -633,7 +642,7 @@ describe('movingParts', () => {
         : slides(each, i);
     const found = movingParts(hull(3, mixed));
     expect(found.entry.bones).toHaveLength(3);
-    expect(found.entry.carries).toEqual([2]);
+    expect(found.entry.carries).toEqual([2, 0, 0, 1, 5.890486225]);
     expect(found.notes).toEqual([]);
   });
 
@@ -654,6 +663,29 @@ describe('movingParts', () => {
     expect(found.notes.at(-1)).toMatch(
       new RegExp(`^its keys are fitted [${LOOSER.slice(1).join('')}] times looser`)
     );
+  });
+
+  it('fits once when something other than its keys keeps a hull as bound', () => {
+    const wavy = (each) => [
+      each.name,
+      track(parked, {
+        degree: 1,
+        knots: Array.from({ length: 3001 }, (_, i) => i / 30),
+        controls: Array.from({ length: 3001 }, (_, i) => [1 + 0.04 * (i % 2), i / 300, 0]),
+      }),
+    ];
+    const busy = hull(2, wavy);
+    busy.base.duration = 100;
+    busy.mesh.vertices = [...busy.mesh.vertices, { position: [1, 0, 0], normal: up, uv: [0, 0] }];
+    busy.vertexBindings = [0, 1, 2, 2];
+    const shown = busy.shown();
+    let fits = 0;
+    busy.shown = () => {
+      fits += 1;
+      return { ...shown, indices: Uint32Array.of(0, 1, 0) };
+    };
+    expect(movingParts(busy).problem).toBe('1 vertices sit on two bones');
+    expect(fits).toBe(1);
   });
 
   it('names the bones held for what they carry, with or without an entry', () => {

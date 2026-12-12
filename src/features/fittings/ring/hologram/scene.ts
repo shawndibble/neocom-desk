@@ -411,8 +411,10 @@ export function createScene(
       posedFrom?.moves === idle.moves &&
       posedFrom.spins === idle.spins &&
       posedFrom.lights === lit
-    )
+    ) {
+      if (spins !== null) poseSpins(spins, null);
       return posedFrom.reach;
+    }
     const moves = unpackMoves(idle.moves, hull.vertices, lit);
     spins = moves ?? unpackSpins(idle.spins, hull.vertices, lit);
     const placings = moves

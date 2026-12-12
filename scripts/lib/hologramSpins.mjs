@@ -169,18 +169,24 @@ export const angleBetween = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(dot(a, 
 export const about = (axis, angle) => [...scale(axis, Math.sin(angle / 2)), Math.cos(angle / 2)];
 
 export const IDENTITY = { rotation: [0, 0, 0, 1], position: [0, 0, 0] };
+export const placedSize = (placing) => placing.size ?? 1;
 export const compose = (outer, inner) => {
-  const size = outer.size ?? 1;
+  const size = placedSize(outer);
   const arm = size === 1 ? inner.position : scale(inner.position, size);
   return {
     rotation: unit(multiply(outer.rotation, inner.rotation)),
     position: add(rotate(outer.rotation, arm), outer.position),
-    size: size * (inner.size ?? 1),
+    size: size * placedSize(inner),
   };
 };
-export const inverse = ({ rotation, position, size = 1 }) => {
-  const back = conjugate(rotation);
-  return { rotation: back, position: scale(rotate(back, position), -1 / size), size: 1 / size };
+export const inverse = (placing) => {
+  const size = placedSize(placing);
+  const back = conjugate(placing.rotation);
+  return {
+    rotation: back,
+    position: scale(rotate(back, placing.position), -1 / size),
+    size: 1 / size,
+  };
 };
 
 const EVEN_SIZE = 0.001;
@@ -342,7 +348,7 @@ export function hullMotions({ bones, drawn, attached = [], lights = [], measure,
   const values = bones.map(() => null);
   for (const index of drawn) {
     const { value, refused } = motionOf(index);
-    if (refused) return { values, refused, held: 0, follows: [] };
+    if (refused) return { values, refused, holding: [], follows: [] };
     if (value) values[index] = value;
   }
   const isHeld = heldBones(bones, attached, (index) => motionOf(index).still === true);
@@ -352,12 +358,11 @@ export function hullMotions({ bones, drawn, attached = [], lights = [], measure,
     values[index] = heldAt(motionOf(index));
     holding.push(index);
   }
-  const held = holding.length;
   const follows = lights.map((index) => {
     if (index === null || index < 0 || index >= bones.length) return null;
     return isHeld(index) ? heldAt(motionOf(index)) : (motionOf(index).value ?? null);
   });
-  return { values, refused: null, held, holding, follows };
+  return { values, refused: null, holding, follows };
 }
 
 export function hullSpins({ bones, base, layer, drawn, size, attached = [], lights = [] }) {
@@ -376,7 +381,7 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
     const spin = fitSpin(samples, bind.position, size);
     return spin === null ? { refused: `${bone.name} slides or turns unevenly` } : { value: spin };
   };
-  const { values, refused, held, follows } = hullMotions({
+  const { values, refused, holding, follows } = hullMotions({
     bones,
     drawn,
     attached,
@@ -384,7 +389,7 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
     measure,
     heldAt: () => null,
   });
-  return { spins: values, refused, held, follows };
+  return { spins: values, refused, held: holding.length, follows };
 }
 
 function settleShared(bones, doubts, indices) {
@@ -484,7 +489,9 @@ export function partEntry(boneRows, source, shown, followRows = [], settle = fal
     .filter((bone) => bone > 0)
     .sort((a, b) => a - b);
   const renumbered = new Map(used.map((bone, i) => [bone, i + 1]));
+  const listed = (bone) => renumbered.get(bone) ?? 0;
   return {
+    numbers: [...numbered, ...followed].map(listed),
     unclear: found.unclear,
     missing: found.missing,
     shared: found.shared,
@@ -538,7 +545,7 @@ export function boundParts({
 }
 
 export function listedParts(parts, bound, values, follows, row, limits, settle = false) {
-  const { entry, unclear, missing, shared } = partEntry(
+  const { entry, numbers, unclear, missing, shared } = partEntry(
     values.map(row),
     bound.source,
     parts.shown(),
@@ -550,7 +557,7 @@ export function listedParts(parts, bound, values, follows, row, limits, settle =
     unclear > 0 && `${unclear} vertices sit on two bones`,
     ...(entry ? limits(entry) : []),
   ].find(Boolean);
-  return { entry, problem: problem || null, shared };
+  return { entry, numbers, problem: problem || null, shared };
 }
 
 export function turningParts(parts) {

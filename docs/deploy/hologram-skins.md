@@ -197,7 +197,9 @@ would drop every other ship's skin. Always upload the output of a full build.
 - The same summary line counts the hulls with an idle pose or keyed parts and how many of those move:
   `N hulls with turning parts, M hulls with an idle pose or keyed parts (K of them moving), X more whose parts move another way and stay still, H turning bones held still for what is attached to them`.
   `skins.json` lists the M under `moves`: per hull, `unit`, `bones` (pivot, loop seconds, samples per loop, the
-  number of turn keys, then the turn keys and the shift keys), `vertices` and `lights` as for `spins`. A hull
+  number of turn keys, then the turn keys and the shift keys), `vertices` and `lights` as for `spins`, and
+  `carries` where a part turns on past the end of its loop: five numbers a part, its bone, the line it turns
+  about and the radians it turns per loop, which the client adds once for every loop gone by. A hull
   that only has an idle pose gets an entry too. The layout and tolerances are in
   `docs/context/decisions/20261211-104816-the-ring-ship-draws-the-idle-pose-and.md`. A client that reads
   `moves` prefers it to the hull's `spins` entry; an older client ignores it, and `spins` is kept for those
@@ -213,10 +215,10 @@ would drop every other ship's skin. Always upload the output of a full build.
   against WebGL 2's 256), `(N keys, more than 2048)` (`MAX_KEYS`, a cap on the index's size only, reached after
   the fit was tried at each of `LOOSER`) and `(they could not be read: ...)` for a fault in the reading itself,
   which includes `the bone X is stretched unevenly`. Watch the size of `skins.json` after a client build that
-  adds animated hulls: `moves` is 93 KB gzipped, half of it six structures and the Leviathan.
+  adds animated hulls: `moves` is 93 KB gzipped, 44 KB of it five structures and the Leviathan.
 - `<hull>: <bones> ends its loop away from where it starts` is a note, not a fault: the hull has its entry and
   the part snaps back once a loop, as CCP's loop does. Fourteen hulls print it today. A part that turns on
-  about one line is not named: its bone is listed in the entry's `carries` and the client carries the turn
+  about one line is not named: it is listed in the entry's `carries` and the client carries the turn
   into the next loop (open a Vargur and watch the dish for six seconds). An older client ignores `carries`.
 - More notes that leave the entry in place: `<bones> changes size, and is shown at the size it is bound at`
   (the 'Draccous' Fortizar's cargo boxes), `N vertices two parts share follow one of them`,

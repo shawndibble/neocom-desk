@@ -16,6 +16,7 @@ import {
   listedParts,
   loopSamples,
   multiply,
+  placedSize,
   rotate,
   round6,
   scale,
@@ -40,6 +41,7 @@ export const MOVE_FIT = {
   boundScale: 0.001,
   size: 0.001,
   round: Math.PI,
+  short: 3,
 };
 
 const TURN_SCALE = 30000;
@@ -149,7 +151,7 @@ const endsAway = (samples, near, size) => ({
 });
 
 export function unsized(placing, pivot) {
-  const size = placing.size ?? 1;
+  const size = placedSize(placing);
   if (size === 1) return placing;
   const { rotation, position } = placing;
   const kept = add(rotate(rotation, scale(pivot, size)), position);
@@ -164,7 +166,7 @@ export function turnOnLine(samples, near, size) {
     return scale(unit(step.slice(0, 3)), angle);
   });
   const sum = steps.reduce(add, [0, 0, 0]);
-  if (Math.hypot(...sum) < MOVE_FIT.angle) return 0;
+  if (Math.hypot(...sum) < MOVE_FIT.angle) return null;
   const axis = unit(sum);
   let angle = 0;
   const angles = [0, ...steps.map((step) => (angle += dot(step, axis)))];
@@ -176,8 +178,14 @@ export function turnOnLine(samples, near, size) {
       Math.hypot(...off) <= MOVE_FIT.offset * size
     );
   });
-  return onLine ? angle : 0;
+  return onLine ? { axis, angle } : null;
 }
+
+const WHOLE = 2 * Math.PI;
+const shortOfWhole = (angle) => {
+  const part = Math.abs(angle) % WHOLE;
+  return Math.min(part, WHOLE - part);
+};
 
 export function hullMoves({
   bones,
@@ -206,7 +214,7 @@ export function hullMoves({
       resized.add(bone.name);
     const first = unsized(posed, origin);
     const samples = loop.map((sample) => unsized(sample, origin));
-    const more = { plain: false, seam: false, carry: false };
+    const more = { plain: false, seam: false, carry: null };
     const rest = isStill([first], origin, size)
       ? null
       : { ...keyedTrack([first], IDENTITY.position, 0, size), ...more };
@@ -216,9 +224,17 @@ export function hullMoves({
       ? samples.map((sample) => turnedAbout(spin, sample.time - samples[0].time))
       : samples;
     const span = samples.at(-1).time - samples[0].time;
-    const round = Math.abs(spin ? spin.rate * span : turnOnLine(samples, origin, size));
+    const turned = spin
+      ? { axis: spin.axis, angle: spin.rate * span }
+      : turnOnLine(samples, origin, size);
     const ends = endsAway(moved, origin, size);
-    const carry = ends.turned && !ends.shifted && round >= MOVE_FIT.round;
+    const carry =
+      turned !== null &&
+      !ends.shifted &&
+      Math.abs(turned.angle) >= MOVE_FIT.round &&
+      shortOfWhole(turned.angle) > (MOVE_FIT.short * Math.abs(turned.angle)) / (samples.length - 1)
+        ? { axis: rotate((spin ? first : posed).rotation, turned.axis), angle: turned.angle }
+        : null;
     const placings = spin
       ? moved.map((sample) => compose(first, sample))
       : loop.map((sample) => unsized(compose(posed, sample), origin));
@@ -228,12 +244,12 @@ export function hullMoves({
         ...keyedTrack(placings, spin ? spin.pivot : origin, lengths[0], size, loose),
         ...more,
         plain: spin !== null && rest === null,
-        seam: !carry && (ends.turned || ends.shifted) && bone.name,
+        seam: !carry && !spin && (ends.turned || ends.shifted) && bone.name,
         carry,
       },
     };
   };
-  const { values, refused, held, holding, follows } = hullMotions({
+  const { values, refused, holding, follows } = hullMotions({
     bones,
     drawn,
     attached,
@@ -245,8 +261,7 @@ export function hullMoves({
   return {
     tracks: values,
     refused,
-    held,
-    holds: (holding ?? []).map((index) => bones[index].name),
+    holds: holding.map((index) => bones[index].name),
     follows,
     plain: used.every((track) => track.plain),
     seams: [...new Set(used.map((track) => track.seam).filter(Boolean))],
@@ -317,12 +332,15 @@ export const NO_MOVING_PARTS = Object.freeze({
   looped: 0,
 });
 
+const round9 = (value) => Math.round(value * 1e9) / 1e9 || 0;
 const noted = (names, said) => (names.length > 0 ? [`${names.join(', ')} ${said}`] : []);
 const keysIn = (entry) => entry.bones.reduce((sum, bone) => sum + keyCount(bone), 0);
 
+const carriedTurn = (number, { axis, angle }) => [number, ...axis.map(round6), round9(angle)];
+
 function fittedMoves(parts, bound, loose) {
   const { bones, mesh, base, layer } = parts;
-  const { tracks, refused, held, holds, follows, plain, seams, sizes } = hullMoves({
+  const { tracks, refused, holds, follows, plain, seams, sizes } = hullMoves({
     bones,
     base,
     layer,
@@ -332,36 +350,37 @@ function fittedMoves(parts, bound, loose) {
     lights: bound.lights,
     loose,
   });
-  if (refused) return { ...NO_MOVING_PARTS, refused };
+  if (refused) return { fit: { ...NO_MOVING_PARTS, refused }, crowded: false };
+  const held = holds.length;
   const kept = noted(holds, 'held at the idle pose for the spotlight or engine it carries');
-  if (plain) return { ...NO_MOVING_PARTS, held, notes: kept };
+  const none = { ...NO_MOVING_PARTS, held, notes: kept };
+  if (plain) return { fit: none, crowded: false };
   const unit = moveUnit(mesh.size);
-  let crowded = false;
-  const { entry, problem, shared } = listedParts(
+  const tooManyKeys = (found) =>
+    keysIn(found) > MAX_KEYS && `${keysIn(found)} keys, more than ${MAX_KEYS}`;
+  const { entry, numbers, problem, shared } = listedParts(
     parts,
     bound,
     tracks,
     follows,
     (track) => moveRow(track, unit),
-    (found) => {
-      crowded = keysIn(found) > MAX_KEYS;
-      return [
-        found.bones.length > MAX_MOVES &&
-          `${found.bones.length} moving bones, more than ${MAX_MOVES}`,
-        crowded && `${keysIn(found)} keys, more than ${MAX_KEYS}`,
-      ];
-    },
+    (found) => [
+      found.bones.length > MAX_MOVES &&
+        `${found.bones.length} moving bones, more than ${MAX_MOVES}`,
+      tooManyKeys(found),
+    ],
     true
   );
-  if (problem) return { ...NO_MOVING_PARTS, problem, held, notes: kept, crowded };
-  if (entry === null) return { ...NO_MOVING_PARTS, held, notes: kept };
-  const carried = new Set(
-    [...tracks, ...follows]
-      .filter((track) => track?.carry)
-      .map((track) => moveRow(track, unit).join(','))
-  );
-  const carries = entry.bones.flatMap((row, i) => (carried.has(row.join(',')) ? [i + 1] : []));
-  return {
+  if (problem) return { fit: { ...none, problem }, crowded: problem === tooManyKeys(entry) };
+  if (entry === null) return { fit: none, crowded: false };
+  const turns = new Map();
+  [...tracks, ...follows].forEach((track, i) => {
+    if (track?.carry && numbers[i] > 0) turns.set(numbers[i], track.carry);
+  });
+  const carries = [...turns]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([number, turn]) => carriedTurn(number, turn));
+  const fit = {
     ...NO_MOVING_PARTS,
     entry: { unit, ...entry, ...(carries.length > 0 ? { carries } : {}) },
     notes: [
@@ -376,6 +395,7 @@ function fittedMoves(parts, bound, loose) {
     held,
     looped: entry.bones.filter((bone) => bone[3] > 0).length,
   };
+  return { fit, crowded: false };
 }
 
 function readMoves(parts) {
@@ -383,11 +403,10 @@ function readMoves(parts) {
   if (bound === null) return NO_MOVING_PARTS;
   let found = null;
   for (const loose of LOOSER) {
-    const { crowded = false, ...fitted } = fittedMoves(parts, bound, loose);
-    found = fitted;
-    if (!crowded) break;
+    found = fittedMoves(parts, bound, loose);
+    if (!found.crowded) break;
   }
-  return found;
+  return found.fit;
 }
 
 export function movingParts(parts) {

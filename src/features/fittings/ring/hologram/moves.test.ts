@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shiftAt, turnAt, unpackMoves, type MoveEntry } from './moves';
-import { MAX_BONES, placedVertices, type Posed } from './pose';
+import { loopTimes, MAX_BONES, placedVertices, posedReach, type Posed } from './pose';
 
 const HALF = Math.SQRT1_2;
 const held = [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0, 100, 0, 0];
@@ -128,6 +128,7 @@ describe('a carried turn', () => {
   const wheel = [5, 0, 0, 2, 60, 2, 0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 0, 0, 0, 0];
   const raised = [5, 0, 0, 2, 60, 2, 0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 0, 0, 0, 300];
   const spoke = (turn: number) => [5 + Math.cos(turn), Math.sin(turn), 0];
+  const QUARTER = [0, 0, 1, Math.PI / 2];
 
   it('snaps back at the end of its loop when the entry does not carry it', () => {
     const moves = unpackMoves(entry([wheel]), 5, 0)!;
@@ -136,7 +137,7 @@ describe('a carried turn', () => {
   });
 
   it('goes on from where its loop ended, loop after loop', () => {
-    const moves = unpackMoves(entry([wheel], { carries: [1] }), 5, 0)!;
+    const moves = unpackMoves(entry([wheel], { carries: [1, ...QUARTER] }), 5, 0)!;
     moves.pose(1);
     close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
     moves.pose(1.999);
@@ -152,14 +153,14 @@ describe('a carried turn', () => {
   });
 
   it('keeps where the idle pose puts the part, which the carried turn goes about', () => {
-    const moves = unpackMoves(entry([raised], { carries: [1] }), 5, 0)!;
+    const moves = unpackMoves(entry([raised], { carries: [1, ...QUARTER] }), 5, 0)!;
     moves.pose(5);
     close(placed(moves, 1, [5, 0, 0]), [5, 0, 3]);
     close(placed(moves, 1, [6, 0, 0]), [5 + Math.cos((5 * Math.PI) / 4), -HALF, 3]);
   });
 
   it('holds the first pose when asked to, and stays exact after a long time', () => {
-    const moves = unpackMoves(entry([wheel], { carries: [1] }), 5, 0)!;
+    const moves = unpackMoves(entry([wheel], { carries: [1, ...QUARTER] }), 5, 0)!;
     moves.pose(null);
     close(placed(moves, 1, [6, 0, 0]), [6, 0, 0]);
     moves.pose(16e6 + 1);
@@ -167,12 +168,74 @@ describe('a carried turn', () => {
     expect(Math.hypot(...moves.turns.subarray(4, 8))).toBeCloseTo(1, 6);
   });
 
+  it('turns by the angle the entry gives, not by what its rounded keys end on', () => {
+    const exact = (Math.PI / 2) * 1.0001;
+    const moves = unpackMoves(entry([wheel], { carries: [1, 0, 0, 2, exact] }), 5, 0)!;
+    moves.pose(2 * 1000);
+    close(placed(moves, 1, [6, 0, 0]), spoke(1000 * exact));
+    expect(moves.carry).toBeCloseTo(exact, 9);
+  });
+
+  it('carries a turn that is nearly whole, or more than whole, or backwards', () => {
+    const turned = (angle: number, loops: number) => {
+      const moves = unpackMoves(entry([wheel], { carries: [1, 0, 0, 1, angle] }), 5, 0)!;
+      moves.pose(2 * loops);
+      return placed(moves, 1, [6, 0, 0]);
+    };
+    const nearly = (350 * Math.PI) / 180;
+    close(turned(nearly, 1), spoke(nearly));
+    close(turned(nearly, 3), spoke(3 * nearly));
+    close(turned(nearly + 2 * Math.PI, 3), spoke(3 * nearly));
+    close(turned(-Math.PI / 2, 1), spoke(-Math.PI / 2));
+    const slow = unpackMoves(entry([wheel], { carries: [1, 0, 0, 1, nearly] }), 5, 0)!;
+    expect(slow.carry).toBeCloseTo((10 * Math.PI) / 180, 9);
+    expect(unpackMoves(entry([wheel]), 5, 0)!.carry).toBe(0);
+    expect(unpackMoves(entry([wheel], { carries: [1, 0, 0, 1, 4 * Math.PI] }), 5, 0)!.carry).toBe(
+      0
+    );
+  });
+
+  it('wraps a time before the start into the loop and carries nothing back', () => {
+    const moves = unpackMoves(entry([wheel], { carries: [1, ...QUARTER] }), 5, 0)!;
+    moves.pose(-1);
+    close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
+    moves.pose(-5);
+    close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
+  });
+
+  it('reaches as far as the carried turn takes the part in later loops', () => {
+    const reachOf = (moves: Posed) =>
+      posedReach(
+        loopTimes(moves).map((seconds) => {
+          moves.pose(seconds);
+          return Float32Array.from(placed(moves, 1, [6, 0, 0]));
+        }),
+        3,
+        [6, 0, 0]
+      );
+    expect(reachOf(unpackMoves(entry([wheel]), 5, 0)!)).toBeCloseTo(1, 5);
+    for (const angle of [Math.PI / 2, (200 * Math.PI) / 180, Math.PI / 180])
+      expect(
+        reachOf(unpackMoves(entry([wheel], { carries: [1, 0, 0, 1, angle] }), 5, 0)!)
+      ).toBeGreaterThan(1.96);
+  });
+
   it('carries only the bones the entry names, and ignores a name it cannot follow', () => {
-    const moves = unpackMoves(entry([wheel, wheel], { carries: [2] }), 5, 0)!;
+    const moves = unpackMoves(entry([wheel, wheel], { carries: [2, ...QUARTER] }), 5, 0)!;
     moves.pose(3);
     close(placed(moves, 1, [6, 0, 0]), spoke(Math.PI / 4));
     close(placed(moves, 2, [6, 0, 0]), spoke((3 * Math.PI) / 4));
-    for (const carries of [[0], [3], [1.5], 'all', [Number.NaN]] as unknown as number[][]) {
+    const unread = [
+      [1],
+      [0, ...QUARTER],
+      [3, ...QUARTER],
+      [1.5, ...QUARTER],
+      [1, 0, 0, 0, 1],
+      [1, 0, 0, 1, Number.NaN],
+      [1, 0, 0, 1, null],
+      'all',
+    ] as unknown as number[][];
+    for (const carries of unread) {
       const loose = unpackMoves(entry([wheel], { carries }), 5, 0)!;
       loose.pose(3);
       close(placed(loose, 1, [6, 0, 0]), spoke(Math.PI / 4));
