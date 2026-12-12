@@ -105,6 +105,7 @@ export const CALLABLE_ACTIONS = {
     'declineCorpTaxBookGroupingByTokenCallable',
     'stopCorpTaxBookRemindersCallable',
     'claimPlayerCharactersCallable',
+    'unlinkPlayerCharacterCallable',
     'declineCorpTaxBookLinkCallable',
   ],
   vetting: [

@@ -205,3 +205,58 @@ export function claimPlayerCharactersHandler(deps: PlayerLayerDeps) {
     return claimPlayerCharacters(deps, caller, accessTokens);
   };
 }
+
+async function rekeyPlayer(
+  tx: PlayerTx,
+  pid: string,
+  remaining: number[],
+  now: number
+): Promise<void> {
+  const taken = await tx.getPlayers(remaining.map(String));
+  const free = [...remaining].sort(byId).find((id) => !taken.has(String(id)));
+  if (free === undefined) {
+    tx.setPlayer(playerDoc(remaining, pid, now));
+    return;
+  }
+  const nextId = String(free);
+  const links = await tx.getLinks(remaining);
+  tx.deletePlayer(pid);
+  tx.setPlayer(playerDoc(remaining, nextId, now));
+  for (const doc of links.values()) {
+    if (doc.playerId === pid) tx.setLink({ ...doc, playerId: nextId });
+  }
+}
+
+export async function unlinkPlayerCharacter(
+  deps: Pick<PlayerLayerDeps, 'store' | 'now'>,
+  characterId: number,
+  ownerHash: string | null
+): Promise<{ unlinked: boolean }> {
+  return deps.store.transact(async (tx) => {
+    const link = (await tx.getLinks([characterId])).get(characterId);
+    if (!link || (ownerHash !== null && link.ownerHash !== ownerHash)) return { unlinked: false };
+    const pid = link.playerId;
+    const player = (await tx.getPlayers([pid])).get(pid);
+    const remaining = (player?.characterIds ?? []).filter((id) => id !== characterId);
+    if (!player?.characterIds.includes(characterId)) {
+      tx.deleteLink(characterId);
+    } else if (remaining.length === 0) {
+      tx.deleteLink(characterId);
+      tx.deletePlayer(pid);
+    } else if (pid !== String(characterId)) {
+      tx.deleteLink(characterId);
+      tx.setPlayer(playerDoc(remaining, pid, deps.now()));
+    } else {
+      await rekeyPlayer(tx, pid, remaining, deps.now());
+      tx.deleteLink(characterId);
+    }
+    return { unlinked: true };
+  });
+}
+
+export function unlinkPlayerCharacterHandler(deps: Pick<PlayerLayerDeps, 'store' | 'now'>) {
+  return async (request: CallableRequest<unknown>): Promise<{ unlinked: boolean }> => {
+    const caller = callerFromAuth(request.auth);
+    return unlinkPlayerCharacter(deps, signedInCharacter(caller), caller.ownerHash);
+  };
+}

@@ -1,6 +1,7 @@
 import { getValidAccessToken } from '@/auth/session';
 import { underFirebaseSession } from '@/features/communities/pledgeWrites';
 import { callRouted } from '@/sync/routedCallable';
+import { callSignedIn } from '@/sync/signedInCallable';
 import { ensureSignedIn } from '@/sync/syncAuth';
 
 export const CLAIM_TOKEN_CAP = 10;
@@ -45,4 +46,12 @@ export function declineLink(
       characterId
     );
   });
+}
+
+export async function unlinkPlayerCharacter(characterId: number): Promise<void> {
+  await callSignedIn<Record<string, never>, { unlinked: boolean }>(
+    characterId,
+    'unlinkPlayerCharacterCallable',
+    {}
+  );
 }

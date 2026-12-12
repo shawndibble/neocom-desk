@@ -36,6 +36,10 @@ const alertsGrantMock = vi.hoisted(() => ({
   deleteAlertGrantsBestEffort: vi.fn<(characterIds: number[]) => Promise<void>>(async () => {}),
 }));
 vi.mock('@/features/notifications/alertsGrant', () => alertsGrantMock);
+const playerMock = vi.hoisted(() => ({
+  unlinkPlayerCharacter: vi.fn<(characterId: number) => Promise<void>>(async () => {}),
+}));
+vi.mock('@/features/corpTaxBook/playerApi', () => playerMock);
 vi.mock('@/features/notifications/projectionRebuildScheduler', () => ({
   scheduleProjectionRebuild: pushMock.scheduleProjectionRebuild,
 }));
@@ -60,6 +64,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   if (!db.isOpen()) await db.open();
   syncMock.purgeCharacterRemoteData.mockImplementation(async () => {});
+  playerMock.unlinkPlayerCharacter.mockImplementation(async () => {});
   await Promise.all([
     db.characters.clear(),
     db.tokens.clear(),
@@ -102,6 +107,25 @@ describe('purgeAllRemoteCharacterData', () => {
     expect(syncMock.purgeCharacterRemoteData).toHaveBeenCalledTimes(3);
     expect(await db.characters.count()).toBe(3);
     expect(await db.tokens.count()).toBe(3);
+  });
+
+  it('unlinks each character from its Player while its token is still here', async () => {
+    await seedCharacter(1);
+    await seedCharacter(2);
+    playerMock.unlinkPlayerCharacter.mockImplementation(async (id) => {
+      expect(await db.tokens.get(id)).toBeDefined();
+    });
+
+    await purgeAllRemoteCharacterData();
+
+    expect(playerMock.unlinkPlayerCharacter.mock.calls).toEqual([[1], [2]]);
+  });
+
+  it('does not count a failed unlink as an unpurged character', async () => {
+    await seedCharacter(1);
+    playerMock.unlinkPlayerCharacter.mockRejectedValue(new Error('not deployed'));
+
+    expect(await purgeAllRemoteCharacterData()).toEqual([]);
   });
 
   it('never pushes local edits, which would put the purged data back', async () => {
