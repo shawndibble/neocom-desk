@@ -17,7 +17,7 @@ import type { MiningLedgerEntry } from '@/engine/miningTax/types';
 import { createSyncedSetting } from '@/lib/useSyncedSetting';
 import { loadAllCharacterLedgers } from './ledger';
 import { readCompressedOre } from './oreForm';
-import { loadPayees } from './payees';
+import { groupPayees, payeeForCharacter, type PayeeGroup } from './payeeGroups';
 import { reconcileAssignments } from './reconcile';
 import { putAssignments } from './storedAssignments';
 import { loadManualMoonOreTypeIds } from './typeOverrides';
@@ -105,6 +105,19 @@ async function relabelFromSurveys(
   scheduleSync(characterId, { collections: ['miningTaxAssignments'] });
 }
 
+function forCharacter(
+  connection: SurveyConnection,
+  characterId: number,
+  groups: readonly PayeeGroup[]
+): SurveyConnection[] {
+  if (characterId === connection.characterId) return [connection];
+  const group = groups.find((g) => g.members.some((m) => m.id === connection.payeeId));
+  if (!group) return [];
+  return [
+    { ...connection, characterId, payeeId: payeeForCharacter(group.members, characterId).id },
+  ];
+}
+
 export async function applySurveyConnections(
   ledgers: readonly { characterId: number; entries: readonly MiningLedgerEntry[] }[],
   nowMs = Date.now(),
@@ -114,13 +127,15 @@ export async function applySurveyConnections(
   if (live.length === 0) return [];
   const paid = accounts ?? (await loadPayeeRunningAccounts());
   const created: MiningTaxAssignmentRecord[] = [];
+  const payees = await db.payees.toArray();
+  const groups = groupPayees(payees);
   for (const ledger of ledgers) {
-    const connections = live.filter((c) => c.characterId === ledger.characterId);
+    const connections = live.flatMap((c) => forCharacter(c, ledger.characterId, groups));
     if (connections.length === 0 || ledger.entries.length === 0) continue;
-    const [assignments, payees] = await Promise.all([
-      db.miningTaxAssignments.where('characterId').equals(ledger.characterId).toArray(),
-      loadPayees(ledger.characterId),
-    ]);
+    const assignments = await db.miningTaxAssignments
+      .where('characterId')
+      .equals(ledger.characterId)
+      .toArray();
     const planned = assignments.map((a) => paid.view(a));
     await relabelFromSurveys(
       ledger.characterId,
@@ -156,8 +171,7 @@ export async function applySurveyConnections(
 export async function autoAssignFromSurveys(): Promise<MiningTaxAssignmentRecord[]> {
   const live = await liveConnections(Date.now());
   if (live.length === 0) return [];
-  const connected = new Set(live.map((c) => c.characterId));
-  const ledgers = (await loadAllCharacterLedgers()).filter((l) => connected.has(l.characterId));
+  const ledgers = await loadAllCharacterLedgers();
   const created = await applySurveyConnections(ledgers);
   await Promise.all(
     ledgers

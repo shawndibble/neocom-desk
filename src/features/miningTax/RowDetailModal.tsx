@@ -68,6 +68,7 @@ interface RowDetailModalProps {
   onAddPayee?: () => void;
   onOpenLedger?: () => void;
   suggestion?: PayeeSuggestion;
+  alsoRows?: readonly MoonMiningTaxRow[];
   onSettleUp?: () => void;
   onLinkWalletPayment?: () => void;
   corpNote?: ReactNode;
@@ -114,6 +115,7 @@ export function RowDetailModal({
   onAddPayee,
   onOpenLedger,
   suggestion,
+  alsoRows,
   onSettleUp,
   onLinkWalletPayment,
   corpNote,
@@ -361,6 +363,7 @@ export function RowDetailModal({
             onCancel={onClose}
             onAddPayee={onAddPayee}
             suggestion={suggestion}
+            alsoRows={alsoRows}
             extraActions={
               <>
                 <Button size="sm" aria-disabled={busy || undefined} onClick={onDismiss}>

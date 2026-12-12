@@ -60,7 +60,11 @@ function renderDialog(
   onAddPayee?: () => void,
   targetRow: MoonMiningTaxRow = row,
   onAssigned = vi.fn(),
-  extra: { unreachableHubs?: ReadonlySet<string>; pricesFor?: typeof pricesFor } = {}
+  extra: {
+    unreachableHubs?: ReadonlySet<string>;
+    pricesFor?: typeof pricesFor;
+    alsoRows?: MoonMiningTaxRow[];
+  } = {}
 ) {
   render(
     <MemoryRouter>
@@ -76,6 +80,7 @@ function renderDialog(
         }
         pricesFor={extra.pricesFor ?? pricesFor}
         unreachableHubs={extra.unreachableHubs}
+        alsoRows={extra.alsoRows}
         busy={false}
         onAssigned={onAssigned}
         onCancel={vi.fn()}
@@ -138,6 +143,43 @@ describe('AssignDialog — ore line checkbox and Market link', () => {
     expect(mockedCreate).toHaveBeenCalledWith(
       expect.objectContaining({ oreLines: [{ typeId: ZEOLITES, quantity: 100 }] })
     );
+  });
+});
+
+describe('AssignDialog — other Characters in the same session', () => {
+  const alt: MoonMiningTaxRow = {
+    ...row,
+    characterId: 2,
+    characterName: 'Second Alt',
+    entry: { ...row.entry, characterId: 2, oreLines: [{ typeId: ZEOLITES, quantity: 50 }] },
+    unassignedOreLines: [{ typeId: ZEOLITES, quantity: 50 }],
+  };
+
+  it('assigns their ore too, each valued on its own quantity, in one call', async () => {
+    renderDialog([payee()], undefined, row, vi.fn(), { alsoRows: [alt] });
+
+    expect(screen.getByRole('checkbox', { name: 'Also assign for Second Alt' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: /^Assign( to |$)/ }));
+
+    expect(mockedCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ characterId: CHAR, taxOwed: 4_000 }),
+      expect.objectContaining({
+        characterId: 2,
+        payeeId: 'p-hek',
+        oreLines: [{ typeId: ZEOLITES, quantity: 50 }],
+        estimatedValue: 20_000,
+        taxOwed: 2_000,
+      })
+    );
+  });
+
+  it('leaves out a Character the pilot unticks', async () => {
+    renderDialog([payee()], undefined, row, vi.fn(), { alsoRows: [alt] });
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Also assign for Second Alt' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Assign( to |$)/ }));
+
+    expect(mockedCreate.mock.calls[0]).toHaveLength(1);
   });
 });
 
