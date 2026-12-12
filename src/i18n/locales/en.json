@@ -12763,6 +12763,14 @@
       "hide": "Hide details",
       "plan": "Plan this colony"
     },
+    "template": {
+      "copy": "Copy template",
+      "download": "Download template",
+      "hint": "In game: Templates → Import & Export. Files go in Documents/​EVE/​PlanetaryInteractionTemplates.",
+      "name": "{{product}} (CCU {{level}})",
+      "copied": "Template copied",
+      "copyFailed": "Could not copy the template"
+    },
     "fix": {
       "restartStopped_one": "Restart {{product}}: its extractor has stopped.",
       "restartStopped_other": "Restart {{product}}: {{count}} extractors have stopped.",
