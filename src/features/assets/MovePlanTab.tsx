@@ -9,6 +9,7 @@ import {
   Button,
   FilterChip,
   LiveStatus,
+  LoadFailedState,
   Spinner,
   Toast,
   ToastStack,
@@ -266,7 +267,7 @@ function MovePlanTabBody({
   const isCorp = corp !== undefined;
   const [corpSource] = useState(corp);
   const loadIds = useCallback(() => load(ids, corpSource), [ids, corpSource]);
-  const { status, data: loaded = null } = useAsyncLoad(loadIds);
+  const { status, data: loaded = null, retry } = useAsyncLoad(loadIds);
   const lawless = useLawlessSystems();
   const failed = status === 'failed';
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -806,7 +807,7 @@ function MovePlanTabBody({
             }}
           />
         ) : failed ? (
-          <p className="text-text-dim">{t('assets.movePlan.failed')}</p>
+          <LoadFailedState title={t('assets.movePlan.failed')} onRetry={retry} />
         ) : !loaded || (urlKey !== null && !result) ? (
           <Spinner size="sm" label={t('assets.movePlan.loading')} />
         ) : result ? (

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Fitting, FittingStats, PilotProfile } from '@/engine/fittings/types';
 import type { FittingCatalogue } from './useFittingCatalogue';
 import type { VariantEvaluator } from './useFittingEvaluation';
@@ -206,7 +206,30 @@ describe('useModuleVariations', () => {
       expect(result.current.rows.find((row) => row.typeId === 102)?.delta).not.toBeNull()
     );
     expect(result.current.rows.find((row) => row.typeId === 101)?.delta).toBeNull();
+    expect(result.current.rows.find((row) => row.typeId === 101)?.failed).toBe(true);
+    expect(result.current.rows.find((row) => row.typeId === 102)?.failed).toBe(false);
     expect(result.current.loading).toBe(false);
+  });
+
+  it('marks every row failed, not loading, when the candidate check throws, and works them out on retry', async () => {
+    const variants = evaluator(() => ({ ...baseStats, ehp: 24000 }));
+    checkCandidates.mockImplementationOnce(() => {
+      throw new Error('worker down');
+    });
+    checkCandidates.mockReturnValue(new Map([[101, { fitsHull: true, canFly: true }]]));
+    getHubPrices.mockResolvedValue(new Map());
+
+    const { result } = renderHook(() =>
+      useModuleVariations({ variants, slot: 'high', slotIndex: 0, typeId: 100, catalogue })
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.rows[0]).toMatchObject({ delta: null, failed: true });
+
+    act(() => result.current.retry());
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.rows[0].delta).not.toBeNull());
+    expect(result.current.rows[0].failed).toBe(false);
   });
 
   describe('between variant calculations', () => {

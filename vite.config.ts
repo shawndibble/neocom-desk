@@ -405,6 +405,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'prompt',
+      includeManifestIcons: false,
       manifest: {
         name: appStrings.name,
         short_name: appStrings.name,
@@ -442,6 +443,7 @@ export default defineConfig({
           '**/promo/**',
           '**/images/ship-tree/hull/**',
           '**/icons/icon-512*.png',
+          '404.html',
           '**/brand/**',
           '**/version.json',
           '**/lazy-chunks.json',

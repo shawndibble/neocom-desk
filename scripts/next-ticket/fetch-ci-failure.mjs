@@ -19,7 +19,7 @@ try {
     .map((j) => j.name);
   if (failedJobNames.some((n) => /e2e/i.test(n))) {
     console.error(
-      `e2e job failed (${failedJobNames.join(', ')}) — consider: gh run download ${runId} -p 'playwright-report-shard-*'`
+      `e2e job failed (${failedJobNames.join(', ')}) — consider: gh run download ${runId} -p 'playwright-report-*'`
     );
   }
 } catch {}

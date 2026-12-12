@@ -27,6 +27,7 @@ interface FittingModuleDialogProps {
   edit: RowProps['edit'];
   variationRows: ComponentProps<typeof FittingVariationsPanel>['rows'];
   onSwapVariation: (typeId: number) => void;
+  onRetryVariations: () => void;
   variationsOpen: boolean;
   onToggleVariations: () => void;
   mutationOpen: boolean;
@@ -104,6 +105,7 @@ export function FittingModuleDialog(props: FittingModuleDialogProps) {
                   fittedName={catalogueTypeName(catalogue, module.typeId)}
                   rows={props.variationRows}
                   onSelect={props.onSwapVariation}
+                  onRetry={props.onRetryVariations}
                   view={view}
                   dispatch={dispatch}
                 />
