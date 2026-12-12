@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Files } from './load';
 import type { MoveEntry } from './moves';
 import { createScene } from './scene';
+import { STANCE_CLIPS } from './stances';
 
 function fakeGl() {
   const calls = new Map<string, ReturnType<typeof vi.fn>>();
@@ -44,14 +45,16 @@ const files = { hull, whole: hull, normalMaps: [], nebula: [], grid: {} } as unk
 const HALF = Math.SQRT1_2;
 const arm = [2, 0, 0, 2, 60, 2, 0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 0, 0, 0, 0];
 const moves: MoveEntry = { unit: 0.01, bones: [arm], vertices: [0, 3, 1, 3] };
-const idle = { moves, spins: null, lights: [] };
+const idle = { moves, spins: null, lights: [], engines: [], cones: [] };
 
 describe('createScene setPose', () => {
   it('poses the hologram and gives how far the posed hull reaches', () => {
     const { gl, called } = fakeGl();
     const scene = createScene(gl, files);
     expect(scene.skinned).toBe(false);
-    expect(scene.setPose({ moves: null, spins: null, lights: [] })).toBeCloseTo(1.5, 6);
+    expect(
+      scene.setPose({ moves: null, spins: null, lights: [], engines: [], cones: [] })
+    ).toBeCloseTo(1.5, 6);
     expect(called('disableVertexAttribArray')).toEqual([[3]]);
     const posed = called('uniform4fv').length;
     expect(scene.setPose(idle)).toBeCloseTo(1.5, 6);
@@ -88,5 +91,28 @@ describe('createScene setPose', () => {
     expect(called('uniform4fv').length).toBeGreaterThan(posed);
     scene.setPose({ ...idle, moves: { ...moves } });
     expect(called('bufferData').length).toBeGreaterThan(buffered);
+  });
+
+  it('plays a mode change on the parts the stance file names, and settles in the new mode', () => {
+    const { gl, called } = fakeGl();
+    const scene = createScene(gl, files);
+    const still = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0];
+    const stances = Object.fromEntries([
+      ['bones', [1]],
+      ...STANCE_CLIPS.map((clip) => [clip, [clip.includes('>') ? arm : still]]),
+    ]);
+    expect(scene.setStances(stances)).toBeNull();
+    const reach = scene.setPose(idle);
+    expect(scene.setStances(stances)).toBeCloseTo(reach, 6);
+    scene.setStance('propulsion', true, 10);
+    expect(scene.shifting(11)).toBe(true);
+    const posed = called('uniform4fv').length;
+    scene.draw({ position: [0, 0, 5], view: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, 11);
+    expect(called('uniform4fv').length).toBeGreaterThan(posed);
+    scene.draw({ position: [0, 0, 5], view: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, 12);
+    expect(scene.shifting(12)).toBe(false);
+    const settled = called('uniform4fv').length;
+    scene.draw({ position: [0, 0, 5], view: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, 13);
+    expect(called('uniform4fv').length - settled).toBeLessThan(settled - posed);
   });
 });
