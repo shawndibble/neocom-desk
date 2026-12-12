@@ -13,7 +13,8 @@ import {
 } from './hologramEffects.mjs';
 import { COLOR_TYPE_NAMES, round4, round5 } from './hologramSkins.mjs';
 
-export const POINT_LIGHT_CAP = 8;
+export const POINT_LIGHT_CAP = 16;
+export const POINT_LIGHT_FLOOR = 1;
 const SAMPLES = 64;
 const NOISE_MEAN = 0.5;
 const SAME = 1e-3;
@@ -246,13 +247,17 @@ function joinLights(lights) {
 }
 
 export function pointLightEntry(lights, centre, size) {
-  const ranked = joinLights(lights).toSorted((a, b) => brightnessOf(b) - brightnessOf(a));
+  const joined = joinLights(lights);
+  const ranked = joined
+    .filter((light) => brightnessOf(light) >= POINT_LIGHT_FLOOR)
+    .toSorted((a, b) => brightnessOf(b) - brightnessOf(a));
   const kept = ranked.slice(0, POINT_LIGHT_CAP);
   const next = ranked[POINT_LIGHT_CAP];
   const same = (light) => brightnessOf(light) - brightnessOf(next) <= SAME * brightnessOf(next);
   if (next && !same(kept[0])) while (same(kept.at(-1))) kept.pop();
   return {
     dropped: ranked.length - kept.length,
+    faint: joined.length - ranked.length,
     entry: kept.flatMap(({ at, radius, light }) => [
       ...at.map((value, axis) => round5((value - centre[axis]) / size)),
       round5(radius / size),
@@ -261,23 +266,11 @@ export function pointLightEntry(lights, centre, size) {
   };
 }
 
-export async function pickPointLights({
-  reader,
-  picks,
-  hulls,
-  types,
-  factionGroups,
-  factionColors,
-}) {
+export async function pickPointLights({ reader, picks, types, factionGroups, factionColors }) {
   const pointLights = {};
   const left = new Map();
   const note = (what, hull) => left.set(what, (left.get(what) ?? new Set()).add(hull));
-  for (const hull of hulls) {
-    const pick = picks[hull];
-    if (!pick) {
-      note('the hull is not in this build', hull);
-      continue;
-    }
+  for (const [hull, pick] of Object.entries(picks)) {
     const factions = new Set(types.filter(([name]) => name === hull).map(([, faction]) => faction));
     for (const faction of factions) {
       const colors = factionColors[faction];
@@ -305,8 +298,9 @@ export async function pickPointLights({
           }
         }
       }
-      const { entry, dropped } = pointLightEntry(found, pick.centre, pick.size);
+      const { entry, dropped, faint } = pointLightEntry(found, pick.centre, pick.size);
       if (entry.length > 0) (pointLights[hull] ??= {})[faction] = entry;
+      if (faint > 0) note(`too faint to show, under a level of ${POINT_LIGHT_FLOOR}`, hull);
       if (dropped > 0) note(`the dimmest, past the ${POINT_LIGHT_CAP} a hull may carry`, hull);
     }
   }
@@ -316,4 +310,10 @@ export async function pickPointLights({
       ([what, names]) => `point lights left out on ${listed([...names])}: ${what}`
     ),
   };
+}
+
+export function unflownProblems(what, names, flown) {
+  const lost = names.filter((name) => !flown.has(name));
+  if (lost.length === 0) return [];
+  return [`${what} are switched off for ${lost.join(', ')}, which no ship flies: check the name`];
 }
