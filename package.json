@@ -47,7 +47,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@eveshipfit/dogma-engine": "15.0.0",
     "@eveshipfit/sde": "14.3693310.0",
-    "@neocomdesk/eve-ship-hologram": "github:neocomdesk/eve-ship-hologram#v0.1.0",
+    "@neocomdesk/eve-ship-hologram": "github:neocomdesk/eve-ship-hologram#v0.1.1",
     "@phosphor-icons/react": "^2.1.10",
     "@sentry/react": "^10.73.0",
     "@tanstack/react-virtual": "^3.14.10",

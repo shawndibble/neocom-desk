@@ -18,7 +18,7 @@ email; if not, `npx wrangler@4 login`).
 
    ```sh
    git clone https://github.com/neocomdesk/eve-ship-hologram.git ../eve-ship-hologram
-   cd ../eve-ship-hologram && git checkout v0.1.0 && npm ci
+   cd ../eve-ship-hologram && git checkout v0.1.1 && npm ci
    node pipeline/build.mjs --out ../neocom-desk/.cache/hologram-skins
    ```
 
