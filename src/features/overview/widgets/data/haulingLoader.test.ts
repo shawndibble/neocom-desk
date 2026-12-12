@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { useHaulingSummary } from '@/features/market/haulingSummary';
+import { useHaulingHidden } from '@/features/market/haulingHidden';
 import { loadHaulingWidget } from './kindLoaders';
 
 vi.mock('@/features/route/localRoute', () => ({
@@ -13,6 +14,7 @@ describe('loadHaulingWidget', () => {
   beforeEach(async () => {
     await db.settings.clear();
     useHaulingSummary.setState({ value: null, hydrated: false });
+    useHaulingHidden.setState({ value: [], hydrated: false });
   });
 
   it('has no scan before the Hauling tab has run one, and makes no market call', async () => {
@@ -41,5 +43,20 @@ describe('loadHaulingWidget', () => {
       { from: 'Jita', to: 'Amarr', item: 'Tritanium', profit: 48_000_000, jumps: 12 },
       { from: 'Jita', to: 'Dodixie', item: 'Pyerite', profit: 30_000_000, jumps: null },
     ]);
+  });
+
+  it('leaves out a lane whose item the pilot has hidden', async () => {
+    await db.settings.put({
+      key: 'haulingLastScan',
+      value: {
+        fetchedAt: 1_000,
+        lanes: [{ fromHub: 'jita', toHub: 'amarr', item: 'Tritanium', profit: 48_000_000 }],
+      },
+    });
+    await db.settings.put({
+      key: 'haulingHiddenItems',
+      value: [{ typeId: 34, name: 'Tritanium' }],
+    });
+    expect((await loadHaulingWidget()).routes).toEqual([]);
   });
 });

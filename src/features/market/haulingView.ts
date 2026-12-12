@@ -94,6 +94,7 @@ export interface HaulingFilters {
   minMarginPct: number;
   steadyOnly: boolean;
   maxUnitPrice: number | null;
+  hiddenIds?: ReadonlySet<number>;
 }
 
 export interface FilteredHaulingRows {
@@ -108,6 +109,7 @@ export function filterHaulingRows(
   const shown: HaulingViewRow[] = [];
   const hidden = { tooDear: 0, thin: 0, slow: 0, lowMargin: 0 };
   for (const listed of rows) {
+    if (filters.hiddenIds?.has(listed.typeId)) continue;
     const unitPrice = listed.buyLadder[0]?.price;
     if (
       filters.maxUnitPrice !== null &&

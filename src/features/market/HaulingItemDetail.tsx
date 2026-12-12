@@ -14,7 +14,7 @@ import { ItemInfoLink } from '@/features/entities';
 import { routeToHref } from '@/features/route/routeSafetyLink';
 import { formatSignedPct } from './format';
 import { HaulingFlagWord } from './HaulingFlagWord';
-import { ItemMoreActions } from './ItemContextMenu';
+import { HaulingItemActions } from './HaulingHiddenItems';
 import { MarketItemLink } from './MarketItemLink';
 import { marketIskTone, signedMarketIsk } from '@/lib/signedIsk';
 import type { InstantHaulingScanRow, ListHaulingScanRow } from './haulingData';
@@ -33,10 +33,6 @@ export interface HaulingItemDetailProps {
   loadNote?: string;
   showTitle?: boolean;
   laneActions?: ReactNode;
-}
-
-export function HaulingItemActions({ row }: { row: HaulingViewRow }) {
-  return <ItemMoreActions typeId={row.typeId} itemName={row.name} variant="ghost" size="sm" />;
 }
 
 const plannedUnits = (line: TripLine | undefined) =>
