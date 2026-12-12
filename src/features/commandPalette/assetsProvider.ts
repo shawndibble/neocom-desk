@@ -68,14 +68,23 @@ export function assetsHref(
 
 const ASSETS_SCOPES = requiredScopesForEndpoints(['getCharacterAssets']);
 
-export async function loadPaletteAssets(): Promise<PaletteAsset[]> {
+export interface PaletteAssetsScope {
+  readonly total: number;
+  readonly missing: readonly string[];
+}
+
+export interface PaletteAssetData {
+  readonly assets: readonly PaletteAsset[];
+  readonly scope: PaletteAssetsScope;
+}
+
+export async function loadPaletteAssets(): Promise<PaletteAssetData> {
   const [characters, grantedIds] = await Promise.all([
     db.characters.toArray(),
     characterIdsWithScopes(ASSETS_SCOPES),
   ]);
   const granted = new Set(grantedIds);
   const holders = characters.filter((character) => granted.has(character.characterId));
-  if (holders.length === 0) return [];
   const rows = await readCachedRows<CharacterAsset[]>(
     holders.map((character) => character.characterId),
     ASSETS_KEY
@@ -87,35 +96,14 @@ export async function loadPaletteAssets(): Promise<PaletteAsset[]> {
   const names = await readCachedTypeNames(
     lists.flatMap((list) => list.assets.map((a) => a.type_id))
   );
-  return buildPaletteAssets(lists, names);
-}
-
-export interface PaletteAssetsScope {
-  readonly total: number;
-  readonly missing: readonly string[];
-}
-
-export async function loadPaletteAssetsScope(): Promise<PaletteAssetsScope> {
-  const [characters, grantedIds] = await Promise.all([
-    db.characters.toArray(),
-    characterIdsWithScopes(ASSETS_SCOPES),
-  ]);
-  const granted = new Set(grantedIds);
-  const holders = characters.filter((character) => granted.has(character.characterId));
-  const rows =
-    holders.length === 0
-      ? new Map<number, unknown>()
-      : await readCachedRows<CharacterAsset[]>(
-          holders.map((character) => character.characterId),
-          ASSETS_KEY
-        );
   return {
-    total: characters.length,
-    missing: characters
-      .filter(
-        (character) => !granted.has(character.characterId) || !rows.has(character.characterId)
-      )
-      .map((character) => character.name),
+    assets: buildPaletteAssets(lists, names),
+    scope: {
+      total: characters.length,
+      missing: characters
+        .filter((character) => !rows.has(character.characterId))
+        .map((character) => character.name),
+    },
   };
 }
 

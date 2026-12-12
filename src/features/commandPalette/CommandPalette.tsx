@@ -44,12 +44,7 @@ import {
   loadPaletteContacts,
   type PaletteContact,
 } from './contactsProvider';
-import {
-  createAssetsProvider,
-  loadPaletteAssets,
-  loadPaletteAssetsScope,
-  type PaletteAsset,
-} from './assetsProvider';
+import { createAssetsProvider, loadPaletteAssets, type PaletteAsset } from './assetsProvider';
 import { CharacterScopeReadout } from '@/features/character/CharacterScopeReadout';
 import { createMarketItemsProvider, marketItemCatalogue } from './marketItems';
 import { loadLpCorporations, loadSolarSystems } from '@/sde/loadMarketSde';
@@ -104,8 +99,9 @@ function useShippedProviders(): {
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const setActiveCharacter = useActiveCharacter((state) => state.setActiveCharacter);
   const contacts = useLiveQuery(loadPaletteContacts, [], NO_CONTACTS);
-  const assets = useLiveQuery(loadPaletteAssets, [], NO_ASSETS);
-  const assetsScope = useLiveQuery(loadPaletteAssetsScope, []);
+  const assetData = useLiveQuery(loadPaletteAssets, []);
+  const assets = assetData?.assets ?? NO_ASSETS;
+  const assetsScope = assetData?.scope;
 
   const destinations = useMemo(
     () =>
