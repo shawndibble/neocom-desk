@@ -26,6 +26,13 @@ const NO_SERVER_EVENTS: ServerEventRegistration = { serverEvents: [], serverInpu
 
 export const REREGISTER_AFTER_MS = HOUR_MS;
 
+export const MAX_PROJECTION_ROWS_PER_CHARACTER = 500;
+
+function soonestRows(rows: readonly ProjectionRow[]): readonly ProjectionRow[] {
+  if (rows.length <= MAX_PROJECTION_ROWS_PER_CHARACTER) return rows;
+  return [...rows].sort((a, b) => a.fireAt - b.fireAt).slice(0, MAX_PROJECTION_ROWS_PER_CHARACTER);
+}
+
 const LAST_REGISTRATION_KEY = 'neocom.lastPushRegistration';
 
 interface LastRegistration {
@@ -187,7 +194,9 @@ export async function registerDeviceForWebPush(
         ...(routeRules ? { routeRules } : {}),
         characters: withAccessTokens.map((character) => ({
           ...character,
-          projectionRows: projectionsByCharacter.get(character.characterId) ?? NO_PROJECTION_ROWS,
+          projectionRows: soonestRows(
+            projectionsByCharacter.get(character.characterId) ?? NO_PROJECTION_ROWS
+          ),
           eveTypes: eveTypesByCharacter.get(character.characterId) ?? NO_EVE_TYPES,
           ...(serverEventsByCharacter.get(character.characterId) ?? NO_SERVER_EVENTS),
         })),

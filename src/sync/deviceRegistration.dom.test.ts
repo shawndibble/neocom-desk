@@ -4,6 +4,7 @@ import { deleteToken, getToken } from 'firebase/messaging';
 import { getValidAccessToken } from '@/auth/session';
 import { db } from '@/db';
 import {
+  MAX_PROJECTION_ROWS_PER_CHARACTER,
   REREGISTER_AFTER_MS,
   registerDeviceForWebPush,
   unregisterDeviceForWebPush,
@@ -204,6 +205,28 @@ describe('registerDeviceForWebPush', () => {
         ],
       },
     });
+  });
+
+  it('sends only the soonest rows when a Character has more than the server accepts', async () => {
+    vi.mocked(getToken).mockResolvedValue('fcm-token');
+    vi.spyOn(db.characters, 'toArray').mockResolvedValue([
+      { characterId: 1, name: 'A', ownerHash: 'h', addedAt: 0 },
+    ] as never);
+    vi.mocked(getValidAccessToken).mockResolvedValue('token-1');
+    const rows = Array.from({ length: MAX_PROJECTION_ROWS_PER_CHARACTER + 1 }, (_, i) => ({
+      characterId: 1,
+      eventId: 'corpIndustryJobReady' as const,
+      occurrenceKey: `1:corpIndustryJobReady:${i}`,
+      fireAt: 1_700_000_000_000 - i,
+      title: 'Corp job ready',
+      body: 'done',
+    }));
+
+    await registerDeviceForWebPush('vapid-key', registration, new Map([[1, rows]]));
+
+    const sent = call.mock.calls[0][0].data.characters[0].projectionRows;
+    expect(sent).toHaveLength(MAX_PROJECTION_ROWS_PER_CHARACTER);
+    expect(sent).not.toContainEqual(rows[0]);
   });
 
   it('requests the FCM token against the passed-in service worker registration', async () => {
