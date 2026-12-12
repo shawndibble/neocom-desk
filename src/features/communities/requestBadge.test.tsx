@@ -2,7 +2,8 @@ import { DAY_MS } from '@/lib/age';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { db } from '@/db';
-import type { CommunityRequest } from '@/engine/communities/requests';
+import { REQUEST_DELTA_MARGIN_MS, type CommunityRequest } from '@/engine/communities/requests';
+import { FOCUS_REFRESH_MIN_GAP_MS } from '@/lib/minGap';
 
 const auth = vi.hoisted(() => ({ uid: 'char:1' as string | null }));
 vi.mock('@/sync/firebaseApp', () => ({
@@ -17,7 +18,11 @@ const store = vi.hoisted(() => {
   };
 });
 vi.mock('./communityStore', () => store);
-const requestStore = vi.hoisted(() => ({ loadRequestsSince: vi.fn() }));
+const requestStore = vi.hoisted(() => ({
+  loadRequestsSince: vi.fn(),
+  loadRequestsActiveSince: vi.fn(),
+  loadBoardVersion: vi.fn(),
+}));
 vi.mock('./requestStore', () => requestStore);
 const leader = vi.hoisted(() => ({ is: true, onChange: () => {} }));
 vi.mock('@/lib/tabLeader', () => ({
@@ -28,6 +33,7 @@ vi.mock('@/lib/tabLeader', () => ({
 }));
 
 import {
+  BADGE_REQUESTS_MAX_AGE_MS,
   markRequestsSeen,
   refreshRequestBadge,
   rememberCommunityWatch,
@@ -69,6 +75,7 @@ beforeEach(async () => {
   auth.uid = 'char:1';
   resetRequestBadge();
   store.loadMyCommunitiesCached.mockResolvedValue([community('c1'), community('c2')]);
+  requestStore.loadBoardVersion.mockResolvedValue(null);
   requestStore.loadRequestsSince.mockResolvedValue([
     request('a'),
     request('b'),
@@ -180,6 +187,70 @@ describe('Communities nav badge', () => {
   });
 });
 
+describe('request badge board version', () => {
+  const version = (stamp: number, reset = 0) =>
+    requestStore.loadBoardVersion.mockResolvedValue({ stamp, reset });
+
+  async function firstRead() {
+    await rememberCommunityWatch(1, [community('c1')]);
+    store.loadMyCommunitiesCached.mockResolvedValue([community('c1')]);
+    await db.settings.put({ key: 'communityRequestsSeen:1:c1', value: NOW - DAY_MS });
+    version(1);
+    const hook = renderHook(() => useNewRequestCount());
+    await act(() => refreshRequestBadge(1, NOW));
+    expect(hook.result.current).toBe(2);
+    requestStore.loadRequestsSince.mockClear();
+    return hook.result;
+  }
+
+  it('reads only the version while it is unchanged', async () => {
+    const result = await firstRead();
+    await act(() => refreshRequestBadge(1, NOW + 10));
+    expect(requestStore.loadRequestsSince).not.toHaveBeenCalled();
+    expect(requestStore.loadRequestsActiveSince).not.toHaveBeenCalled();
+    expect(result.current).toBe(2);
+  });
+
+  it('drops what has expired, reading again only once the held Requests are old', async () => {
+    const result = await firstRead();
+    await act(() => refreshRequestBadge(1, NOW + BADGE_REQUESTS_MAX_AGE_MS - 1));
+    expect(requestStore.loadRequestsSince).not.toHaveBeenCalled();
+    expect(result.current).toBe(2);
+
+    requestStore.loadRequestsSince.mockResolvedValue([request('b', { expiresAt: NOW })]);
+    await act(() => refreshRequestBadge(1, NOW + BADGE_REQUESTS_MAX_AGE_MS));
+    expect(requestStore.loadRequestsSince).toHaveBeenCalledTimes(1);
+    expect(result.current).toBe(0);
+  });
+
+  it('asks only for recent activity when the version moves, and merges it', async () => {
+    const result = await firstRead();
+    version(2);
+    requestStore.loadRequestsActiveSince.mockResolvedValue([
+      request('a', { closed: true, lastActivityAt: NOW + 5 }),
+      request('c', { createdAt: NOW + 5, lastActivityAt: NOW + 5 }),
+      request('d', { createdAt: NOW + 6, lastActivityAt: NOW + 6 }),
+    ]);
+    await act(() => refreshRequestBadge(1, NOW + 10));
+    expect(requestStore.loadRequestsActiveSince).toHaveBeenCalledWith(
+      1,
+      'c1',
+      NOW - 1000 - REQUEST_DELTA_MARGIN_MS
+    );
+    expect(requestStore.loadRequestsSince).not.toHaveBeenCalled();
+    expect(result.current).toBe(3);
+  });
+
+  it('reads the unseen Requests again after a removal', async () => {
+    const result = await firstRead();
+    version(2, 2);
+    requestStore.loadRequestsSince.mockResolvedValue([request('b')]);
+    await act(() => refreshRequestBadge(1, NOW + 10));
+    expect(requestStore.loadRequestsActiveSince).not.toHaveBeenCalled();
+    expect(result.current).toBe(1);
+  });
+});
+
 describe('request badge poll while offline', () => {
   function setOnLine(value: boolean) {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value });
@@ -238,6 +309,29 @@ describe('request badge poll: which tab reads', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await vi.waitFor(() => expect(store.loadMyCommunitiesCached).toHaveBeenCalledTimes(1));
+  });
+
+  it('skips a focus or a tab takeover that follows the last read too closely', async () => {
+    await rememberCommunityWatch(1, [community('c1')]);
+    useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    setVisibility('visible');
+    const get = vi.spyOn(db.settings, 'get');
+    const reads = () => get.mock.calls.filter(([key]) => String(key) === 'communityWatch:1').length;
+    renderHook(() => useRequestBadgePoll());
+    const focus = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(reads()).toBe(1);
+
+    vi.advanceTimersByTime(FOCUS_REFRESH_MIN_GAP_MS / 2);
+    await focus();
+    await act(async () => leader.onChange());
+    expect(reads()).toBe(1);
+
+    vi.advanceTimersByTime(FOCUS_REFRESH_MIN_GAP_MS / 2);
+    await focus();
+    await focus();
+    expect(reads()).toBe(2);
+    get.mockRestore();
   });
 
   it('reads nothing in a visible tab that is not the leader, then reads once it leads', async () => {
