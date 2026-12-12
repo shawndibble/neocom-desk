@@ -8,6 +8,7 @@ import {
   dismissableRows,
   isSelectableRow,
   payeeChangeInput,
+  sameSessionRows,
   settleUpMembers,
 } from './selection';
 
@@ -306,5 +307,32 @@ describe('payeeChangeInput', () => {
         taxOwed: 20,
       },
     ]);
+  });
+});
+
+describe('sameSessionRows', () => {
+  const rowOf = (characterId: number, date: string, solarSystemId: number): MoonMiningTaxRow => {
+    const oreLines = [{ typeId: TYPE_A, quantity: 10 }];
+    return {
+      characterId,
+      characterName: `Pilot ${characterId}`,
+      entry: { characterId, date, solarSystemId, oreLines },
+      assignments: [],
+      unassignedOreLines: oreLines,
+    };
+  };
+  const unassigned = (row: MoonMiningTaxRow): DisplayRow => ({
+    key: `${row.characterId}|${row.entry.date}|${row.entry.solarSystemId}`,
+    row,
+    assignment: null,
+    status: 'unassigned',
+  });
+
+  it("offers only other Characters' unassigned rows of the same day and system", () => {
+    const open = rowOf(CHAR_A, '2026-09-04', 1);
+    const alt = rowOf(CHAR_B, '2026-09-04', 1);
+    const rows = [open, alt, rowOf(3, '2026-09-05', 1), rowOf(4, '2026-09-04', 2)].map(unassigned);
+
+    expect(sameSessionRows(rows, open)).toEqual([alt]);
   });
 });

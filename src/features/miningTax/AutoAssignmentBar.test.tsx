@@ -28,12 +28,7 @@ function connection(overrides: Partial<SurveyConnection> = {}): SurveyConnection
 
 function renderPanel() {
   return render(
-    <AutoAssignmentBar
-      characterIds={[1]}
-      characterNames={new Map([[1, 'Pilot']])}
-      systemNames={new Map([[30000142, 'Jita']])}
-      nowMs={NOW}
-    />
+    <AutoAssignmentBar characterIds={[1]} systemNames={new Map([[30000142, 'Jita']])} nowMs={NOW} />
   );
 }
 
@@ -60,18 +55,5 @@ describe('AutoAssignmentBar', () => {
     expect(screen.queryByText(/Bitumens/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     await waitFor(() => expect(useSurveyConnections.getState().value).toEqual([]));
-  });
-
-  it('names the Character only when more than one is tracked', async () => {
-    useSurveyConnections.setState({ value: [connection()] });
-    render(
-      <AutoAssignmentBar
-        characterIds={[1, 2]}
-        characterNames={new Map([[1, 'Pilot']])}
-        systemNames={new Map([[30000142, 'Jita']])}
-        nowMs={NOW}
-      />
-    );
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain(' · Pilot'));
   });
 });

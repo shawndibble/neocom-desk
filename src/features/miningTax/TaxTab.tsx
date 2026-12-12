@@ -557,11 +557,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
               onShow={leftCorp.show}
             />
 
-            <AutoAssignmentBar
-              characterIds={characterIds}
-              characterNames={characterNames}
-              systemNames={systemNames}
-            />
+            <AutoAssignmentBar characterIds={characterIds} systemNames={systemNames} />
 
             {needsFirstPayee ? (
               <EmptyState

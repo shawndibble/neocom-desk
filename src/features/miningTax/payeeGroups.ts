@@ -53,3 +53,12 @@ export function payeeForCharacter(
 ): PayeeRecord {
   return candidates.find((p) => p.characterId === characterId) ?? candidates[0]!;
 }
+
+export function payeeIdForCharacter(
+  payees: readonly PayeeRecord[],
+  payeeId: string,
+  characterId: number
+): string {
+  const group = groupPayees(payees).find((g) => g.members.some((m) => m.id === payeeId));
+  return group?.members.find((m) => m.characterId === characterId)?.id ?? payeeId;
+}
