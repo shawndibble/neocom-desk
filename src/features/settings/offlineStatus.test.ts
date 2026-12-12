@@ -26,7 +26,7 @@ vi.mock('./itemIcons', () => ({
   downloadItemIcon: mocks.downloadItemIcon,
   itemIconBytes: (urls: readonly string[]) => urls.length * 5,
 }));
-vi.mock('@/features/fittings/ring/hologram/shipModelFiles', () => ({
+vi.mock('@/features/fittings/ring/shipModelFiles', () => ({
   fetchShipModelUrls: mocks.fetchShipModelUrls,
   shipModelBytes: (urls: readonly string[]) => urls.length * 1000,
   cachedShipModelUrls: mocks.cachedShipModelUrls,
