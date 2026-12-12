@@ -57,8 +57,8 @@ function fakeDb(rows: Record<string, Row>, extractions: Row[] = [PULL], bookData
         collection: (name: string) => {
           if (name === 'observed') return { ...query(), doc: (id: string) => ({ id }) };
           if (name === 'extractions') {
-            const read = (since?: string) => async () => {
-              state.extractionSince.push(since);
+            const read = (query?: string, since?: string) => async () => {
+              state.extractionSince.push(query);
               return {
                 docs: extractions
                   .filter((x) => since === undefined || String(x.naturalDecayTime) >= since)
@@ -70,7 +70,9 @@ function fakeDb(rows: Record<string, Row>, extractions: Row[] = [PULL], bookData
             };
             return {
               get: read(),
-              where: (_f: string, _op: string, since: string) => ({ get: read(since) }),
+              where: (f: string, op: string, since: string) => ({
+                get: read(`${f} ${op} ${since}`, since),
+              }),
             };
           }
           return {
@@ -200,7 +202,7 @@ describe('loadStampContext window', () => {
   it('reads only Extractions that could cover the oldest incoming row', async () => {
     const { db, state } = fakeDb({}, [OLD_PULL, PULL]);
     const ctx = await loadStampContext(db, 1, [], [observed('2026-10-18'), observed('2026-10-16')]);
-    expect(state.extractionSince).toEqual(['2026-10-11T00:00:00.000Z']);
+    expect(state.extractionSince).toEqual(['naturalDecayTime >= 2026-10-11T00:00:00.000Z']);
     expect(ctx.extractions.map((x) => x.extractionStartTime)).toEqual([PULL.extractionStartTime]);
   });
 

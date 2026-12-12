@@ -1,7 +1,10 @@
 import type { DocumentReference, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
-import { MAX_EXPIRY_HOURS, type MirrorExtraction, type ObservedRow } from './corpTaxBookEngine.js';
-import { DAY_MS, HOUR_MS } from './timeConstants.js';
+import {
+  earliestMatchingDecay,
+  type MirrorExtraction,
+  type ObservedRow,
+} from './corpTaxBookEngine.js';
 import { restampPlan, stampExtractionIds } from './corpTaxBookSyncEngine.js';
 
 const PAGE = 400;
@@ -15,12 +18,8 @@ export interface StampContext {
   expiryHours: Record<string, number>;
 }
 
-const windowStart = (rows: readonly ObservedRow[]) => {
-  const oldest = rows.reduce((min, r) => (r.date < min ? r.date : min), rows[0].date);
-  return new Date(
-    Date.parse(`${oldest}T00:00:00Z`) - MAX_EXPIRY_HOURS * HOUR_MS - DAY_MS
-  ).toISOString();
-};
+const oldestDate = (rows: readonly ObservedRow[]) =>
+  rows.reduce((min, r) => (r.date < min ? r.date : min), rows[0].date);
 
 export async function loadStampContext(
   db: Firestore,
@@ -33,7 +32,9 @@ export async function loadStampContext(
   const [snap, stored] = await Promise.all([
     book.get(),
     forRows?.length
-      ? extractions.where('naturalDecayTime', '>=', windowStart(forRows)).get()
+      ? extractions
+          .where('naturalDecayTime', '>=', earliestMatchingDecay(oldestDate(forRows)))
+          .get()
       : extractions.get(),
   ]);
   const byId = new Map<string, MirrorExtraction>();
