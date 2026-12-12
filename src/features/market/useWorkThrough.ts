@@ -18,11 +18,13 @@ import {
 
 export type WorkThroughPrice = ClickTimePrice | { kind: 'unavailable' };
 
-async function readStationBook(row: OpenOrderRow): Promise<readonly CompetingOrder[] | null> {
+export async function readStationBook(
+  row: OpenOrderRow
+): Promise<readonly CompetingOrder[] | null> {
   try {
     if (!isNpcStationId(row.locationId)) {
       const book = await loadStructureCompetition(row.characterId, row.locationId);
-      return book?.competitors ?? null;
+      return book?.competitors.filter((o) => o.typeId === row.typeId) ?? null;
     }
     return (await loadRegionCompetition(row.regionId, row.typeId)).competitors;
   } catch {

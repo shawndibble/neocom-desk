@@ -129,6 +129,9 @@ export function extractionIdOf(x: Pick<MirrorExtraction, 'structureId' | 'extrac
   return `${x.structureId}_${Date.parse(x.extractionStartTime)}`;
 }
 
+export const earliestMatchingDecay = (date: string): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - MAX_EXPIRY_HOURS * HOUR_MS - DAY_MS).toISOString();
+
 export function moonOnDay(
   extractions: readonly MirrorExtraction[],
   expiryHours: Readonly<Record<string, number>>,
