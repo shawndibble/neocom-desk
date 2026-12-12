@@ -34,6 +34,37 @@ describe('evaluate', () => {
     expect(() => evaluate('noise(1)', REST)).toThrow('noise');
   });
 
+  it('negates a call and a bracket', () => {
+    expect(evaluate('-min(1, 2)', REST)).toBe(-1);
+    expect(evaluate('2 - -max(1, 2)', REST)).toBe(4);
+  });
+
+  it('refuses a value that is not a finite number', () => {
+    expect(() => evaluate('1 / shipSpeed', REST)).toThrow('no finite value');
+    expect(() => evaluate('shipSpeed / shipSpeed', REST)).toThrow('no finite value');
+    expect(() => evaluate('StateTime()', REST)).toThrow('no finite value');
+    expect(evaluate('StateTime() > 1 / shipSpeed', REST)).toBe(0);
+  });
+
+  it('refuses the names every object has', () => {
+    for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      expect(() => evaluate(name, REST)).toThrow(`reads ${name}`);
+      expect(() => evaluate(`${name}(1)`, REST)).toThrow(`calls ${name}`);
+    }
+  });
+
+  it('refuses the signs and number forms it does not read', () => {
+    for (const text of ['!IsWarping', '+1', '1e3', '2 ** 3', '1 % 2'])
+      expect(() => evaluate(text, REST)).toThrow('cannot be read');
+  });
+
+  it('refuses a call whose argument is not an expression, however deep', () => {
+    expect(() => evaluate('min(max(1, ), 2)', REST)).toThrow('cannot be read');
+    expect(() => evaluate('min(max(1 2), 2)', REST)).toThrow('cannot be read');
+    expect(() => evaluate('min(1, noise(2))', REST)).toThrow('calls noise');
+    expect(() => evaluate('min(1, 2', REST)).toThrow('cannot be read');
+  });
+
   it('refuses text that is not an expression', () => {
     expect(() => evaluate('1 +', REST)).toThrow();
     expect(() => evaluate('1 2', REST)).toThrow();

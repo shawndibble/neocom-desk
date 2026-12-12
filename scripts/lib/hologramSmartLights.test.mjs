@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLARE, SHADERS } from './hologramEffects.mjs';
+import { EFFECT_VERTEX_CAP, FLARE, SHADERS } from './hologramEffects.mjs';
 import {
   pickSmartLights,
   restSmartLights,
@@ -8,6 +8,7 @@ import {
   smartLightEntries,
   smartLightEntry,
   smartLightMeshes,
+  WIDEST_FLARE,
 } from './hologramSmartLights.mjs';
 
 const COLORS = { PrimaryLight: [1, 0.5, 0.25], PrimarySpotlight: [0.2, 0.4, 0.8] };
@@ -150,6 +151,58 @@ describe('restSmartLights', () => {
       }),
     ]);
     close(flares[0].light, [0.5, 0.5, 0.5]);
+  });
+
+  it('refuses a light that follows a variable the ship at rest does not set', () => {
+    const { flares, skipped } = rest([
+      quad({ attributeModifiers: [listener('isSieged', [color({ brightnessMultiplier: 0 })])] }),
+      quad({ attributeModifiers: [listener(undefined, [color()])] }),
+      quad({ attributeModifiers: [listener('toString', [color()])] }),
+    ]);
+    expect(flares).toEqual([]);
+    expect(skipped).toEqual([
+      'a light that follows isSieged',
+      'a light that follows nothing',
+      'a light that follows toString',
+    ]);
+  });
+
+  it('takes the value a ship in space sends, whatever the listener starts at', () => {
+    const dims = [color({ brightnessMultiplier: 0, blendValue: 0 })];
+    const { flares } = rest([
+      quad({ attributeModifiers: [listener('IsWarping', dims, { value: 1, defaultValue: 1 })] }),
+      quad({
+        attributeModifiers: [
+          listener('IsWarping', dims, { defaultValue: 1, invertReceivedValue: true }),
+        ],
+      }),
+      quad({ attributeModifiers: [listener('IsWarping', dims, { invertReceivedValue: true })] }),
+    ]);
+    expect(flares).toHaveLength(1);
+  });
+
+  it('aims a flare along the +Y of its locator, however the locator is turned', () => {
+    const half = Math.SQRT1_2;
+    const turned = (rotation) =>
+      rest([quad()], [{ name: 'spots', locators: [{ position: [0, 0, 0], rotation }] }]).flares[0]
+        .aim;
+    close(turned([0, 0, 0, 1]), [0, 1, 0]);
+    close(turned([0, 0, half, half]), [-1, 0, 0]);
+    close(turned([half, 0, 0, half]), [0, 0, 1]);
+    close(turned([-half, 0, 0, half]), [0, 0, -1]);
+  });
+
+  it('keeps the fade of a flare within what the shader can show', () => {
+    const { flares } = rest([
+      quad({
+        customColor: [1, 1, 1, 1],
+        attributeModifiers: [
+          camera([color({ brightnessMultiplier: 0, blendValue: 3 })], { attributeMultiplier: 4 }),
+        ],
+      }),
+    ]);
+    expect(flares[0].fade.reach).toBe(1);
+    expect(flares[0].fade.blend).toBe(1);
   });
 
   it('drops a light that is dark until the ship docks', () => {
@@ -398,6 +451,52 @@ describe('smartLightEntry', () => {
     ]);
   });
 
+  it('writes every flare as sixteen numbers, the last eight zero when it does not fade', () => {
+    const { entry } = smartLightEntry(found, MESHES, FILES, [0, 0, 0], 10);
+    expect(entry.flares.map((row) => row.length)).toEqual([16, 16]);
+    expect(entry.flares.every((row) => row.every(Number.isFinite))).toBe(true);
+    expect(entry.flares[0].slice(8)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('keeps the first of equals when it trims', () => {
+    const tied = {
+      ...found,
+      flares: Array.from({ length: SMART_FLARE_CAP + 2 }, (_, i) => ({
+        ...found.flares[0],
+        at: [i, 0, 0],
+      })),
+      beams: [],
+    };
+    const { entry } = smartLightEntry(tied, MESHES, FILES, [0, 0, 0], 1);
+    expect(entry.flares.map((row) => row[0])).toEqual(
+      Array.from({ length: SMART_FLARE_CAP }, (_, i) => i)
+    );
+  });
+
+  it('drops its shortest beams, then all of them, to stay within the vertices a hull may carry', () => {
+    const wide = new Map([...MESHES, ['res:/other.gr2', { ...MESHES.get('res:/plane.gr2') }]]);
+    const long = found.beams[0];
+    const short = {
+      ...long,
+      mesh: 'res:/other.gr2',
+      frame: long.frame.map((value, i) => (i >= 4 && i < 8 ? value / 2 : value)),
+    };
+    const both = { ...found, beams: [short, long] };
+    const all = smartLightEntry(both, wide, FILES, [0, 0, 0], 1, 8);
+    expect(all.crowded).toBe(0);
+    expect(all.entry.meshes).toHaveLength(2);
+    const one = smartLightEntry(both, wide, FILES, [0, 0, 0], 1, 7);
+    expect(one.crowded).toBe(1);
+    expect(one.entry.meshes).toHaveLength(1);
+    expect(one.entry.layers).toHaveLength(1);
+    expect(one.entry.layers[0].frame[5]).toBe(all.entry.layers[0].frame[5]);
+    const none = smartLightEntry(both, wide, FILES, [0, 0, 0], 1, 3);
+    expect(none.crowded).toBe(2);
+    expect(none.entry.meshes).toEqual([]);
+    expect(none.entry.layers).toEqual([]);
+    expect(none.entry.flares).toHaveLength(2);
+  });
+
   it('keeps the largest when a hull has more than it may carry', () => {
     const many = {
       ...found,
@@ -431,7 +530,7 @@ describe('pickSmartLights', () => {
     sets: [{ visibilityGroup, items: [{ redFilePath: path }] }],
     locatorSets: [],
     centre: [0, 0, 0],
-    size: 1,
+    size: 100,
   });
   const picks = {
     lit: pick('file'),
@@ -461,6 +560,69 @@ describe('pickSmartLights', () => {
     });
     const { smartLights } = smartLightEntries(picked, MESHES, FILES);
     expect(smartLights.lit.navy.layers).toHaveLength(1);
+  });
+
+  it('counts the vertices the hull already carries for its effects', async () => {
+    const { picked } = await pickSmartLights({
+      reader,
+      picks,
+      types,
+      factionGroups: { navy: ['primary'] },
+      factionColors: { navy: COLORS },
+    });
+    const full = smartLightEntries(picked, MESHES, FILES, { lit: EFFECT_VERTEX_CAP - 3 });
+    expect(full.smartLights.lit.navy.layers).toEqual([]);
+    expect(full.smartLights.lit.navy.flares).toHaveLength(1);
+    expect(full.problems).toEqual([
+      `lit: 1 light beams are left out, past the ${EFFECT_VERTEX_CAP} vertices a hull may carry`,
+    ]);
+    const room = smartLightEntries(picked, MESHES, FILES, { lit: EFFECT_VERTEX_CAP - 4 });
+    expect(room.smartLights.lit.navy.layers).toHaveLength(1);
+    expect(room.problems).toEqual([]);
+  });
+
+  it('leaves out a flare wider than the hull can take, and counts them', async () => {
+    const small = { ...pick('file'), size: 5 / WIDEST_FLARE - 0.01 };
+    const fits = { ...pick('file'), size: 5 / WIDEST_FLARE };
+    const { picked, problems } = await pickSmartLights({
+      reader,
+      picks: { small, fits },
+      types: [
+        ['small', 'navy'],
+        ['fits', 'navy'],
+      ],
+      factionGroups: { navy: ['primary'] },
+      factionColors: { navy: COLORS },
+    });
+    expect(picked.small.factions.navy.flares).toEqual([]);
+    expect(picked.small.factions.navy.beams).toHaveLength(1);
+    expect(picked.fits.factions.navy.flares).toHaveLength(1);
+    expect(problems).toContain(
+      `smart lights drawn without 1 flares wider than ${WIDEST_FLARE} of the hull on 1 hulls (small)`
+    );
+  });
+
+  it('says when a set could not be read or the faction has no colours', async () => {
+    const unreadable = {
+      ...pick('file'),
+      sets: [{ visibilityGroup: 'primary', unreadable: true }],
+    };
+    const { picked, problems } = await pickSmartLights({
+      reader,
+      picks: { unreadable, lit: pick('file'), plain: pick('none') },
+      types: [
+        ['unreadable', 'navy'],
+        ['lit', 'bare'],
+        ['plain', 'bare'],
+      ],
+      factionGroups: { navy: ['primary'], bare: ['primary'] },
+      factionColors: { navy: COLORS },
+    });
+    expect(picked).toEqual({});
+    expect(problems).toEqual([
+      'smart lights not drawn on 1 hulls (unreadable): a child set could not be read',
+      'smart lights not drawn on 1 hulls (lit): the faction bare has no colours',
+    ]);
   });
 
   it('says when a beam lost its texture', async () => {

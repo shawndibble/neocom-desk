@@ -602,7 +602,7 @@ describe('effectEntries', () => {
       group: 'fx',
       draws: { layers: [layer({ mesh, first: 0, count: 1 })], flares: [] },
     });
-    const { effects, problems } = effectEntries(
+    const { effects, carried, problems } = effectEntries(
       {
         frigate: {
           centre: [0, 0, 0],
@@ -616,6 +616,7 @@ describe('effectEntries', () => {
       { base: ['fx'] }
     );
     expect(EFFECT_VERTEX_CAP).toBe(4096);
+    expect(carried).toEqual({ frigate: 3096 });
     expect(effects.hulls.frigate.map((entry) => entry.meshes[0].vertices.length / 8)).toEqual([
       3000, 96,
     ]);

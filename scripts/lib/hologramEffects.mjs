@@ -457,8 +457,12 @@ export function parseFactionGroups(bytes) {
   return (set?.visibilityGroups ?? []).flatMap((group) => group?.str ?? []);
 }
 
+export const entryVertices = (entry) =>
+  entry.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) / VERTEX_NUMBERS;
+
 export function effectEntries(picked, meshes, files, types, factionGroups) {
   const hulls = {};
+  const carriedBy = {};
   const problems = [];
   for (const [hull, { centre, size, sets }] of Object.entries(picked)) {
     let carried = 0;
@@ -469,8 +473,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
           problems.push(
             `${hull}: ${lost} effect layers lack a mesh or a texture, so are not drawn`
           );
-        const vertices =
-          entry.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) / VERTEX_NUMBERS;
+        const vertices = entryVertices(entry);
         if (carried + vertices > EFFECT_VERTEX_CAP) {
           problems.push(
             `${hull}: an effect set of ${vertices} vertices is left out, past the ${EFFECT_VERTEX_CAP} a hull may carry`
@@ -482,6 +485,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
       })
       .filter((entry) => entry.layers.length + entry.flares.length > 0);
     if (entries.length > 0) hulls[hull] = entries;
+    carriedBy[hull] = carried;
   }
   const groups = {};
   for (const [hull, faction] of types) {
@@ -490,7 +494,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
       Object.values(hulls).some((sets) => sets.some((set) => set.group === group))
     );
   }
-  return { effects: { hulls, groups }, problems };
+  return { effects: { hulls, groups }, carried: carriedBy, problems };
 }
 
 export const listed = (names) => `${names.length} hulls (${names.slice(0, 3).join(', ')})`;

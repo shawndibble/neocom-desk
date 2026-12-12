@@ -22,11 +22,45 @@ export interface EffectLayer<Texture> {
   scrolls: number[];
 }
 
-export interface EffectSet<Texture> {
-  group: string;
+export interface EffectDraws<Texture> {
   meshes: { vertices: number[]; indices: number[] }[];
   layers: EffectLayer<Texture>[];
   flares: number[][];
+}
+
+export interface EffectSet<Texture> extends EffectDraws<Texture> {
+  group: string;
+}
+
+const numbers = (value: unknown): value is number[] =>
+  Array.isArray(value) && value.every((part) => typeof part === 'number');
+const listOf = <Item>(value: unknown, fits: (item: unknown) => item is Item): value is Item[] =>
+  Array.isArray(value) && value.every(fits);
+const LAYER_LISTS = ['frame', 'color', 'fresnel', 'transforms', 'scrolls'] as const;
+const LAYER_NUMBERS = ['mesh', 'first', 'count', 'facing', 'twoSided', 'clamp'] as const;
+
+function isMesh(value: unknown): value is EffectDraws<string>['meshes'][number] {
+  const mesh = value as { vertices?: unknown; indices?: unknown } | null;
+  return (
+    typeof mesh === 'object' && mesh !== null && numbers(mesh.vertices) && numbers(mesh.indices)
+  );
+}
+
+function isLayer(value: unknown): value is EffectLayer<string> {
+  if (typeof value !== 'object' || value === null) return false;
+  const layer = value as Record<string, unknown>;
+  return (
+    LAYER_NUMBERS.every((name) => typeof layer[name] === 'number') &&
+    LAYER_LISTS.every((name) => numbers(layer[name])) &&
+    listOf(layer.maps, (map): map is string => typeof map === 'string')
+  );
+}
+
+export function readEffectDraws(entry: unknown): EffectDraws<string> | null {
+  if (typeof entry !== 'object' || entry === null) return null;
+  const { meshes, layers, flares } = entry as Record<string, unknown>;
+  if (!listOf(meshes, isMesh) || !listOf(layers, isLayer) || !listOf(flares, numbers)) return null;
+  return { meshes, layers, flares };
 }
 
 export interface PackedLayer<Texture> {
@@ -52,7 +86,7 @@ function volume([a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, i = 0]:
   return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
 }
 
-export function packEffects<Texture>(sets: readonly EffectSet<Texture>[]): {
+export function packEffects<Texture>(sets: readonly EffectDraws<Texture>[]): {
   vertices: Float32Array;
   indices: Uint16Array;
   layers: PackedLayer<Texture>[];

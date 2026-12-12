@@ -45,7 +45,7 @@ export function evaluate(text, { variables = {}, functions = {} } = {}) {
     return list[at - 1].quoted;
   };
   const called = (name) => {
-    if (!(name in functions)) throw new Error(`an expression that calls ${name}`);
+    if (!Object.hasOwn(functions, name)) throw new Error(`an expression that calls ${name}`);
     const given = [];
     while (!takes(')')) {
       if (given.length > 0 && !takes(',')) throw fail();
@@ -65,7 +65,8 @@ export function evaluate(text, { variables = {}, functions = {} } = {}) {
     }
     if (token?.name === undefined) throw fail();
     if (takes('(')) return called(token.name);
-    if (!(token.name in variables)) throw new Error(`an expression that reads ${token.name}`);
+    if (!Object.hasOwn(variables, token.name))
+      throw new Error(`an expression that reads ${token.name}`);
     return variables[token.name];
   };
   function level(depth) {
@@ -80,5 +81,6 @@ export function evaluate(text, { variables = {}, functions = {} } = {}) {
   }
   const value = level(0);
   if (at !== list.length) throw fail();
+  if (!Number.isFinite(value)) throw new Error(`the expression ${text} has no finite value`);
   return value;
 }

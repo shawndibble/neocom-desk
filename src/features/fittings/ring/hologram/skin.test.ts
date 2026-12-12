@@ -31,6 +31,21 @@ beforeEach(() => {
   );
 });
 
+const smartLayer = (maps: unknown[]) => ({
+  mesh: 0,
+  first: 0,
+  count: 6,
+  facing: 1,
+  twoSided: 0,
+  clamp: 0,
+  maps,
+  frame: [],
+  color: [],
+  fresnel: [],
+  transforms: [],
+  scrolls: [],
+});
+
 describe('loadSkin', () => {
   it('loads each set of a type once, and leaves a part without a set empty', async () => {
     fetchMock.mockImplementation(async (url: string) =>
@@ -336,7 +351,7 @@ describe('loadSkin', () => {
   });
 
   it('adds the smart lights of the hull in the faction, after its effects', async () => {
-    const lights = { meshes: [], flares: [[2]], layers: [{ mesh: 0, maps: ['s.55'] }] };
+    const lights = { meshes: [], flares: [[2]], layers: [smartLayer(['s.55'])] };
     const withLights = {
       ...index,
       effects: {
@@ -351,12 +366,40 @@ describe('loadSkin', () => {
     fetchMock.mockImplementation(async (url: string) =>
       url.endsWith('skins.json') ? json(withLights) : { ok: true, blob: async () => new Blob() }
     );
-    const { loadSkin } = await freshSkin();
+    const { loadSkin, skinBitmaps, skinEffects } = await freshSkin();
     const skin = await loadSkin(587, 2, new AbortController().signal);
-    expect(skin?.effects.map((set) => set.flares)).toEqual([[[1]], [[2]]]);
-    expect(skin?.effects[1]?.layers).toHaveLength(1);
+    expect(skin?.effects.map((set) => set.flares)).toEqual([[[1]]]);
+    expect(skin?.smartLights?.flares).toEqual([[2]]);
+    expect(skin?.smartLights?.layers).toHaveLength(1);
+    expect(skinEffects(skin!).map((set) => set.flares)).toEqual([[[1]], [[2]]]);
+    expect(skinBitmaps(skin!)).toContain(skin?.smartLights?.layers[0]?.maps[0]);
     const urls = fetchMock.mock.calls.map(([url]) => url as string);
     expect(urls.filter((url) => url.endsWith('/effects/s.55.webp'))).toHaveLength(1);
+  });
+
+  it('ignores smart lights that are not an effect set, and fetches nothing for them', async () => {
+    const good = { meshes: [], flares: [[2]], layers: [smartLayer(['s.55'])] };
+    for (const lights of [
+      { ...good, flares: 'none' },
+      { ...good, flares: [2] },
+      { ...good, layers: [{ mesh: 0, maps: ['s.55'] }] },
+      { ...good, layers: [{ ...smartLayer(['s.55']), maps: [5] }] },
+      { ...good, meshes: [{ vertices: [0] }] },
+      [good],
+      'lights',
+    ]) {
+      fetchMock.mockClear();
+      fetchMock.mockImplementation(async (url: string) =>
+        url.endsWith('skins.json')
+          ? json({ ...index, smartLights: { mf4_t1: { minmatarbase: lights } } })
+          : { ok: true, blob: async () => new Blob() }
+      );
+      const { loadSkin, skinEffects } = await freshSkin();
+      const skin = await loadSkin(587, 2, new AbortController().signal);
+      expect(skin?.smartLights).toBeNull();
+      expect(skinEffects(skin!)).toEqual([]);
+      expect(fetchMock.mock.calls.some(([url]) => (url as string).includes('s.55'))).toBe(false);
+    }
   });
 
   it('has no effects for skins built before them, or a faction that shows none', async () => {

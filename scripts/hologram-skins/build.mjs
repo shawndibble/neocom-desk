@@ -624,18 +624,17 @@ const {
 } = planeEntries(glowPicks, planeFiles, Object.values(types), factionColors, {}, 'glow decal');
 problems.push(...glowProblems);
 const effectFiles = await textureFiles('effect', effectManifest);
-const { effects, problems: effectProblems } = effectEntries(
-  effectDraws,
-  effectGeometry,
-  effectFiles,
-  Object.values(types),
-  factionGroups
-);
+const {
+  effects,
+  carried: effectVertices,
+  problems: effectProblems,
+} = effectEntries(effectDraws, effectGeometry, effectFiles, Object.values(types), factionGroups);
 problems.push(...effectProblems);
 const { smartLights, problems: smartLightProblems } = smartLightEntries(
   smartPicked,
   effectGeometry,
-  effectFiles
+  effectFiles,
+  effectVertices
 );
 problems.push(...smartLightProblems);
 const occlusion = {};

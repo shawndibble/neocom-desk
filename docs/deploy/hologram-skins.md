@@ -116,9 +116,13 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      and point lamps are not cast) and `the lights on a bone` (about forty hulls). Other parts name a kind of
      light or modifier `restSmartLights` in `scripts/lib/hologramSmartLights.mjs` refuses; draw it there, with
      a test, from what the game does with it.
+   - `smart lights drawn without N flares wider than 0.75 of the hull on M hulls (<three of them>)`: the halo
+     flares that would haze the whole ship are left out (`WIDEST_FLARE`). Expected: 121 on 32 hulls.
    - `smart lights not drawn on N hulls (<three of them>): <reason>`: a hull's light set file could not be
-     opened or read. Expected today for the two Triglavian frigate hulls, whose shared file is not in the
-     resource index.
+     opened or read, a child set could not be read, or `the faction <name> has no colours`. Expected today for
+     the two Triglavian frigate hulls only, whose shared file is not in the resource index.
+   - `<hull>: N light beams are left out, past the 4096 vertices a hull may carry`: the hull's effect sets and
+     its beams share one buffer; the shortest beams go first. None today.
    - `<hull>: N smart lights past the most a hull may carry`: a hull carries 96 flares and 24 beams; the largest are
      kept. Expected for the carriers and a few Upwell hulls.
    - `<hull>: N light beams lack a mesh or a texture, so are not drawn`: as for an effect layer below.
@@ -270,7 +274,8 @@ texture; it darkens recesses on screen each frame, and this stands in for that. 
 light sets as they stand on a ship at rest (109 hulls). A layer is a light beam that turns about its own axis to
 the eye; a flare is 16 numbers, the 8 of an effect flare, then the lamp's direction, the reach of its fade with
 the viewing angle (positive: brightest seen from in front; 0: no fade), and the colour it turns to and how far.
-A hull carries at most 96 flares and 24 beams. The textures are in `effects/`. A client from before the key
+The reach and the blend are between 0 and 1. A hull carries at most 96 flares and 24 beams, and its beams'
+vertices count against the 4,096 its effects may carry. The textures are in `effects/`. A client from before the key
 ignores it. See `docs/context/decisions/20261211-205921-the-ring-ship-draws-the-hulls-smart-light.md`.
 
 `pointLights.<hull>.<faction>` is a flat list, seven numbers a light: x, y, z and radius in the hull's normalised
