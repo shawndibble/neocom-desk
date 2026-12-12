@@ -20,6 +20,7 @@ function variation(overrides: Partial<VariationRow> = {}): VariationRow {
     overage: null,
     canFly: false,
     price: 1250000.5,
+    failed: false,
     ...overrides,
   };
 }

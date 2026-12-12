@@ -55,6 +55,7 @@ const ROW: VariationRow = {
   overage: null,
   canFly: true,
   price: 38_000_000,
+  failed: false,
 };
 
 function renderCompare(overrides: Partial<Parameters<typeof FittingVariationCompare>[0]> = {}) {
