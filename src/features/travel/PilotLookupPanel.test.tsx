@@ -406,7 +406,7 @@ describe('PilotLookupPanel', () => {
 
       expect(await screen.findByText('2 names, Local list')).toBeTruthy();
       expect(screen.queryByRole('heading', { name: 'Some Pilot' })).toBeNull();
-      expect(probe.search).toBe('');
+      await waitFor(() => expect(probe.search).toBe(''));
     });
 
     it('looks a typed list up with the Look up button too', async () => {
