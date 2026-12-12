@@ -40,7 +40,7 @@ export function SrpBulkBar({
         {selected > 0 && (
           <div
             className={cx(
-              'sticky bottom-[var(--bottom-nav-clearance)] z-30 mx-3 flex items-center gap-3 rounded-xs border border-line-bright bg-panel p-2 shadow-lg'
+              'sticky bottom-[var(--bottom-action-clearance)] z-30 mx-3 flex items-center gap-3 rounded-xs border border-line-bright bg-panel p-2 shadow-lg'
             )}
           >
             <div className="min-w-0 flex-1 text-sm tabular-nums" role="status">
