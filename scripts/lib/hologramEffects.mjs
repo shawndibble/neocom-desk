@@ -1,11 +1,13 @@
 import { MESH_AREAS, parseFirst } from './hologramEffectFile.mjs';
+import { evaluate } from './hologramExpression.mjs';
 import { round4, round5 } from './hologramSkins.mjs';
 
-const SHADERS = 'res:/graphics/effect/managed/space/specialfx/';
+export const SHADERS = 'res:/graphics/effect/managed/space/specialfx/';
 const UBER = `${SHADERS}ubershader.fx`;
 const TWO_SIDED = `${SHADERS}ubershadertwosided.fx`;
-const FLARE = `${SHADERS}flarequad.fx`;
+export const FLARE = `${SHADERS}flarequad.fx`;
 const FACING = 'EveChildModifierCameraOrientedRotationConstrained';
+export const SMART_LIGHT_SET = 'EveChildSmartLightSet';
 export const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const DEFAULTS = {
   scaling: [1, 1, 1],
@@ -24,7 +26,7 @@ const UBER_DEFAULTS = {
   TextureTransform2: [0, 0, 1, 1],
   MaskTransform: [0, 0, 1, 1],
 };
-const DRAWN_OPTIONS = {
+export const DRAWN_OPTIONS = {
   VARIATION: ['REGULAR'],
   COLOR_TYPE: ['DEFAULT'],
   UBER_DEPTH: ['UBER_DEPTH_OFF'],
@@ -40,6 +42,8 @@ const STEADY = 1e-3;
 const MAX_PASSES = 16;
 export const EFFECT_VERTEX_CAP = 4096;
 const VERTEX_NUMBERS = 8;
+const AT_REST = { ShipSpeed: () => 0, ShipMaxSpeed: () => 1 };
+const EXPRESSION_NUMBERS = ['input1', 'input2', 'input3', 'input4'];
 const TIME_PASSES = /^StateTime\(\)\s*>\s*[\d.]+$/;
 const COMPARES = /^(\w+)\s*(==|!=)\s*(-?[\d.]+)$/;
 
@@ -52,6 +56,14 @@ function holds(condition, variables) {
     const same = (variables[match[1]] ?? 0) === Number(match[3]);
     return match[2] === '==' ? same : !same;
   });
+}
+
+function standing(value, variables) {
+  try {
+    return evaluate(value, { variables, functions: AT_REST });
+  } catch {
+    throw new Error(`a controller drives it by ${value}`);
+  }
 }
 
 export function restActions(controller) {
@@ -105,7 +117,19 @@ export function curveValue(curve, time) {
   if (curve.class === 'Tr2CurveColor' && !curve.srgbOutput)
     return [curve.r, curve.g, curve.b, curve.a].map((channel) => scalarAt(channel, time));
   if (curve.class === 'TriPerlinCurve') return (curve.offset ?? 0) + (curve.scale ?? 1) / 2;
+  if (curve.class === 'Tr2CurveScalarExpression') return expressionAt(curve, time);
   throw new Error(`a curve of the kind ${curve.class} is not read`);
+}
+
+function expressionAt(curve, time) {
+  const input = (index) => {
+    const source = curve.inputs?.[index];
+    if (!source) throw new Error(`an expression that lacks its input ${index}`);
+    return curveValue(source, time);
+  };
+  const variables = { time };
+  for (const name of EXPRESSION_NUMBERS) variables[name] = curve[name] ?? 0;
+  return evaluate(curve.expression ?? '', { variables, functions: { input } });
 }
 
 function lastKey(curve) {
@@ -168,9 +192,8 @@ export function restEffect(root, played = []) {
     for (const { action, variables } of restActions(controller)) {
       if (action.class === 'Tr2ActionPlayCurveSet') plays.push(action);
       else if (action.class === 'Tr2ActionAnimateCurveSet') {
-        if (!(action.value in variables))
-          throw new Error(`a controller drives it by ${action.value}`);
-        if (action.curveSet) steps.push({ set: action.curveSet, time: variables[action.value] });
+        if (action.curveSet)
+          steps.push({ set: action.curveSet, time: standing(action.value, variables) });
       } else if (!QUIET_ACTIONS.includes(action.class))
         throw new Error(`a controller's ${action.class} is not read`);
     }
@@ -247,11 +270,10 @@ function volume(matrix) {
   );
 }
 
-function uberLayer(area, effect) {
+export function uberLayer(area, effect, drawn = DRAWN_OPTIONS) {
   const options = Object.fromEntries(effect.options ?? []);
   for (const [option, value] of Object.entries(options)) {
-    if (!DRAWN_OPTIONS[option]?.includes(value))
-      throw new Error(`the shader option ${option}=${value}`);
+    if (!drawn[option]?.includes(value)) throw new Error(`the shader option ${option}=${value}`);
   }
   const values = {
     ...UBER_DEFAULTS,
@@ -358,7 +380,7 @@ export function effectDraws(root, placement = {}) {
         light: (node.color ?? DEFAULTS.color).slice(0, 3).map((value) => value * brightness),
       });
     } else if (node.class !== 'EveChildContainer') {
-      skipped.push(`a ${node.class}`);
+      if (node.class !== SMART_LIGHT_SET) skipped.push(`a ${node.class}`);
       return;
     }
     for (const child of node.objects ?? []) walk(child, world);
@@ -435,8 +457,12 @@ export function parseFactionGroups(bytes) {
   return (set?.visibilityGroups ?? []).flatMap((group) => group?.str ?? []);
 }
 
+export const entryVertices = (entry) =>
+  entry.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) / VERTEX_NUMBERS;
+
 export function effectEntries(picked, meshes, files, types, factionGroups) {
   const hulls = {};
+  const carriedBy = {};
   const problems = [];
   for (const [hull, { centre, size, sets }] of Object.entries(picked)) {
     let carried = 0;
@@ -447,8 +473,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
           problems.push(
             `${hull}: ${lost} effect layers lack a mesh or a texture, so are not drawn`
           );
-        const vertices =
-          entry.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) / VERTEX_NUMBERS;
+        const vertices = entryVertices(entry);
         if (carried + vertices > EFFECT_VERTEX_CAP) {
           problems.push(
             `${hull}: an effect set of ${vertices} vertices is left out, past the ${EFFECT_VERTEX_CAP} a hull may carry`
@@ -460,6 +485,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
       })
       .filter((entry) => entry.layers.length + entry.flares.length > 0);
     if (entries.length > 0) hulls[hull] = entries;
+    carriedBy[hull] = carried;
   }
   const groups = {};
   for (const [hull, faction] of types) {
@@ -468,7 +494,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
       Object.values(hulls).some((sets) => sets.some((set) => set.group === group))
     );
   }
-  return { effects: { hulls, groups }, problems };
+  return { effects: { hulls, groups }, carried: carriedBy, problems };
 }
 
 export const listed = (names) => `${names.length} hulls (${names.slice(0, 3).join(', ')})`;

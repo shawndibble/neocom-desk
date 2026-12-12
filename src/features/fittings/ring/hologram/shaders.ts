@@ -778,6 +778,8 @@ export const flareShaders: Shaders = [
   `${common}
 layout(location = 0) in vec4 place;
 layout(location = 1) in vec4 glow;
+layout(location = 2) in vec4 aim;
+layout(location = 3) in vec4 turn;
 out vec2 at;
 out vec3 hue;
 
@@ -786,8 +788,10 @@ const float QUARTER_TURNS = 0.63661977;
 void main() {
   at = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   vec3 seen = view * (place.xyz - eye);
-  float aim = asin(clamp(seen.z / length(seen), 0.0, 1.0)) * QUARTER_TURNS;
-  hue = glow.yzw * aim * aim;
+  float ahead = asin(clamp(seen.z / length(seen), 0.0, 1.0)) * QUARTER_TURNS;
+  float front = max(0.0, dot(normalize(eye - place.xyz), aim.xyz));
+  float away = aim.w > 0.0 ? 1.0 - front : front;
+  hue = mix(glow.yzw, turn.xyz, away * turn.w) * (1.0 - abs(aim.w) * away) * ahead * ahead;
   seen.xy += (at - 0.5) * vec2(place.w, glow.x);
   gl_Position = vec4(seen.xy * FOCAL, seen.z - 0.1, seen.z);
 }`,

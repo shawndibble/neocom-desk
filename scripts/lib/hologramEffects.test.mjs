@@ -181,6 +181,31 @@ const NORMAL = [
   { class: 'Tr2ActionPlayCurveSet', curveSetName: 'ShipStandard', rangeName: 'NormalLoop' },
 ];
 
+describe('curveValue of an expression', () => {
+  const ramp = scalar('Ramp', [0, 2]);
+  const curve = (expression, over = {}) => ({
+    class: 'Tr2CurveScalarExpression',
+    expression,
+    inputs: [ramp],
+    input1: 3,
+    ...over,
+  });
+
+  it('works out one made of its numbers, the time and its input curves', () => {
+    expect(curveValue(curve('input1 * input2 + 1', { input2: 0.5 }), 0)).toBe(2.5);
+    expect(curveValue(curve('input(0) * input1 + time'), 4)).toBe(curveValue(ramp, 4) * 3 + 4);
+    expect(curveValue(curve('input4'), 0)).toBe(0);
+  });
+
+  it('refuses one that follows noise or the ship', () => {
+    expect(() => curveValue(curve('noise(time/1)*6-1'), 0)).toThrow('calls noise');
+    expect(() => curveValue(curve('input(3)'), 0)).toThrow('input 3');
+    expect(() => curveValue({ class: 'Tr2CurveEulerRotationExpression' }, 0)).toThrow(
+      'Tr2CurveEulerRotationExpression is not read'
+    );
+  });
+});
+
 describe('restEffect', () => {
   it('lets a controller set the strength its looping curves are played at', () => {
     const { root, fresnel, quad, mesh } = drivenEffect();
@@ -189,6 +214,19 @@ describe('restEffect', () => {
     expect(quad.brightness).toBeCloseTo(0.15);
     expect(quad.translation).toEqual([-6, 0, 0]);
     expect(mesh.scaling).toEqual([3, 7, 3]);
+  });
+
+  it('reads a strength that follows the speed as that of a ship standing still', () => {
+    const { root } = drivenEffect();
+    const action = root.controllers[0].stateMachines[0].states[0].actions[0];
+    const steady = structuredClone(root);
+    restEffect(steady, NORMAL);
+    const still = structuredClone(root);
+    const stillAction = still.controllers[0].stateMachines[0].states[0].actions[0];
+    stillAction.value = `${action.value} + ShipSpeed()/ShipMaxSpeed()`;
+    restEffect(still, NORMAL);
+    stillAction.value = action.value;
+    expect(still).toEqual(steady);
   });
 
   it('leaves alone what no controller plays', () => {
@@ -208,9 +246,8 @@ describe('restEffect', () => {
       ])
     ).toThrow('its curve Energy moves');
     const driven = drivenEffect().root;
-    driven.controllers[0].stateMachines[0].states[0].actions[0].value =
-      'ShipSpeed()/ShipMaxSpeed()';
-    expect(() => restEffect(driven, NORMAL)).toThrow('drives it by ShipSpeed()/ShipMaxSpeed()');
+    driven.controllers[0].stateMachines[0].states[0].actions[0].value = 'Damage()*2';
+    expect(() => restEffect(driven, NORMAL)).toThrow('drives it by Damage()*2');
     const other = drivenEffect().root;
     other.controllers[0].stateMachines[0].states[0].actions.push({ class: 'Tr2ActionOverlay' });
     expect(() => restEffect(other, NORMAL)).toThrow('Tr2ActionOverlay');
@@ -410,6 +447,7 @@ describe('effectDraws', () => {
         quad('res:/quad.fx'),
         quad(`${FX}flarequad.fx`, { rotation: [0, 0, HALF, HALF] }),
         { class: 'EveChildSmartLightSet', objects: [meshNode([{ effect: uber() }])] },
+        { class: 'EveChildUnknown' },
       ],
     });
     expect([layers, flares]).toEqual([[], []]);
@@ -421,7 +459,7 @@ describe('effectDraws', () => {
       "a mesh's opaqueAreas",
       'the shader res:/quad.fx',
       'a turned flare',
-      'a EveChildSmartLightSet',
+      'a EveChildUnknown',
     ]);
   });
 
@@ -564,7 +602,7 @@ describe('effectEntries', () => {
       group: 'fx',
       draws: { layers: [layer({ mesh, first: 0, count: 1 })], flares: [] },
     });
-    const { effects, problems } = effectEntries(
+    const { effects, carried, problems } = effectEntries(
       {
         frigate: {
           centre: [0, 0, 0],
@@ -578,6 +616,7 @@ describe('effectEntries', () => {
       { base: ['fx'] }
     );
     expect(EFFECT_VERTEX_CAP).toBe(4096);
+    expect(carried).toEqual({ frigate: 3096 });
     expect(effects.hulls.frigate.map((entry) => entry.meshes[0].vertices.length / 8)).toEqual([
       3000, 96,
     ]);

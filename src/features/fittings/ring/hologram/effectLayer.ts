@@ -3,11 +3,11 @@ import {
   FLARE_FLOATS,
   layerOffsets,
   packEffects,
+  type EffectDraws,
   type PackedLayer,
 } from './effects';
 import { addingLight, createProgram, createTextureMemo, type Program } from './gl';
 import { effectShaders, flareShaders } from './shaders';
-import type { Skin } from './skin';
 
 const FLOAT_BYTES = 4;
 const VERTEX_BYTES = EFFECT_VERTEX_FLOATS * FLOAT_BYTES;
@@ -56,7 +56,7 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
   }, 0);
   gl.bindVertexArray(flareArray);
   gl.bindBuffer(gl.ARRAY_BUFFER, flareBuffer);
-  for (const attribute of [0, 1]) {
+  for (const attribute of [0, 1, 2, 3]) {
     gl.enableVertexAttribArray(attribute);
     gl.vertexAttribPointer(attribute, 4, gl.FLOAT, false, FLARE_BYTES, attribute * 16);
     gl.vertexAttribDivisor(attribute, 1);
@@ -66,7 +66,7 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
   let layers: PackedLayer<WebGLTexture>[] = [];
   let flareCount = 0;
   return {
-    set(sets: Skin['effects']) {
+    set(sets: readonly EffectDraws<ImageBitmap>[]) {
       textures.clear();
       const packed = packEffects(sets);
       gl.bindVertexArray(meshArray);

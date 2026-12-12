@@ -32,7 +32,7 @@ const placedIn = (point, frame) =>
     (shift, axis) =>
       shift + point.reduce((sum, value, row) => sum + value * frame[row * 4 + axis], 0)
   );
-const boned = (index) => index !== undefined && index !== NO_BONE;
+export const boned = (index) => index !== undefined && index !== NO_BONE;
 const brightnessOf = ({ light }) => Math.max(...light);
 
 function shining(

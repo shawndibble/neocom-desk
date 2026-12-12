@@ -1,4 +1,4 @@
-import type { EffectSet } from './effects';
+import { readEffectDraws, type EffectDraws, type EffectSet } from './effects';
 import type { GlowSet } from './glows';
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
 import type { MoveEntry } from './moves';
@@ -63,8 +63,12 @@ export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
     skin.occlusion?.map,
     ...skin.planes.flatMap((set) => set.maps),
     ...skin.glows.flatMap((set) => set.maps),
-    ...skin.effects.flatMap((set) => set.layers.flatMap((layer) => layer.maps)),
+    ...skinEffects(skin).flatMap((set) => set.layers.flatMap((layer) => layer.maps)),
   ];
+}
+
+export function skinEffects(skin: Skin): readonly EffectDraws<ImageBitmap>[] {
+  return skin.smartLights ? [...skin.effects, skin.smartLights] : skin.effects;
 }
 
 export function recessShading(
@@ -94,6 +98,7 @@ export interface Skin {
   glows: GlowSet<ImageBitmap>[];
   glowTints: number[][];
   effects: EffectSet<ImageBitmap>[];
+  smartLights: EffectDraws<ImageBitmap> | null;
   pointLights: unknown;
   occlusion: { map: ImageBitmap; vertices: number } | null;
 }
@@ -116,6 +121,7 @@ interface SkinIndex {
   glowTints?: Record<string, number[][]>;
   effects?: { hulls: Record<string, EffectSet<string>[]>; groups: Record<string, string[]> };
   pointLights?: Record<string, Record<string, unknown>>;
+  smartLights?: Record<string, Record<string, unknown>>;
   occlusion?: Record<string, { file?: unknown; vertices?: unknown }>;
   factions: Record<string, SkinColors>;
 }
@@ -208,11 +214,16 @@ export async function loadSkin(
   const planeFiles = [...new Set([...planeSets, ...glowSets].flatMap((set) => set.maps))];
   const wantedPlanes = planeFiles.map((file) => orNull(image(file, 'planes')));
   const shownGroups = skins?.effects?.groups[faction ?? ''] ?? [];
+  const smartLights = readEffectDraws(skins?.smartLights?.[hull ?? '']?.[faction ?? '']);
   const effectSets = (skins?.effects?.hulls[hull ?? ''] ?? []).filter((set) =>
     shownGroups.includes(set.group)
   );
   const effectFiles = [
-    ...new Set(effectSets.flatMap((set) => set.layers.flatMap((layer) => layer.maps))),
+    ...new Set(
+      [...effectSets, ...(smartLights ? [smartLights] : [])].flatMap((set) =>
+        set.layers.flatMap((layer) => layer.maps)
+      )
+    ),
   ];
   const wantedEffects = effectFiles.map((file) => orNull(image(file, 'effects')));
   const [
@@ -264,14 +275,18 @@ export async function loadSkin(
   const shown = new Set([...planes, ...glows].flatMap((set) => set.maps));
   for (const map of planeMaps.values()) if (map && !shown.has(map)) map.close();
   const effectMaps = new Map(effectFiles.map((file, i) => [file, bitmap(settledEffects[i]!)]));
-  const effects = effectSets.map((set) => ({
-    ...set,
-    layers: set.layers.flatMap((layer) => {
+  const drawn = (set: EffectDraws<string>) =>
+    set.layers.flatMap((layer) => {
       const maps = layer.maps.flatMap((file) => effectMaps.get(file) ?? []);
       return maps.length === layer.maps.length ? [{ ...layer, maps }] : [];
-    }),
-  }));
-  const lit = new Set(effects.flatMap((set) => set.layers.flatMap((layer) => layer.maps)));
+    });
+  const effects = effectSets.map((set) => ({ ...set, layers: drawn(set) }));
+  const smart = smartLights ? { ...smartLights, layers: drawn(smartLights) } : null;
+  const lit = new Set(
+    [...effects, ...(smart ? [smart] : [])].flatMap((set) =>
+      set.layers.flatMap((layer) => layer.maps)
+    )
+  );
   for (const map of effectMaps.values()) if (map && !lit.has(map)) map.close();
   return {
     sets,
@@ -290,6 +305,7 @@ export async function loadSkin(
     glows,
     glowTints: glowTints ?? [],
     effects,
+    smartLights: smart,
     pointLights: skins?.pointLights?.[hull ?? '']?.[faction ?? ''],
     occlusion:
       shadingMap && shadedVertices !== null ? { map: shadingMap, vertices: shadedVertices } : null,

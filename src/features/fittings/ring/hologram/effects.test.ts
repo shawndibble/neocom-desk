@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EFFECT_VERTEX_FLOATS,
   layerOffsets,
+  FLARE_FLOATS,
   packEffects,
   type EffectLayer,
   type EffectSet,
@@ -95,7 +96,9 @@ describe('packEffects', () => {
     ]);
     expect(packed.layers).toEqual([]);
     expect(packed.flareCount).toBe(2);
-    expect([...packed.flares.slice(8, 11)]).toEqual([4, 5, 6]);
+    expect(packed.flares).toHaveLength(2 * FLARE_FLOATS);
+    expect([...packed.flares.slice(FLARE_FLOATS, FLARE_FLOATS + 3)]).toEqual([4, 5, 6]);
+    expect([...packed.flares.slice(8, FLARE_FLOATS)]).toEqual(new Array(8).fill(0));
     expect(packEffects([])).toMatchObject({ layers: [], flareCount: 0 });
   });
 });
