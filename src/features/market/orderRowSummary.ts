@@ -71,7 +71,7 @@ export function orderRowSummary(row: OrderAdviceInput): OrderRowSummary | null {
   switch (row.problem) {
     case 'belowFloor':
       if (!row.floor) return null;
-      return { kind: 'belowFloor', lossPerUnit: row.floor.relist - row.price };
+      return { kind: 'belowFloor', lossPerUnit: row.floor.fill - row.price };
     case 'undercutStation':
     case 'undercutSystem':
     case 'undercutRegion': {

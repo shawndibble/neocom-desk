@@ -81,7 +81,6 @@ export function relistFees(
 export function keepPerUnit(row: OpenOrderRow, verdict: OrderAdvice['verdict']): number | null {
   if (row.isBuyOrder || !row.floor) return null;
   if (verdict?.kind === 'matchThem' && verdict.amount !== null) return verdict.amount;
-  if (verdict?.kind === 'raisePrice') return row.price - row.floor.relist;
   return row.price - row.floor.fill;
 }
 

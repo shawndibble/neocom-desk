@@ -292,7 +292,7 @@ function buildRow(
         })
       : null;
 
-  const belowFloor = floor !== null && !isBuyOrder && order.price < floor.relist;
+  const belowFloor = floor !== null && !isBuyOrder && order.price < floor.fill;
 
   const expiry = orderExpiry(order.issued, order.duration, now);
   const turnInEach = input.turnInPerItem?.get(order.type_id);
