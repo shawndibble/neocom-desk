@@ -1,9 +1,11 @@
-import { boosterTriangles, detailedMesh } from './boosters.mjs';
+import { boosterTriangles, detailedMesh, hullFrame } from './boosters.mjs';
 import {
   controllerLoops,
   decodeCurve,
   LAYER_MASK,
   NO_TURNING_PARTS,
+  STANCE_CLIPS,
+  STANCE_MASK,
   turningParts,
 } from '../lib/hologramSpins.mjs';
 import { movingParts, NO_MOVING_PARTS, rigidOf } from '../lib/hologramMoves.mjs';
@@ -15,7 +17,11 @@ const NO_MOVES = { moves: NO_MOVING_PARTS };
 
 function otherMask(data) {
   return (data?.names() ?? []).some(
-    (name) => name.startsWith(MASK) && name !== LAYER_MASK && (data.get(name)?.[0] ?? 0) !== 0
+    (name) =>
+      name.startsWith(MASK) &&
+      name !== LAYER_MASK &&
+      name !== STANCE_MASK &&
+      (data.get(name)?.[0] ?? 0) !== 0
   );
 }
 
@@ -58,24 +64,54 @@ export function createLoopReader(open, exists) {
     return exists(file) ? controllerLoops(await open(file)) : null;
   };
   return async function playedLoops(paths) {
-    const played = { base: null, layer: null, missing: [] };
+    const played = { base: null, layer: null, stance: false, missing: [] };
     for (const path of paths) {
       if (!known.has(path)) known.set(path, loopsOf(path));
       const loops = await known.get(path);
       if (loops === null) played.missing.push(path);
       played.base ??= loops?.base ?? null;
       played.layer ??= loops?.layer ?? null;
+      played.stance ||= loops?.stance ?? false;
     }
     return played;
   };
 }
 
-export function readSpins({ file, hull, played, mesh, shown, attached = [], lights = [] }) {
+function engineBindings(engines, hull, detailed) {
+  const corners = [...new Set(boosterTriangles(hull, detailed).flat())];
+  if (corners.length === 0) return engines.map(() => null);
+  const vertices = detailed.get('PrimaryVertexData').get('Vertices');
+  const { centre, size } = hullFrame(hull);
+  return engines.map((engine) => {
+    const at = [0, 1, 2].map((axis) => engine[axis] * size + centre[axis]);
+    let nearest = corners[0];
+    let apart = Infinity;
+    for (const corner of corners) {
+      const distance = Math.hypot(
+        ...vertices[corner].get('Position').map((value, axis) => value - at[axis])
+      );
+      if (distance < apart) [nearest, apart] = [corner, distance];
+    }
+    return vertices[nearest].get('BoneIndices')[0];
+  });
+}
+
+export function readSpins({
+  file,
+  hull,
+  played,
+  mesh,
+  shown,
+  attached = [],
+  lights = [],
+  engines = [],
+}) {
   if (!hull.isSkinned || (!played.base && !played.layer))
     return { ...NO_TURNING_PARTS, ...NO_MOVES };
   const animations = file().get('Animations') ?? [];
   const base = played.base ? readLoop(animations, played.base) : null;
   const layer = played.layer ? readLoop(animations, played.layer) : null;
+  const stances = played.stance ? STANCE_CLIPS.map(({ name }) => readLoop(animations, name)) : [];
   if (!base && !layer) return { ...NO_TURNING_PARTS, ...NO_MOVES };
   const bones = file()
     .get('Skeletons')[0]
@@ -89,11 +125,13 @@ export function readSpins({ file, hull, played, mesh, shown, attached = [], ligh
         orientation,
         scaleShear,
         layered: (bone.get('ExtendedData')?.get(LAYER_MASK)?.[0] ?? 0) !== 0,
+        stanced: (bone.get('ExtendedData')?.get(STANCE_MASK)?.[0] ?? 0) !== 0,
         masked: otherMask(bone.get('ExtendedData')),
         placed: rigidOf(bone.get('InverseWorldTransform') ?? null),
       };
     });
   const detailed = detailedMesh(file().get('Meshes'));
+  const stanced = stances.length > 0 && stances.every(Boolean);
   const parts = {
     bones,
     bindings: detailed.get('BoneBindings').map((binding) => binding.get('BoneName')),
@@ -106,6 +144,9 @@ export function readSpins({ file, hull, played, mesh, shown, attached = [], ligh
     shown,
     base,
     layer,
+    stances: stanced ? stances : [],
+    riders: stanced ? [...attached, ...engineBindings(engines, hull, detailed)] : [],
+    riderCones: stanced ? attached.length : 0,
     attached,
     lights,
   };

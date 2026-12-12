@@ -253,6 +253,19 @@ const PLAY_ACTION = 'Tr2ActionPlayMeshAnimation';
 const BASE_LOOP = 'NormalLoop';
 const LAYER_LOOP = 'Layer1Loop';
 export const LAYER_MASK = 'TrackMaskLayer1';
+export const STANCE_MASK = 'TrackMaskStance';
+const STANCE_NAMES = { defense: 'Defensive', propulsion: 'Speed', sharpshooter: 'Sniper' };
+const STANCE_KINDS = Object.keys(STANCE_NAMES);
+
+export const STANCE_CLIPS = [
+  ...STANCE_KINDS.map((kind) => ({ key: kind, name: `${STANCE_NAMES[kind]}ModeLoop` })),
+  ...STANCE_KINDS.flatMap((from) =>
+    STANCE_KINDS.filter((to) => to !== from).map((to) => ({
+      key: `${from}>${to}`,
+      name: `${STANCE_NAMES[from]}2${STANCE_NAMES[to]}`,
+    }))
+  ),
+];
 
 export function controllerLoops(bytes) {
   const strings = new Set(stringTables(bytes).strings);
@@ -260,19 +273,26 @@ export function controllerLoops(bytes) {
   return {
     base: plays && strings.has(BASE_LOOP) ? BASE_LOOP : null,
     layer: plays && strings.has(LAYER_LOOP) && strings.has(LAYER_MASK) ? LAYER_LOOP : null,
+    stance:
+      plays && strings.has(STANCE_MASK) && STANCE_CLIPS.every(({ name }) => strings.has(name)),
   };
 }
 
 export const STILL = { still: true };
 
-export function skeletonPoses({ bones, base, layer, masks = false, sized = false }) {
+export function skeletonPoses({ bones, base, layer, stance, masks = false, sized = false }) {
   bones.forEach((bone, index) => {
     if (bone.parent >= index || bone.parent < -1)
       throw new Error(`the bone ${bone.name} comes before the bone that carries it`);
   });
-  const loopOf = (bone) => (bone.layered && layer?.tracks.has(bone.name) ? layer : base);
+  const loopOf = (bone) => {
+    if (bone.stanced && stance) return stance;
+    return bone.layered && layer?.tracks.has(bone.name) ? layer : base;
+  };
   const trackOf = (bone) =>
-    masks && bone.masked ? undefined : loopOf(bone)?.tracks.get(bone.name);
+    masks && (bone.masked || (bone.stanced && !stance))
+      ? undefined
+      : loopOf(bone)?.tracks.get(bone.name);
   const bound = (bone) => ({
     rotation: bone.orientation,
     position: bone.position,
@@ -471,7 +491,7 @@ export function partEntry(boneRows, source, shown, followRows = [], settle = fal
   const numberOf = new Map();
   const number = (row) => {
     if (!row) return 0;
-    const key = row.join(',');
+    const key = JSON.stringify(row);
     if (!numberOf.has(key)) {
       rows.push(row);
       numberOf.set(key, rows.length);
@@ -523,8 +543,10 @@ export function boundParts({
   mesh,
   attached = [],
   lights = [],
+  riders = [],
 }) {
   const bound = bindings.map((name) => bones.findIndex((bone) => bone.name === name));
+  const boneOfBinding = (index) => (index === null ? null : (bound[index] ?? null));
   const boneOf = vertexBindings.map((binding) => bound[binding]);
   if (
     boneOf.length !== mesh.vertices.length ||
@@ -539,7 +561,8 @@ export function boundParts({
   return {
     drawn,
     attached: [...carrying],
-    lights: lights.map((index) => (index === null ? null : (bound[index] ?? null))),
+    lights: lights.map(boneOfBinding),
+    riders: riders.map(boneOfBinding),
     source: mesh.vertices.map((vertex, i) => ({ ...vertex, bone: boneOf[i] })),
   };
 }

@@ -236,6 +236,9 @@ uniform vec4 engines[${MAX_ENGINES}];
 uniform vec4 cones[${MAX_ENGINES}];
 uniform vec3 coneHues[${MAX_ENGINES}];
 uniform float mode;
+uniform vec3 centre;
+uniform float size;
+${spinOf(MAX_LIGHT_BONES)}
 out vec2 at;
 out float seed;
 out float seen;
@@ -245,6 +248,11 @@ void main() {
   vec4 engine = engines[gl_InstanceID];
   bool cone = mode > 1.5;
   vec3 axis = vec3(0.0, 0.0, cone ? 1.0 : -1.0);
+  int follows = int(cones[gl_InstanceID].z);
+  if (follows > 0) {
+    engine.xyz = (placedBy(engine.xyz * size + centre, follows) - centre) / size;
+    axis = turnedBy(axis, follows);
+  }
   vec3 toEye = normalize(eye - engine.xyz);
   vec3 side = normalize(cross(axis, toEye));
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));

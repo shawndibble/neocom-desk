@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeTacticalMode,
   defaultTacticalMode,
   tacticalModeHulls,
   tacticalModeKind,
@@ -15,6 +16,15 @@ describe('tacticalModesFor', () => {
   it('has none for any other hull', () => {
     expect(tacticalModesFor(587)).toEqual([]);
     expect(defaultTacticalMode(587)).toBeUndefined();
+  });
+});
+
+describe('activeTacticalMode', () => {
+  it('is the fit’s own mode when the hull has it, and Defense otherwise', () => {
+    expect(activeTacticalMode(34562, 34570)).toBe(34570);
+    expect(activeTacticalMode(34562)).toBe(34564);
+    expect(activeTacticalMode(34562, 34319)).toBe(34564);
+    expect(activeTacticalMode(587, 34570)).toBeUndefined();
   });
 });
 

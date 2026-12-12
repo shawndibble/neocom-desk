@@ -173,6 +173,7 @@ describe('hologram routes', () => {
   it('keeps hulls, their normal maps, the backdrop, skin sets, decals, plane and effect textures and recess shading', () => {
     expect(asset('https://data.neocomdesk.com/hologram-skins/v3/hulls/a.1234.hull')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v3/normals/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/stances/a.json')).toBe(true);
     expect(asset('/hologram/grid.webp')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v3/sets/a.webp')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v3/decals/a.webp')).toBe(true);

@@ -1,4 +1,4 @@
-import { HULL_STRIDE, round4 } from './hologramSkins.mjs';
+import { HULL_STRIDE, round4, runLengths } from './hologramSkins.mjs';
 import {
   about,
   add,
@@ -21,6 +21,7 @@ import {
   round6,
   scale,
   skeletonPoses,
+  STANCE_CLIPS,
   STILL,
   subtract,
   unit,
@@ -28,8 +29,9 @@ import {
 
 const DEGREE = Math.PI / 180;
 
-export const MAX_MOVES = 48;
+export const MAX_MOVES = 64;
 export const MAX_KEYS = 2048;
+export const MAX_STANCE_KEYS = 16384;
 export const LOOSER = [1, 2, 4];
 
 export const MOVE_FIT = {
@@ -191,13 +193,14 @@ export function hullMoves({
   bones,
   base,
   layer,
+  stance,
   drawn,
   size,
   attached = [],
   lights = [],
   loose = 1,
 }) {
-  const poses = skeletonPoses({ bones, base, layer, masks: true, sized: true });
+  const poses = skeletonPoses({ bones, base, layer, stance, masks: true, sized: true });
   const resized = new Set();
   const measure = (index) => {
     const bone = bones[index];
@@ -338,32 +341,84 @@ const keysIn = (entry) => entry.bones.reduce((sum, bone) => sum + keyCount(bone)
 
 const carriedTurn = (number, { axis, angle }) => [number, ...axis.map(round6), round9(angle)];
 
+const sameRow = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function joinedClips(lists, still) {
+  return lists[0].map((_, i) =>
+    lists.every((list) => list[i] === null) ? null : lists.map((list) => list[i] ?? still)
+  );
+}
+
+function stanceEntry(rows) {
+  const parts = rows.flatMap((clips, i) =>
+    clips.some((row) => !sameRow(row, clips[0])) ? [i + 1] : []
+  );
+  if (parts.length === 0) return null;
+  return {
+    bones: parts,
+    ...Object.fromEntries(
+      STANCE_CLIPS.map(({ key }, clip) => [key, parts.map((number) => rows[number - 1][clip])])
+    ),
+  };
+}
+
+function riderRuns(followed, lights, cones) {
+  const runs = {};
+  const add = (key, numbers) => {
+    runs[key] = numbers.some((number) => number > 0) ? runLengths(numbers) : undefined;
+  };
+  add('lights', followed.slice(0, lights));
+  add('cones', followed.slice(lights, lights + cones));
+  add('engines', followed.slice(lights + cones));
+  return runs;
+}
+
 function fittedMoves(parts, bound, loose) {
-  const { bones, mesh, base, layer } = parts;
-  const { tracks, refused, holds, follows, plain, seams, sizes } = hullMoves({
-    bones,
-    base,
-    layer,
-    drawn: bound.drawn,
-    size: mesh.size,
-    attached: bound.attached,
-    lights: bound.lights,
-    loose,
-  });
+  const { bones, mesh, base, layer, stances = [], riderCones = 0 } = parts;
+  const riding = stances.length > 0;
+  const measured = (stances.length > 0 ? stances : [undefined]).map((stance) =>
+    hullMoves({
+      bones,
+      base,
+      layer,
+      stance,
+      drawn: bound.drawn,
+      size: mesh.size,
+      attached: riding ? [] : bound.attached,
+      lights: riding ? [...bound.lights, ...bound.riders] : bound.lights,
+      loose,
+    })
+  );
+  const refused = measured.find((clip) => clip.refused)?.refused;
   if (refused) return { fit: { ...NO_MOVING_PARTS, refused }, crowded: false };
+  const [idle] = measured;
+  const holds = [...new Set(measured.flatMap((clip) => clip.holds))];
   const held = holds.length;
   const kept = noted(holds, 'held at the idle pose for the spotlight or engine it carries');
   const none = { ...NO_MOVING_PARTS, held, notes: kept };
-  if (plain) return { fit: none, crowded: false };
+  if (measured.every((clip) => clip.plain)) return { fit: none, crowded: false };
   const unit = moveUnit(mesh.size);
+  const still = keyedTrack([IDENTITY], IDENTITY.position, 0, mesh.size);
+  const tracks = joinedClips(
+    measured.map((clip) => clip.tracks),
+    still
+  );
+  const follows = joinedClips(
+    measured.map((clip) => clip.follows),
+    still
+  );
+  const idleKeys = (found) => keysIn({ bones: found.bones.map((clips) => clips[0]) });
+  const stanceKeys = (found) => keysIn({ bones: found.bones.flat() });
   const tooManyKeys = (found) =>
-    keysIn(found) > MAX_KEYS && `${keysIn(found)} keys, more than ${MAX_KEYS}`;
-  const { entry, numbers, problem, shared } = listedParts(
+    (idleKeys(found) > MAX_KEYS && `${idleKeys(found)} keys, more than ${MAX_KEYS}`) ||
+    (stanceKeys(found) > MAX_STANCE_KEYS &&
+      `${stanceKeys(found)} stance keys, more than ${MAX_STANCE_KEYS}`);
+  const listed = listedParts(
     parts,
     bound,
     tracks,
     follows,
-    (track) => moveRow(track, unit),
+    (clips) => clips?.map((track) => moveRow(track, unit)) ?? null,
     (found) => [
       found.bones.length > MAX_MOVES &&
         `${found.bones.length} moving bones, more than ${MAX_MOVES}`,
@@ -371,21 +426,32 @@ function fittedMoves(parts, bound, loose) {
     ],
     true
   );
-  if (problem) return { fit: { ...none, problem }, crowded: problem === tooManyKeys(entry) };
-  if (entry === null) return { fit: none, crowded: false };
+  const { numbers, problem, shared } = listed;
+  if (problem) return { fit: { ...none, problem }, crowded: problem === tooManyKeys(listed.entry) };
+  if (listed.entry === null) return { fit: none, crowded: false };
+  const entry = {
+    ...listed.entry,
+    bones: listed.entry.bones.map((clips) => clips[0]),
+    ...(riding ? riderRuns(numbers.slice(bones.length), bound.lights.length, riderCones) : {}),
+  };
   const turns = new Map();
-  [...tracks, ...follows].forEach((track, i) => {
-    if (track?.carry && numbers[i] > 0) turns.set(numbers[i], track.carry);
+  [...tracks, ...follows].forEach((clips, i) => {
+    if (clips?.[0].carry && numbers[i] > 0) turns.set(numbers[i], clips[0].carry);
   });
   const carries = [...turns]
     .sort(([a], [b]) => a - b)
     .flatMap(([number, turn]) => carriedTurn(number, turn));
+  const stance = stances.length > 0 ? stanceEntry(listed.entry.bones) : null;
   const fit = {
     ...NO_MOVING_PARTS,
     entry: { unit, ...entry, ...(carries.length > 0 ? { carries } : {}) },
+    ...(stance ? { stances: stance } : {}),
     notes: [
-      ...noted(seams, 'ends its loop away from where it starts'),
-      ...noted(sizes, 'changes size, and is shown at the size it is bound at'),
+      ...noted(idle.seams, 'ends its loop away from where it starts'),
+      ...noted(
+        [...new Set(measured.flatMap((clip) => clip.sizes))],
+        'changes size, and is shown at the size it is bound at'
+      ),
       ...kept,
       ...(shared > 0 ? [`${shared} vertices two parts share follow one of them`] : []),
       ...(loose > 1
