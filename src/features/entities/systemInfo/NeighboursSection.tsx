@@ -10,6 +10,7 @@ import { loadJumpGraph } from '@/sde/jumpGraph';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
 import { PlaceLink } from '../EntityLink';
 import { InfoSection } from './InfoSection';
+import { LastHourMeta } from './LastHourMeta';
 import { NO_DATA } from './StatTile';
 
 export function NeighboursSection({ systemId }: { systemId: number }) {
@@ -19,10 +20,14 @@ export function NeighboursSection({ systemId }: { systemId: number }) {
     return graph && systems ? neighbourSystems(graph, systems, systemId) : [];
   }, [systemId]);
   const neighbours = useKeyedLoad(String(systemId), read).data ?? [];
-  const kills = useWindowedLoad('activity', loadSystemActivity, STALE_AFTER.default).data?.kills;
+  const activity = useWindowedLoad('activity', loadSystemActivity, STALE_AFTER.default).data;
+  const kills = activity?.kills;
   if (neighbours.length === 0) return null;
   return (
-    <InfoSection title={t('placeInfo.system.neighbours')} meta={t('placeInfo.system.lastHour')}>
+    <InfoSection
+      title={t('placeInfo.system.neighbours')}
+      meta={<LastHourMeta fetchedAt={activity?.fetchedAt} />}
+    >
       <ul>
         {neighbours.map((n) => {
           const count = kills ? (kills.get(n.id)?.shipKills ?? 0) : null;
