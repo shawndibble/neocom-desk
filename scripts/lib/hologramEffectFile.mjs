@@ -32,6 +32,39 @@ export const MESH_AREAS = [
 ];
 const AREAS = Object.fromEntries(MESH_AREAS.map((name) => [name, 'list']));
 
+const LIGHT_GROUP = {
+  name: 'string',
+  display: 'bool',
+  factionColor: 'uint',
+  useFactionColor: 'bool',
+  customColor: 4,
+  attributeModifiers: 'list',
+};
+const POINT_GROUP = {
+  ...LIGHT_GROUP,
+  radius: 'float',
+  innerRadius: 'float',
+  brightness: 'float',
+  lightProfilePath: 'wstring',
+  staticOffsetTranslation: 3,
+  staticOffsetRotation: 4,
+};
+const MODIFIER = {
+  name: 'string',
+  lifeTimeFormula: 'uint',
+  activationOverLifetime: 'object',
+  crossFadeDuration: 'float',
+  crossFadeIntensity: 'float',
+  crossFadeCurve: 'uint',
+  perInstanceOffset: 'float',
+  attributeMultiplier: 'float',
+  startsActive: 'bool',
+  restartPlayTimeWhenInactive: 'bool',
+  active: 'bool',
+  delayedActivation: 'float',
+};
+const BUCKET = { ...MODIFIER, attributeModifiers: 'list' };
+
 const CHANNEL = { name: 'string', keys: 'keys', timeOffset: 'float', timeScale: 'float' };
 const ENDS = { extrapolationBefore: 'uint', extrapolationAfter: 'uint' };
 
@@ -46,6 +79,15 @@ const STRUCTS = {
     size: 24,
     read: (row, strings) => ({ name: stringAt(row, 0, strings), value: floatsAt(row, 8, 4) }),
   },
+  locators: {
+    size: 48,
+    read: (row) => ({
+      position: floatsAt(row, 0, 3),
+      rotation: floatsAt(row, 12, 4),
+      scaling: floatsAt(row, 28, 3),
+      boneIndex: row.readUInt32LE(40),
+    }),
+  },
   keys: {
     size: 20,
     read: (row) => ({
@@ -58,6 +100,13 @@ const STRUCTS = {
   },
 };
 
+const EXPRESSION_INPUTS = {
+  inputs: 'list',
+  input1: 'float',
+  input2: 'float',
+  input3: 'float',
+  input4: 'float',
+};
 export const EFFECT_CLASSES = {
   EveChildContainer: {
     ...CHILD,
@@ -66,7 +115,108 @@ export const EFFECT_CLASSES = {
     controllers: 'list',
     inheritProperties: 'object',
     displayFilter: 'uint',
+    alwaysOn: 'bool',
   },
+  EveChildSmartLightSet: { ...CHILD, distribution: 'object', lightGroups: 'list' },
+  EveBaseDistributionMethod: {
+    placementGenerators: 'list',
+    spawnTriggers: 'list',
+    spawnModifiers: 'list',
+    lifetimeModifiers: 'list',
+    locationsCanReTrigger: 'bool',
+    timeOutOnTriggering: 'float',
+    playtimeMultiplier: 'float',
+  },
+  EveDistributionPlacementGeneratorParentLocators: { locatorSetName: 'string' },
+  EveDistributionPlacementGeneratorLocators: { locators: 'locators' },
+  EveDistributionSpawnerBurst: {
+    completeness: 'float',
+    additionalTriggersPerBurst: 'uint',
+    delayBeforeInitialBurst: 'float',
+  },
+  EveSmartLightColorShareGroup: { ...LIGHT_GROUP, lightGroups: 'list' },
+  EveSmartLightQuad: {
+    ...LIGHT_GROUP,
+    effect: 'object',
+    brightness: 'float',
+    softQuad: 'bool',
+    staticOffsetTranslation: 3,
+    staticQuadScale: 3,
+  },
+  EveSmartLightPointLight: POINT_GROUP,
+  EveSmartLightSpotLight: { ...POINT_GROUP, innerAngle: 'float', outerAngle: 'float' },
+  EveSmartLightMesh: {
+    ...LIGHT_GROUP,
+    mesh: 'object',
+    minScreenSize: 'float',
+    castShadows: 'bool',
+    rotationConstraint: 'uint',
+    staticOffsetRotation: 4,
+    staticOffsetTranslation: 3,
+    staticOffsetScale: 3,
+    shaderParamColorName: 'string',
+  },
+  EveSmartLightAttributeModifierColor: {
+    ...MODIFIER,
+    factionColor: 'uint',
+    useFactionColor: 'bool',
+    blendColor: 4,
+    blendValue: 'float',
+    brightnessMultiplier: 'float',
+    saturationMultiplier: 'float',
+  },
+  EveSmartLightAttributeModifierNoise: {
+    ...MODIFIER,
+    noiseAmplitude: 'float',
+    noiseFrequency: 'float',
+    noiseOctaves: 'uint',
+  },
+  EveSmartLightAttributeModifierControllerVariableListener: {
+    ...BUCKET,
+    variableName: 'string',
+    value: 'float',
+    defaultValue: 'float',
+    invertReceivedValue: 'bool',
+  },
+  EveSmartLightAttributeModifierExpressionBucket: {
+    ...BUCKET,
+    expression: 'string',
+    expressionInputs: 'list',
+  },
+  EveSmartLightAttributeModifierCameraDependency: {
+    ...BUCKET,
+    minimumActivation: 'float',
+    maximumActivation: 'float',
+    useCameraDistance: 'bool',
+    inverseDistanceFormula: 'bool',
+    minimumDistance: 'float',
+    maximumDistance: 'float',
+    useCameraLookAt: 'bool',
+    inverselookAtFormula: 'bool',
+    lookAtIntensity: 'float',
+    lookAtVisionCone: 'float',
+    useCameraPlacement: 'bool',
+    inversePlacementFormula: 'bool',
+    placementIntensity: 'float',
+    overwritePosition: 'bool',
+    overwriteObjectDirection: 'bool',
+    positionOverwrite: 3,
+    angleOverwrite: 3,
+  },
+  Tr2InstancedMesh: {
+    name: 'string',
+    display: 'bool',
+    geometryResPath: 'string',
+    instanceGeometryResPath: 'string',
+    instanceGeometryResource: 'object',
+    instanceMeshIndex: 'uint',
+    boundsMethod: 'uint',
+    maxInstanceSize: 'float',
+    minBounds: 3,
+    maxBounds: 3,
+    ...AREAS,
+  },
+  Tr2DirectInstanceData: { aabbMin: 3, aabbMax: 3, count: 'uint' },
   EveChildMesh: { ...CHILD, mesh: 'object', sortValueOffset: 'float', sortValueScale: 'float' },
   EveChildQuad: { ...CHILD, effect: 'object', color: 4, brightness: 'float' },
   EveChildInheritProperties: {},
@@ -131,6 +281,14 @@ export const EFFECT_CLASSES = {
   },
   Tr2CurveSetRange: { name: 'string', startTime: 'float', endTime: 'float', looped: 'bool' },
   Tr2CurveScalar: { ...CHANNEL, ...ENDS },
+  Tr2CurveScalarExpression: { name: 'string', expression: 'string', ...EXPRESSION_INPUTS },
+  Tr2CurveEulerRotationExpression: {
+    name: 'string',
+    expressionYaw: 'string',
+    expressionPitch: 'string',
+    expressionRoll: 'string',
+    ...EXPRESSION_INPUTS,
+  },
   Tr2CurveVector3: { name: 'string', x: 'embed', y: 'embed', z: 'embed' },
   Tr2CurveColor: {
     name: 'string',
@@ -193,6 +351,13 @@ export const EFFECT_CLASSES = {
     speed: 'float',
     destinationType: 'uint',
     path: 'string',
+  },
+  Tr2ActionOverlay: {
+    path: 'string',
+    overlayName: 'string',
+    targetAnotherOwner: 'string',
+    addOnStart: 'bool',
+    removeOnStop: 'bool',
   },
   Tr2ActionPlaySound: {
     emitter: 'string',

@@ -87,6 +87,14 @@ function measureExtractors(pins: readonly PlanetPin[]): MeasuredExtractor[] {
   }));
 }
 
+export function allExtractionStopped(colony: BuiltColonyAdvice): boolean {
+  return (
+    colony.extractors.length > 0 &&
+    colony.stoppedExtraction !== null &&
+    colony.stoppedExtraction.count >= colony.extractors.length
+  );
+}
+
 export function builtAdvice(
   planet: CharacterPlanet,
   detail: CharacterPlanetDetail | undefined,

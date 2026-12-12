@@ -10,6 +10,7 @@ import {
   parseHull,
   readChildSets,
   readHazeSets,
+  readLocatorSets,
   readControllers,
   readDecalSets,
   readPlaneSets,
@@ -52,11 +53,17 @@ import {
   effectEntries,
   effectMeshes,
   effectTextures,
+  listed,
   pickEffects,
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
-import { pickPointLights } from '../lib/hologramPointLights.mjs';
-import { pickGlows } from '../lib/hologramGlows.mjs';
+import { pickPointLights, unflownProblems } from '../lib/hologramPointLights.mjs';
+import {
+  pickSmartLights,
+  smartLightEntries,
+  smartLightMeshes,
+} from '../lib/hologramSmartLights.mjs';
+import { MAX_GLOW_PAIRS, MAX_GLOWS, pickGlows } from '../lib/hologramGlows.mjs';
 import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
 import { restPlaced } from '../lib/hologramMoves.mjs';
 import { dropFloatingPieces } from '../../src/features/fittings/ring/hologram/floatingPieces.ts';
@@ -168,28 +175,13 @@ const planePicks = {};
 const factionColors = {};
 const factionPlanes = {};
 const effectPicks = {};
-const POINT_LIT_HULLS = [
-  'oreba1_t1',
-  'oreba1_t2',
-  'oreba2_t1',
-  'oreba2_t2',
-  'oreba3_t1',
-  'oreba3_t2',
-  'soctb1_t1',
-  'soctbc1_t1',
-  'soctde1_t1',
-  'soctf1_t1',
-];
+const smartPicks = {};
+const POINT_LIGHTS_OFF = ['angdn1_t1', 'afaux1_t1', 'mfaux1_t1', 'mca1_t1', 'gca1_t1'];
 const lightPicks = {};
-const GLOW_DECAL_HULLS = [
-  'oreba1_t1',
-  'oreba1_t2',
-  'oreba2_t1',
-  'oreba2_t2',
-  'oreba3_t1',
-  'oreba3_t2',
-];
+const GLOW_DECALS_OFF = [];
 const glowPicks = {};
+const glowsDropped = [];
+const glowsMirrored = [];
 const factionGroups = {};
 const sets = new Map();
 const problems = [];
@@ -231,17 +223,11 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     }
     try {
       hullDecals[hullName] = { sets: readDecalSets(sof()), centre, size };
-      if (GLOW_DECAL_HULLS.includes(hullName)) {
+      if (!GLOW_DECALS_OFF.includes(hullName)) {
         const picked = pickGlows(hullDecals[hullName].sets, centre, size);
         if (picked.sets.length > 0) glowPicks[hullName] = picked;
-        if (picked.dropped > 0)
-          problems.push(
-            `${hullName}: ${picked.dropped} glow decals past the most a hull may carry`
-          );
-        if (picked.mirrored > 0)
-          problems.push(
-            `${hullName}: ${picked.mirrored} glow decals in a mirrored box, so they are not drawn`
-          );
+        if (picked.dropped > 0) glowsDropped.push(hullName);
+        if (picked.mirrored > 0) glowsMirrored.push(hullName);
       }
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
@@ -271,12 +257,14 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     }
     try {
       const sets = readChildSets(sof());
-      if (sets.length > 0)
+      if (sets.length > 0) {
         effectPicks[hullName] = { sets, controllers: readControllers(sof()), centre, size };
+        smartPicks[hullName] = { sets, locatorSets: readLocatorSets(sof()), centre, size };
+      }
     } catch (error) {
       problems.push(`${hullName}: its effects could not be read (${error.message})`);
     }
-    if (POINT_LIT_HULLS.includes(hullName)) {
+    if (!POINT_LIGHTS_OFF.includes(hullName)) {
       try {
         lightPicks[hullName] = {
           sets: readChildSets(sof()),
@@ -505,30 +493,53 @@ const { picked: effectDraws, problems: effectPickProblems } = await pickEffects(
   picks: effectPicks,
   types: Object.values(types),
   factionGroups,
-  pointLit: POINT_LIT_HULLS,
+  pointLit: Object.keys(lightPicks),
 });
 problems.push(...effectPickProblems);
 const { pointLights, problems: pointLightProblems } = await pickPointLights({
   reader: effectReader,
   picks: lightPicks,
-  hulls: POINT_LIT_HULLS,
   types: Object.values(types),
   factionGroups,
   factionColors,
 });
 problems.push(...pointLightProblems);
+if (glowsDropped.length > 0)
+  problems.push(
+    `glow decals left out on ${listed(glowsDropped)}: the faintest, past the ${MAX_GLOWS} decals and ${MAX_GLOW_PAIRS} pairs of textures a hull may carry`
+  );
+if (glowsMirrored.length > 0)
+  problems.push(
+    `glow decals left out on ${listed(glowsMirrored)}: they sit in a mirrored box, so they are not drawn`
+  );
+const flownHulls = new Set(typeHulls.values());
+problems.push(
+  ...unflownProblems('point lights', POINT_LIGHTS_OFF, flownHulls),
+  ...unflownProblems('glow decals', GLOW_DECALS_OFF, flownHulls)
+);
+const { picked: smartPicked, problems: smartPickProblems } = await pickSmartLights({
+  reader: effectReader,
+  picks: smartPicks,
+  types: Object.values(types),
+  factionGroups,
+  factionColors,
+});
+problems.push(...smartPickProblems);
+const smartParts = smartLightMeshes(smartPicked);
 const drawnEffects = Object.values(effectDraws).flatMap((pick) =>
   pick.sets.map((set) => set.draws)
 );
 const effectGeometry = new Map();
-for (const path of effectMeshes(drawnEffects)) {
+for (const path of new Set([...effectMeshes(drawnEffects), ...smartParts.meshes])) {
   try {
     effectGeometry.set(path, await effectReader.mesh(path));
   } catch (error) {
     problems.push(`effect mesh ${path}: ${error.message}`);
   }
 }
-const effectManifest = await textureManifest('effect', effectTextures(drawnEffects));
+const effectManifest = await textureManifest('effect', [
+  ...new Set([...effectTextures(drawnEffects), ...smartParts.textures]),
+]);
 execFileSync(
   'uv',
   [
@@ -604,14 +615,19 @@ const {
 } = planeEntries(glowPicks, planeFiles, Object.values(types), factionColors, {}, 'glow decal');
 problems.push(...glowProblems);
 const effectFiles = await textureFiles('effect', effectManifest);
-const { effects, problems: effectProblems } = effectEntries(
-  effectDraws,
+const {
+  effects,
+  carried: effectVertices,
+  problems: effectProblems,
+} = effectEntries(effectDraws, effectGeometry, effectFiles, Object.values(types), factionGroups);
+problems.push(...effectProblems);
+const { smartLights, problems: smartLightProblems } = smartLightEntries(
+  smartPicked,
   effectGeometry,
   effectFiles,
-  Object.values(types),
-  factionGroups
+  effectVertices
 );
-problems.push(...effectProblems);
+problems.push(...smartLightProblems);
 const occlusion = {};
 for (const { name } of occlusionManifest) {
   if (!existsSync(join(out, 'occlusion', `${name}.webp`))) {
@@ -649,6 +665,7 @@ await writeFile(
     glowTints,
     effects,
     pointLights,
+    smartLights,
     occlusion,
     factions,
   })

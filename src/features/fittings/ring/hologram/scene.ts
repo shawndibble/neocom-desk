@@ -13,7 +13,7 @@ import { createGlowLayer } from './glowLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import { packPointLights } from './pointLights';
-import { recessShading, type Cone, type IdlePose, type Skin } from './skin';
+import { recessShading, skinEffects, type Cone, type IdlePose, type Skin } from './skin';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 import { unpackMoves } from './moves';
 import {
@@ -495,7 +495,7 @@ export function createScene(
       gl.uniform3fv(programs.skin.uniform('pointHues'), pointLights.hues);
       planes.set(skin.planes, skin.planeTints);
       glows.set(skin.glows, skin.glowTints);
-      effects.set(skin.effects);
+      effects.set(skinEffects(skin));
       renderShadow();
       return reach;
     },

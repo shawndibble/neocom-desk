@@ -357,14 +357,16 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
   })();
   const extractorTone = stopped ? 'danger' : row.status === 'expiring' ? 'warning' : 'success';
 
-  const storageRight =
-    storage.hoursToFull === null
+  const storageRight = storage.extractionStopped
+    ? t('piColonies.notFilling')
+    : storage.hoursToFull === null
       ? t('piColonies.unknown')
       : storage.hoursToFull >= 336
         ? t('piColonies.overTwoWeeks')
         : hoursLabel(storage.hoursToFull);
-  const storageNote =
-    storage.hoursToFull === null
+  const storageNote = storage.extractionStopped
+    ? t('piColonies.storageStopped')
+    : storage.hoursToFull === null
       ? t('piColonies.storageUnknown')
       : storage.fillsBeforeHaul
         ? t('piColonies.stalls', { span: hoursLabel(storage.stallHours) })

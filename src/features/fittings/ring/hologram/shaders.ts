@@ -1,6 +1,6 @@
 import { LIGHT_SAMPLES } from './gl';
 import { MAX_GLOWS } from './glows';
-import { MAX_POINT_LIGHTS } from './pointLights';
+import { MAX_POINT_LIGHTS, POINT_KNEE, POINT_PEAK } from './pointLights';
 import { MAX_BONES, MAX_LIGHT_BONES } from './pose';
 
 export const MAX_LIGHTS = 64;
@@ -394,6 +394,8 @@ out vec4 colour;
 const float PI = 3.14159265;
 const float POINT_GAIN = 0.2;
 const float POINT_CORE = 8.0;
+const float POINT_KNEE = ${POINT_KNEE.toFixed(4)};
+const float POINT_PEAK = ${POINT_PEAK.toFixed(4)};
 const float PAINT_GLOSS = 0.4;
 const vec3 PAINT_FRESNEL = vec3(0.039);
 const vec3 DUST_FRESNEL = vec3(0.019, 0.017, 0.014);
@@ -457,6 +459,13 @@ vec3 sheen(vec3 fresnel, float roughness, vec3 normal, vec3 toEye, vec3 toLight)
   return schlick(fresnel, vh) * (a2 / (PI * spread * spread)) * seen;
 }
 
+vec3 cappedLight(vec3 shed) {
+  float most = max(shed.r, max(shed.g, shed.b));
+  if (most <= POINT_KNEE) return shed;
+  float room = POINT_PEAK - POINT_KNEE;
+  return shed * ((POINT_KNEE + room * (1.0 - exp((POINT_KNEE - most) / room))) / most);
+}
+
 vec3 pointLit(vec3 surface, vec3 normal) {
   vec3 lit = vec3(0.0);
   for (int i = 0; i < ${MAX_POINT_LIGHTS}; i++) {
@@ -471,7 +480,7 @@ vec3 pointLit(vec3 surface, vec3 normal) {
     float shed = near * near / (1.0 + POINT_CORE * far) * max(dot(normal, toLight), 0.0);
     lit += pointHues[i] * shed;
   }
-  return lit * surface * (POINT_GAIN / PI);
+  return cappedLight(lit * surface * (POINT_GAIN / PI));
 }
 
 void main() {
@@ -769,6 +778,8 @@ export const flareShaders: Shaders = [
   `${common}
 layout(location = 0) in vec4 place;
 layout(location = 1) in vec4 glow;
+layout(location = 2) in vec4 aim;
+layout(location = 3) in vec4 turn;
 out vec2 at;
 out vec3 hue;
 
@@ -777,8 +788,10 @@ const float QUARTER_TURNS = 0.63661977;
 void main() {
   at = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   vec3 seen = view * (place.xyz - eye);
-  float aim = asin(clamp(seen.z / length(seen), 0.0, 1.0)) * QUARTER_TURNS;
-  hue = glow.yzw * aim * aim;
+  float ahead = asin(clamp(seen.z / length(seen), 0.0, 1.0)) * QUARTER_TURNS;
+  float front = max(0.0, dot(normalize(eye - place.xyz), aim.xyz));
+  float away = aim.w > 0.0 ? 1.0 - front : front;
+  hue = mix(glow.yzw, turn.xyz, away * turn.w) * (1.0 - abs(aim.w) * away) * ahead * ahead;
   seen.xy += (at - 0.5) * vec2(place.w, glow.x);
   gl_Position = vec4(seen.xy * FOCAL, seen.z - 0.1, seen.z);
 }`,

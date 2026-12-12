@@ -4,7 +4,9 @@ import {
   pickPointLights,
   pointLightEntry,
   POINT_LIGHT_CAP,
+  POINT_LIGHT_FLOOR,
   restLights,
+  unflownProblems,
 } from './hologramPointLights.mjs';
 import { MAX_POINT_LIGHTS } from '../../src/features/fittings/ring/hologram/pointLights';
 
@@ -357,21 +359,61 @@ describe('pointLightEntry', () => {
     return [entry.length / 7, dropped];
   };
 
-  it('keeps the brightest eight and counts the rest', () => {
-    expect(kept([9, 9, 9, 9, 9, 9, 2, 2, 1])).toEqual([POINT_LIGHT_CAP, 1]);
+  const run = (level, count) => Array.from({ length: count }, () => level);
+
+  it('keeps the brightest the ring has room for and counts the rest', () => {
+    expect(kept([...run(9, POINT_LIGHT_CAP - 2), 2, 2, 1])).toEqual([POINT_LIGHT_CAP, 1]);
     expect(kept([3, 2, 1])).toEqual([3, 0]);
   });
 
   it('drops whole a group of equally bright lights that the cap would cut', () => {
-    expect(kept([9, 9, 9, 9, 9, 9, 2, 2, 2, 2])).toEqual([6, 4]);
-    expect(kept([9, 2, 2, 2, 2, 2, 2, 2, 2])).toEqual([1, 8]);
+    expect(kept([...run(9, POINT_LIGHT_CAP - 2), 2, 2, 2, 2])).toEqual([POINT_LIGHT_CAP - 2, 4]);
+    expect(kept([9, ...run(2, POINT_LIGHT_CAP)])).toEqual([1, POINT_LIGHT_CAP]);
   });
 
   it('never empties a hull: the brightest group is cut at the cap when it alone passes it', () => {
-    const flood = Array.from({ length: 12 }, () => 5);
+    const flood = run(5, POINT_LIGHT_CAP + 4);
     expect(kept(flood)).toEqual([POINT_LIGHT_CAP, 4]);
     const { entry } = pointLightEntry(row(flood), [0, 0, 0], 1);
-    expect(entry.filter((_, i) => i % 7 === 0)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(entry.filter((_, i) => i % 7 === 0)).toEqual(
+      Array.from({ length: POINT_LIGHT_CAP }, (_, x) => x)
+    );
+  });
+
+  it('leaves out a light too faint to show, counted apart from the cap', () => {
+    const { entry, dropped, faint } = pointLightEntry(
+      row([POINT_LIGHT_FLOOR * 3, POINT_LIGHT_FLOOR, POINT_LIGHT_FLOOR * 0.9, 0.1]),
+      [0, 0, 0],
+      1
+    );
+    expect([entry.length / 7, dropped, faint]).toEqual([2, 0, 2]);
+  });
+
+  it('weighs faint lights at one place as the one light they add up to', () => {
+    const half = lit(POINT_LIGHT_FLOOR * 0.6);
+    expect(pointLightEntry([half, half], [0, 0, 0], 1)).toMatchObject({ faint: 0, dropped: 0 });
+    expect(pointLightEntry([half], [0, 0, 0], 1)).toEqual({ entry: [], dropped: 0, faint: 1 });
+  });
+
+  it('does not split a mirrored pair that straddles the cap', () => {
+    const port = { ...lit(2, 40), at: [40, 3, 0] };
+    const starboard = { ...lit(2, 40), at: [40, -3, 0] };
+    const brighter = row(run(9, POINT_LIGHT_CAP - 1));
+    const { entry, dropped } = pointLightEntry([...brighter, port, starboard], [0, 0, 0], 1);
+    expect([entry.length / 7, dropped]).toEqual([POINT_LIGHT_CAP - 1, 2]);
+    expect(entry.filter((_, i) => i % 7 === 0)).not.toContain(40);
+  });
+
+  it('takes the floor before the cap: a faint light is never counted against the cap', () => {
+    const faint = run(POINT_LIGHT_FLOOR / 2, 2);
+    const {
+      entry,
+      dropped,
+      faint: tooFaint,
+    } = pointLightEntry(row([...run(9, POINT_LIGHT_CAP - 1), ...faint]), [0, 0, 0], 1);
+    expect([entry.length / 7, dropped, tooFaint]).toEqual([POINT_LIGHT_CAP - 1, 0, 2]);
+    const full = pointLightEntry(row([...run(9, POINT_LIGHT_CAP), ...faint]), [0, 0, 0], 1);
+    expect([full.entry.length / 7, full.dropped, full.faint]).toEqual([POINT_LIGHT_CAP, 0, 2]);
   });
 
   it('caps a hull at what the ring shader takes', () => {
@@ -401,16 +443,14 @@ describe('pickPointLights', () => {
     ...over,
   });
 
-  it('gives each listed hull its lights once for each faction that flies it', async () => {
+  it('gives each hull it is handed its lights once for each faction that flies it', async () => {
     const { pointLights, problems } = await pickPointLights({
       reader,
-      picks: { hulk: pick(), other: pick(), bare: pick({ sets: [] }) },
-      hulls: ['hulk', 'bare', 'absent'],
+      picks: { hulk: pick(), bare: pick({ sets: [] }) },
       types: [
         ['hulk', 'blue'],
         ['hulk', 'blue'],
         ['hulk', 'orange'],
-        ['other', 'blue'],
         ['bare', 'blue'],
       ],
       factionGroups: { blue: ['primary'], orange: ['primary', 'fx'] },
@@ -422,9 +462,20 @@ describe('pickPointLights', () => {
         orange: [0, 0, 0, 0.5, 6, 2, 0],
       },
     });
+    expect(problems).toEqual(['point lights left out on 1 hulls (hulk): a spot light']);
+  });
+
+  it('names a hull whose lights are too faint to show', async () => {
+    const { pointLights, problems } = await pickPointLights({
+      reader,
+      picks: { hulk: pick() },
+      types: [['hulk', 'blue']],
+      factionGroups: { blue: ['primary'] },
+      factionColors: { blue: { Reactor: [0, 0, POINT_LIGHT_FLOOR / 2] } },
+    });
+    expect(pointLights).toEqual({});
     expect(problems).toEqual([
-      'point lights left out on 1 hulls (hulk): a spot light',
-      'point lights left out on 1 hulls (absent): the hull is not in this build',
+      `point lights left out on 1 hulls (hulk): too faint to show, under a level of ${POINT_LIGHT_FLOOR}`,
     ]);
   });
 
@@ -440,7 +491,6 @@ describe('pickPointLights', () => {
           ],
         }),
       },
-      hulls: ['hulk'],
       types: [['hulk', 'blue']],
       factionGroups: { blue: ['primary'] },
       factionColors: { blue: { Reactor: [0, 0, 3] } },
@@ -449,6 +499,21 @@ describe('pickPointLights', () => {
     expect(problems.toSorted()).toEqual([
       'point lights left out on 1 hulls (hulk): a child set could not be read',
       'point lights left out on 1 hulls (hulk): not a .black file',
+    ]);
+  });
+});
+
+describe('unflownProblems', () => {
+  const flown = new Set(['hulk', 'nyx']);
+
+  it('says nothing when every hull named is one a ship flies, built now or not', () => {
+    expect(unflownProblems('point lights', ['nyx'], flown)).toEqual([]);
+    expect(unflownProblems('point lights', [], flown)).toEqual([]);
+  });
+
+  it('names a hull no ship flies, so a mistyped name is not silently lit', () => {
+    expect(unflownProblems('glow decals', ['nyx', 'nix', 'hulc'], flown)).toEqual([
+      'glow decals are switched off for nix, hulc, which no ship flies: check the name',
     ]);
   });
 });

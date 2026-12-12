@@ -1,9 +1,11 @@
 import { groupsOf, indicesOf } from './boosters.mjs';
 import { parseEffectFile, parseEffectParts } from '../lib/hologramEffectFile.mjs';
-import { effectDraws, restActions, restEffect } from '../lib/hologramEffects.mjs';
+import { effectDraws, restActions, restEffect, SMART_LIGHT_SET } from '../lib/hologramEffects.mjs';
 import { restLights } from '../lib/hologramPointLights.mjs';
+import { restSmartLights } from '../lib/hologramSmartLights.mjs';
 
 const PLAYS = 'Tr2ActionPlayCurveSet';
+const NO_SMART_LIGHTS = { flares: [], beams: [], lamps: 0, skipped: [] };
 const black = (path) => path.replace(/\.red$/i, '.black');
 
 export function createEffectReader(open, readGr2) {
@@ -24,6 +26,11 @@ export function createEffectReader(open, readGr2) {
       const played = await playedAtRest(controllers);
       const root = parseEffectParts(await open(black(item.redFilePath)));
       return restLights(root, item, played, colors);
+    },
+    async smartLights(item, locatorSets, colors) {
+      const bytes = await open(black(item.redFilePath));
+      if (!bytes.includes(SMART_LIGHT_SET)) return NO_SMART_LIGHTS;
+      return restSmartLights(parseEffectParts(bytes), item, locatorSets, colors);
     },
     async draws(controllers, item) {
       const played = await playedAtRest(controllers);

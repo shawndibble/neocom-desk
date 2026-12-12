@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderFloor } from './orderFloor';
+import { orderFloor, netPerUnitAt } from './orderFloor';
 import { relistBreakEvenPrice, breakEvenPrice, salesTaxPct } from '@/engine/industry/fees';
 
 describe('orderFloor', () => {
@@ -309,5 +309,12 @@ describe('orderFloor', () => {
     expect(orderFloor({ ...inputs, feeDiscountFactor: 0.5 })!.relist).toBe(
       orderFloor(inputs)!.relist
     );
+  });
+});
+
+describe('netPerUnitAt', () => {
+  it('nets a unit sold at a price against the fill floor, since a sale with no edit owes tax and no second broker fee', () => {
+    expect(netPerUnitAt(500, { relist: 700, fill: 600 })).toBe(-100);
+    expect(netPerUnitAt(650, { relist: 700, fill: 600 })).toBe(50);
   });
 });
