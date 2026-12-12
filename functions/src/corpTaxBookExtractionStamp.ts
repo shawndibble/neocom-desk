@@ -1,6 +1,10 @@
 import type { DocumentReference, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
-import type { MirrorExtraction, ObservedRow } from './corpTaxBookEngine.js';
+import {
+  earliestMatchingDecay,
+  type MirrorExtraction,
+  type ObservedRow,
+} from './corpTaxBookEngine.js';
 import { restampPlan, stampExtractionIds } from './corpTaxBookSyncEngine.js';
 
 const PAGE = 400;
@@ -14,13 +18,25 @@ export interface StampContext {
   expiryHours: Record<string, number>;
 }
 
+const oldestDate = (rows: readonly ObservedRow[]) =>
+  rows.reduce((min, r) => (r.date < min ? r.date : min), rows[0].date);
+
 export async function loadStampContext(
   db: Firestore,
   corporationId: number,
-  incoming: readonly MirrorExtraction[] = []
+  incoming: readonly MirrorExtraction[] = [],
+  forRows?: readonly ObservedRow[]
 ): Promise<StampContext> {
   const book = bookOf(db, corporationId);
-  const [snap, stored] = await Promise.all([book.get(), book.collection('extractions').get()]);
+  const extractions = book.collection('extractions');
+  const [snap, stored] = await Promise.all([
+    book.get(),
+    forRows?.length
+      ? extractions
+          .where('naturalDecayTime', '>=', earliestMatchingDecay(oldestDate(forRows)))
+          .get()
+      : extractions.get(),
+  ]);
   const byId = new Map<string, MirrorExtraction>();
   const key = (x: MirrorExtraction) => `${x.structureId}_${Date.parse(x.extractionStartTime)}`;
   for (const d of stored.docs) byId.set(d.id, d.data() as MirrorExtraction);

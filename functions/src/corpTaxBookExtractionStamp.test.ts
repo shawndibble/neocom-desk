@@ -6,6 +6,7 @@ import {
   stampBook,
   stampRows,
 } from './corpTaxBookExtractionStamp.js';
+import { mergeObservedInto, type BookDeps } from './corpTaxBookStore.js';
 
 type Row = Record<string, unknown>;
 
@@ -19,7 +20,13 @@ const PULL = {
 const PULL_ID = `1000_${Date.parse(PULL.extractionStartTime)}`;
 
 function fakeDb(rows: Record<string, Row>, extractions: Row[] = [PULL], bookData: Row = {}) {
-  const state = { rows, marked: undefined as Row | undefined, commits: 0, bookData };
+  const state = {
+    rows,
+    marked: undefined as Row | undefined,
+    commits: 0,
+    bookData,
+    extractionSince: [] as (string | undefined)[],
+  };
   const snap = (id: string) => ({
     id,
     ref: { id },
@@ -49,15 +56,25 @@ function fakeDb(rows: Record<string, Row>, extractions: Row[] = [PULL], bookData
         get: async () => ({ data: () => state.bookData }),
         collection: (name: string) => {
           if (name === 'observed') return { ...query(), doc: (id: string) => ({ id }) };
-          if (name === 'extractions')
+          if (name === 'extractions') {
+            const read = (query?: string, since?: string) => async () => {
+              state.extractionSince.push(query);
+              return {
+                docs: extractions
+                  .filter((x) => since === undefined || String(x.naturalDecayTime) >= since)
+                  .map((x) => ({
+                    id: `${x.structureId}_${Date.parse(String(x.extractionStartTime))}`,
+                    data: () => x,
+                  })),
+              };
+            };
             return {
-              get: async () => ({
-                docs: extractions.map((x) => ({
-                  id: `${x.structureId}_${Date.parse(String(x.extractionStartTime))}`,
-                  data: () => x,
-                })),
+              get: read(),
+              where: (f: string, op: string, since: string) => ({
+                get: read(`${f} ${op} ${since}`, since),
               }),
             };
+          }
           return {
             doc: () => ({
               get: async () => ({ exists: state.marked !== undefined }),
@@ -160,6 +177,57 @@ describe('loadStampContext', () => {
     const { db } = fakeDb({}, [fired]);
     const ctx = await loadStampContext(db, 1, [{ ...PULL, laserFiredAt: undefined }]);
     expect(ctx.extractions[0]?.laserFiredAt).toBe('2026-10-17T12:00:00.000Z');
+  });
+});
+
+const OLD_PULL = {
+  structureId: 1000,
+  moonId: 40,
+  extractionStartTime: '2026-01-04T12:00:00.000Z',
+  chunkArrivalTime: '2026-01-10T12:00:00.000Z',
+  naturalDecayTime: '2026-01-10T15:00:00.000Z',
+};
+
+const observed = (date: string) => ({
+  structureId: 1000,
+  characterId: 1,
+  recordedCorporationId: 1,
+  typeId: 1,
+  date,
+  quantity: 1,
+  cachedAt: `${date}T00:00:00Z`,
+});
+
+describe('loadStampContext window', () => {
+  it('reads only Extractions that could cover the oldest incoming row', async () => {
+    const { db, state } = fakeDb({}, [OLD_PULL, PULL]);
+    const ctx = await loadStampContext(db, 1, [], [observed('2026-10-18'), observed('2026-10-16')]);
+    expect(state.extractionSince).toEqual(['naturalDecayTime >= 2026-10-11T00:00:00.000Z']);
+    expect(ctx.extractions.map((x) => x.extractionStartTime)).toEqual([PULL.extractionStartTime]);
+  });
+
+  it('still matches an old Extraction when an old row needs it', async () => {
+    const { db } = fakeDb({}, [OLD_PULL, PULL]);
+    const rows = [observed('2026-01-11'), observed('2026-10-16')];
+    const stamped = stampRows(rows, await loadStampContext(db, 1, [], rows));
+    expect(stamped.map((r) => r.extractionId)).toEqual([
+      `1000_${Date.parse(OLD_PULL.extractionStartTime)}`,
+      PULL_ID,
+    ]);
+  });
+});
+
+describe('mergeObservedInto', () => {
+  it('reads nothing when no rows came in', async () => {
+    const db = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error('read');
+        },
+      }
+    ) as Firestore;
+    expect(await mergeObservedInto({ db } as unknown as BookDeps, 1, [], [PULL])).toBe(0);
   });
 });
 
