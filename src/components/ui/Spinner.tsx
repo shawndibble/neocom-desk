@@ -24,7 +24,11 @@ export function Spinner({ block, delayMs, ...props }: SpinnerProps) {
   if (!block) return <SpinnerArc {...props} delayMs={delayMs} />;
   return (
     <div className={block === 'page' ? 'flex justify-center py-16' : 'flex justify-center py-8'}>
-      <SpinnerArc {...props} delayMs={delayMs ?? BLOCK_DELAY_MS} />
+      <SpinnerArc
+        {...props}
+        showLabel={props.showLabel ?? true}
+        delayMs={delayMs ?? BLOCK_DELAY_MS}
+      />
     </div>
   );
 }
