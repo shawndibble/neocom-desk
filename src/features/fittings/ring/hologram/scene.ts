@@ -7,6 +7,7 @@ import {
   createTexture,
   type Program,
 } from './gl';
+import { MAX_ENGINES } from './engines';
 import { areaDraws, shownRuns, type TriangleRun } from './areaDraws';
 import { createEffectLayer } from './effectLayer';
 import { createGlowLayer } from './glowLayer';
@@ -472,7 +473,7 @@ export function createScene(
       decalCount = decals?.items.length ?? 0;
       decalRows = decals?.items.flatMap(({ rows }) => rows) ?? [];
       decalAxes = decals?.items.flatMap(({ axis }) => axis) ?? [];
-      engines = skin.engines.slice(0, 8);
+      engines = skin.engines.slice(0, MAX_ENGINES);
       cones = skin.cones.slice(0, 8);
       const lights = skin.lights.slice(0, MAX_LIGHTS);
       lightCount = lights.length;

@@ -5,7 +5,6 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
-import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -290,22 +289,6 @@ function lazyChunksPlugin() {
   };
 }
 
-const HOLOGRAM_DIR = 'node_modules/@eveshipfit/hologram/dist/hologram';
-
-function hologramFilesPlugin() {
-  return {
-    name: 'neocom-hologram-files',
-    apply: 'build' as const,
-    generateBundle(this: { emitFile: (file: object) => void }) {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'hologram-files.json',
-        source: JSON.stringify(readdirSync(HOLOGRAM_DIR).sort()),
-      });
-    },
-  };
-}
-
 function preloadGraphHashPlugin() {
   let root = '';
   let graph: Record<string, RenderedChunkLike> | undefined;
@@ -413,15 +396,6 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation' })] }),
     tailwindcss(),
     copyDogmaEngineAssets(),
-    viteStaticCopy({
-      targets: [
-        {
-          src: `${HOLOGRAM_DIR}/*`,
-          dest: 'hologram',
-          rename: { stripBase: true },
-        },
-      ],
-    }),
     phosphorWeightsPlugin(),
     localeSplitPlugin(),
     landingShellTemplate(),
@@ -471,7 +445,6 @@ export default defineConfig({
           '**/brand/**',
           '**/version.json',
           '**/lazy-chunks.json',
-          '**/hologram-files.json',
           '**/importmap.json',
         ],
         manifestTransforms: [
@@ -495,7 +468,6 @@ export default defineConfig({
     releaseFilePlugin(),
     shellGroupsPlugin(),
     lazyChunksPlugin(),
-    hologramFilesPlugin(),
     preloadGraphHashPlugin(),
   ],
   resolve: {

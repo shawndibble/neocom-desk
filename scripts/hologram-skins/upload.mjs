@@ -10,7 +10,7 @@ const { values } = parseArgs({
   options: {
     dir: { type: 'string', default: '.cache/hologram-skins' },
     bucket: { type: 'string', default: 'neocom-snapshots' },
-    prefix: { type: 'string', default: 'hologram-skins/v2' },
+    prefix: { type: 'string', default: 'hologram-skins/v3' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -56,7 +56,7 @@ await Promise.all(
         await put(
           `${values.prefix}/${name}`,
           join(dir, name),
-          'image/webp',
+          name.endsWith('.hull') ? 'application/octet-stream' : 'image/webp',
           'public, max-age=31536000, immutable'
         );
       }
@@ -68,6 +68,12 @@ await Promise.all(
 
 if (!values['dry-run']) {
   await put(
+    `${values.prefix}/ships.json`,
+    join(dir, 'ships.json'),
+    'application/json',
+    'public, max-age=300'
+  );
+  await put(
     `${values.prefix}/skins.json`,
     join(dir, 'skins.json'),
     'application/json',
@@ -75,5 +81,5 @@ if (!values['dry-run']) {
   );
 }
 console.log(
-  `${values['dry-run'] ? 'would upload' : 'uploaded'} ${uploaded} files and skins.json to ${values.bucket}/${values.prefix}/`
+  `${values['dry-run'] ? 'would upload' : 'uploaded'} ${uploaded} files, ships.json and skins.json to ${values.bucket}/${values.prefix}/`
 );

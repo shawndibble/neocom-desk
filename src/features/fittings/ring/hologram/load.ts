@@ -1,6 +1,6 @@
-import type { Hologram, Hull } from '@eveshipfit/hologram';
-import { unpackHull } from '@eveshipfit/hologram';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
+import { unpackHull, type Hull } from './hull';
+import { BACKDROP, type Hologram } from './ships';
 export interface Files {
   hull: ShownHull;
   whole: Hull;
@@ -15,7 +15,6 @@ export async function loadFiles(
 ): Promise<Files> {
   const ship = hologram.ship(typeId);
   if (ship === undefined) throw new Error(`No hologram for type ${typeId}`);
-  const backdrop = hologram.backdrop();
   const load = async (url: string) => {
     const response = await fetch(url, { signal });
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -40,8 +39,8 @@ export async function loadFiles(
     const [whole, normalMaps, nebula, grid] = await Promise.all([
       loadHull(),
       Promise.all(ship.normalMaps.map(loadImage)),
-      Promise.all(backdrop.nebula.map(loadImage)),
-      loadImage(backdrop.grid),
+      Promise.all(BACKDROP.nebula.map(loadImage)),
+      loadImage(BACKDROP.grid),
     ]);
     return { hull: dropFloatingPieces(whole), whole, normalMaps, nebula, grid };
   } catch (error) {

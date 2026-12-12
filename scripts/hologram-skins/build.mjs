@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import {
@@ -20,6 +20,12 @@ import {
 import { hullFrame, readEngines } from './boosters.mjs';
 import { createEffectReader } from './effects.mjs';
 import { createGr2Reader } from './gr2.mjs';
+import { openClient, readHullTables, typeHulls as hullsOfTypes } from './client.mjs';
+import { readAreas, readMesh } from './mesh.mjs';
+import { unpackBitKnit2 } from './vendor/bitknit2.mjs';
+import { unpackOodle1 } from './vendor/oodle1.mjs';
+import { packHull } from '../lib/hologramHull.mjs';
+import { unpackHull } from '../../src/features/fittings/ring/hologram/hull.ts';
 import { createLoopReader, readSpins } from './spins.mjs';
 import {
   factionSet,
@@ -68,60 +74,51 @@ import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
 import { restPlaced } from '../lib/hologramMoves.mjs';
 import { dropFloatingPieces } from '../../src/features/fittings/ring/hologram/floatingPieces.ts';
 
-const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
+const USAGE = `Usage: node scripts/hologram-skins/build.mjs [options]
 
-  --out <dir>        where the skins go (default: .cache/hologram-skins)
-  --cache-dir <dir>  the client files kept between runs (default: <hologram>/cache)
+  --out <dir>        where the hulls and skins go (default: .cache/hologram-skins)
+  --cache-dir <dir>  the client files kept between runs (default: .cache/hologram-client)
   --only <hulls>     comma-separated hull names, to try a few
-  --server <name>    tranquility (default) or singularity
 `;
 
 const { values } = parseArgs({
   options: {
-    hologram: { type: 'string' },
     out: { type: 'string', default: '.cache/hologram-skins' },
-    'cache-dir': { type: 'string' },
+    'cache-dir': { type: 'string', default: '.cache/hologram-client' },
     only: { type: 'string' },
-    server: { type: 'string', default: 'tranquility' },
+    help: { type: 'boolean', default: false },
   },
 });
-if (!values.hologram) {
-  console.error(USAGE);
-  process.exit(1);
+if (values.help) {
+  console.log(USAGE);
+  process.exit(0);
 }
 
-const pipeline = (name) => import(pathToFileURL(resolve(values.hologram, 'pipeline', name)).href);
-const [{ readHull }, { readMesh, readAreas }, { packHull }, { unpackHull }, resources, sde] =
-  await Promise.all([
-    pipeline('black.ts'),
-    pipeline('mesh.ts'),
-    pipeline('pack.ts'),
-    pipeline('../src/hull.ts'),
-    pipeline('resources.ts'),
-    pipeline('sde.ts'),
-  ]);
-
-const cacheDir = values['cache-dir'] ?? join(values.hologram, 'cache');
-const sdeDir = join(values.hologram, 'sde');
-const build = await sde.localBuild(sdeDir, values.server);
-if (build === undefined)
-  throw new Error('No SDE yet: run `node pipeline/main.ts download` in the hologram checkout');
-const tables = await sde.readTables(await sde.downloadSde(sdeDir, values.server, build));
-const typeHulls = sde.typeHulls(tables);
-const index = await resources.loadIndex(cacheDir, build);
-const open = resources.openResources(cacheDir, index);
-const exists = (path) => index.has(path.toLowerCase());
-const readGr2 = createGr2Reader({
-  ...(await pipeline('bitknit2.ts')),
-  ...(await pipeline('oodle1.ts')),
-});
+const { build, open, exists } = await openClient(resolve(values['cache-dir']));
+const tables = await readHullTables();
+const typeHulls = hullsOfTypes(tables);
+const readGr2 = createGr2Reader({ unpackBitKnit2, unpackOodle1 });
 const playedLoops = createLoopReader(open, exists);
 const effectReader = createEffectReader(open, readGr2);
 
+const out = resolve(values.out);
+await Promise.all(
+  ['hulls', 'normals'].map((folder) => rm(join(out, folder), { recursive: true, force: true }))
+);
+
+async function savedFile(folder, name, bytes, extension) {
+  const hash = createHash('md5').update(bytes).digest('hex').slice(0, 8);
+  await mkdir(join(out, folder), { recursive: true });
+  await writeFile(join(out, folder, `${name}.${hash}.${extension}`), bytes);
+  return `${name}.${hash}`;
+}
+
 const only = values.only ? new Set(values.only.split(',')) : null;
+const shipTypes = {};
 const types = {};
 for (const [typeId, hullName] of typeHulls) {
   if (only && !only.has(hullName)) continue;
+  shipTypes[typeId] = hullName;
   const faction = tables.graphics.get(tables.types.get(typeId).graphicID ?? 0)?.sofFactionName;
   if (faction) types[typeId] = [hullName, faction];
 }
@@ -136,11 +133,11 @@ function shownHull(packed) {
   return unpackHull(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
 }
 
-function hullAreaRuns(hull, geometry, show) {
+function hullAreaRuns(hull, file, show) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
   if (areas.every((area) => (area.areaType ?? 0) === 0)) return null;
   const marked = areas.toReversed().flatMap((area) => {
-    const part = readMesh(geometry, { ...hull, opaqueAreas: [area], transparentAreas: [] });
+    const part = readMesh(file(), { ...hull, opaqueAreas: [area], transparentAreas: [] });
     return [...part.parts.values()].flat().map((triangle) => ({
       corners: triangle.map((vertex) => part.vertices[vertex].position),
       type: area.areaType ?? 0,
@@ -156,6 +153,7 @@ function hullAreaRuns(hull, geometry, show) {
 }
 
 const hulls = {};
+const shipHulls = {};
 const hullParts = {};
 const inserts = {};
 const engines = {};
@@ -185,16 +183,20 @@ const glowsMirrored = [];
 const factionGroups = {};
 const sets = new Map();
 const problems = [];
-for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
+for (const hullName of new Set(Object.values(shipTypes))) {
   try {
     const hullBytes = await open(`res:/dx9/model/spaceobjectfactory/hulls/${hullName}.black`);
-    const hull = readHull(hullBytes);
+    const hull = parseHull(hullBytes);
     const geometry = await open(hull.geometryResFilePath);
-    const mesh = readMesh(geometry, hull);
     const file = once(() => readGr2(geometry));
+    const mesh = readMesh(file(), hull);
     const packed = packHull(mesh);
     const shown = once(() => shownHull(packed));
-    const sof = once(() => parseHull(hullBytes));
+    const sof = () => hull;
+    shipHulls[hullName] = {
+      mesh: await savedFile('hulls', hullName, packed.bytes, 'hull'),
+      normalMaps: packed.normalMaps,
+    };
     engines[hullName] = readEngines(file, hull, sof());
     const { centre, size } = hullFrame(hull);
     try {
@@ -250,7 +252,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     }
     hullParts[hullName] = parts;
     try {
-      const runs = hullAreaRuns(hull, geometry, shown);
+      const runs = hullAreaRuns(hull, file, shown);
       if (runs) hullAreas[hullName] = runs;
     } catch (error) {
       problems.push(`${hullName}: its areas could not be read (${error.message})`);
@@ -402,7 +404,6 @@ for (const [hullName, faction] of Object.values(types)) {
   hulls[own ? `${hullName}__${faction}` : hullName] = worn.map((set) => set?.name ?? null);
 }
 
-const out = resolve(values.out);
 const raw = join(out, '.raw');
 await mkdir(raw, { recursive: true });
 const manifest = [];
@@ -479,6 +480,17 @@ const planeManifest = await textureManifest(
   'plane',
   planeTextures([...Object.values(planePicks), ...Object.values(glowPicks)])
 );
+const normalMapManifest = [];
+for (const resPath of new Set(Object.values(shipHulls).flatMap((hull) => hull.normalMaps))) {
+  try {
+    const file = join(raw, `normal_${normalMapManifest.length}.dds`);
+    await writeFile(file, await open(resPath));
+    normalMapManifest.push({ name: planeFileName(resPath), resPath, file });
+  } catch (error) {
+    problems.push(`hull normal map ${resPath}: ${error.message}`);
+  }
+}
+await writeFile(join(raw, 'normals.json'), JSON.stringify(normalMapManifest));
 const occlusionManifest = [];
 for (const [name, open] of Object.entries(hullOcclusion)) {
   const { wide, high, bytes } = occlusionRows(open);
@@ -562,6 +574,8 @@ execFileSync(
     join(out, 'effects'),
     join(raw, 'occlusion.json'),
     join(out, 'occlusion'),
+    join(raw, 'normals.json'),
+    join(out, 'normals'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -639,11 +653,25 @@ for (const { name } of occlusionManifest) {
     vertices: hullOcclusion[name].length,
   };
 }
+const normalMapFiles = await textureFiles('normal', normalMapManifest);
+for (const [hullName, ship] of Object.entries(shipHulls)) {
+  const normalMaps = ship.normalMaps.map((resPath) => normalMapFiles.get(resPath));
+  if (normalMaps.includes(undefined)) {
+    problems.push(`${hullName}: a normal map could not be converted, so it has no hologram`);
+    delete shipHulls[hullName];
+  } else ship.normalMaps = normalMaps;
+}
+for (const [typeId, hullName] of Object.entries(shipTypes))
+  if (!shipHulls[hullName]) delete shipTypes[typeId];
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
 await rm(raw, { recursive: true, force: true });
 
+await writeFile(
+  join(out, 'ships.json'),
+  JSON.stringify({ build, types: shipTypes, hulls: shipHulls })
+);
 await writeFile(
   join(out, 'skins.json'),
   JSON.stringify({

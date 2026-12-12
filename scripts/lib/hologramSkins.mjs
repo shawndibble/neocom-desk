@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { stringTables } from './hologramBlack.mjs';
+import { MAX_ENGINES } from '../../src/features/fittings/ring/hologram/engines.ts';
 
 const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
@@ -325,8 +326,6 @@ export function parseMaterial(bytes) {
     gloss: Gloss[0],
   };
 }
-
-const MAX_ENGINES = 8;
 
 export function findEngines(vertices, triangles) {
   const parent = vertices.map((_, i) => i);

@@ -1,14 +1,21 @@
 # When a new ship drops: the Fitting Ring's hull and skin
 
-The Fitting Ring's centre ship has two data sources. A new ship (or a CCP retexture) needs one or
-both, by hand, a few times a year at most. Nothing here is automated, and CI does not do it.
+The Fitting Ring's centre ship has two layers, built in one run of `scripts/hologram-skins/build.mjs` and
+uploaded together. A new ship (or a CCP retexture) needs a rebuild, by hand, a few times a year at most.
+Nothing here is automated, and CI does not do it.
 
-| Layer | What it is                                                                                                                                                      | Where it lives                                                                             | Updated by                        |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
-| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                                                                     | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
-| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, the decal atlases, the plane and effect textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
+| Layer | What it is                                                                                                                                                      | Where it lives                                                                             |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Hull  | the turnable mesh (`hulls/`), its normal maps (`normals/`) and the type-to-hull index (`ships.json`)                                                            | `neocom-snapshots` R2 bucket under `hologram-skins/v3/`, served from `data.neocomdesk.com` |
+| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, the decal atlases, the plane and effect textures, and each faction's materials and glow colour | the same folder; `skins.json` is its index                                                 |
+| Scene | the nebula cube and the grid below the ship                                                                                                                     | seven fixed files in `public/hologram/`                                                    |
 
-Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
+The skins are keyed to the triangle and vertex order of the hulls they were built with, so the two are always
+uploaded from the same build. Production reads `v2/` (the old package's hulls) until the client that reads
+`v3/` is promoted; never overwrite `v2/`.
+
+Decision records: `docs/context/decisions/20261212-011610-the-ring-ships-hulls-are-built-and-hosted.md` for the
+hulls and their level of detail; `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
 shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
 the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`. The forcefields, haze and
 floodlight pools (CCP's plane sets) are in `docs/context/decisions/20261210-180848-the-ring-ship-draws-ccps-plane-sets.md`. The energy sheets, arcs and
@@ -19,59 +26,39 @@ flares of the SoCT hulls (CCP's child effects) are in `docs/context/decisions/20
 
 Each layer degrades on its own, so nothing breaks while you catch up:
 
-- **No hull for the type** (`hologram.ship(typeId)` is undefined): the ring shows CCP's static render.
+- **No hull for the type** (`hologram.ship(typeId)` is undefined, or `ships.json` cannot be read): the ring
+  shows CCP's static render.
 - **Hull but no skin** (the type is not in `skins.json`, or its hull has a different number of parts than the
   skin lists): the ring stays the hologram.
 - **Skin but a material file the build cannot read:** that material is drawn as plain grey and the build
   prints a `drawn as plain grey` line. A faction without a `Primary` area or a colour set gets no skin.
-- **Skin whose `areas` list does not fit the hull** (the package's hull and the skins were built from different
-  game builds): every area is painted with the `Primary` materials, so glass and sails take the hull's paint.
+- **Skin whose `areas` list does not fit the hull** (the hulls and the skins were uploaded from different
+  builds): every area is painted with the `Primary` materials, so glass and sails take the hull's paint.
 - **Skin without `planes` or `planeTints` for the hull, or a plane texture that fails to load:** that plane set
   (a forcefield, its haze, a floodlight pool) is not drawn; the rest of the ship is unchanged.
 - **Skin without `effects` (built before them), a hull or faction it does not list, or an effect texture that
   fails to load:** that effect, or that layer of it, is not drawn; the rest of the ship is unchanged.
 - **Skin without `occlusion` for the hull (built before it), a recess-shading file that fails to load, or one
-  baked for a different number of vertices than the package's hull:** the ship is drawn with no recess
+  baked for a different number of vertices than the hull:** the ship is drawn with no recess
   shading, as before it existed; nothing else changes.
 - **Skin but a set's surface file is missing or fails to load:** that part is drawn with a plain surface
   (mid gloss, no paint, no dirt, no glow); a missing normal file leaves it flat.
 
-## 1. The hull: bump the package
+## Rebuild and upload
 
-1. Check whether upstream has a release that knows the new type: `npm view @eveshipfit/hologram versions`
-   and its repository, `github.com/EVEShipFit/hologram`. The package is built from the same client files, so
-   it lags a patch by however long its maintainer takes.
-2. `npm install @eveshipfit/hologram@<version>` (it is a devDependency; the build copies its
-   `dist/hologram/` to `/hologram/`).
-3. Open the ship in the ring on the dev site. If it is the hologram, the hull layer is done.
+Needs: Node 22.18 or later, `uv` (Python tooling: `~/.local/bin/uv`), about 2 GB of disk for the client files,
+and a logged-in wrangler (`npx wrangler@4 whoami` should print your email; if not, `npx wrangler@4 login`).
 
-If upstream is slow, the ring keeps CCP's static render for that ship, which is acceptable. Building our own
-hull is not worth it: the data shows the package's meshes are already at full detail for most hulls, and only
-the capital and structure hulls above 40,000 triangles are reduced.
-
-## 2. The skin: rebuild and upload
-
-Needs: Node 24, `uv` (Python tooling: `~/.local/bin/uv`), about 1 GB of disk for the client files, and a
-logged-in wrangler (`npx wrangler@4 whoami` should print your email; if not, `npx wrangler@4 login`).
-
-**Once, per machine** - a checkout of the hologram repo, whose `pipeline/` readers the build imports:
-
-```sh
-git clone https://github.com/EVEShipFit/hologram ~/dev/hologram
-cd ~/dev/hologram && npm ci
-node pipeline/main.ts download
-```
-
-`download` fetches the newest SDE into `sde/` and the client's resource index into `cache/`. The client
-files themselves are fetched on demand into `cache/` as the build asks for them. **Do this again when a new
-game build has shipped** so the SDE and index are the new build's; the build reads whatever is in `sde/`.
+The build reads the newest SDE (kept in `.cache/sde/`, shared with `npm run build-sde`) and the client build
+that `binaries.eveonline.com/eveclient_TQ.json` names; the client files it opens are kept in
+`.cache/hologram-client/` (`--cache-dir`), so only a new game build fetches them again.
 
 **Each time:**
 
-1. From this repo, `git pull` the hologram checkout first if its readers changed, then build every hull:
+1. Build every hull:
 
    ```sh
-   node scripts/hologram-skins/build.mjs --hologram ~/dev/hologram --out .cache/hologram-skins
+   node scripts/hologram-skins/build.mjs --out .cache/hologram-skins
    ```
 
    About 20 minutes of converting textures, plus the recess shading: 0.15 to 0.25 ms a vertex (a Hulk
@@ -83,7 +70,10 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      map but have different albedos, so one texture set is picked for both. Look at that ship; fix by hand
      only if it is wrong.
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
-   - `<hull>: the skin lists N parts, the hull has M`: the skin's part list does not match the packaged hull, so
+   - `<hull>: a normal map could not be converted, so it has no hologram` or `hull normal map <path>: ...`:
+     that hull is left out of `ships.json` and the ring shows CCP's static render for it. A new texture format
+     fails in `convert.py` (`hull_normal`).
+   - `<hull>: the skin lists N parts, the hull has M`: the skin's part list does not match the packed hull, so
      `loadSkin` rejects it and the ring stays the hologram. The build lists the parts the packer keeps (it drops
      a part with no triangles, such as the carriers' empty booster area); none today.
    - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
@@ -154,24 +144,26 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    node scripts/hologram-skins/upload.mjs
    ```
 
-   It writes `hologram-skins/v2/sets/<name>.<hash>.webp`, `decals/`, `planes/`, `effects/` and `occlusion/` the same way (immutable) and then `hologram-skins/v2/skins.json`
-   (cached five minutes) to `neocom-snapshots`, through the logged-in wrangler session. Sets are content-hashed,
+   It writes `hologram-skins/v3/hulls/<hull>.<hash>.hull`, `normals/`, `sets/<name>.<hash>.webp`, `decals/`, `planes/`, `effects/` and `occlusion/` the same way (immutable) and then `hologram-skins/v3/ships.json`
+   and `hologram-skins/v3/skins.json` (each cached five minutes) to `neocom-snapshots`, through the logged-in wrangler session. Sets are content-hashed,
    so re-uploading unchanged ones is harmless, and a retextured set gets a new name. Old sets stay in the
    bucket and cost almost nothing; the lifecycle rules only purge `contract-offers/` and `courier-contracts/`.
 
-5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/`, `decals/`, `planes/`, `effects/` and `occlusion/` cache-first by name and
-   `skins.json` is always fetched, so a reload shows the new index.
+5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `hulls/`, `normals/`, `sets/`, `decals/`, `planes/`, `effects/` and `occlusion/` cache-first by name and
+   `ships.json` and `skins.json` are always fetched, so a reload shows the new index.
 
 ### Never upload a partial build
 
-`--only <hulls>` is for trying one or two hulls. It writes a `skins.json` with just those, and uploading it
-would drop every other ship's skin. Always upload the output of a full build.
+`--only <hulls>` is for trying one or two hulls. It writes a `ships.json` and a `skins.json` with just those,
+and uploading them would drop every other ship. Always upload the output of a full build.
 
 ## Checks worth doing after any rebuild
 
 - `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (a hull with spotlights also has a `cones` entry, a hull without has none: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
   hull's part count, or the client ignores the skin).
-- Every hull has an `occlusion` entry whose `vertices` equals the hull's vertex count in the hologram package,
+- `ships.json` lists about 450 types and 390 hulls, each with a `mesh` in `hulls/` and its `normalMaps` in
+  `normals/`. A full-detail carrier's hull file is about 0.5–0.6 MB.
+- Every hull has an `occlusion` entry whose `vertices` equals the hull's vertex count,
   and its file is in `occlusion/`. A `its recesses could not be shaded` line in the build's problems means that
   hull has none. In the ring a trench or bay is darker than the plating around it, and no strut, dome or
   panel in the open is black.
@@ -208,7 +200,7 @@ would drop every other ship's skin. Always upload the output of a full build.
   The last is expected, not a problem. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
   axis, radians a second), `vertices` (bone and count pairs over the hull's vertices), and `lights` where a
   light rides a turning part (bone and count pairs over the hull's `lights`). The client ignores an entry whose
-  counts do not add up to the hull and the lights it has, so a package ahead of or behind the skins shows a
+  counts do not add up to the hull and the lights it has, so hulls and skins from different builds show a
   still ship. Open a Rifter or a Stabber and watch the rotors turn.
 - Problem lines about turning parts, each leaving that hull still and nothing else changed:
   `its turning parts stay still (its vertices name bones its skeleton does not have)`,

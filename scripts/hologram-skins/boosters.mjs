@@ -1,6 +1,6 @@
 import { boosterEngines, findEngines } from '../lib/hologramSkins.mjs';
 
-const MAX_TRIANGLES = 40_000;
+const MAX_TRIANGLES = 160_000;
 
 const number = (struct, name) => struct.get(name)[0];
 

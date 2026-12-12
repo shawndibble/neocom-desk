@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Hull } from '@eveshipfit/hologram';
+import type { Hull } from './hull';
 import { dropFloatingPieces } from './floatingPieces';
 
 function hullOf(shells: { at: number[]; size: number }[]): Hull {

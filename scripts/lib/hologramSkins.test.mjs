@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseHull, readDecalSets } from '../hologram-skins/blackLights.mjs';
+import { MAX_ENGINES } from '../../src/features/fittings/ring/hologram/engines.ts';
 import {
   parseFactionColors,
   factionSet,
@@ -452,26 +453,34 @@ describe('boosterEngines', () => {
     expect(engines).toEqual([[0.1, 0, -0.5, 0.05]]);
   });
 
-  it('keeps the eight largest, with each mirrored pair side by side', () => {
-    const items = [
-      ...[1, 2, 3, 4, 5].flatMap((width) => [
-        item(width * 10, 0, -50, width),
-        item(-width * 10, 0, -50, width),
-      ]),
-    ];
+  it('keeps the largest the ring can draw, with each mirrored pair side by side', () => {
+    const widths = Array.from({ length: MAX_ENGINES / 2 + 1 }, (_, i) => i + 1);
+    const items = widths.flatMap((width) => [
+      item(width * 10, 0, -50, width),
+      item(-width * 10, 0, -50, width),
+    ]);
     const engines = boosterEngines(items, [0, 0, 0], 100);
-    expect(engines).toHaveLength(8);
-    expect(engines.map(([x]) => x)).toEqual([0.5, -0.5, 0.4, -0.4, 0.3, -0.3, 0.2, -0.2]);
+    expect(engines).toHaveLength(MAX_ENGINES);
+    expect(engines.map(([x]) => x)).toEqual(
+      widths
+        .slice(1)
+        .toReversed()
+        .flatMap((width) => [width / 10, -width / 10])
+    );
   });
 
   it('leaves out half a mirrored pair rather than draw one side only', () => {
+    const pairs = Array.from({ length: MAX_ENGINES / 2 - 1 }, (_, i) => 30 + i * 10);
     const items = [
       item(0, 0, -50, 8),
-      ...[30, 40, 50].flatMap((x) => [item(x, 0, -50, 4), item(-x, 0, -50, 4)]),
-      ...[60, 70].flatMap((x) => [item(x, 0, -50, 2), item(-x + 0.01, 0, -50, 2)]),
+      ...pairs.flatMap((x) => [item(x, 0, -50, 4), item(-x, 0, -50, 4)]),
+      ...[400, 410].flatMap((x) => [item(x, 0, -50, 2), item(-x + 0.01, 0, -50, 2)]),
     ];
     const engines = boosterEngines(items, [0, 0, 0], 100);
-    expect(engines.map(([x]) => x)).toEqual([0, 0.5, -0.5, 0.4, -0.4, 0.3, -0.3]);
+    expect(engines.map(([x]) => x)).toEqual([
+      0,
+      ...pairs.toReversed().flatMap((x) => [x / 100, -x / 100]),
+    ]);
   });
 
   it('gives nothing without readable boosters', () => {

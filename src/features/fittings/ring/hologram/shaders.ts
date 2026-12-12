@@ -1,3 +1,4 @@
+import { MAX_ENGINES } from './engines';
 import { LIGHT_SAMPLES } from './gl';
 import { MAX_GLOWS } from './glows';
 import { MAX_POINT_LIGHTS, POINT_KNEE, POINT_PEAK } from './pointLights';
@@ -231,9 +232,9 @@ void main() {
 ];
 export const engineShaders: Shaders = [
   `${common}
-uniform vec4 engines[8];
-uniform vec4 cones[8];
-uniform vec3 coneHues[8];
+uniform vec4 engines[${MAX_ENGINES}];
+uniform vec4 cones[${MAX_ENGINES}];
+uniform vec3 coneHues[${MAX_ENGINES}];
 uniform float mode;
 out vec2 at;
 out float seed;
@@ -254,7 +255,7 @@ void main() {
     seen = 1.0;
   } else {
     vec3 up = normalize(cross(toEye, side));
-    point = engine.xyz + axis * engine.w * 0.1 + toEye * engine.w * 0.9 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.3;
+    point = engine.xyz + axis * engine.w * 0.1 + toEye * engine.w * 0.9 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 2.2;
     at = corner * 2.0 - 1.0;
     seen = smoothstep(-0.35, 0.15, dot(toEye, axis));
   }
@@ -280,9 +281,11 @@ void main() {
     float girth = mix(0.2, 1.0, along);
     hue = coneHue * smoothstep(girth, girth * 0.1, abs(at.x)) * pow(1.0 - along, 1.3) * power * 1.5;
   } else {
-    float halo = pow(max(0.0, 1.0 - length(at)), 2.2);
+    float reach = length(at);
+    float halo = pow(max(0.0, 1.0 - reach), 2.2);
+    float core = smoothstep(0.5, 0.15, reach);
     float pulse = 0.9 + 0.1 * sin(time * 1.6 + seed * 2.1);
-    hue = vec3(0.7, 0.82, 1.0) * halo * 0.32 * pulse * seen;
+    hue = (vec3(0.55, 0.72, 1.0) * halo * 0.9 + vec3(0.85, 0.92, 1.0) * core * 1.4) * pulse * seen;
   }
   colour = vec4(hue * fill, 1.0);
 }`,
