@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +11,6 @@ import {
 } from '@/engine/attributeBaseline';
 import { ATTRIBUTE_NAMES } from '@/engine/optimizer';
 import type { AttributeName, Attributes } from '@/engine/types';
-
-function clamp(value: number): number {
-  return Math.min(BASE_ATTRIBUTE_MAX, Math.max(BASE_ATTRIBUTE_MIN, value));
-}
 
 function total(attributes: Attributes): number {
   return ATTRIBUTE_NAMES.reduce((sum, name) => sum + attributes[name], 0);
@@ -62,7 +59,10 @@ export function RemapMarkerModal({
   }
 
   function clampOnBlur(name: AttributeName) {
-    setDraft((prev) => ({ ...prev, [name]: clamp(prev[name]) }));
+    setDraft((prev) => ({
+      ...prev,
+      [name]: clamp(prev[name], BASE_ATTRIBUTE_MIN, BASE_ATTRIBUTE_MAX),
+    }));
   }
 
   function save(attributes: Attributes | null) {

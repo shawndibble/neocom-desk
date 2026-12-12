@@ -46,12 +46,6 @@ function isBooster(user: CapacitorUser): boolean {
   return user.capPerSecond < 0 && (user.injectionPerCharge ?? 0) > 0;
 }
 
-export function boosterReloadShortfall(users: readonly CapacitorUser[]): number {
-  return users
-    .filter(isBooster)
-    .reduce((sum, user) => sum - user.capPerSecond * (1 - reloadDuty(user.magazine)), 0);
-}
-
 export function loadAdjustment(users: readonly CapacitorUser[]): number {
   return users.reduce((sum, user) => {
     if (isBooster(user)) return sum - user.capPerSecond * (1 - reloadDuty(user.magazine));

@@ -1,3 +1,4 @@
+import { DAY_MS } from './timeConstants.js';
 import type { ProjectionRowInput } from './projectionRow.js';
 
 export interface StoredProjectionRow extends ProjectionRowInput {
@@ -9,9 +10,9 @@ export function isHourlyTick(nowMs: number): boolean {
   return new Date(nowMs).getUTCMinutes() < 15;
 }
 
-export const STALE_UNSENT_MS = 7 * 24 * 3_600_000;
+export const STALE_UNSENT_MS = 7 * DAY_MS;
 
-export const FIRED_RETENTION_MS = 30 * 24 * 3_600_000;
+export const FIRED_RETENTION_MS = 30 * DAY_MS;
 
 export function isDue(row: Pick<StoredProjectionRow, 'fireAt'>, nowMs: number): boolean {
   return row.fireAt <= nowMs;

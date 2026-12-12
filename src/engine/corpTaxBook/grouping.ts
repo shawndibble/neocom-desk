@@ -40,36 +40,6 @@ export function planRegroup(input: {
   };
 }
 
-export function planAutoGroups(input: {
-  corporationId: number;
-  accountCharacters: readonly { characterId: number; corporationId: number }[];
-  miners: readonly Miner[];
-  declined: ReadonlySet<number>;
-  preferredMain?: number;
-}): GroupingEdit[] {
-  const grouped = new Set(input.miners.flatMap((m) => m.characterIds));
-  const free = [
-    ...new Set(
-      input.accountCharacters
-        .filter(
-          (c) =>
-            c.corporationId === input.corporationId &&
-            !grouped.has(c.characterId) &&
-            !input.declined.has(c.characterId)
-        )
-        .map((c) => c.characterId)
-    ),
-  ].sort((a, b) => a - b);
-  if (free.length < 2) return [];
-  const main =
-    input.preferredMain !== undefined && free.includes(input.preferredMain)
-      ? input.preferredMain
-      : free[0];
-  return [
-    { action: 'setMiner', minerId: `solo:${main}`, characterIds: free, mainCharacterId: main },
-  ];
-}
-
 export const REGROUP_WRITE_CAP = 450;
 
 export type MergePrompt = {

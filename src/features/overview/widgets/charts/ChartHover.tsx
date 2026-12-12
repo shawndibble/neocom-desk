@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { PointTooltip } from '@/components/ui/PointTooltip';
 import { cx } from '@/lib/cx';
@@ -27,7 +28,6 @@ export function ChartHover({
 
   const xOf = (i: number) =>
     layout === 'columns' ? (i + 0.5) / count : count > 1 ? i / (count - 1) : 0.5;
-  const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
 
   function pick(event: PointerEvent) {
     const box = ref.current?.getBoundingClientRect();
@@ -35,7 +35,9 @@ export function ChartHover({
     const fraction = (event.clientX - box.left) / box.width;
     setActive(
       clamp(
-        layout === 'columns' ? Math.floor(fraction * count) : Math.round(fraction * (count - 1))
+        layout === 'columns' ? Math.floor(fraction * count) : Math.round(fraction * (count - 1)),
+        0,
+        count - 1
       )
     );
   }

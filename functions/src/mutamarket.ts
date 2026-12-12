@@ -1,3 +1,4 @@
+import { DAY_MS, HOUR_MS } from './timeConstants.js';
 import { ESI_USER_AGENT } from './esiClient.js';
 import { isPlainRecord } from './guards.js';
 
@@ -6,11 +7,11 @@ const MUTAMARKET_SITE = 'https://mutamarket.com';
 
 export const MUTAMARKET_USER_AGENT = `${ESI_USER_AGENT}; contact: https://github.com/neocomdesk/neocom-desk/issues`;
 
-export const ESTIMATE_TTL_MS = 6 * 60 * 60 * 1000;
-export const NO_ESTIMATE_TTL_MS = 24 * 60 * 60 * 1000;
-const ESTIMATOR_STATS_TTL_MS = 24 * 60 * 60 * 1000;
-export const NOT_IMPORTED_TTL_MS = 60 * 60 * 1000;
-export const IMPORT_FAILURE_BACKOFF_MS = 60 * 60 * 1000;
+export const ESTIMATE_TTL_MS = 6 * HOUR_MS;
+export const NO_ESTIMATE_TTL_MS = DAY_MS;
+const ESTIMATOR_STATS_TTL_MS = DAY_MS;
+export const NOT_IMPORTED_TTL_MS = HOUR_MS;
+export const IMPORT_FAILURE_BACKOFF_MS = HOUR_MS;
 export const IMPORT_MIN_GAP_MS = 3_000;
 export const MAX_PENDING_IMPORTS = 5;
 const REQUEST_TIMEOUT_MS = 20_000;

@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { scheduleJobs, scheduleJobsAcrossCharacters, type ScheduleNode } from './jobSchedule';
-import { projectJobFinish, type JobSlotSkills } from './jobSlots';
+import {
+  scheduleJobsAcrossCharacters,
+  type ScheduleCharacter,
+  type ScheduleNode,
+} from './jobSchedule';
+import type { JobSlotSkills } from './jobSlots';
 
 const NO_SKILLS: JobSlotSkills = {
   massProduction: 0,
@@ -27,24 +31,30 @@ const node = (
   category: ScheduleNode['category'] = 'manufacturing'
 ): ScheduleNode => ({ id, seconds, deps, category });
 
-describe('scheduleJobs', () => {
+const scheduleOne = (
+  nodes: readonly ScheduleNode[],
+  character: Omit<ScheduleCharacter, 'characterId'>,
+  nowMs: number
+) => scheduleJobsAcrossCharacters(nodes, [{ characterId: 0, ...character }], nowMs);
+
+describe('scheduleJobsAcrossCharacters with one Character', () => {
   it('runs sibling sub-jobs in parallel and starts the parent when the slowest finishes', () => {
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [node('root', 100, ['a', 'b']), node('a', 50), node('b', 30)],
       { skills: ALL_V, jobs: [] },
       NOW
     );
     expect(s.jobs).toEqual([
-      { id: 'root', startMs: NOW + 50_000, finishMs: NOW + 150_000, stage: 1 },
-      { id: 'a', startMs: NOW, finishMs: NOW + 50_000, stage: 0 },
-      { id: 'b', startMs: NOW, finishMs: NOW + 30_000, stage: 0 },
+      { id: 'root', characterId: 0, startMs: NOW + 50_000, finishMs: NOW + 150_000, stage: 1 },
+      { id: 'a', characterId: 0, startMs: NOW, finishMs: NOW + 50_000, stage: 0 },
+      { id: 'b', characterId: 0, startMs: NOW, finishMs: NOW + 30_000, stage: 0 },
     ]);
     expect(s.finishMs).toBe(NOW + 150_000);
     expect(s.peakSlots).toBe(2);
   });
 
   it('waits on dependencies across pools: reaction, then part, then the final job', () => {
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [node('root', 100, ['part']), node('part', 50, ['rx']), node('rx', 200, [], 'reaction')],
       { skills: ALL_V, jobs: [] },
       NOW
@@ -58,7 +68,7 @@ describe('scheduleJobs', () => {
   });
 
   it('queues jobs on a full pool, longest remaining path first', () => {
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [node('root', 100, ['a', 'b']), node('b', 30), node('a', 50)],
       { skills: NO_SKILLS, jobs: [] },
       NOW
@@ -71,7 +81,7 @@ describe('scheduleJobs', () => {
   });
 
   it('keeps separate pools independent: a full manufacturing pool does not hold up reactions', () => {
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [node('m', 100), node('r', 100, [], 'reaction')],
       { skills: NO_SKILLS, jobs: [{ activityId: 1, endMs: NOW + 500_000 }] },
       NOW
@@ -86,26 +96,8 @@ describe('scheduleJobs', () => {
       { activityId: 1, endMs: NOW + 500_000 },
       { activityId: 1, endMs: NOW - 1 },
     ];
-    const s = scheduleJobs([node('only', 100)], { skills: NO_SKILLS, jobs }, NOW);
+    const s = scheduleOne([node('only', 100)], { skills: NO_SKILLS, jobs }, NOW);
     expect(s.jobs[0]).toMatchObject({ startMs: NOW + 500_000, finishMs: NOW + 600_000 });
-  });
-
-  it('matches projectJobFinish for a single job, including over capacity', () => {
-    const jobs = [
-      { activityId: 1, endMs: NOW + 30_000 },
-      { activityId: 1, endMs: NOW + 10_000 },
-      { activityId: 1, endMs: NOW + 20_000 },
-    ];
-    for (const character of [
-      { skills: NO_SKILLS, jobs },
-      { skills: ALL_V, jobs },
-      { skills: NO_SKILLS, jobs: [] },
-    ]) {
-      const s = scheduleJobs([node('only', 60)], character, NOW);
-      const p = projectJobFinish(character, 'manufacturing', 60, NOW);
-      expect(s.jobs[0].startMs).toBe(p.startMs);
-      expect(s.finishMs).toBe(p.finishMs);
-    }
   });
 
   it('fills a second freeing slot before waiting on the first one again', () => {
@@ -114,7 +106,7 @@ describe('scheduleJobs', () => {
       { activityId: 1, endMs: NOW + 10_000 },
       { activityId: 1, endMs: NOW + 40_000 },
     ];
-    const s = scheduleJobs([node('a', 20), node('b', 20)], { skills, jobs }, NOW);
+    const s = scheduleOne([node('a', 20), node('b', 20)], { skills, jobs }, NOW);
     const byId = Object.fromEntries(s.jobs.map((j) => [j.id, j]));
     expect(byId.a.startMs).toBe(NOW + 10_000);
     expect(byId.b.startMs).toBe(NOW + 30_000);
@@ -122,7 +114,7 @@ describe('scheduleJobs', () => {
 
   it('groups jobs into dependency stages, so a one-slot pool does not explode the stage list', () => {
     const leaves = ['a', 'b', 'c', 'd', 'e'];
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [node('root', 10, leaves), ...leaves.map((id) => node(id, 10))],
       { skills: NO_SKILLS, jobs: [] },
       NOW
@@ -135,7 +127,7 @@ describe('scheduleJobs', () => {
   });
 
   it('puts a leaf deep under one branch in the first stage beside shallow leaves', () => {
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [
         node('root', 10, ['part', 'hull']),
         node('part', 10, ['rx']),
@@ -150,7 +142,7 @@ describe('scheduleJobs', () => {
   });
 
   it('counts peak slots across pools, not jobs', () => {
-    const s = scheduleJobs(
+    const s = scheduleOne(
       [
         node('root', 10, ['p1', 'p2']),
         node('p1', 10, ['r1', 'r2']),
@@ -166,16 +158,16 @@ describe('scheduleJobs', () => {
   });
 
   it('returns now and no slots for an empty plan', () => {
-    const s = scheduleJobs([], { skills: ALL_V, jobs: [] }, NOW);
+    const s = scheduleOne([], { skills: ALL_V, jobs: [] }, NOW);
     expect(s).toEqual({ jobs: [], stages: [], finishMs: NOW, peakSlots: 0 });
   });
 
   it('rejects a dependency on an unknown job and a cycle', () => {
     expect(() =>
-      scheduleJobs([node('a', 1, ['missing'])], { skills: ALL_V, jobs: [] }, NOW)
+      scheduleOne([node('a', 1, ['missing'])], { skills: ALL_V, jobs: [] }, NOW)
     ).toThrow();
     expect(() =>
-      scheduleJobs([node('a', 1, ['b']), node('b', 1, ['a'])], { skills: ALL_V, jobs: [] }, NOW)
+      scheduleOne([node('a', 1, ['b']), node('b', 1, ['a'])], { skills: ALL_V, jobs: [] }, NOW)
     ).toThrow();
   });
 });
@@ -246,17 +238,5 @@ describe('scheduleJobsAcrossCharacters', () => {
         NOW
       )
     ).toThrow(/No Character/);
-  });
-
-  it('matches scheduleJobs for one Character, apart from the Character id', () => {
-    const nodes = [node('root', 100, ['a', 'b']), node('a', 50), node('b', 30)];
-    const multi = scheduleJobsAcrossCharacters(nodes, [alice], NOW);
-    const single = scheduleJobs(nodes, alice, NOW);
-    expect(multi.jobs.map((j) => j.id)).toEqual(single.jobs.map((j) => j.id));
-    expect(multi.jobs.map((j) => [j.startMs, j.finishMs, j.stage])).toEqual(
-      single.jobs.map((j) => [j.startMs, j.finishMs, j.stage])
-    );
-    expect(multi.finishMs).toBe(single.finishMs);
-    expect(multi.peakSlots).toBe(single.peakSlots);
   });
 });

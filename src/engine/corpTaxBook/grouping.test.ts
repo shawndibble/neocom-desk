@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Miner } from './charges';
-import {
-  REGROUP_WRITE_CAP,
-  minerChoices,
-  planAutoGroups,
-  planRegroup,
-  planSignInGroups,
-} from './grouping';
+import { REGROUP_WRITE_CAP, minerChoices, planRegroup, planSignInGroups } from './grouping';
 
 const miner = (id: string, characterIds: number[], main = characterIds[0]): Miner => ({
   id,
@@ -70,49 +64,6 @@ describe('planRegroup', () => {
         mainCharacterId: 9,
       })
     ).toThrow(/main/);
-  });
-});
-
-describe('planAutoGroups', () => {
-  const CORP = 98;
-  const mine = (characterId: number, corporationId = CORP) => ({ characterId, corporationId });
-
-  it('groups an account’s characters that are in the corp and not grouped yet', () => {
-    expect(
-      planAutoGroups({
-        corporationId: CORP,
-        accountCharacters: [mine(5), mine(6), mine(7, 99)],
-        miners: [],
-        declined: new Set(),
-        preferredMain: 6,
-      })
-    ).toEqual([
-      { action: 'setMiner', minerId: 'solo:6', characterIds: [5, 6], mainCharacterId: 6 },
-    ]);
-  });
-
-  it('leaves a lone character, and characters already in a Miner, alone', () => {
-    expect(
-      planAutoGroups({
-        corporationId: CORP,
-        accountCharacters: [mine(5), mine(6)],
-        miners: [miner('g1', [5, 8])],
-        declined: new Set(),
-      })
-    ).toEqual([]);
-  });
-
-  it('respects characters an officer unlinked', () => {
-    expect(
-      planAutoGroups({
-        corporationId: CORP,
-        accountCharacters: [mine(5), mine(6), mine(7)],
-        miners: [],
-        declined: new Set([7]),
-      })
-    ).toEqual([
-      { action: 'setMiner', minerId: 'solo:5', characterIds: [5, 6], mainCharacterId: 5 },
-    ]);
   });
 });
 

@@ -115,10 +115,6 @@ export async function loadMadePaymentsWithStatus(
   };
 }
 
-export async function loadMadePayments(characterIds: readonly number[]): Promise<MadePayment[]> {
-  return (await loadMadePaymentsWithStatus(characterIds)).payments;
-}
-
 export function paidOnFromIso(isoDate: string): string {
   const parsed = new Date(isoDate);
   return formatLocalDate(Number.isNaN(parsed.getTime()) ? new Date() : parsed);

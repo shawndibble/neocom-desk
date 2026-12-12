@@ -1,6 +1,8 @@
+import { DAY_MS } from './timeConstants.js';
+
 export const ACCOUNT_INACTIVITY_DAYS = 90;
 
-export const ACCOUNT_INACTIVITY_MS = ACCOUNT_INACTIVITY_DAYS * 24 * 3_600_000;
+export const ACCOUNT_INACTIVITY_MS = ACCOUNT_INACTIVITY_DAYS * DAY_MS;
 
 export const STALE_ACCOUNT_BATCH_SIZE = 500;
 

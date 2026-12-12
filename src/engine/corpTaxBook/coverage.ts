@@ -59,13 +59,6 @@ export function reconnectCoverageFrom(
   return clampCoverageFrom(periods, asked, today);
 }
 
-export function filterCovered<T extends { date: string }>(
-  rows: readonly T[],
-  periods: readonly CoveragePeriod[]
-): T[] {
-  return rows.filter((row) => isDayCovered(periods, row.date));
-}
-
 export interface FeederCoverage {
   corporationId: number;
   coveragePeriods?: readonly CoveragePeriod[];

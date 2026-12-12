@@ -56,7 +56,6 @@ const ALLOWED = new Set<string>([
   'src/features/skills/planner/SkillsToBuyPanel.tsx',
   'src/features/travel/KillLocationModal.tsx',
   'src/features/travel/PilotKillmailsSection.tsx',
-  'src/mockups/srpMemberPhone.tsx',
   'src/routes/Characters.tsx',
 ]);
 

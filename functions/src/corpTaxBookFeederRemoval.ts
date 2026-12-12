@@ -1,4 +1,4 @@
-import { DAY_MS } from './timeConstants.js';
+import { DAY_MS, HOUR_MS } from './timeConstants.js';
 import { randomBytes } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -229,7 +229,7 @@ export async function cancelFeederRemoval(
   return { recipients: all };
 }
 
-export const STALE_MAIL_CLAIM_MS = 4 * 60 * 60 * 1000;
+export const STALE_MAIL_CLAIM_MS = 4 * HOUR_MS;
 
 export function staleMailClaimable(
   held: Pick<

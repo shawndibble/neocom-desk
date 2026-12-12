@@ -27,8 +27,6 @@ import { authorizeOfficer, feederRef } from './corpTaxBookStore.js';
 import { fail, type Caller } from './actorAuth.js';
 import type { CorpSyncDeps } from './corpSyncGrant.js';
 
-export const OWN_FEEDER_REASONS = ['wrong-corp', 'not-yours'] as const;
-
 export interface AddOwnFeederInput extends BookCall {
   grantAccessToken: string;
   grantRefreshToken: string;

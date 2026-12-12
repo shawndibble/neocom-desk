@@ -82,12 +82,6 @@ export function drawChevrons(ctx: CanvasRenderingContext2D, pts: readonly Point[
   }
 }
 
-export function drawRoute(ctx: CanvasRenderingContext2D, pts: readonly Point[]): void {
-  drawRoadCasing(ctx, pts);
-  drawRoadLine(ctx, pts);
-  drawChevrons(ctx, pts);
-}
-
 export function drawStopDisc(
   ctx: CanvasRenderingContext2D,
   x: number,

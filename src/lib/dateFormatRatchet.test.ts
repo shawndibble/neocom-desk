@@ -31,8 +31,6 @@ const ALLOWED = [
   'src/lib/calendarGrid.ts',
   'src/lib/eveTime.ts',
   'src/lib/localDate.ts',
-  'src/mockups/corpTaxBookMember.tsx',
-  'src/mockups/extractionAutofractureParts.tsx',
 ];
 
 ratchet('dates formatted outside src/lib/timestamp and src/lib/formatDateTick', found, ALLOWED);

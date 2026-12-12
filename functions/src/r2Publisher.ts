@@ -1,3 +1,4 @@
+import { DAY_MS } from './timeConstants.js';
 import { runPool } from './asyncPool.js';
 import type { R2Put } from './r2Client.js';
 import {
@@ -16,7 +17,7 @@ import type { PublicContractOfferRow, PublicCourierContractRow } from './publicC
 export { createR2Get, createR2Put } from './r2Client.js';
 export type { R2Config, R2Get, R2Put } from './r2Client.js';
 
-export const REFRESH_AFTER_MS = 2 * 24 * 60 * 60_000;
+export const REFRESH_AFTER_MS = 2 * DAY_MS;
 const UPLOAD_CONCURRENCY = 8;
 
 export interface R2PublishState {

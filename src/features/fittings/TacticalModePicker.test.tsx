@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
-import { tacticalModeHulls, tacticalModesFor } from '@/engine/fittings/tacticalModes';
+import { tacticalModesFor } from '@/engine/fittings/tacticalModes';
 import type { Fitting } from '@/engine/fittings/types';
 import { TacticalModePicker } from './TacticalModePicker';
 
@@ -34,7 +34,7 @@ describe('TacticalModePicker', () => {
 
   it('names every mode of every hull with modes, never as a bare type id', async () => {
     const user = userEvent.setup();
-    for (const hull of tacticalModeHulls()) {
+    for (const hull of [34317, 34562, 34828, 35683, 89807, 89808]) {
       const { unmount } = render(
         <TacticalModePicker fitting={{ ...svipul, shipTypeId: hull }} onChange={vi.fn()} />
       );

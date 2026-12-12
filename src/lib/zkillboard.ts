@@ -466,9 +466,6 @@ function shipsOnKills(body: unknown, entity: ListEntity, id: number): Map<number
   return ships;
 }
 
-export const pilotShipsOnKills = (body: unknown, characterId: number): Map<number, number> =>
-  shipsOnKills(body, 'characterID', characterId);
-
 export async function fetchKillmailHistory(
   entity: ListEntity,
   id: number

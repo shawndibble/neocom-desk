@@ -4,7 +4,6 @@ import { cx } from '@/lib/cx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProgressBar } from '@/components/ui';
-import * as Icon from '@/components/ui/icons';
 
 export type DirectiveVerb =
   'add' | 'remove' | 'swap' | 'rebuild' | 'asIs' | 'build' | 'start' | 'stop';
@@ -79,32 +78,6 @@ export function DirectiveRow({
 }
 
 export type InputSource = 'local' | 'routed' | 'bought';
-
-const SOURCE_ICON: Record<InputSource, typeof Icon.Done> = {
-  local: Icon.Done,
-  routed: Icon.Route,
-  bought: Icon.Buy,
-};
-
-const SOURCE_ICON_CLASS: Record<InputSource, string> = {
-  local: 'text-success',
-  routed: 'text-accent',
-  bought: 'text-warning',
-};
-
-export function InputChip({ source, children }: { source: InputSource; children: ReactNode }) {
-  const Glyph = SOURCE_ICON[source];
-  return (
-    <span className="inline-flex h-5 items-center gap-1.5 rounded-xs border border-line bg-panel-2 px-1.5 text-[0.6875rem] whitespace-nowrap text-text-dim tabular-nums">
-      <Glyph
-        aria-hidden="true"
-        size={Icon.ICON_SIZE.sm}
-        className={`shrink-0 ${SOURCE_ICON_CLASS[source]}`}
-      />
-      {children}
-    </span>
-  );
-}
 
 export function LoadMeter({
   label,

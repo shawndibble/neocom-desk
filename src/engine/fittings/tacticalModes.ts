@@ -38,10 +38,6 @@ const KIND_BY_MODE: ReadonlyMap<number, TacticalModeKind> = new Map(
   Object.values(TACTICAL_MODES).flat()
 );
 
-export function tacticalModeHulls(): number[] {
-  return Object.keys(TACTICAL_MODES).map(Number);
-}
-
 export function tacticalModesFor(shipTypeId: number): readonly number[] {
   return (TACTICAL_MODES[shipTypeId] ?? []).map(([mode]) => mode);
 }

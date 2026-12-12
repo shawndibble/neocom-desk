@@ -28,12 +28,6 @@ export interface AssetCategoryIndex {
   blueprintOptionIds: ReadonlySet<number>;
 }
 
-export const EMPTY_CATEGORY_INDEX: AssetCategoryIndex = {
-  headings: [],
-  optionByTypeId: new Map(),
-  blueprintOptionIds: new Set(),
-};
-
 const isBlueprintRoot = (name: string) => name.toLowerCase().startsWith('blueprints');
 
 export function buildCategoryIndex(
