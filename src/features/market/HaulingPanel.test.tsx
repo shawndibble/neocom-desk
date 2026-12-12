@@ -272,13 +272,14 @@ describe('HaulingPanel rows select, the rail shows the detail', () => {
   it('says how many units you already list at the destination, in the row and its detail', async () => {
     ownOrders = [
       {
-        orders: [{ type_id: 2048, location_id: AMARR.stationId, price: 160, volume_remain: 40 }],
+        orders: [{ type_id: 2048, location_id: AMARR.stationId, price: 120, volume_remain: 40 }],
       },
     ];
     renderPanel();
     expect(await screen.findByText('You list 40')).toBeInTheDocument();
     await userEvent.setup().click(row());
     expect(screen.getByText(/You list 40 at /)).toBeInTheDocument();
+    expect(screen.getByText(/lowest of your listing/)).toBeInTheDocument();
   });
 
   it('has no row ⋮ or row menu; the item’s menu lives in its detail', async () => {

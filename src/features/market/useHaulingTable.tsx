@@ -8,6 +8,7 @@ import { BringInput } from './HaulingFilterFields';
 import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin, TripTickCell } from './HaulingCells';
 import { formatSignedPct, formatTripM3, formatVolume } from './format';
 import type { HaulingViewRow } from './haulingView';
+import { listedUnits } from './haulingOwnListings';
 import { hubAtAnyEnd, type HaulingAnyEnd } from './haulingHubs';
 import { iskGains, signedIsk } from '@/lib/signedIsk';
 import { TurnInDetail, TurnInGlyph } from '@/features/campaigns/TurnInDetail';
@@ -115,7 +116,7 @@ export function useHaulingTable({
             name={row.name}
             flags={row.flags}
             cards={cards}
-            listed={row.mode === 'list' ? row.listed?.units : undefined}
+            listed={listedUnits(row)}
             note={added && t('market.hauling.addedFrom', { category: added })}
           />
         );

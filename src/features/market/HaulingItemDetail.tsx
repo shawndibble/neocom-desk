@@ -79,7 +79,7 @@ function Header({
       ))}
       {row.mode === 'list' && row.listed && (
         <span className="whitespace-nowrap">
-          {t('market.hauling.itemDetail.youListAt', {
+          {t(`market.hauling.itemDetail.${row.listed.mixed ? 'youListFrom' : 'youListAt'}`, {
             units: formatCount(row.listed.units),
             price: formatMarketIsk(row.listed.price),
           })}

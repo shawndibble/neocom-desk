@@ -31,7 +31,14 @@ const row = {
   typeId: 34,
   toHub: { stationId: STATION },
   destLadder: [{ price: 100, units: 10, orders: 1 }],
-  sale: { dailyVolume: 5, recentSalePrice: 500, price: 99.99 },
+  sale: {
+    dailyVolume: 5,
+    recentSalePrice: 500,
+    price: 99.99,
+    unitsAhead: 3,
+    daysToSell: 2,
+    demandCapUnits: 7,
+  },
 } as unknown as HaulingScanRow;
 
 const listedOn = (...perCharacter: MarketOrder[][]) => {
@@ -44,6 +51,7 @@ describe('own listings on a hauling row', () => {
     expect(listedOn([order()], [order({ price: 90, volume_remain: 5 })])).toEqual({
       units: 15,
       price: 90,
+      mixed: true,
     });
   });
 
@@ -60,6 +68,11 @@ describe('own listings on a hauling row', () => {
 
   it('never prices under your own listing', () => {
     const marked = withOwnListing(row, ownListingsOf(snapshot([order()])));
-    expect(marked.mode === 'list' && marked.sale.price).toBe(100);
+    expect(marked.mode === 'list' && marked.sale).toMatchObject({
+      price: 100,
+      unitsAhead: 3,
+      daysToSell: 2,
+      demandCapUnits: 7,
+    });
   });
 });

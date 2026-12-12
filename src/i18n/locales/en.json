@@ -15233,6 +15233,7 @@
         "planUnits_other": "{{units}} units",
         "whyLead": "Sell order price {{price}}:",
         "youListAt": "You list {{units}} at {{price}}",
+        "youListFrom": "You list {{units}} from {{price}}",
         "whyOwn": "lowest of your listing ({{own}}), recent sales ({{recent}}) and one tick under the cheapest other listing ({{undercut}}).",
         "whyOwnRounded": "lowest of your listing ({{own}}), recent sales ({{recent}}) and one tick under the cheapest other listing ({{undercut}}), rounded down.",
         "whyOwnOnly": "lower of your listing ({{own}}) and recent sales ({{recent}}).",

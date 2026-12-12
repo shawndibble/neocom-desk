@@ -28,15 +28,25 @@ export function withOwnListing(row: HaulingScanRow, listings?: OwnListings): Hau
   if (row.mode !== 'list') return row;
   const ownLadder = listings?.get(listingKey(row.toHub.stationId, row.typeId));
   if (!ownLadder) return row;
-  const sale = estimateSale({
+  const { price, undercutPrice, ownPrice } = estimateSale({
     ladder: row.destLadder,
     dailyVolume: row.sale.dailyVolume,
     recentSalePrice: row.sale.recentSalePrice,
     ownLadder,
-  });
-  const units = ownLadder.reduce((sum, level) => sum + level.units, 0);
-  return { ...row, sale: sale ?? row.sale, listed: { units, price: ownLadder[0]!.price } };
+  })!;
+  return {
+    ...row,
+    sale: { ...row.sale, price, undercutPrice, ownPrice },
+    listed: {
+      units: ownLadder.reduce((sum, level) => sum + level.units, 0),
+      price: ownLadder[0]!.price,
+      mixed: ownLadder.length > 1,
+    },
+  };
 }
+
+export const listedUnits = (row: HaulingScanRow | undefined) =>
+  row?.mode === 'list' ? row.listed?.units : undefined;
 
 const loadOwnListings = () => loadAllCharactersOpenOrders().then(ownListingsOf);
 

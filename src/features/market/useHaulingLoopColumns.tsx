@@ -10,6 +10,7 @@ import { formatTripM3, formatVolume } from './format';
 import { BringInput } from './HaulingFilterFields';
 import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin, TripTickCell } from './HaulingCells';
 import type { HaulingViewRow } from './haulingView';
+import { listedUnits } from './haulingOwnListings';
 
 const LOOP_COLUMN_IDS = [
   'units',
@@ -135,7 +136,7 @@ export function useLoopLineColumns(
             name={line.name}
             flags={row?.flags ?? []}
             cards={cards}
-            listed={row?.mode === 'list' ? row.listed?.units : undefined}
+            listed={listedUnits(row)}
             note={
               tagSellNow && !postsOrder(line.candidate) ? t('market.hauling.modes.instant') : null
             }
