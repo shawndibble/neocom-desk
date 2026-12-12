@@ -125,7 +125,7 @@ describe('planLocaleSplit', () => {
     '/src/Industry.tsx': `t('industry.title')`,
     '/src/Gate.tsx': 't(`${ns}.reauthHint`)',
   };
-  const plan = planLocaleSplit(EN, sources, LAZY);
+  const plan = planLocaleSplit(EN, sources, LAZY, new Set(), '/src', 0);
 
   it('puts one key used by several files in one group they all import', () => {
     const shared = plan.importsByFile.get('/src/Shell.tsx')!;
@@ -169,6 +169,49 @@ describe('planLocaleSplit', () => {
     const union = merge(merge({}, plan.shell), {});
     for (const group of plan.groups.values()) merge(union, group);
     expect(union).toEqual(EN);
+  });
+});
+
+describe('planLocaleSplit merging by chunk', () => {
+  const sources = {
+    '/src/app.ts': `import('./Page'); import('./Other');`,
+    '/src/Page.ts': `import './a'; import './b'; t('market.title')`,
+    '/src/a.ts': `t('market.orders.buy')`,
+    '/src/b.ts': `t('market.orders.sell')`,
+    '/src/Other.ts': `t('industry.title')`,
+  };
+  const plan = (fileCost?: number) =>
+    planLocaleSplit(EN, sources, LAZY, new Set(), '/src', fileCost);
+  const groupsOf = (p: ReturnType<typeof plan>, file: string) =>
+    (p.importsByFile.get(file) ?? []).map((id) => p.groups.get(id)!);
+
+  it('gives the keys of one dynamic chunk one group, whichever of its files name them', () => {
+    const merged = plan();
+    expect(merged.groups.size).toBe(2);
+    expect(groupsOf(merged, '/src/a.ts')).toEqual(groupsOf(merged, '/src/Page.ts'));
+    expect(groupsOf(merged, '/src/a.ts')).toEqual([
+      { market: { title: 'Market', orders: { buy: 'Buy', sell: 'Sell' } } },
+    ]);
+  });
+
+  it('makes every file import the group of each key it names, after merging', () => {
+    const merged = plan();
+    for (const [file, code] of Object.entries(sources)) {
+      const imported = groupsOf(merged, file).flatMap((tree) => leafPaths(tree, LAZY));
+      for (const leaf of refs(code)) expect(imported, `${file}: ${leaf}`).toContain(leaf);
+    }
+  });
+
+  it('never merges chunks that no screen loads together', () => {
+    expect(groupsOf(plan(), '/src/Other.ts')).toEqual([{ industry: { title: 'Industry' } }]);
+  });
+
+  it('merges a shared key into a chunk only while the extra bytes cost less than a file', () => {
+    const shared = { ...sources, '/src/Other.ts': `t('industry.title'); t('market.title')` };
+    const size = (fileCost: number) =>
+      planLocaleSplit(EN, shared, LAZY, new Set(), '/src', fileCost).groups.size;
+    expect(size(0)).toBe(3);
+    expect(size(4096)).toBe(1);
   });
 });
 
@@ -267,7 +310,7 @@ describe('the real en.json against the real sources', () => {
   );
   const roots = STARTUP_ROOTS.map((root) => `/src/${root}`);
   const startup = staticImportClosure(all, roots, '/src');
-  const plan = planLocaleSplit(en as LocaleTree, sources, LAZY_SECTIONS, startup);
+  const plan = planLocaleSplit(en as LocaleTree, sources, LAZY_SECTIONS, startup, '/src');
 
   it('walks the real startup graph from roots that all exist', () => {
     for (const root of roots) expect(Object.keys(all)).toContain(root);
@@ -283,6 +326,15 @@ describe('the real en.json against the real sources', () => {
     const union = merge({}, plan.shell);
     for (const group of plan.groups.values()) merge(union, group);
     expect(union).toEqual(en);
+  });
+
+  it('loads a handful of locale files on the Corp page, not hundreds', () => {
+    const loaded = new Set(
+      [...staticImportClosure(all, ['/src/routes/Corp.tsx'], '/src')].flatMap(
+        (file) => plan.importsByFile.get(file) ?? []
+      )
+    );
+    expect(loaded.size).toBeLessThan(60);
   });
 
   it('only ever splits a section on the lazy list', () => {
