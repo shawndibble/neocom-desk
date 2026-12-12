@@ -2557,6 +2557,18 @@ emulatorSuite('Corp Tax Book callables (emulator)', () => {
       expect((await payment())?.uids).toEqual([`char:${KEPT}`]);
     });
 
+    it('judges a pointer with no hash yet by the Player link the old owner proved', async () => {
+      await seedGroup();
+      await db
+        .collection('playerCharacters')
+        .doc(String(SOLD))
+        .set({ characterId: SOLD, playerId: String(SOLD), ownerHash: 'old', provenAt: 'x' });
+      expect(await noteCharacterOwner(db, SOLD, 'new')).toBe('dropped');
+      expect((await book().collection('miners').doc('m1').get()).get('ownerChangedIds')).toEqual([
+        SOLD,
+      ]);
+    });
+
     it('does nothing for a Character no book bills', async () => {
       expect(await noteCharacterOwner(db, 999, 'any')).toBe('unbilled');
       expect((await db.collection('corpTaxBookBilledBy').doc('char:999').get()).exists).toBe(false);

@@ -15,10 +15,12 @@ import {
   TOLERANCE_EXEMPTIONS,
   WRITE_OFFS,
 } from './corpTaxBookVersionKeys.js';
+import { PLAYER_CHARACTERS_COLLECTION } from './playerLayerStore.js';
 import { uidForCharacter } from './verifyEveToken.js';
 
-export const OWNER_CHANGED_IDS = 'ownerChangedIds';
+const OWNER_CHANGED_IDS = 'ownerChangedIds';
 const OWNER_HASH = 'ownerHash';
+const NOT_FOUND = 5;
 const LINE_COLLECTIONS = [OBSERVED, PAYMENTS];
 const READER_COLLECTIONS = [
   PAYMENTS,
@@ -43,12 +45,18 @@ export async function noteCharacterOwner(
   const pointer = db.collection(BILLED_BY_COLLECTION).doc(uidForCharacter(characterId));
   const snap = await pointer.get();
   if (!snap.exists) return 'unbilled';
-  const held = snap.get(OWNER_HASH) as unknown;
-  if (held === ownerHash) return 'same';
+  const stored = snap.get(OWNER_HASH) as unknown;
+  if (stored === ownerHash) return 'same';
+  const held =
+    stored ??
+    ((await db.collection(PLAYER_CHARACTERS_COLLECTION).doc(String(characterId)).get()).get(
+      OWNER_HASH
+    ) as unknown);
+  const changed = typeof held === 'string' && held !== ownerHash;
   const books = (snap.get('books') ?? {}) as Record<string, unknown>;
-  if (typeof held === 'string') await dropCharacterReads(db, characterId, Object.keys(books));
+  if (changed) await dropCharacterReads(db, characterId, Object.keys(books));
   await pointer.set({ [OWNER_HASH]: ownerHash }, { merge: true });
-  return typeof held === 'string' ? 'dropped' : 'stamped';
+  return changed ? 'dropped' : 'stamped';
 }
 
 async function dropCharacterReads(
@@ -85,12 +93,21 @@ async function dropCharacterReads(
         [OWNER_CHANGED_IDS]: FieldValue.arrayUnion(characterId),
       });
   }
-  await commitInBatches(
-    db,
-    [...patches.values()].map(
-      ({ ref, patch: fields }) =>
-        (batch) =>
-          batch.update(ref, fields)
-    )
-  );
+  const writes = [...patches.values()];
+  try {
+    await commitInBatches(
+      db,
+      writes.map(
+        ({ ref, patch: fields }) =>
+          (batch) =>
+            batch.update(ref, fields)
+      )
+    );
+  } catch {
+    for (const { ref, patch: fields } of writes) {
+      await ref.update(fields).catch((e: unknown) => {
+        if ((e as { code?: number }).code !== NOT_FOUND) throw e;
+      });
+    }
+  }
 }
