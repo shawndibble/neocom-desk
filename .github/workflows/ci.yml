@@ -40,6 +40,7 @@ jobs:
   # PR's jobs queue for. The shard counts and job merges below are sized
   # against it. `e2e-book` (the Corp Tax Book specs) is one more runner, not a
   # matrix: its suite runs inside the window `test-shard` already takes.
+  # `rules` is one more on a PR that touches the backend, and none on the rest.
   #
   # Caches: a PR run can restore only caches its own PR saved or ones saved on
   # its base branch or the default branch (`main`), and its PR runs are neither.
@@ -52,20 +53,11 @@ jobs:
   # restore node_modules don't also take setup-node's npm download cache: on a
   # hit it is a wasted download, and on a miss each PR would save its own.
   #
-  # One runner for every check that is not a test shard or the build: the root
-  # lint/format/typecheck/case checks, the functions/ gate, and the Firestore
-  # rules tests (rules-tests/, against the emulator, which needs a JRE; kept out
-  # of `test-shard` so `npm run test:run` never needs Java). Back to back they
+  # One runner for the root lint/format/typecheck/case checks. Back to back they
   # take about as long as the slowest test shard, so one runner costs no wall
   # time and saves a checkout and install. `build` stays its own job: every
   # `e2e-shard` waits on its `dist/`, and a job cannot hand an artifact on
   # before it finishes.
-  #
-  # The functions/ gate: functions/ is its own package, with its own lockfile,
-  # tsconfig and vitest run — neither the root typecheck nor the pre-commit
-  # hook's copy of it ever reads it, so without these steps the Cloud
-  # Functions ship unchecked (issue #595). The rules tests are merge-blocking
-  # through `ci`.
   static:
     runs-on: ubuntu-latest
     steps:
@@ -80,10 +72,6 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
       # Same node_modules cache as the test jobs (and warmed on `develop` by
       # cache-warm.yml); a miss falls back to `npm ci`.
       - uses: actions/cache@v4
@@ -93,15 +81,7 @@ jobs:
           key: node-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
-      # firebase-tools (npx's download) and the Firestore emulator jar are
-      # fetched on every run otherwise. Key carries the version pinned in the
-      # `test:rules` script — bump both together.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.npm/_npx
-            ~/.cache/firebase
-          key: firebase-tools-14.27.0-${{ runner.os }}
+      # The root typecheck reads functions/ sources, so it needs their types.
       - run: npm ci --prefix functions
       # Lint, format and typecheck results, saved on `develop` by
       # check-cache-warm.yml (never here: a PR run would save its own copy).
@@ -131,6 +111,49 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
+
+  # The functions/ gate and the Firestore rules tests. functions/ is its own
+  # package, with its own lockfile, tsconfig and vitest run, so without these
+  # steps the Cloud Functions ship unchecked (issue #595). The rules tests run
+  # rules-tests/ against the emulator, which needs a JRE (kept out of
+  # `test-shard` so `npm run test:run` never needs Java). A PR runs this only
+  # when its change can reach them (`needsRulesTests`,
+  # scripts/lib/e2eRelevance.mjs); the full run always does. Merge-blocking
+  # through `ci`.
+  rules:
+    needs: [tests-needed]
+    if: needs.tests-needed.outputs.run_rules == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        id: node-modules
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+      # firebase-tools (npx's download) and the Firestore emulator jar are
+      # fetched on every run otherwise. Key carries the version pinned in the
+      # `test:rules` script — bump both together.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm/_npx
+            ~/.cache/firebase
+          key: firebase-tools-14.27.0-${{ runner.os }}
+      - run: npm ci --prefix functions
       - if: ${{ !cancelled() }}
         run: npm run typecheck --prefix functions
       - if: ${{ !cancelled() }}
@@ -200,13 +223,15 @@ jobs:
   # Decides whether the `test-shard` jobs run at all: a docs-only PR has
   # nothing for vitest to check (scripts/lib/testRelevance.mjs). Its own tiny
   # job rather than a step in `build`, so the shards do not wait on the bundle.
-  # It also decides `e2e-book` (scripts/lib/e2eRelevance.mjs, `needsBookE2eOnPr`),
-  # which uses no `dist/` and so need not wait on `build` either.
+  # It also decides `e2e-book` and `rules` (scripts/lib/e2eRelevance.mjs,
+  # `needsBookE2eOnPr`, `needsRulesTests`), which use no `dist/` and so need not
+  # wait on `build` either.
   tests-needed:
     runs-on: ubuntu-latest
     outputs:
       run_tests: ${{ steps.tests-needed.outputs.run_tests }}
-      run_book: ${{ steps.book-needed.outputs.run_book }}
+      run_book: ${{ steps.e2e-needed.outputs.run_book }}
+      run_rules: ${{ steps.e2e-needed.outputs.run_rules }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -215,7 +240,7 @@ jobs:
           fetch-depth: 2
       - id: tests-needed
         run: node scripts/needs-tests.mjs
-      - id: book-needed
+      - id: e2e-needed
         run: node scripts/needs-e2e.mjs
 
   # Picks the unit test files this run executes and how many shards they need
@@ -546,7 +571,7 @@ jobs:
   # PR waits forever.
   ci:
     if: ${{ !cancelled() }}
-    needs: [static, build, tests-needed, select-tests, test-shard, e2e-shard, e2e-book]
+    needs: [static, build, tests-needed, select-tests, test-shard, e2e-shard, e2e-book, rules]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless the static checks and the build passed
@@ -580,4 +605,11 @@ jobs:
         if: needs.e2e-book.result != 'success' && !(needs.e2e-book.result == 'skipped' && needs.tests-needed.result == 'success' && needs.tests-needed.outputs.run_book == 'false')
         run: |
           echo "::error::the Corp Tax Book specs did not pass (e2e-book: ${{ needs.e2e-book.result }}, tests-needed: ${{ needs.tests-needed.result }})"
+          exit 1
+      # Skipped only when `tests-needed` decided nothing in the PR can affect
+      # functions/ or the rules tests.
+      - name: Fail unless the functions and rules tests passed
+        if: needs.rules.result != 'success' && !(needs.rules.result == 'skipped' && needs.tests-needed.result == 'success' && needs.tests-needed.outputs.run_rules == 'false')
+        run: |
+          echo "::error::the functions or rules tests did not pass (rules: ${{ needs.rules.result }}, tests-needed: ${{ needs.tests-needed.result }})"
           exit 1

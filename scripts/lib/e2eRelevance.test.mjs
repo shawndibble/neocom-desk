@@ -1,5 +1,7 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { needsBookE2e, needsBookE2eOnPr, needsE2e } from './e2eRelevance.mjs';
+import { needsBookE2e, needsBookE2eOnPr, needsE2e, needsRulesTests } from './e2eRelevance.mjs';
 
 describe('needsE2e', () => {
   it('skips e2e when every change is docs, tooling config or backend-only', () => {
@@ -104,5 +106,64 @@ describe('needsBookE2eOnPr', () => {
 
   it('runs when the diff failed', () => {
     expect(needsBookE2eOnPr([])).toBe(true);
+  });
+});
+
+describe('needsRulesTests', () => {
+  it('runs for the backend, the rules, their config and what the rules tests import', () => {
+    for (const file of [
+      'functions/src/corpTaxBook.ts',
+      'functions/package-lock.json',
+      'rules-tests/communities.rules.test.ts',
+      'firestore.rules',
+      'firestore.indexes.json',
+      'firebase.json',
+      '.firebaserc',
+      'package-lock.json',
+      'package.json',
+      'public/data/fittingSlots.json',
+      'public/data/market/jumps.json',
+      'src/engine/communities/delivery.ts',
+      'src/engine/contracts/contractStatus.ts',
+      'vitest.rules.config.ts',
+      '.github/workflows/ci.yml',
+    ])
+      expect(needsRulesTests([file]), file).toBe(true);
+  });
+
+  it('skips app code and docs', () => {
+    expect(
+      needsRulesTests([
+        'src/features/mining/MiningTaxPage.tsx',
+        'src/engine/industry/build.ts',
+        'docs/ARCHITECTURE.md',
+        '.github/workflows/deploy.yml',
+      ])
+    ).toBe(false);
+  });
+
+  it('runs when the diff failed', () => {
+    expect(needsRulesTests([])).toBe(true);
+  });
+
+  it('runs for every app file the rules tests load at run time', () => {
+    const resolve = (from, spec) => {
+      const base = spec.startsWith('@/') ? join('src', spec.slice(2)) : join(dirname(from), spec);
+      return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find(existsSync);
+    };
+    const loaded = new Set();
+    const visit = (file) => {
+      for (const [, spec] of readFileSync(file, 'utf8').matchAll(
+        /^(?:import|export) (?!type )[^;]*?from '((?:\.{1,2}\/|@\/)[^']+)'/gms
+      )) {
+        const target = resolve(file, spec);
+        if (!target || loaded.has(target) || !normalize(target).startsWith('src')) continue;
+        loaded.add(target);
+        visit(target);
+      }
+    };
+    for (const name of readdirSync('rules-tests')) visit(join('rules-tests', name));
+    expect(loaded.size).toBeGreaterThan(0);
+    for (const file of loaded) expect(needsRulesTests([file]), file).toBe(true);
   });
 });
