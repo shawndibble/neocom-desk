@@ -1,6 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { db } from '@/db';
-import { countNewRequests } from '@/engine/communities/requests';
+import {
+  countNewRequests,
+  requestDeltaSince,
+  type CommunityRequest,
+} from '@/engine/communities/requests';
+import { createMinGap, FOCUS_REFRESH_MIN_GAP_MS } from '@/lib/minGap';
 import { joinTabElection } from '@/lib/tabLeader';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { isOnline, onReconnect } from '@/stores/network';
@@ -51,8 +56,17 @@ export const useNewRequestCount = () =>
 
 let generation = 0;
 
+interface HeldRequests {
+  stamp: number;
+  reset: number;
+  requests: Map<string, CommunityRequest>;
+}
+
+const held = new Map<string, HeldRequests>();
+
 export function resetRequestBadge() {
   generation += 1;
+  held.clear();
   publish(new Map());
 }
 
@@ -75,6 +89,31 @@ export async function markRequestsSeen(
   if (communityBackendOverride()) return;
   await db.settings.put({ key: seenKey(characterId, communityId), value: now });
   if (counts.get(communityId)) publish(new Map(counts).set(communityId, 0));
+}
+
+async function unseenRequests(
+  store: typeof import('./requestStore'),
+  characterId: number,
+  communityId: string,
+  seen: number
+): Promise<CommunityRequest[]> {
+  const version = await store.loadBoardVersion(characterId, communityId);
+  if (version === null) return store.loadRequestsSince(characterId, communityId, seen);
+  const key = `${characterId}:${communityId}`;
+  const last = held.get(key);
+  const appendable = last?.reset === version.reset ? last : undefined;
+  if (appendable?.stamp === version.stamp) return [...appendable.requests.values()];
+  const changed = appendable
+    ? await store.loadRequestsActiveSince(
+        characterId,
+        communityId,
+        requestDeltaSince(appendable.requests.values(), seen)
+      )
+    : await store.loadRequestsSince(characterId, communityId, seen);
+  const requests = new Map(appendable?.requests);
+  for (const request of changed) requests.set(request.id, request);
+  held.set(key, { ...version, requests });
+  return [...requests.values()];
 }
 
 export async function refreshRequestBadge(characterId: number, now = Date.now()): Promise<void> {
@@ -103,7 +142,7 @@ export async function refreshRequestBadge(characterId: number, now = Date.now())
           await db.settings.put({ key: seenKey(characterId, community.id), value: now });
           continue;
         }
-        const posted = await requests.loadRequestsSince(characterId, community.id, seen);
+        const posted = await unseenRequests(requests, characterId, community.id, seen);
         const fresh = countNewRequests(posted, myUid, seen, now);
         if (fresh > 0) counted.set(community.id, fresh);
       }
@@ -123,9 +162,11 @@ export function useRequestBadgePoll() {
     if (characterId === null) return;
     const id = characterId;
     const seat = joinTabElection('poller', () => refresh());
+    const focusGap = createMinGap(FOCUS_REFRESH_MIN_GAP_MS);
     function refresh() {
       if (document.visibilityState !== 'visible' || !seat.isLeader()) return;
       if (!isOnline()) return;
+      focusGap.mark();
       void refreshRequestBadge(id).catch((err) =>
         console.warn('Request badge could not be refreshed', err)
       );
@@ -133,7 +174,7 @@ export function useRequestBadgePoll() {
     refresh();
     const timer = setInterval(refresh, REQUEST_BADGE_POLL_MS);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh();
+      if (focusGap.due()) refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     const offReconnect = onReconnect(refresh);

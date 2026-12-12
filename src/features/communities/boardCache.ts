@@ -1,8 +1,9 @@
 import { MINUTE_MS } from '@/lib/age';
-import type {
-  CommunityRequest,
-  PledgesByRequest,
-  RequestPledge,
+import {
+  requestDeltaSince,
+  type CommunityRequest,
+  type PledgesByRequest,
+  type RequestPledge,
 } from '@/engine/communities/requests';
 import {
   loadBoardVersion,
@@ -11,8 +12,6 @@ import {
   loadRequests,
   loadRequestsActiveSince,
 } from './requestStore';
-
-export const REQUEST_DELTA_MARGIN_MS = MINUTE_MS;
 
 export const BOARD_MAX_AGE_MS = 15 * MINUTE_MS;
 
@@ -37,9 +36,6 @@ export function clearBoardCache(): void {
 
 const newestFirst = (requests: Iterable<CommunityRequest>): CommunityRequest[] =>
   [...requests].sort((a, b) => b.createdAt - a.createdAt);
-
-const requestMark = (requests: ReadonlyMap<string, CommunityRequest>): number =>
-  Math.max(0, ...[...requests.values()].map((r) => r.lastActivityAt));
 
 const pledgeMark = (pledges: PledgesByRequest): number =>
   Math.max(0, ...[...pledges.values()].flatMap((list) => list.map((p) => p.updatedAt)));
@@ -87,7 +83,7 @@ export async function loadBoard(
         loadRequestsActiveSince(
           characterId,
           communityId,
-          Math.max(0, requestMark(held.requests) - REQUEST_DELTA_MARGIN_MS)
+          requestDeltaSince(held.requests.values())
         ),
         loadCommunityPledgesSince(characterId, communityId, pledgeMark(held.pledges)),
       ]);

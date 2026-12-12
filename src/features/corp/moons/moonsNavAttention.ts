@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { scheduledSyncFrom } from '@/engine/corpTaxBook/scheduledSync';
 import { isRecord } from '@/engine/guards';
 import { MINUTE_MS } from '@/lib/age';
+import { createMinGap, FOCUS_REFRESH_MIN_GAP_MS } from '@/lib/minGap';
 import { joinTabElection } from '@/lib/tabLeader';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { isOnline } from '@/stores/network';
@@ -99,8 +100,10 @@ export function useMoonsAttentionPoll() {
   useEffect(() => {
     if (characterId === null || corporationId === null) return;
     const seat = joinTabElection('poller', () => refresh());
+    const focusGap = createMinGap(FOCUS_REFRESH_MIN_GAP_MS);
     function refresh() {
       if (document.visibilityState !== 'visible' || !seat.isLeader() || !isOnline()) return;
+      focusGap.mark();
       void refreshMoonsAttention(characterId!, corporationId!).catch((err) =>
         console.warn('Moons nav dot could not be refreshed', err)
       );
@@ -108,7 +111,7 @@ export function useMoonsAttentionPoll() {
     refresh();
     const timer = setInterval(refresh, MOONS_ATTENTION_POLL_MS);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh();
+      if (focusGap.due()) refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {

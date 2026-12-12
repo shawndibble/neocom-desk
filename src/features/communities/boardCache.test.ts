@@ -1,3 +1,4 @@
+import { REQUEST_DELTA_MARGIN_MS } from '@/engine/communities/requests';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommunityRequest, RequestPledge } from '@/engine/communities/requests';
 
@@ -37,12 +38,7 @@ vi.mock('./requestStore', () => ({
   },
 }));
 
-import {
-  BOARD_MAX_AGE_MS,
-  REQUEST_DELTA_MARGIN_MS,
-  clearBoardCache,
-  loadBoard,
-} from './boardCache';
+import { BOARD_MAX_AGE_MS, clearBoardCache, loadBoard } from './boardCache';
 
 const request = (id: string, createdAt: number, lastActivityAt = createdAt): CommunityRequest => ({
   id,
