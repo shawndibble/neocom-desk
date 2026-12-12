@@ -17,6 +17,10 @@ matches `SHORT_LINK_PROXY_SECRET` in `functions/.env`; anyone calling the functi
 directly is identified by their own address. The Worker rebuilds the headers it
 sends, so a caller can't pass either one through.
 
+The Worker also caps each IP at 10 requests a minute itself (`LIMITER` in
+`wrangler.toml`), answering `429` before the request reaches the function, and
+gives up on the function after 15 seconds with a `502`.
+
 ## Setup (Shawn)
 
 Pick one long random secret (for example `openssl rand -hex 32`) and use it twice.
