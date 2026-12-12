@@ -71,12 +71,33 @@ describe('addControls drag', () => {
     expect(camera.rotate).toHaveBeenNthCalledWith(2, 0, 0.2);
   });
 
-  it('zooms without tilting when two fingers pinch level', () => {
+  it('turns the hull when two fingers move sideways together', () => {
     const { camera, send } = setup();
     send('pointerdown', 1, 100, 100);
     send('pointerdown', 2, 200, 100);
-    send('pointermove', 2, 300, 100);
-    expect(camera.zoom).toHaveBeenCalledWith(0.5);
-    expect(camera.rotate).not.toHaveBeenCalled();
+    send('pointermove', 1, 60, 100);
+    send('pointermove', 2, 160, 100);
+    expect(camera.rotate).toHaveBeenLastCalledWith(0.2, 0);
+  });
+
+  it('turns and tilts at once when two fingers move diagonally together', () => {
+    const { camera, send } = setup();
+    send('pointerdown', 1, 100, 100);
+    send('pointerdown', 2, 200, 100);
+    send('pointermove', 1, 60, 140);
+    send('pointermove', 2, 160, 140);
+    expect(camera.rotate).toHaveBeenLastCalledWith(0.2, 0.2);
+  });
+
+  it('zooms without turning when two fingers pinch level', () => {
+    const { camera, send } = setup();
+    send('pointerdown', 1, 100, 100);
+    send('pointerdown', 2, 200, 100);
+    send('pointermove', 1, 50, 100);
+    send('pointermove', 2, 250, 100);
+    expect(camera.zoom.mock.calls.reduce((total, [factor]) => total * factor, 1)).toBeCloseTo(0.5);
+    const turns = camera.rotate.mock.calls.map(([yaw, pitch]) => [yaw, pitch]);
+    expect(turns.reduce((sum, [yaw]) => sum + yaw, 0)).toBeCloseTo(0);
+    expect(turns.every(([, pitch]) => pitch === 0)).toBe(true);
   });
 });
