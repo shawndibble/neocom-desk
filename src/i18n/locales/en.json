@@ -1616,7 +1616,7 @@
       "section": {
         "fixFirst": "Fix this first",
         "makeFlyable": "Make Flyable",
-        "implants": "Implants",
+        "implants": "Implants & boosters",
         "noDownside": "No downside",
         "tradeOffs": "Trade-offs"
       },
@@ -1683,9 +1683,9 @@
       "skills": "Skills",
       "skillsCount": "{{count}} to train",
       "seeAllInWhatToTrain": "See all in What to train",
-      "implantsHelp_one": "{{count}} implant would help",
-      "implantsHelp_other": "{{count}} implants would help",
-      "findImplants": "Find implants",
+      "implantsHelp_one": "{{count}} implant or booster would help",
+      "implantsHelp_other": "{{count}} implants or boosters would help",
+      "findImplants": "Find implants & boosters",
       "settingsLabel": "Search settings",
       "summaryNoCap": "no budget",
       "summaryCap": "budget {{cap}}",
