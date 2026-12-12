@@ -4,6 +4,7 @@ import { parseQuietHours, type QuietHours } from './quietHours.js';
 import { parseServerEvents, parseServerInputs, type ServerEventInputs } from './serverEvents.js';
 import type { NearbyRouteRules } from './nearbyAlerts.js';
 import { isPlainRecord, isRecord } from './guards.js';
+import { HOUR_MS } from './timeConstants.js';
 
 export type { ProjectionRowInput };
 
@@ -18,6 +19,15 @@ export interface DeviceCharacterInput {
 
 export const MAX_EVE_TYPES = 200;
 const MAX_EVE_TYPE_LENGTH = 100;
+export const MAX_CHARACTERS = 100;
+export const MAX_ROWS_PER_CHARACTER = 500;
+const MAX_EVENT_ID_LENGTH = 256;
+const MAX_TEXT_LENGTH = 1024;
+const MAX_FCM_TOKEN_LENGTH = 4096;
+const MAX_ACCESS_TOKEN_LENGTH = 16_384;
+const OCCURRENCE_KEY_PATTERN = /^[A-Za-z0-9_:.-]{1,200}$/;
+const PROJECTION_HORIZON_MS = 72 * HOUR_MS;
+const CLOCK_SKEW_MS = 6 * HOUR_MS;
 
 export interface RegisterDeviceInput {
   deviceId: string;
@@ -46,26 +56,36 @@ export interface RegisterDeviceResult {
   serverInputsByCharacter: Record<number, ServerEventInputs>;
 }
 
-function parseProjectionRow(raw: unknown, path: string): ProjectionRowInput {
+function parseProjectionRow(raw: unknown, path: string, nowMs: number): ProjectionRowInput {
   if (!isRecord(raw)) throw new Error(`${path} must be an object`);
   const { eventId, occurrenceKey, fireAt, title, body, eveType } = raw;
-  if (typeof eventId !== 'string' || eventId.length === 0) {
-    throw new Error(`${path}.eventId (non-empty string) is required`);
+  if (typeof eventId !== 'string' || eventId.length === 0 || eventId.length > MAX_EVENT_ID_LENGTH) {
+    throw new Error(`${path}.eventId (string of 1-${MAX_EVENT_ID_LENGTH} characters) is required`);
   }
-  if (typeof occurrenceKey !== 'string' || occurrenceKey.length === 0) {
-    throw new Error(`${path}.occurrenceKey (non-empty string) is required`);
+  if (typeof occurrenceKey !== 'string' || !OCCURRENCE_KEY_PATTERN.test(occurrenceKey)) {
+    throw new Error(
+      `${path}.occurrenceKey must be 1-200 characters of A-Z, a-z, 0-9, _, :, . or -`
+    );
   }
   if (typeof fireAt !== 'number' || !Number.isFinite(fireAt)) {
     throw new Error(`${path}.fireAt (number) is required`);
   }
-  if (typeof title !== 'string' || title.length === 0) {
-    throw new Error(`${path}.title (non-empty string) is required`);
+  if (fireAt < nowMs - CLOCK_SKEW_MS || fireAt > nowMs + PROJECTION_HORIZON_MS + CLOCK_SKEW_MS) {
+    throw new Error(`${path}.fireAt is outside the 72 h projection window`);
   }
-  if (typeof body !== 'string') {
-    throw new Error(`${path}.body (string) is required`);
+  if (typeof title !== 'string' || title.length === 0 || title.length > MAX_TEXT_LENGTH) {
+    throw new Error(`${path}.title (string of 1-${MAX_TEXT_LENGTH} characters) is required`);
   }
-  if (eveType !== undefined && typeof eveType !== 'string') {
-    throw new Error(`${path}.eveType, if present, must be a string`);
+  if (typeof body !== 'string' || body.length > MAX_TEXT_LENGTH) {
+    throw new Error(`${path}.body (string of up to ${MAX_TEXT_LENGTH} characters) is required`);
+  }
+  if (
+    eveType !== undefined &&
+    (typeof eveType !== 'string' || eveType.length > MAX_EVE_TYPE_LENGTH)
+  ) {
+    throw new Error(
+      `${path}.eveType, if present, must be a string of up to ${MAX_EVE_TYPE_LENGTH} characters`
+    );
   }
   return {
     eventId,
@@ -117,7 +137,10 @@ function parseRouteRules(raw: unknown): NearbyRouteRules | undefined {
 
 const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
-export function parseRegisterDeviceInput(data: unknown): RegisterDeviceInput {
+export function parseRegisterDeviceInput(
+  data: unknown,
+  nowMs: number = Date.now()
+): RegisterDeviceInput {
   if (!isRecord(data)) throw new Error('Request body must be an object');
 
   const { deviceId, fcmToken, characters, quietHours, routeRules } = data;
@@ -127,13 +150,21 @@ export function parseRegisterDeviceInput(data: unknown): RegisterDeviceInput {
   if (!DEVICE_ID_PATTERN.test(deviceId)) {
     throw new Error('deviceId must be 1-128 characters of A-Z, a-z, 0-9, _ or -');
   }
-  if (typeof fcmToken !== 'string' || fcmToken.length === 0) {
-    throw new Error('fcmToken (non-empty string) is required');
+  if (
+    typeof fcmToken !== 'string' ||
+    fcmToken.length === 0 ||
+    fcmToken.length > MAX_FCM_TOKEN_LENGTH
+  ) {
+    throw new Error(`fcmToken (string of 1-${MAX_FCM_TOKEN_LENGTH} characters) is required`);
   }
   if (!Array.isArray(characters) || characters.length === 0) {
     throw new Error('characters (non-empty array) is required');
   }
+  if (characters.length > MAX_CHARACTERS) {
+    throw new Error(`characters has more than ${MAX_CHARACTERS} entries`);
+  }
 
+  const seenCharacterIds = new Set<number>();
   const parsedCharacters = characters.map((entry, i) => {
     if (!isRecord(entry)) throw new Error(`characters[${i}] must be an object`);
     const { characterId, accessToken, projectionRows, eveTypes, serverEvents, serverInputs } =
@@ -141,14 +172,29 @@ export function parseRegisterDeviceInput(data: unknown): RegisterDeviceInput {
     if (typeof characterId !== 'number' || !Number.isFinite(characterId)) {
       throw new Error(`characters[${i}].characterId must be a number`);
     }
-    if (typeof accessToken !== 'string' || accessToken.length === 0) {
-      throw new Error(`characters[${i}].accessToken (non-empty string) is required`);
+    if (seenCharacterIds.has(characterId)) {
+      throw new Error(`characters[${i}].characterId ${characterId} is listed twice`);
+    }
+    seenCharacterIds.add(characterId);
+    if (
+      typeof accessToken !== 'string' ||
+      accessToken.length === 0 ||
+      accessToken.length > MAX_ACCESS_TOKEN_LENGTH
+    ) {
+      throw new Error(
+        `characters[${i}].accessToken (string of 1-${MAX_ACCESS_TOKEN_LENGTH} characters) is required`
+      );
     }
     if (!Array.isArray(projectionRows)) {
       throw new Error(`characters[${i}].projectionRows (array) is required`);
     }
+    if (projectionRows.length > MAX_ROWS_PER_CHARACTER) {
+      throw new Error(
+        `characters[${i}].projectionRows has more than ${MAX_ROWS_PER_CHARACTER} entries`
+      );
+    }
     const rows = projectionRows.map((row, j) =>
-      parseProjectionRow(row, `characters[${i}].projectionRows[${j}]`)
+      parseProjectionRow(row, `characters[${i}].projectionRows[${j}]`, nowMs)
     );
     const parsedServerEvents = parseServerEvents(serverEvents, `characters[${i}].serverEvents`);
     const parsedServerInputs = parseServerInputs(serverInputs, `characters[${i}].serverInputs`);
