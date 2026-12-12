@@ -151,6 +151,19 @@ describe('formatters are reused without leaking between zones and clocks', () =>
     }
   });
 
+  it('tells apart two host zones that share an offset on different dates', () => {
+    const summer = new Date('2026-07-01T12:00:00.000Z');
+    const winter = new Date('2026-01-01T12:00:00.000Z');
+    try {
+      process.env.TZ = 'Europe/London';
+      formatTimestamp(summer);
+      process.env.TZ = 'Europe/Berlin';
+      expect(formatTimestamp(winter)).toBe(formatTimestamp(winter, 'Europe/Berlin'));
+    } finally {
+      process.env.TZ = 'UTC';
+    }
+  });
+
   it('answers an invalid date with text instead of throwing', () => {
     expect(formatTimestamp(new Date(Number.NaN))).toBe('Invalid Date');
   });

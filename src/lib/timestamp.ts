@@ -4,10 +4,15 @@ function clockFor(timeZone: string | undefined): Intl.DateTimeFormatOptions {
 
 const formatters = new Map<Intl.DateTimeFormatOptions, Map<string, Intl.DateTimeFormat>>();
 
+function hostZoneKey(): string {
+  const january = new Date(2026, 0, 1).getTimezoneOffset();
+  const july = new Date(2026, 6, 1).getTimezoneOffset();
+  return `local ${january} ${july}`;
+}
+
 function format(date: Date, options: Intl.DateTimeFormatOptions, timeZone?: string): string {
-  const offset = date.getTimezoneOffset();
-  if (Number.isNaN(offset)) return 'Invalid Date';
-  const zoneKey = timeZone ?? `local ${offset}`;
+  if (Number.isNaN(date.getTime())) return 'Invalid Date';
+  const zoneKey = timeZone ?? hostZoneKey();
   let byZone = formatters.get(options);
   if (!byZone) formatters.set(options, (byZone = new Map()));
   let formatter = byZone.get(zoneKey);

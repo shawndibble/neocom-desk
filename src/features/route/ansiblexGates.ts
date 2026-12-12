@@ -12,11 +12,11 @@ import { requiredScopesForEndpoints, type EsiEndpointId } from '@/esi/registry';
 import { loadStructureInfo } from '@/features/character/structures';
 import { loadGrantedScopes } from '@/app/grantedScopes';
 import { runPool } from '@/lib/asyncPool';
+import { ESI_FANOUT_CONCURRENCY } from '@/lib/concurrency';
 
 export type { AnsiblexGateRecord };
 
 const SEARCH_PREFIX = 'search:';
-const STRUCTURE_CONCURRENCY = 6;
 
 export const ANSIBLEX_SEARCH_ENDPOINTS: readonly EsiEndpointId[] = [
   'getCharacterSearch',
@@ -56,7 +56,7 @@ export async function findGatesWithCharacter(
 
   const found = new Map<number, AnsiblexGate>();
   const unknown = new Set<string>();
-  await runPool(ids, STRUCTURE_CONCURRENCY, async (structureId) => {
+  await runPool(ids, ESI_FANOUT_CONCURRENCY, async (structureId) => {
     const structure = await loadStructureInfo(characterId, structureId).catch(() => null);
     if (!structure) return;
     const read = foundGate(structure, lookup);
