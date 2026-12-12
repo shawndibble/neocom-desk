@@ -299,9 +299,9 @@ describe('FittingVariationsPanel', () => {
     const user = userEvent.setup();
     renderPanel([...DELTA_ROWS, row({ typeId: 4, name: 'Delta II', failed: true })]);
     expect(within(rowOf('Delta II')).queryByText('Loading')).not.toBeInTheDocument();
-    expect(within(rowOf('Delta II')).getByText('Unknown')).toBeInTheDocument();
+    expect(within(rowOf('Delta II')).getByText('Fit unknown')).toBeInTheDocument();
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent("Some variations couldn't be worked out.");
+    expect(alert).toHaveTextContent("Couldn't work out how some variations change your fit.");
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
   });
