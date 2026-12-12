@@ -342,7 +342,7 @@ describe('PilotLookupPanel', () => {
     await waitFor(() =>
       expect(usePublicInfoModalStore.getState().request).toEqual({ kind: 'character', id: 77 })
     );
-    expect(probe.search).toBe('');
+    await waitFor(() => expect(probe.search).toBe(''));
   });
 
   it('tells an empty page that a Local list or D-Scan can be pasted', () => {
