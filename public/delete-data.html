@@ -50,7 +50,7 @@
   <body>
     <main>
       <h1>Delete Your Data — Neocom Desk</h1>
-      <p class="updated">Last updated: October 24, 2026</p>
+      <p class="updated">Last updated: December 11, 2026</p>
 
       <p>
         Neocom Desk has no separate account or password — you log in with your EVE Online character
@@ -114,6 +114,17 @@
           with EVE. <strong>Delete all data</strong> does not reach it; it is deleted automatically
           after 90 days without a sync, and you can revoke it at any time in your EVE account's
           authorized applications.
+        </li>
+        <li>
+          <strong>Corp Tax Book moon owner:</strong> if your corporation is a moon owner in a Corp
+          Tax Book (joined by invite, or added by its own CEO), the server holds an encrypted,
+          narrow-scope token for the character who connected it. It reads only that corporation's
+          mining ledger, structure locations and that character's notifications. Your corporation
+          leaving the book, being removed from it, or the book being deleted deletes that token from
+          the server and revokes it with EVE. If it stops working, it is deleted within 30 days.
+          <strong>Delete all data</strong> does not reach it; it is deleted automatically after 90
+          days without a sync of the character who connected it, and you can revoke it at any time
+          in your EVE account's authorized applications.
         </li>
         <li>
           <strong>Push notifications:</strong> if you turned them on, the server holds this device's
@@ -191,8 +202,9 @@
       <p>
         Uninstalling the app, or clearing its site data on your device, immediately deletes all
         locally cached data for every character. Synced data left on the server, and any Alerts when
-        closed token, is deleted after 90 days without a sync. To delete it sooner, use
-        <strong>Delete all data</strong> above, and revoke the token yourself in your EVE account's
+        closed, Corp Tax Book Automatic sync or moon owner token, is deleted after 90 days without a
+        sync. To delete it sooner, use <strong>Delete all data</strong> above and turn off or leave
+        the features in the list above, or revoke the token yourself in your EVE account's
         authorized applications.
       </p>
 

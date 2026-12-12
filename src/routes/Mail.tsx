@@ -555,7 +555,7 @@ function MailView({ scope, scopeControl, openTarget }: MailViewProps) {
         />
       )}
       {!isDesktop && !newMailOpen && selectedKey === null && (
-        <div className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30">
+        <div className="fixed right-4 bottom-[max(calc(5rem_+_env(safe-area-inset-bottom)),var(--onboarding-banner-clearance,0px))] z-30">
           <Button ref={composeButtonRef} variant="primary" size="sm" onClick={openNewMail}>
             <Icon.MailCompose size={Icon.ICON_SIZE.sm} /> {t('mail.compose')}
           </Button>
