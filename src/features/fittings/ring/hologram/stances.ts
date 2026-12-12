@@ -41,6 +41,8 @@ export function unpackStances(
     Number.isInteger(part) && (part as number) >= 1 && (part as number) <= count;
   if (parts.length === 0 || !parts.every(isPart) || new Set(parts).size !== parts.length)
     return null;
+  const { carries: _carries, ...idle } = moves;
+  void _carries;
   const clips = new Map<string, Posed>();
   const lengths = new Map<string, number>();
   for (const clip of STANCE_CLIPS) {
@@ -50,9 +52,7 @@ export function unpackStances(
     parts.forEach((part, i) => {
       bones[part - 1] = rows[i] as number[];
     });
-    const { carries: _carries, ...rest } = moves;
-    void _carries;
-    const posed = unpackMoves({ ...rest, bones }, vertices, lights, riders);
+    const posed = unpackMoves({ ...idle, bones }, vertices, lights, riders);
     if (posed === null) return null;
     clips.set(clip, posed);
     lengths.set(clip, Math.max(...parts.map((part) => bones[part - 1]![3]!)));
@@ -113,7 +113,7 @@ export class StanceDirector {
     this.settle(seconds);
     if (this.to === null) return { clip: this.at, seconds };
     const clip = shiftKey(this.at, this.to);
-    return { clip, seconds: seconds - this.since };
+    return { clip, seconds: Math.max(0, seconds - this.since) };
   }
 
   private start(kind: StanceKind, seconds: number) {

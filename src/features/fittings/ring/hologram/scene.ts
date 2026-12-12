@@ -197,8 +197,17 @@ export function createScene(
   let stanceKind: StanceKind = 'defense';
   let stancePending = false;
   let riderStart = { cones: 0, engines: 0 };
-  const coneSlot = (cone: number) => follows[riderStart.cones + cone] ?? 0;
-  const engineSlot = (engine: number) => follows[riderStart.engines + engine] ?? 0;
+  let engineLooks: number[] = [];
+  let coneLooks: number[] = [];
+  const lookRiders = () => {
+    engineLooks = engines.flatMap((_, i) => [0, 0, follows[riderStart.engines + i] ?? 0, 0]);
+    coneLooks = cones.flatMap(([, , , , width, intensity], i) => [
+      width * CONE_WIDTH,
+      intensity,
+      follows[riderStart.cones + i] ?? 0,
+      0,
+    ]);
+  };
   const poseSpins = (posed: Posed, seconds: number | null, now: number | null = seconds) => {
     posed.pose(seconds);
     if (stances !== null && director !== null) {
@@ -342,10 +351,7 @@ export function createScene(
     if (engines.length > 0) {
       select(programs.engine);
       gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
-      gl.uniform4fv(
-        programs.engine.uniform('cones'),
-        engines.flatMap((_, i) => [0, 0, engineSlot(i), 0])
-      );
+      gl.uniform4fv(programs.engine.uniform('cones'), engineLooks);
       gl.uniform1f(programs.engine.uniform('time'), time);
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
       gl.uniform1f(programs.engine.uniform('mode'), 1);
@@ -357,15 +363,7 @@ export function createScene(
         programs.engine.uniform('engines'),
         cones.map(([x, y, z, length]) => [x, y, z, length * CONE_LENGTH]).flat()
       );
-      gl.uniform4fv(
-        programs.engine.uniform('cones'),
-        cones.flatMap(([, , , , width, intensity], i) => [
-          width * CONE_WIDTH,
-          intensity,
-          coneSlot(i),
-          0,
-        ])
-      );
+      gl.uniform4fv(programs.engine.uniform('cones'), coneLooks);
       gl.uniform3fv(
         programs.engine.uniform('coneHues'),
         cones.flatMap(([, , , , , , tone]) => colors?.spotlight?.[tone] ?? [0.8, 0.9, 1])
@@ -504,6 +502,7 @@ export function createScene(
       poseSpins(spins, null);
     }
     posedFrom = { moves: idle.moves, spins: idle.spins, lights: lit, stances: stanceEntry, reach };
+    lookRiders();
     return reach;
   };
   return {
@@ -556,6 +555,7 @@ export function createScene(
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
       const reach = setPose(skin);
+      lookRiders();
       live = liveness(turns, spins);
       follows.slice(0, lightCount).forEach((slot, light) => {
         looks[light * 4 + 3] = slot;

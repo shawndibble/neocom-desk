@@ -17,6 +17,7 @@ import {
   STANCE_CLIPS,
   vertexBones,
 } from './hologramSpins.mjs';
+import { STANCE_CLIPS as CLIENT_CLIPS } from '../../src/features/fittings/ring/hologram/stances.ts';
 
 const about = ([x, y, z], angle) => {
   const length = Math.hypot(x, y, z);
@@ -613,6 +614,7 @@ describe('controllerLoops', () => {
     const clips = STANCE_CLIPS.map(({ name }) => name);
     expect(controllerLoops(controller([...stance, ...clips])).stance).toBe(true);
     expect(controllerLoops(controller([...stance, ...clips.slice(1)])).stance).toBe(false);
+    expect(STANCE_CLIPS.map(({ key }) => key)).toEqual(CLIENT_CLIPS);
     expect(clips).toContain('Defensive2Speed');
     expect(clips).toContain('SniperModeLoop');
   });

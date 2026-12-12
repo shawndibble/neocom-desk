@@ -107,6 +107,12 @@ describe('StanceDirector', () => {
     expect(director.frame(13)).toEqual({ clip: 'propulsion', seconds: 13 });
   });
 
+  it('starts a clip at its first frame when a frame is timed just before the change', () => {
+    const director = new StanceDirector('defense', ticks);
+    director.request('propulsion', 10, true);
+    expect(director.frame(9.99)).toEqual({ clip: 'defense>propulsion', seconds: 0 });
+  });
+
   it('does nothing when asked for the mode it holds', () => {
     const director = new StanceDirector('defense', ticks);
     director.request('defense', 10, true);

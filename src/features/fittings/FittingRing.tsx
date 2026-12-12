@@ -281,7 +281,7 @@ export function FittingRing({
               key={fitting.shipTypeId}
               typeId={fitting.shipTypeId}
               compact={compact}
-              stance={tacticalModeKind(activeTacticalMode(fitting.shipTypeId, fitting.mode) ?? 0)}
+              stance={tacticalModeKind(activeTacticalMode(fitting.shipTypeId, fitting.mode))}
             />
           </div>
           <svg
