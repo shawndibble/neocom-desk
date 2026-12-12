@@ -288,6 +288,7 @@ export function ResolveDialog({
       onClose={onClose}
       title={title}
       titleActions={stepper}
+      dirty={text.trim() !== '' && !busy}
       placement="medium"
       footer={
         <DialogFooter>
