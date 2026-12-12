@@ -172,6 +172,14 @@ describe('scheduleJobsAcrossCharacters with one Character', () => {
   });
 });
 
+describe('slots over capacity', () => {
+  it('waits for the latest of the running ends when more jobs run than there are slots', () => {
+    const jobs = [30_000, 10_000, 20_000].map((ms) => ({ activityId: 1, endMs: NOW + ms }));
+    const s = scheduleOne([node('only', 60)], { skills: NO_SKILLS, jobs }, NOW);
+    expect(s.jobs[0].startMs).toBe(NOW + 30_000);
+  });
+});
+
 describe('scheduleJobsAcrossCharacters', () => {
   const SKILLS_ONE_SLOT = NO_SKILLS;
   const alice = { characterId: 1, skills: SKILLS_ONE_SLOT, jobs: [] };

@@ -1,9 +1,9 @@
-import { DAY_MS } from './timeConstants.js';
+import { DAY_MS, MINUTE_MS } from './timeConstants.js';
 import { grantCoversMail, grantCoversNearby, type AlertGrantDoc } from './alertGrant.js';
 import { NEARBY_EVENT_IDS } from './nearbyAlerts.js';
 import { isAccountStale } from './purgeStaleAccounts.js';
 
-export const POLL_RUN_MS = 15 * 60_000;
+export const POLL_RUN_MS = 15 * MINUTE_MS;
 
 export const FRESH_DEVICE_DAYS = 14;
 export const FRESH_DEVICE_MS = FRESH_DEVICE_DAYS * DAY_MS;

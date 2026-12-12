@@ -841,7 +841,7 @@ export function overlayCorpBooks(input: {
         ...(claiming.length > 1 ? { share } : {}),
       };
       for (const charge of here) {
-        const mine = addLines(...[charge.oreLines]);
+        const mine = addLines(charge.oreLines);
         const claimed = remaining
           .map((l) => ({
             typeId: l.typeId,

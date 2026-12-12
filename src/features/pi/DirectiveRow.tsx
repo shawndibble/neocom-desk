@@ -77,8 +77,6 @@ export function DirectiveRow({
   );
 }
 
-export type InputSource = 'local' | 'routed' | 'bought';
-
 export function LoadMeter({
   label,
   used,
