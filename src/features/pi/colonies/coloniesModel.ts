@@ -13,7 +13,7 @@ import {
   hasUnverifiedExtractors,
   pinRole,
 } from '@/engine/pi/colonyPins';
-import { builtAdvice } from '../systemPlanetModel';
+import { allExtractionStopped, builtAdvice } from '../systemPlanetModel';
 import { colonyPlan } from '../colonyPlan';
 import { colonyStorage } from '../colonyThroughput';
 import { fillsBeforeHaul } from '../colonyFillModel';
@@ -184,6 +184,7 @@ export interface ExtractorFacts {
 
 export interface StorageFacts {
   hoursToFull: number | null;
+  extractionStopped: boolean;
   haulHours: number;
   fillsBeforeHaul: boolean;
   stallHours: number;
@@ -368,6 +369,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     slowedToFraction: slowed !== null && Number.isFinite(slowed) ? slowed : null,
     storage: {
       hoursToFull,
+      extractionStopped: built !== null && allExtractionStopped(built),
       haulHours,
       fillsBeforeHaul: fills,
       stallHours: fills && hoursToFull !== null ? haulHours - Math.max(0, hoursToFull) : 0,

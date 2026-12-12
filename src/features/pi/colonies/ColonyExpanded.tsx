@@ -392,9 +392,11 @@ export function ColonyExpanded({
                 {t('piColonies.expanded.usedLine', {
                   m3: formatCount(storage.usedM3),
                 })}{' '}
-                {fullIn === null
-                  ? t('piColonies.expanded.fullUnknown')
-                  : t('piColonies.expanded.fullIn', { in: fullIn, haul: haulLabel })}
+                {storage.extractionStopped
+                  ? t('piColonies.expanded.notFilling')
+                  : fullIn === null
+                    ? t('piColonies.expanded.fullUnknown')
+                    : t('piColonies.expanded.fullIn', { in: fullIn, haul: haulLabel })}
               </p>
               {contents.length > 0 && (
                 <div className="flex flex-col gap-1 pt-1">
