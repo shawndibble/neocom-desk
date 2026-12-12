@@ -306,8 +306,9 @@ service cloud.firestore {
     // share can't be rewritten after it was sent, and a write to a taken id is
     // refused rather than merged. `type` mirrors SHARE_TYPES; the appraisal
     // item cap mirrors MAX_SNAPSHOT_ITEMS, the fitting code cap
-    // MAX_FITTING_SHARE_CODE_LENGTH. `expiresAt` allows a day of client
-    // clock skew past the 7 the client asks for.
+    // MAX_FITTING_SHARE_CODE_LENGTH. A survey's `v` is its payload version (the
+    // client writes 1). `expiresAt` allows a day of client clock skew past the 7
+    // the client asks for.
     match /shares/{shareId} {
       allow get: if resource.data.expiresAt > request.time;
       allow list: if false;
@@ -329,6 +330,9 @@ service cloud.firestore {
             && request.resource.data.payload.items.size() <= 1000))
         && (request.resource.data.type != 'survey'
           || (request.resource.data.payload.keys().hasOnly(['v', 'owner', 'prefill'])
+            && request.resource.data.payload.get('v', null) is int
+            && request.resource.data.payload.v >= 1
+            && request.resource.data.payload.v <= 100
             && (!('owner' in request.resource.data.payload)
               || (request.auth != null
                 && request.resource.data.payload.owner is string
@@ -340,6 +344,8 @@ service cloud.firestore {
                 && request.resource.data.payload.prefill.get('notes', '').size() <= 4000
                 && request.resource.data.payload.prefill.get('location', {}) is map
                 && request.resource.data.payload.prefill.get('location', {}).keys().hasOnly(['id', 'name'])
+                && (request.resource.data.payload.prefill.get('location', {}).get('id', null) == null
+                  || request.resource.data.payload.prefill.get('location', {}).get('id', null) is int)
                 && request.resource.data.payload.prefill.get('location', {}).get('name', '') is string
                 && request.resource.data.payload.prefill.get('location', {}).get('name', '').size() <= 480
                 && request.resource.data.payload.prefill.get('tax', {}) is map
