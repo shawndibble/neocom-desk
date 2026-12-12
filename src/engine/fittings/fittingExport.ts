@@ -1,4 +1,4 @@
-import { FITTING_SLOT_KINDS, type Fitting, type FittingSlotKind } from './types';
+import { type Fitting, type FittingSlotKind } from './types';
 import { eftMutationWriter, type AttributeNameFor } from './eftMutations';
 
 export type ItemNameFor = (typeId: number) => string;
@@ -75,28 +75,6 @@ export function fittingToEft(
 
   const header = `[${nameFor(fitting.shipTypeId)}, ${headerSafe(fitting.name)}]`;
   return [[header, sections[0]].filter(Boolean).join('\n'), ...sections.slice(1)].join('\n\n');
-}
-
-export function fittingToDna(fitting: Fitting): string {
-  const modules = new Map<number, number>();
-  const rest = new Map<number, number>();
-  const add = (into: Map<number, number>, typeId: number, quantity: number) => {
-    into.set(typeId, (into.get(typeId) ?? 0) + quantity);
-  };
-  for (const kind of FITTING_SLOT_KINDS) {
-    for (const module of fitting.modules) {
-      if (module.slot === kind) add(modules, module.typeId, 1);
-    }
-  }
-  for (const module of fitting.modules) {
-    if (module.chargeTypeId !== undefined) add(rest, module.chargeTypeId, 1);
-  }
-  for (const drone of fitting.drones) add(rest, drone.typeId, drone.quantity);
-  for (const fighter of fitting.fighters ?? []) add(rest, fighter.typeId, fighter.quantity);
-  for (const item of fitting.cargo) add(rest, item.typeId, item.quantity);
-
-  const entries = [...modules, ...rest].map(([typeId, quantity]) => `${typeId};${quantity}`);
-  return `${fitting.shipTypeId}:${entries.join(':')}::`;
 }
 
 const XML_RACK: Readonly<Record<FittingSlotKind, string>> = {

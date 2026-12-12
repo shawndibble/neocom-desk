@@ -9,5 +9,5 @@ ratchet(
         /className=["{][^>]*\boverflow-x-auto\b[^>]*>\s*<(DataTable|table)\b/.test(source)
     )
     .map(({ path }) => path),
-  ['src/mockups/corpTaxBookMember.tsx']
+  []
 );

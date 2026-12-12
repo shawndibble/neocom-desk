@@ -222,9 +222,10 @@ describe('blueprint lines', () => {
 describe('constants shared with the callables', () => {
   const server = readFileSync('functions/src/communityRequests.ts', 'utf8');
   const constant = (name: string) => {
-    const match = new RegExp(`export const ${name} = ([0-9_* ]+);`).exec(server);
+    const match = new RegExp(`export const ${name} = ([0-9_* ]+(?:DAY_MS)?);`).exec(server);
     if (!match) throw new Error(`${name} not found in functions/src/communityRequests.ts`);
-    return Function(`return ${match[1].replace(/_/g, '')}`)() as number;
+    const expression = match[1].replace('DAY_MS', String(DAY_MS)).replace(/_/g, '');
+    return Function(`return ${expression}`)() as number;
   };
 
   it('matches the server caps', () => {

@@ -7,7 +7,6 @@ import {
   breakEvenPrice,
   relistDiscountPct,
   relistBrokerFeePct,
-  relistFee,
   relistBreakEvenPrice,
 } from '@/engine/industry/fees';
 
@@ -81,15 +80,11 @@ describe('brokerFeePct and brokerFee with a hub surcharge', () => {
   });
 });
 
-describe('break-even and relist with a hub surcharge', () => {
+describe('break-even with a hub surcharge', () => {
   it('needs a higher break-even price when the hub adds broker points', () => {
     const plain = breakEvenPrice(1_000_000, 10, 5, 5)!;
     const surcharged = breakEvenPrice(1_000_000, 10, 5, 5, 0, 0, 5)!;
     expect(surcharged).toBeGreaterThan(plain);
-  });
-
-  it('charges no safety tax on a relist: Manifest 100 -> 5,000 ISK, one unit (measured)', () => {
-    expect(relistFee(100, 5000, 1, 0, 0)).toBeCloseTo(222, 10);
   });
 });
 
@@ -157,33 +152,6 @@ describe('relistBrokerFeePct', () => {
   });
 });
 
-describe('relistFee', () => {
-  it('charges only the discounted rate on the full new total for a price decrease', () => {
-    expect(relistFee(200, 100, 1_000, 5, 5)).toBeCloseTo(100 * 1_000 * 0.003, 6);
-  });
-
-  it('adds the full undiscounted rate on the increase increment for a price increase', () => {
-    const quantity = 1_000;
-    const oldPrice = 100;
-    const newPrice = 120;
-    const increaseFee = (newPrice - oldPrice) * quantity * (1.5 / 100);
-    const discountedFee = newPrice * quantity * (0.3 / 100);
-    expect(relistFee(oldPrice, newPrice, quantity, 5, 5)).toBeCloseTo(
-      increaseFee + discountedFee,
-      6
-    );
-  });
-
-  it('a character without the skill still gets the 50% base discount', () => {
-    expect(relistFee(200, 100, 1_000, 0, 0)).toBeCloseTo((100 * 1_000 * (3 * 0.5)) / 100, 6);
-  });
-
-  it('applies the 100 ISK minimum for a nonzero order', () => {
-    expect(relistFee(20, 10, 1, 5, 5)).toBe(100);
-    expect(relistFee(0, 0, 1, 5, 5)).toBe(0);
-  });
-});
-
 describe('relistBreakEvenPrice', () => {
   it('matches breakEvenPrice when Advanced Broker Relations is at level 0 but discounts the rate', () => {
     const full = breakEvenPrice(8_950, 100, 0, 0);
@@ -231,8 +199,6 @@ describe('a hub fee discount factor (Amarr Deaconry, measured in game: 1.69% sal
 
   it('applies the Relist Discount on the already-halved broker rate', () => {
     expect(relistBrokerFeePct(3, 5, 0, 0, 0.5)).toBeCloseTo(2.1 * 0.5 * 0.2, 12);
-    const fee = relistFee(100_000_000, 100_000_000, 1, 3, 5, 0, 0, 0.5);
-    expect(fee).toBeCloseTo(100_000_000 * 0.0021, 6);
     expect(relistBreakEvenPrice(1_000_000, 1, 5, 3, 5, 0, 0, 0.5) as number).toBeLessThan(
       relistBreakEvenPrice(1_000_000, 1, 5, 3, 5) as number
     );

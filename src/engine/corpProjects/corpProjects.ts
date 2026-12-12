@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import { isRecord } from '../guards';
 import { HOUR_MS } from '@/lib/age';
 
@@ -68,7 +69,7 @@ export function remainingUnits(p: {
 }): number {
   if (p.rewardEach <= 0) return 0;
   const poolUnits = Math.floor(p.poolRemaining / p.rewardEach);
-  return Math.max(0, Math.min(p.cap - p.contributed, poolUnits));
+  return clamp(p.cap - p.contributed, 0, Math.max(0, poolUnits));
 }
 
 export function hoursLeft(expires: string | null, now: Date): number | null {

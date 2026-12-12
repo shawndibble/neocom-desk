@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   activeTacticalMode,
   defaultTacticalMode,
-  tacticalModeHulls,
   tacticalModeKind,
   tacticalModesFor,
 } from './tacticalModes';
@@ -38,8 +37,7 @@ describe('tacticalModeKind', () => {
   });
 
   it('knows the kind of every mode of every hull with modes', () => {
-    expect(tacticalModeHulls().length).toBe(6);
-    for (const hull of tacticalModeHulls()) {
+    for (const hull of [34317, 34562, 34828, 35683, 89807, 89808]) {
       for (const mode of tacticalModesFor(hull)) expect(tacticalModeKind(mode)).toBeDefined();
     }
   });

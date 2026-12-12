@@ -2037,7 +2037,7 @@ Every interactive element takes its states from one shared recipe in
   What Enter and Escape do, and when the list opens, stay with the picker
   (Escape closes the list before it closes a dialog).
   Not on the hook, by design: pickers that key the highlight by record id
-  (`LpStorePicker`, `BuildLocationPicker`, `BpcSourcingPanel`), the in-flow
+  (`BuildLocationPicker`, `BpcSourcingPanel`), the in-flow
   `MemberCombobox` (no Home/End, no wrap), `SearchSelect` and `MultiSelect`
   (a trigger plus popover, one with a select-all row) and the command palette.
 - **Disabled:** `opacity-40` and `cursor-not-allowed`. When there's a reason

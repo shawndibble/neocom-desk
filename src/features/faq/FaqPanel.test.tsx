@@ -26,7 +26,7 @@ const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
 const functionsFile = (file: string) =>
   readFileSync(resolve(process.cwd(), 'functions/src', file), 'utf8');
 const daysIn = (source: string, name: string) =>
-  Number(new RegExp(`${name} = (\\d+) \\* 24`).exec(source)?.[1]);
+  Number(new RegExp(`${name} = (\\d+) \\* DAY_MS`).exec(source)?.[1]);
 
 const QUESTIONS = 26;
 

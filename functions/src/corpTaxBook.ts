@@ -76,7 +76,7 @@ export {
 export const BOOKS_COLLECTION = 'corps';
 export { TOKENS_COLLECTION } from './corpTaxBookVersionKeys.js';
 
-export const MEMBER_SETUP_MS = 72 * 60 * 60 * 1000;
+export const MEMBER_SETUP_MS = 72 * HOUR_MS;
 export const OFFICERS = 'officers';
 export const PAID_DOC = 'paid';
 export const SCHEDULED_SYNC_DOC = 'scheduledSync';
@@ -97,7 +97,6 @@ export const ACCESS_TTL_MS = DAY_MS;
 export const MAX_SYNC_OBSERVED = 2000;
 export const MAX_SYNC_EXTRACTIONS = 200;
 export const MAX_SYNC_DONATIONS = 500;
-export const MAX_RATES = 500;
 export const MAX_NOTICE_JSON = 900_000;
 
 const VIEW_ROLES = ['Director', 'Accountant', 'Junior_Accountant'];

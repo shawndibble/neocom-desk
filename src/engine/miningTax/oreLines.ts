@@ -11,9 +11,9 @@ export function minusLines(
     .filter((l) => l.quantity > 0);
 }
 
-export function addLines(a: readonly OreLine[], b: readonly OreLine[] | undefined): OreLine[] {
+export function addLines(...lists: (readonly OreLine[] | undefined)[]): OreLine[] {
   const total = new Map<number, number>();
-  for (const l of [...a, ...(b ?? [])])
+  for (const l of lists.flatMap((list) => list ?? []))
     total.set(l.typeId, (total.get(l.typeId) ?? 0) + l.quantity);
   return [...total]
     .map(([typeId, quantity]) => ({ typeId, quantity }))
@@ -26,8 +26,8 @@ export function priceMap(unitPrices: Record<number, number>): Map<number, number
 }
 
 export function sameLines(a: readonly OreLine[], b: readonly OreLine[]): boolean {
-  const x = addLines(a, []);
-  const y = addLines(b, []);
+  const x = addLines(a);
+  const y = addLines(b);
   return (
     x.length === y.length &&
     x.every((l, i) => l.typeId === y[i]!.typeId && l.quantity === y[i]!.quantity)

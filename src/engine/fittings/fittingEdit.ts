@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import {
   FITTING_SLOT_KINDS,
   type Fitting,
@@ -442,7 +443,7 @@ function launchable(each: number, headroom: LaunchHeadroom): number {
     : each > 0
       ? Math.floor(headroom.bandwidthLeft / each)
       : Number.POSITIVE_INFINITY;
-  return Math.max(0, Math.min(headroom.countLeft, byBandwidth));
+  return clamp(headroom.countLeft, 0, Math.max(0, byBandwidth));
 }
 
 export function droneLaunchRoom(

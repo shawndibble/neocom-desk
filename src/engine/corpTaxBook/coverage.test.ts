@@ -3,7 +3,6 @@ import {
   clampCoverageFrom,
   reconnectCoverageFrom,
   closePeriod,
-  filterCovered,
   isDayCovered,
   reopenPeriod,
   splitByCoverage,
@@ -89,14 +88,6 @@ describe('reopenPeriod', () => {
 
   it('refuses to overlap a closed period', () => {
     expect(() => reopenPeriod([{ from: '2026-06-01', to: '2026-06-30' }], '2026-06-30')).toThrow();
-  });
-});
-
-describe('filterCovered', () => {
-  it('keeps only rows dated inside coverage (rows outside owe nothing)', () => {
-    const periods = [{ from: '2026-07-10', to: '2026-07-12' }];
-    const rows = [{ date: '2026-07-09' }, { date: '2026-07-10' }, { date: '2026-07-13' }];
-    expect(filterCovered(rows, periods)).toEqual([{ date: '2026-07-10' }]);
   });
 });
 

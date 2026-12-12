@@ -65,13 +65,6 @@ export function offerPassesFilter(
   return true;
 }
 
-export function filterContractOffers(
-  rows: readonly PublicContractOfferRow[],
-  filter: ContractOfferFilter
-): PublicContractOfferRow[] {
-  return rows.filter((row) => offerPassesFilter(row, filter));
-}
-
 export function sortableOfferPrice(row: PublicContractOfferRow, plexPrice: number | null): number {
   return isUnpricedOffer(row, plexPrice) ? Infinity : offerAskingPrice(row, plexPrice);
 }

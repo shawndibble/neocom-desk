@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import type { PiData } from '@/sde/types';
 import { piTier } from '../chain';
 import { colonyExtraction, type ExtractionWant } from '../colonyCapacity';
@@ -212,7 +213,7 @@ export function evaluate(problem: ExtractionProblem, state: Wants): Evaluation {
   );
   const p1GoalReach = new Map<number, number>();
   for (const [p1, need] of p1GoalNeed) {
-    const reach = Math.max(0, Math.min(need, supplied(p1) - (hostUse.get(p1) ?? 0)));
+    const reach = clamp(supplied(p1) - (hostUse.get(p1) ?? 0), 0, need);
     p1GoalReach.set(p1, reach);
     if (reach < need - EPSILON) binding.add(p1);
   }

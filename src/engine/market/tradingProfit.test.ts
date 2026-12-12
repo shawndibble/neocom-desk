@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { realizedMargins } from './realizedMargin';
+import { realizedMarginReport } from './realizedMargin';
 import { marginsByItem, sumBrokerFees, sumMargins, type SaleFill } from './tradingProfit';
 import type { RealizedMargin } from './realizedMargin';
 import type { WalletTrade } from './walletCostBasis';
@@ -84,8 +84,8 @@ describe('pooled FIFO', () => {
       unitPrice: 150,
     });
     const tax = new Map([[2, 0]]);
-    expect(realizedMargins([mainSale], tax).size).toBe(0);
-    expect(realizedMargins([altBuy, mainSale], tax).get(2)?.margin).toBe(500);
+    expect(realizedMarginReport([mainSale], tax).margins.size).toBe(0);
+    expect(realizedMarginReport([altBuy, mainSale], tax).margins.get(2)?.margin).toBe(500);
   });
 });
 

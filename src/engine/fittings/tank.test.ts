@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boosterReloadShortfall,
   capacitorBudget,
   capacitorStatusAtDrain,
   loadAdjustment,
@@ -119,24 +118,6 @@ describe('capacitorBudget', () => {
 
   it('gives the delta as a share of peak recharge', () => {
     expect(capacitorBudget([{ capPerSecond: 30 }], 40).deltaPct).toBeCloseTo(25, 6);
-  });
-});
-
-describe('boosterReloadShortfall', () => {
-  it('is the injection a reloading cap booster loses against the engine’s no-reload rate', () => {
-    const magazine = { cycles: 3, cycleSeconds: 12, reloadSeconds: 10 };
-    expect(
-      boosterReloadShortfall([
-        { capPerSecond: 20 },
-        { capPerSecond: -400 / 12, injectionPerCharge: 400, magazine },
-        { capPerSecond: -7.2 },
-      ])
-    ).toBeCloseTo(400 / 12 - 1200 / 46, 6);
-  });
-
-  it('is 0 with no cap booster, or one without a magazine', () => {
-    expect(boosterReloadShortfall([{ capPerSecond: -7.2 }])).toBe(0);
-    expect(boosterReloadShortfall([{ capPerSecond: -400 / 12, injectionPerCharge: 400 }])).toBe(0);
   });
 });
 

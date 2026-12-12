@@ -1,11 +1,12 @@
+import { DAY_MS, HOUR_MS } from './timeConstants.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const SURVEY_START_SHARE_TYPE = 'survey-start';
-export const START_LINK_TTL_MS = 60 * 24 * 60 * 60 * 1000;
+export const START_LINK_TTL_MS = 60 * DAY_MS;
 export const NEW_LINK_GAP_MS = 30_000;
 export const SHORT_LINK_LIMITS = 'shortLinkLimits';
 export const NEW_LINKS_PER_WINDOW = 30;
-export const NEW_LINK_WINDOW_MS = 60 * 60 * 1000;
+export const NEW_LINK_WINDOW_MS = HOUR_MS;
 
 export interface CallerState {
   lastAt: number;

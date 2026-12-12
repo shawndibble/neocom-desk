@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   ownedStockSale,
-  compareUseOrSell,
   sellableMaterials,
   ownedStockLines,
   planOwnedStockSale,
@@ -91,47 +90,6 @@ describe('sellableMaterials', () => {
     const materials = [line({ typeID: 34 }), line({ typeID: 35 })];
 
     expect(sellableMaterials(materials)).toEqual(materials);
-  });
-});
-
-describe('compareUseOrSell', () => {
-  it('says sell when the owned materials are worth more than the build profit', () => {
-    const sale = ownedStockSale([line()], { 34: 1_000 }, 'instant', NO_SKILLS);
-    const verdict = compareUseOrSell(500, sale);
-
-    expect(verdict).toEqual({
-      buildProfit: 500,
-      sellNet: sale.net,
-      advantage: 500 - sale.net,
-      verdict: 'sell',
-    });
-  });
-
-  it('says build when building nets more than liquidating the stock', () => {
-    const sale = ownedStockSale([line()], { 34: 1_000 }, 'instant', NO_SKILLS);
-    const verdict = compareUseOrSell(200_000, sale);
-
-    expect(verdict?.verdict).toBe('build');
-    expect(verdict?.advantage).toBeCloseTo(200_000 - sale.net, 6);
-  });
-
-  it('gives no verdict when the build has no profit figure or a material has no price', () => {
-    const priced = ownedStockSale([line()], { 34: 1_000 }, 'instant', NO_SKILLS);
-    expect(compareUseOrSell(null, priced)).toBeNull();
-
-    const unpriced = ownedStockSale([line()], {}, 'instant', NO_SKILLS);
-    expect(compareUseOrSell(500, unpriced)).toBeNull();
-  });
-
-  it('gives no verdict when nothing is owned — there is no stock to sell instead', () => {
-    const nothing = ownedStockSale(
-      [line({ ownedQuantity: 0, remainingQuantity: 100 })],
-      { 34: 1_000 },
-      'instant',
-      NO_SKILLS
-    );
-
-    expect(compareUseOrSell(500, nothing)).toBeNull();
   });
 });
 

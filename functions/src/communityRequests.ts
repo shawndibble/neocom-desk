@@ -1,3 +1,4 @@
+import { DAY_MS } from './timeConstants.js';
 import { FieldValue, type DocumentReference, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { intIn, optionalIntIn } from './inputParse.js';
@@ -46,9 +47,9 @@ export const MAX_LINES_PER_REQUEST = 50;
 export const MAX_LOCATION_LENGTH = 100;
 export const MAX_TERMS_LENGTH = 140;
 export const MAX_ITEM_NAME_LENGTH = 120;
-export const REQUEST_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-export const CLOSED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-export const EXPIRED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const REQUEST_LIFETIME_MS = 30 * DAY_MS;
+export const CLOSED_RETENTION_MS = 7 * DAY_MS;
+export const EXPIRED_RETENTION_MS = 7 * DAY_MS;
 export const MAX_LINE_QUANTITY = 1_000_000_000_000;
 
 export {

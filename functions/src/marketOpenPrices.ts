@@ -1,3 +1,4 @@
+import { DAY_MS } from './timeConstants.js';
 import { NEAR_BEST_BAND } from './openPricesKeys.js';
 
 export { NEAR_BEST_BAND };
@@ -46,13 +47,11 @@ export function isIsoDate(value: string): boolean {
 }
 
 export function previousUtcDate(now: Date): string {
-  return new Date(now.getTime() - (now.getTime() % 86_400_000) - 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  return new Date(now.getTime() - (now.getTime() % DAY_MS) - DAY_MS).toISOString().slice(0, 10);
 }
 
 export function addDays(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function dateRange(from: string, to: string): string[] {

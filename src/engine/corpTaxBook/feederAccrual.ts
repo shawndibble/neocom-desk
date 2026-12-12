@@ -1,8 +1,6 @@
-import { computeAssignmentValue } from '../miningTax/valuation';
 import { dayClosesAt } from './billable';
 import { isDayCovered, type CoveragePeriod } from './coverage';
 import { effectiveOwnerRate, type OwnerRateEntry } from './ownerRate';
-import type { ObservedMiningEntry } from './types';
 import { utcDay } from '@/engine/localDay';
 
 export type FeederMode = 'normal' | 'settled-otherwise';
@@ -30,16 +28,6 @@ export interface FeederAccrualDay {
   value: number;
   pct: number;
   due: number;
-}
-
-export interface FeederAccrualInput {
-  feederCorporationId: number;
-  entries: readonly ObservedMiningEntry[];
-  coveragePeriods: readonly CoveragePeriod[];
-  ownerRateHistory: readonly OwnerRateEntry[];
-  modeChanges: readonly FeederModeChange[];
-  isBillable: (day: string) => boolean;
-  pricesOn: (date: string) => ReadonlyMap<number, number>;
 }
 
 export function feederBillableRule(
@@ -89,10 +77,12 @@ export interface FeederValuedDay {
   value: number;
 }
 
-export type FeederAccrualRules = Omit<
-  FeederAccrualInput,
-  'feederCorporationId' | 'entries' | 'pricesOn'
->;
+export interface FeederAccrualRules {
+  coveragePeriods: readonly CoveragePeriod[];
+  ownerRateHistory: readonly OwnerRateEntry[];
+  modeChanges: readonly FeederModeChange[];
+  isBillable: (day: string) => boolean;
+}
 
 export interface FeederAccrual {
   byDay: FeederAccrualDay[];
@@ -117,17 +107,6 @@ export function accrueValuedDays(
     byDay.push({ date, value, pct: rate.pct, due: (value * rate.pct) / 100 });
   }
   return { byDay, accrued: byDay.reduce((sum, d) => sum + d.due, 0), pending };
-}
-
-export function accrueFeeder(input: FeederAccrualInput): FeederAccrual {
-  const valueByDay = new Map<string, number>();
-  for (const e of input.entries) {
-    if (e.sourceCorporationId !== input.feederCorporationId) continue;
-    const { estimatedValue } = computeAssignmentValue(e.oreLines, input.pricesOn(e.date), 100);
-    valueByDay.set(e.date, (valueByDay.get(e.date) ?? 0) + estimatedValue);
-  }
-  const days = [...valueByDay].map(([date, value]) => ({ date, value }));
-  return accrueValuedDays(days, input);
 }
 
 export type BalanceDisplay = { kind: 'owed' | 'credit' | 'even' | 'none'; isk: number };

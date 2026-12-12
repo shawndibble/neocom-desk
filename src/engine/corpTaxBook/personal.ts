@@ -1,7 +1,7 @@
 import { utcDayOf } from '../../../functions/src/timeConstants';
 import { computeAssignmentValue } from '../miningTax/valuation';
 import { entryKey, type OreLine } from '../miningTax/types';
-import { minusLines, priceMap } from '../miningTax/oreLines';
+import { addLines, minusLines, priceMap } from '../miningTax/oreLines';
 import type { RecordedWriteOff, TaxPayment } from './payments';
 import {
   minerPaymentCode,
@@ -293,18 +293,6 @@ export interface PersonalOverlay {
   closedDays: ClosedDay[];
 }
 
-function sumLines(...lists: readonly (readonly OreLine[])[]): OreLine[] {
-  const byType = new Map<number, number>();
-  for (const list of lists) {
-    for (const line of list)
-      byType.set(line.typeId, (byType.get(line.typeId) ?? 0) + line.quantity);
-  }
-  return [...byType]
-    .map(([typeId, quantity]) => ({ typeId, quantity }))
-    .filter((l) => l.quantity > 0)
-    .sort((a, b) => a.typeId - b.typeId);
-}
-
 export function combineOverlaps(
   overlaps: readonly (BookOverlap | undefined)[]
 ): BookOverlap | undefined {
@@ -312,7 +300,7 @@ export function combineOverlaps(
   if (present.length === 0) return undefined;
   return {
     payeeIds: [...new Set(present.flatMap((o) => o.payeeIds))],
-    ore: sumLines(...present.map((o) => o.ore)),
+    ore: addLines(...present.map((o) => o.ore)),
     paid: present.every((o) => o.paid),
   };
 }
@@ -477,11 +465,11 @@ type OverlapPool = PoolItem[];
 const overlapPool = (allocations: readonly PersonalAllocation[]): OverlapPool =>
   allocations.map((allocation) => ({
     allocation,
-    left: new Map(sumLines(allocation.oreLines).map((l) => [l.typeId, l.quantity])),
+    left: new Map(addLines(allocation.oreLines).map((l) => [l.typeId, l.quantity])),
   }));
 
 const linesOfLeft = (left: ReadonlyMap<number, number>): OreLine[] =>
-  sumLines([...left].map(([typeId, quantity]) => ({ typeId, quantity })));
+  addLines([...left].map(([typeId, quantity]) => ({ typeId, quantity })));
 
 const intersectLines = (a: readonly OreLine[], b: readonly OreLine[]): OreLine[] =>
   minusLines(a, minusLines(a, b));
@@ -496,7 +484,7 @@ function takeOverlap(
       byItem: Map<PoolItem, OreLine[]>;
     }
   | undefined {
-  const want = new Map(sumLines(observed).map((l) => [l.typeId, l.quantity]));
+  const want = new Map(addLines(observed).map((l) => [l.typeId, l.quantity]));
   const taken: OreLine[] = [];
   const touching: PersonalAllocation[] = [];
   const byItem = new Map<PoolItem, OreLine[]>();
@@ -512,13 +500,13 @@ function takeOverlap(
     if (took.length === 0) continue;
     taken.push(...took);
     touching.push(item.allocation);
-    byItem.set(item, sumLines(took));
+    byItem.set(item, addLines(took));
   }
   if (touching.length === 0) return undefined;
   return {
     overlap: {
       payeeIds: [...new Set(touching.map((a) => a.payeeId))],
-      ore: sumLines(taken),
+      ore: addLines(taken),
       paid: touching.every((a) => a.status === 'paid'),
     },
     touching,
@@ -563,7 +551,7 @@ function takeOwnAllocations(
   lines: OreLine[];
   taken: Map<PoolItem, OreLine[]>;
 } {
-  const room = new Map(sumLines(share).map((l) => [l.typeId, l.quantity]));
+  const room = new Map(addLines(share).map((l) => [l.typeId, l.quantity]));
   const lines: OreLine[][] = [];
   const taken = new Map<PoolItem, OreLine[]>();
   const own = (a: PersonalAllocation) => isOwnPayee(ownPayeeIds, a);
@@ -585,18 +573,18 @@ function takeOwnAllocations(
       took.push({ typeId, quantity: take });
     }
     if (took.length === 0) continue;
-    const listed = sumLines(took);
+    const listed = addLines(took);
     taken.set(item, listed);
     lines.push(listed);
   }
-  return { lines: sumLines(...lines), taken };
+  return { lines: addLines(...lines), taken };
 }
 
 export function previewTakeover(
   allocations: readonly PersonalAllocation[],
   overlap: readonly OreLine[]
 ): { index: number; payeeId: string; before: OreLine[]; after: OreLine[] }[] {
-  let left = sumLines(overlap);
+  let left = addLines(overlap);
   const out: { index: number; payeeId: string; before: OreLine[]; after: OreLine[] }[] = [];
   for (const [index, allocation] of allocations.entries()) {
     const take = allocation.oreLines
@@ -644,7 +632,7 @@ function disputeOf(
 }
 
 const addTaken = (map: Map<string, OreLine[]>, key: string, lines: readonly OreLine[]) => {
-  if (lines.length > 0) map.set(key, sumLines(map.get(key) ?? [], lines));
+  if (lines.length > 0) map.set(key, addLines(map.get(key) ?? [], lines));
 };
 
 export function overlayCorpBooks(input: {
@@ -804,7 +792,7 @@ export function overlayCorpBooks(input: {
     if (claiming.length === 0) continue;
     const observations: BookObservation[] = claiming.map((p) => ({
       bookId: String(p.book.corporationId),
-      oreLines: sumLines(...chargesOf(p, key).map((c) => c.oreLines)),
+      oreLines: addLines(...chargesOf(p, key).map((c) => c.oreLines)),
     }));
     const split = splitAcrossBooks(entry.oreLines, observations);
     let left = free.get(key) ?? [];
@@ -822,7 +810,7 @@ export function overlayCorpBooks(input: {
       const here = chargesOf(p, key);
       const own = ownOf.get(p)!;
       for (const [item, lines] of own.taken)
-        takenOf.set(item, sumLines(takenOf.get(item) ?? [], lines));
+        takenOf.set(item, addLines(takenOf.get(item) ?? [], lines));
       if (here.some((c) => !c.dismissal)) {
         for (const item of pool) {
           const a = item.allocation;
@@ -832,7 +820,7 @@ export function overlayCorpBooks(input: {
       }
       const resolved = resolveBookShare({
         share,
-        free: sumLines(left, own.lines),
+        free: addLines(left, own.lines),
         conflictSince: dayClosesAt(entry.date, p.book.graceHours),
         now,
       });
@@ -848,12 +836,12 @@ export function overlayCorpBooks(input: {
           : { resolvesAt: laterOf(resolved.conflictResolvesAt, heldDay?.until) ?? '' };
       let remaining = resolved.conflict;
       const day = {
-        lines: sumLines(...here.map((c) => c.oreLines)),
+        lines: addLines(...here.map((c) => c.oreLines)),
         sameRate: new Set(here.map((c) => dayValue(c).taxPct)).size <= 1,
         ...(claiming.length > 1 ? { share } : {}),
       };
       for (const charge of here) {
-        const mine = sumLines(...[charge.oreLines]);
+        const mine = addLines(charge.oreLines);
         const claimed = remaining
           .map((l) => ({
             typeId: l.typeId,
@@ -883,7 +871,7 @@ export function overlayCorpBooks(input: {
             if (isOwnPayee(p.book.ownPayeeIds, item.allocation)) continue;
             const held = alsoBilledOf.get(item) ?? { lines: [], rows: [] };
             alsoBilledOf.set(item, {
-              lines: sumLines(held.lines, lines),
+              lines: addLines(held.lines, lines),
               rows: [...held.rows, ...rows.slice(firstRow)],
             });
           }
@@ -891,7 +879,7 @@ export function overlayCorpBooks(input: {
         if (overlap && contested) {
           for (const [item, lines] of overlap.byItem) {
             if (isOwnPayee(p.book.ownPayeeIds, item.allocation)) continue;
-            conflictedOf.set(item, sumLines(conflictedOf.get(item) ?? [], lines));
+            conflictedOf.set(item, addLines(conflictedOf.get(item) ?? [], lines));
           }
         }
       }
@@ -906,8 +894,8 @@ export function overlayCorpBooks(input: {
       const { allocation } = item;
       if (allocation.id === undefined) continue;
       const excess = ownedBy.has(item) ? linesOfLeft(item.left) : [];
-      const gone = sumLines(takenOf.get(item) ?? [], excess);
-      const listed = sumLines(allocation.oreLines);
+      const gone = addLines(takenOf.get(item) ?? [], excess);
+      const listed = addLines(allocation.oreLines);
       const kept = minusLines(listed, gone);
       const billedToo = alsoBilledOf.get(item);
       if (billedToo && quantityOf(kept) > 0) {
@@ -990,12 +978,12 @@ export function overlayCorpBooks(input: {
         .map((x) => x.observed)
         .sort((a, b) => a.structureId - b.structureId);
       const byStructure = new Map<number | undefined, OreLine[]>();
-      let left = sumLines(...own.map((a) => a.oreLines));
+      let left = addLines(...own.map((a) => a.oreLines));
       for (const o of seen) {
         const lines = intersectLines(left, o.oreLines);
         if (lines.length === 0) continue;
         left = minusLines(left, lines);
-        byStructure.set(o.structureId, sumLines(byStructure.get(o.structureId) ?? [], lines));
+        byStructure.set(o.structureId, addLines(byStructure.get(o.structureId) ?? [], lines));
       }
       const dayOver = Date.parse(dayClosesAt(entry.date, 0));
       const final =
@@ -1020,7 +1008,7 @@ export function overlayCorpBooks(input: {
               : undefined) ??
             refineryYielding(history, line.typeId) ??
             knownRefinery(inSystem, [line.typeId]);
-          byStructure.set(to, sumLines(byStructure.get(to) ?? [], [line]));
+          byStructure.set(to, addLines(byStructure.get(to) ?? [], [line]));
         }
       }
       const { prices, sources } = book.pricesOn(entry.date);

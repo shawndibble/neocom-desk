@@ -640,7 +640,7 @@ const termsOf = (a: MiningTaxAssignmentRecord): AssignmentTerms => ({
   payeeId: a.payeeId ?? null,
   taxPct: a.taxPct,
   taxOwed: a.taxOwed,
-  oreLines: addLines(a.oreLines, []),
+  oreLines: addLines(a.oreLines),
 });
 
 const closedDayAssignmentId = (plan: ClosedDayPlan, payeeId: string) =>

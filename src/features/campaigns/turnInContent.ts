@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import type { TFunction } from 'i18next';
 import type { PermissionCellMarkStatus } from '@/components/ui/PermissionCellMark';
 import type { ParticipateState } from '@/engine/campaigns/participation';
@@ -40,7 +41,7 @@ export function lpBlockText(offer: TurnInOffer, t: TFunction): string {
 }
 
 export function filledPercent(offer: Pick<TurnInOffer, 'filled'>): number {
-  return Math.max(0, Math.min(99, Math.floor(offer.filled * 100)));
+  return clamp(Math.floor(offer.filled * 100), 0, 99);
 }
 
 export type ParticipateLine =

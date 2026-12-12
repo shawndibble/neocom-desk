@@ -40,22 +40,6 @@ export interface JobSchedule {
   peakSlots: number;
 }
 
-export function scheduleJobs(
-  nodes: readonly ScheduleNode[],
-  character: { skills: JobSlotSkills; jobs: readonly JobSlotJob[] },
-  nowMs: number
-): JobSchedule {
-  const schedule = scheduleJobsAcrossCharacters(
-    nodes.map((n) => ({ ...n, secondsByCharacter: undefined })),
-    [{ characterId: 0, ...character }],
-    nowMs
-  );
-  return {
-    ...schedule,
-    jobs: schedule.jobs.map((job) => ({ ...job, characterId: undefined })),
-  };
-}
-
 export function scheduleJobsAcrossCharacters(
   nodes: readonly ScheduleNode[],
   characters: readonly ScheduleCharacter[],

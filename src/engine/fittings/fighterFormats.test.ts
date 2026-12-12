@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadEftFitting, type EftSlotLookup } from './eftLoader';
 import { fittingToEft as legacyEft } from './eftExport';
 import { esiFittingToFitting, fittingToEsiFitting } from './esiFittingMapper';
-import { fittingItemCounts, fittingToDna, fittingToEft, fittingToEveXml } from './fittingExport';
+import { fittingItemCounts, fittingToEft, fittingToEveXml } from './fittingExport';
 import { loadDnaFitting } from './linkLoader';
 import type { Fitting } from './types';
 
@@ -56,9 +56,8 @@ describe('fighters in the formats', () => {
     expect(loaded.cargo).toEqual([]);
   });
 
-  it('carries them in DNA, splitting a stack back into squadrons', () => {
-    const dna = fittingToDna(carrier);
-    expect(dna).toContain(`${TEMPLAR_I};12`);
+  it('splits a DNA stack back into squadrons', () => {
+    const dna = `${THANATOS}:${TEMPLAR_I};12:${CENOBITE_I};3::`;
     const loaded = loadDnaFitting(dna, SLOTS);
     if (loaded.hullTypeId === null) throw new Error('no hull');
     expect(loaded.fighters?.map((f) => [f.typeId, f.quantity])).toEqual([

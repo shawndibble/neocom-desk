@@ -2,8 +2,6 @@ import { isRecord } from './guards.js';
 
 export const INSURGENCY_URL = 'https://www.eveonline.com/api/warzone/insurgency';
 
-export const SYSTEM_CONDITIONS_COLLECTION = 'systemConditions';
-
 export const LAWLESS_CORRUPTION_STATE = 5;
 
 export function parseLawlessSystemIds(body: unknown): number[] {

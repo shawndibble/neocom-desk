@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { WalletTrade } from './walletCostBasis';
-import { realizedMarginReport, realizedMargins } from './realizedMargin';
+import { realizedMarginReport } from './realizedMargin';
+
+const marginsOf = (...args: Parameters<typeof realizedMarginReport>) =>
+  realizedMarginReport(...args).margins;
 
 let nextId = 1;
 function trade(over: Partial<WalletTrade> = {}): WalletTrade {
@@ -16,7 +19,7 @@ function trade(over: Partial<WalletTrade> = {}): WalletTrade {
   };
 }
 
-describe('realizedMargins', () => {
+describe('realizedMarginReport margins', () => {
   it('prices a sale against the wallet buys it used up, less its sales tax', () => {
     const buy = trade({ quantity: 10, unitPrice: 100 });
     const sale = trade({
@@ -25,7 +28,7 @@ describe('realizedMargins', () => {
       quantity: 4,
       unitPrice: 150,
     });
-    const margins = realizedMargins([buy, sale], new Map([[sale.transactionId, 30]]));
+    const margins = marginsOf([buy, sale], new Map([[sale.transactionId, 30]]));
     expect(margins.get(sale.transactionId)).toEqual({
       unitCost: 100,
       salesTax: 30,
@@ -42,7 +45,7 @@ describe('realizedMargins', () => {
       quantity: 4,
       unitPrice: 300,
     });
-    const margins = realizedMargins([sale, second, first], new Map([[sale.transactionId, 0]]));
+    const margins = marginsOf([sale, second, first], new Map([[sale.transactionId, 0]]));
     expect(margins.get(sale.transactionId)?.unitCost).toBe(150);
   });
 
@@ -60,21 +63,21 @@ describe('realizedMargins', () => {
       [early.transactionId, 0],
       [late.transactionId, 0],
     ]);
-    const margins = realizedMargins([buyA, buyB, early, late], tax);
+    const margins = marginsOf([buyA, buyB, early, late], tax);
     expect(margins.get(early.transactionId)?.unitCost).toBe(100);
     expect(margins.get(late.transactionId)?.unitCost).toBe(300);
   });
 
   it('gives no margin to a sale with no wallet buy behind it, such as a sold build', () => {
     const sale = trade({ isBuy: false, quantity: 1, unitPrice: 1_000_000 });
-    const margins = realizedMargins([sale], new Map([[sale.transactionId, 36_000]]));
+    const margins = marginsOf([sale], new Map([[sale.transactionId, 36_000]]));
     expect(margins.has(sale.transactionId)).toBe(false);
   });
 
   it('gives no margin to a sale only part covered by wallet buys', () => {
     const buy = trade({ quantity: 3, unitPrice: 100 });
     const sale = trade({ date: '2026-01-02T00:00:00Z', isBuy: false, quantity: 5 });
-    const margins = realizedMargins([buy, sale], new Map([[sale.transactionId, 10]]));
+    const margins = marginsOf([buy, sale], new Map([[sale.transactionId, 10]]));
     expect(margins.has(sale.transactionId)).toBe(false);
   });
 
@@ -94,7 +97,7 @@ describe('realizedMargins', () => {
     const tax = new Map(
       [covered, outran, later, otherSale].map((t) => [t.transactionId, 0] as const)
     );
-    const margins = realizedMargins([buyA, covered, outran, buyB, later, other, otherSale], tax);
+    const margins = marginsOf([buyA, covered, outran, buyB, later, other, otherSale], tax);
     expect(margins.has(covered.transactionId)).toBe(false);
     expect(margins.has(later.transactionId)).toBe(false);
     expect(margins.has(otherSale.transactionId)).toBe(true);
@@ -103,14 +106,14 @@ describe('realizedMargins', () => {
   it('never counts a buy made after the sale', () => {
     const sale = trade({ date: '2026-01-01T00:00:00Z', isBuy: false, quantity: 2 });
     const buy = trade({ date: '2026-01-02T00:00:00Z', quantity: 10 });
-    const margins = realizedMargins([sale, buy], new Map([[sale.transactionId, 5]]));
+    const margins = marginsOf([sale, buy], new Map([[sale.transactionId, 5]]));
     expect(margins.has(sale.transactionId)).toBe(false);
   });
 
   it('gives no margin when the sale has no sales tax line to subtract', () => {
     const buy = trade({ quantity: 10, unitPrice: 100 });
     const sale = trade({ date: '2026-01-02T00:00:00Z', isBuy: false, quantity: 4 });
-    const margins = realizedMargins([buy, sale], new Map());
+    const margins = marginsOf([buy, sale], new Map());
     expect(margins.has(sale.transactionId)).toBe(false);
   });
 
@@ -123,23 +126,23 @@ describe('realizedMargins', () => {
       [sale.transactionId, 1],
       [corpSale.transactionId, 1],
     ]);
-    const margins = realizedMargins([otherItem, corpBuy, sale, corpSale], tax);
+    const margins = marginsOf([otherItem, corpBuy, sale, corpSale], tax);
     expect(margins.has(sale.transactionId)).toBe(false);
     expect(margins.has(corpSale.transactionId)).toBe(false);
   });
 
   it('gives buys no margin', () => {
     const buy = trade();
-    const margins = realizedMargins([buy], new Map([[buy.transactionId, 1]]));
+    const margins = marginsOf([buy], new Map([[buy.transactionId, 1]]));
     expect(margins.size).toBe(0);
   });
 });
 
-describe('realizedMargins malformed dates', () => {
+describe('realizedMarginReport malformed dates', () => {
   it('ignores a trade whose date does not parse', () => {
     const buy = trade({ quantity: 10, unitPrice: 100 });
     const bad = trade({ date: 'garbage', isBuy: false, quantity: 4, unitPrice: 150 });
-    const margins = realizedMargins([buy, bad], new Map());
+    const margins = marginsOf([buy, bad], new Map());
     expect(margins.has(bad.transactionId)).toBe(false);
   });
 });
@@ -204,14 +207,5 @@ describe('realizedMarginReport', () => {
     const buy = trade({ typeId: 5 });
     const { gaps } = realizedMarginReport([buy, corpSale], new Map());
     expect(gaps.size).toBe(0);
-  });
-
-  it('reports the same margins as realizedMargins', () => {
-    const buy = trade({ quantity: 10, unitPrice: 100 });
-    const sale = sell({ quantity: 4, unitPrice: 150 });
-    const tax = new Map([[sale.transactionId, 30]]);
-    expect(realizedMarginReport([buy, sale], tax).margins).toEqual(
-      realizedMargins([buy, sale], tax)
-    );
   });
 });

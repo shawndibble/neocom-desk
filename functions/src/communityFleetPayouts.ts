@@ -1,3 +1,4 @@
+import { DAY_MS } from './timeConstants.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { boundedString, docId, record } from './communities.js';
 import { intIn } from './inputParse.js';
@@ -13,8 +14,8 @@ export const MAX_HOLD_BACK_PCT = 50;
 export const MAX_SHARE_WEIGHT = 1000;
 export const MAX_PAYOUT_ISK = 1_000_000_000_000_000;
 export const FLEET_PAYOUT_LIFETIME_DAYS = 30;
-export const FLEET_PAYOUT_LIFETIME_MS = FLEET_PAYOUT_LIFETIME_DAYS * 24 * 60 * 60 * 1000;
-export const FLEET_PAYOUT_EXPIRED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const FLEET_PAYOUT_LIFETIME_MS = FLEET_PAYOUT_LIFETIME_DAYS * DAY_MS;
+export const FLEET_PAYOUT_EXPIRED_RETENTION_MS = 7 * DAY_MS;
 
 export type SplitRule = 'equal' | 'weighted';
 
