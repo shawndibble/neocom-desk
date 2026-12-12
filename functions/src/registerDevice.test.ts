@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { verifyEveAccessToken } from './verifyEveToken.js';
+import { HOUR_MS } from './timeConstants.js';
+import { MAX_ROWS_PER_CHARACTER } from './projectionRow.js';
 import {
+  MAX_CHARACTERS,
   buildDeviceRegistration,
   parseRegisterDeviceInput,
   type RegisterDeviceInput,
@@ -17,7 +20,7 @@ const opts = {} as Parameters<typeof verifyEveAccessToken>[1];
 const PROJECTION_ROW = {
   eventId: 'industryJobComplete',
   occurrenceKey: '1:industryJobComplete:987',
-  fireAt: 1_700_000_000_000,
+  fireAt: Date.now() + HOUR_MS,
   title: 'Industry job complete',
   body: 'Pilot finished the job.',
 };
@@ -309,6 +312,91 @@ describe('parseRegisterDeviceInput', () => {
         characters: [{ characterId: '1', accessToken: 'a' }],
       })
     ).toThrow();
+  });
+  describe('input caps (issue #7354)', () => {
+    const NOW = 1_800_000_000_000;
+    const row = { ...PROJECTION_ROW, fireAt: NOW + HOUR_MS };
+    const character = (characterId: number, projectionRows: unknown[] = [row]) => ({
+      characterId,
+      accessToken: 'a',
+      projectionRows,
+    });
+    const payload = (overrides: Record<string, unknown> = {}) => ({
+      deviceId: 'device-1',
+      fcmToken: 'f',
+      characters: [character(1)],
+      ...overrides,
+    });
+    const parse = (data: unknown) => parseRegisterDeviceInput(data, NOW);
+    const withRow = (patch: Record<string, unknown>) =>
+      payload({ characters: [character(1, [{ ...row, ...patch }])] });
+
+    it('accepts a full-size client payload', () => {
+      const rows = Array.from({ length: MAX_ROWS_PER_CHARACTER }, (_, i) => ({
+        ...row,
+        occurrenceKey: `90000001:skyhookRaidable:1000000000001:1800000000000:danger:${i}`,
+        fireAt: NOW + 72 * HOUR_MS,
+        title: 't'.repeat(1024),
+        body: 'b'.repeat(1024),
+        eveType: 'e'.repeat(100),
+      }));
+      const characters = Array.from({ length: MAX_CHARACTERS }, (_, i) => ({
+        ...character(90_000_000 + i, i === 0 ? rows : []),
+        accessToken: 'a'.repeat(16_384),
+      }));
+      expect(() => parse(payload({ fcmToken: 'f'.repeat(4096), characters }))).not.toThrow();
+    });
+
+    it('rejects an occurrenceKey that would make a sub-path in the doc id', () => {
+      expect(() => parse(withRow({ occurrenceKey: '1:a/b' }))).toThrow(/occurrenceKey/);
+    });
+
+    it('rejects an occurrenceKey over 200 characters', () => {
+      expect(() => parse(withRow({ occurrenceKey: 'k'.repeat(201) }))).toThrow(/occurrenceKey/);
+    });
+
+    it('rejects more rows than the per-character cap', () => {
+      const rows = Array.from({ length: MAX_ROWS_PER_CHARACTER + 1 }, (_, i) => ({
+        ...row,
+        occurrenceKey: `1:k:${i}`,
+      }));
+      expect(() => parse(payload({ characters: [character(1, rows)] }))).toThrow(/projectionRows/);
+    });
+
+    it('rejects more characters than the cap', () => {
+      const characters = Array.from({ length: MAX_CHARACTERS + 1 }, (_, i) => character(i + 1));
+      expect(() => parse(payload({ characters }))).toThrow(/characters/);
+    });
+
+    it('rejects the same character twice', () => {
+      expect(() => parse(payload({ characters: [character(1), character(1)] }))).toThrow(
+        /characters\[1\]\.characterId/
+      );
+    });
+
+    it.each([
+      ['eventId', 'e'.repeat(257)],
+      ['title', 't'.repeat(1025)],
+      ['body', 'b'.repeat(1025)],
+      ['eveType', 'e'.repeat(101)],
+    ])('rejects an oversized %s', (field, value) => {
+      expect(() => parse(withRow({ [field]: value }))).toThrow(new RegExp(field));
+    });
+
+    it('rejects an oversized fcmToken or accessToken', () => {
+      expect(() => parse(payload({ fcmToken: 'f'.repeat(4097) }))).toThrow(/fcmToken/);
+      expect(() =>
+        parse(payload({ characters: [{ ...character(1), accessToken: 'a'.repeat(16_385) }] }))
+      ).toThrow(/accessToken/);
+    });
+
+    it('rejects a fireAt outside the projection window, allowing clock skew', () => {
+      const skew = 6 * HOUR_MS;
+      expect(() => parse(withRow({ fireAt: NOW - skew }))).not.toThrow();
+      expect(() => parse(withRow({ fireAt: NOW + 72 * HOUR_MS + skew }))).not.toThrow();
+      expect(() => parse(withRow({ fireAt: NOW - skew - 1 }))).toThrow(/fireAt/);
+      expect(() => parse(withRow({ fireAt: NOW + 72 * HOUR_MS + skew + 1 }))).toThrow(/fireAt/);
+    });
   });
 });
 
