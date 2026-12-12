@@ -31,7 +31,7 @@ function war(id: number, over: Partial<StoredWar> = {}): StoredWar {
 
 function renderFact(wars: readonly StoredWar[] | null) {
   loadActiveWarsList.mockResolvedValue(
-    wars === null ? null : { updatedAt: Date.now() - HOUR_MS, wars: [...wars] }
+    wars === null ? null : { updatedAt: now - HOUR_MS, wars: [...wars] }
   );
   return render(
     <MemoryRouter>
@@ -46,7 +46,7 @@ beforeEach(() => loadActiveWarsList.mockReset());
 
 describe('AtWarFact', () => {
   it('names the other side of a war the corporation declared, with active and pending counts', async () => {
-    renderFact([war(1), war(2, { started: Date.now() + HOUR_MS })]);
+    renderFact([war(1), war(2, { started: now + HOUR_MS })]);
     expect(await screen.findByText('At war')).toBeInTheDocument();
     expect(screen.getByText('1 active, 1 pending:')).toBeInTheDocument();
     expect(await screen.findByText('Corp 201')).toBeInTheDocument();
