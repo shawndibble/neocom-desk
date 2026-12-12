@@ -1,5 +1,6 @@
 import type { Caller } from './actorAuth.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { HOUR_MS } from './timeConstants.js';
 import { clearEmulator, emulatorDb as db, emulatorSuite } from './testSupport/emulator.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { parseTurnOnInput } from './corpTaxBook.js';
@@ -386,7 +387,7 @@ emulatorSuite('feeder invites', () => {
         ],
       });
       expect((await feederRecord())?.observedThrough).toEqual({ '5001': now });
-      now += 3_600_000;
+      now += HOUR_MS;
       const quiet = await recordFeederRead(deps(), COLLECTOR, FEEDER, {
         outcome: 'ok',
         rowsChanged: 0,
@@ -397,7 +398,7 @@ emulatorSuite('feeder invites', () => {
         rowsChanged: 2,
       });
       expect(moved?.viewChanged).toBe(true);
-      now += 24 * 3_600_000;
+      now += DAY;
       const nextDay = await recordFeederRead(deps(), COLLECTOR, FEEDER, {
         outcome: 'ok',
         rowsChanged: 0,
