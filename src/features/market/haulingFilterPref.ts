@@ -1,5 +1,7 @@
 import { createLocalSetting } from '@/lib/useLocalSetting';
+import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { DEFAULT_HAULING_CATEGORY_ID, isHaulingCategoryId } from './haulingCategories';
+import { HAUL_SHAPES, type HaulShape } from './haulingData';
 
 export const HAULING_FILTER_SETTING_KEY = 'haulingFilter';
 
@@ -11,6 +13,8 @@ export interface StoredHaulingFilter {
   demand: HaulingDemandFilter;
   maxprice: number | null;
   cat: number;
+  shape: HaulShape;
+  hubs: readonly TradeHub['id'][];
 }
 
 export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
@@ -19,7 +23,16 @@ export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
   demand: 'steady',
   maxprice: null,
   cat: DEFAULT_HAULING_CATEGORY_ID,
+  shape: 'one',
+  hubs: DAILY_JOB_HUBS.map((hub) => hub.id),
 };
+
+function parseHubs(raw: unknown): StoredHaulingFilter['hubs'] {
+  const known: readonly unknown[] = DEFAULT_HAULING_FILTER.hubs;
+  return Array.isArray(raw) && raw.every((id) => known.includes(id))
+    ? (raw as TradeHub['id'][])
+    : DEFAULT_HAULING_FILTER.hubs;
+}
 
 export function parseStoredHaulingFilter(raw: unknown): StoredHaulingFilter | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -37,7 +50,9 @@ export function parseStoredHaulingFilter(raw: unknown): StoredHaulingFilter | nu
     typeof record.cat === 'number' && isHaulingCategoryId(record.cat)
       ? record.cat
       : DEFAULT_HAULING_CATEGORY_ID;
-  return { days, margin, demand, maxprice, cat };
+  const shape = HAUL_SHAPES.find((s) => s === record.shape) ?? DEFAULT_HAULING_FILTER.shape;
+  const hubs = parseHubs(record.hubs);
+  return { days, margin, demand, maxprice, cat, shape, hubs };
 }
 
 export const useHaulingFilterPref = createLocalSetting<StoredHaulingFilter>({

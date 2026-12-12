@@ -5,6 +5,7 @@ import { HaulingHowItWorks } from './HaulingHowItWorks';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useLocation } from 'react-router-dom';
 import {
   Button,
   Checkbox,
@@ -143,7 +144,9 @@ function haulingUrl(hubId: TradeHub['id']) {
 
 type HaulingUrlValues = UrlParamValues<ReturnType<typeof haulingUrl>>;
 
-function pickHaulingFilter(source: StoredHaulingFilter): StoredHaulingFilter {
+type HaulingRowFilter = Omit<StoredHaulingFilter, 'shape' | 'hubs'>;
+
+function pickHaulingFilter(source: HaulingRowFilter): HaulingRowFilter {
   return {
     days: source.days,
     margin: source.margin,
@@ -153,7 +156,7 @@ function pickHaulingFilter(source: StoredHaulingFilter): StoredHaulingFilter {
   };
 }
 
-type RememberedHaulingParams = StoredHaulingFilter & { spend: number | null };
+type RememberedHaulingParams = HaulingRowFilter & { spend: number | null };
 
 function pickRememberedParams(source: RememberedHaulingParams): RememberedHaulingParams {
   return { ...pickHaulingFilter(source), spend: source.spend };
@@ -218,20 +221,27 @@ function useRememberedHaulingFilter(): RememberedDefaults<ReturnType<typeof haul
   const filterPref = useHaulingFilterPref((s) => s.value);
   const storedBudget = useHaulingBudget((s) => s.value);
   useHydratedStore(useHaulingFilterPref, useHaulingBudget);
+  const { search } = useLocation();
+  const query = new URLSearchParams(search);
+  const laneLinked = query.has('from') || query.has('to');
   return useMemo(
     () => ({
-      values: pickRememberedParams({
-        ...filterPref,
-        spend: storedBudget === null ? null : Math.round(storedBudget) || null,
-      }),
-      remember: ({ spend, ...filter }: Partial<HaulingUrlValues>) => {
+      values: {
+        ...pickRememberedParams({
+          ...filterPref,
+          spend: storedBudget === null ? null : Math.round(storedBudget) || null,
+        }),
+        shape: laneLinked ? DEFAULT_HAULING_FILTER.shape : filterPref.shape,
+        hubs: new Set(filterPref.hubs),
+      },
+      remember: ({ spend, hubs, ...filter }: Partial<HaulingUrlValues>) => {
         if (spend !== undefined) void useHaulingBudget.getState().setValue(spend);
-        if (Object.keys(filter).length === 0) return;
+        if (hubs === undefined && Object.keys(filter).length === 0) return;
         const { value, setValue } = useHaulingFilterPref.getState();
-        void setValue(pickHaulingFilter({ ...value, ...filter }));
+        void setValue({ ...value, ...filter, ...(hubs && { hubs: [...hubs] }) });
       },
     }),
-    [filterPref, storedBudget]
+    [filterPref, storedBudget, laneLinked]
   );
 }
 
@@ -788,7 +798,10 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           }
           action={
             hiddenCount > 0 && (
-              <Button size="sm" onClick={() => setParams(DEFAULT_HAULING_FILTER)}>
+              <Button
+                size="sm"
+                onClick={() => setParams(pickHaulingFilter(DEFAULT_HAULING_FILTER))}
+              >
                 {t('common.resetFilters')}
               </Button>
             )
