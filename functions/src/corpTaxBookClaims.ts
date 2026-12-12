@@ -50,8 +50,13 @@ export function minerReaderIds(m: {
   characterIds: readonly number[];
   officerClaimed?: readonly number[];
   pendingConfirmation?: readonly number[];
+  ownerChangedIds?: readonly number[];
 }): number[] {
-  const held = new Set([...(m.officerClaimed ?? []), ...(m.pendingConfirmation ?? [])]);
+  const held = new Set([
+    ...(m.officerClaimed ?? []),
+    ...(m.pendingConfirmation ?? []),
+    ...(m.ownerChangedIds ?? []),
+  ]);
   return m.characterIds.filter((id) => !held.has(id));
 }
 
@@ -62,6 +67,7 @@ export function minerUidsOf(
         characterIds: readonly number[];
         officerClaimed?: readonly number[];
         pendingConfirmation?: readonly number[];
+        ownerChangedIds?: readonly number[];
       }
     | undefined
 ): string[] {

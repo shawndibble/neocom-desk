@@ -13,7 +13,12 @@ import {
   isPastRetention,
   type StoredProjectionRow,
 } from '../functions/src/dispatchProjections';
-import type { ProjectionRowInput } from '../functions/src/projectionRow';
+import {
+  MAX_ROWS_PER_CHARACTER,
+  PROJECTION_HORIZON_MS as FUNCTIONS_PROJECTION_HORIZON_MS,
+  type ProjectionRowInput,
+} from '../functions/src/projectionRow';
+import { MAX_PROJECTION_ROWS_PER_CHARACTER } from '@/sync/deviceRegistration';
 import { feedPurgeCutoff, isPurgeableFeedRow } from '../functions/src/purgeFeed';
 import { workbenchFitsR2Key } from '../functions/src/workbenchFits';
 import { openPricesR2Key, openPricesShardR2Key } from '../functions/src/openPricesKeys';
@@ -21,7 +26,7 @@ import { destroyedShardKey, DESTROYED_R2_PREFIX } from '../functions/src/destroy
 import { destroyedShardUrl, DESTROYED_STATE_URL } from '@/features/market/destroyedPerDay';
 import { FEED_SYNC_WINDOW_MS, rowsWithinSyncWindow } from '@/features/notifications/feed';
 import { PLEX_TYPE_ID } from '@/engine/contracts/contractOffers';
-import type { ProjectionRow } from '@/engine/projection';
+import { PROJECTION_HORIZON_MS, type ProjectionRow } from '@/engine/projection';
 import { workbenchFitsUrl } from '@/features/fittings/workbenchFits';
 import { openPricesShardUrl, openPricesUrl } from '@/features/market/marketOpenPrices';
 import {
@@ -140,6 +145,11 @@ describe('Scheduled Push rows', () => {
   it('isDue is inclusive at fireAt', () => {
     expect(isDue({ fireAt: 100 }, 100)).toBe(true);
     expect(isDue({ fireAt: 101 }, 100)).toBe(false);
+  });
+
+  it('the client sends no more rows, and no later ones, than registerDevice accepts', () => {
+    expect(MAX_PROJECTION_ROWS_PER_CHARACTER).toBe(MAX_ROWS_PER_CHARACTER);
+    expect(PROJECTION_HORIZON_MS).toBe(FUNCTIONS_PROJECTION_HORIZON_MS);
   });
 });
 
