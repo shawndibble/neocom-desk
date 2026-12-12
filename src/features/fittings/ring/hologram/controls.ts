@@ -37,8 +37,11 @@ export function addControls(
     const pairNow = pair();
     const scale = ROTATION / element.clientWidth;
     if (pairBefore && pairNow) {
-      if (pairBefore.spread && pairNow.spread) camera.zoom(pairBefore.spread / pairNow.spread);
-      camera.rotate(0, (pairNow.middle - pairBefore.middle) * scale);
+      const { spread, middle } = pairNow;
+      if (pairBefore.spread && spread && spread !== pairBefore.spread) {
+        camera.zoom(pairBefore.spread / spread);
+      }
+      if (middle !== pairBefore.middle) camera.rotate(0, (middle - pairBefore.middle) * scale);
     } else {
       const pitch = event.pointerType === 'touch' ? 0 : event.y - before.y;
       camera.rotate((before.x - event.x) * scale, pitch * scale);
