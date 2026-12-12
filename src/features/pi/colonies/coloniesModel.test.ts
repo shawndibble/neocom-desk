@@ -209,6 +209,7 @@ function row(overrides: Partial<ColonyCheckRow> = {}): ColonyCheckRow {
     slowedToFraction: null,
     storage: {
       hoursToFull: 500,
+      extractionStopped: false,
       haulHours: 168,
       fillsBeforeHaul: false,
       stallHours: 0,
@@ -380,6 +381,7 @@ describe('todayCheck', () => {
       status: 'needs-look',
       storage: {
         hoursToFull: 16,
+        extractionStopped: false,
         haulHours: 168,
         fillsBeforeHaul: true,
         stallHours: 152,
@@ -409,6 +411,7 @@ describe('todayCheck', () => {
       extractor: { expiryMs: null, remainingFraction: null, due: 0, total: 0 },
       storage: {
         hoursToFull: 16,
+        extractionStopped: false,
         haulHours: 168,
         fillsBeforeHaul: true,
         stallHours: 152,
@@ -634,6 +637,19 @@ describe('colonyCheckRow against the shared advice model', () => {
     expect(result.status).toBe('unknown');
     expect(result.load.cpu).toBeNull();
     expect(result.storage.hoursToFull).toBeNull();
+    expect(result.storage.extractionStopped).toBe(false);
+  });
+
+  it('says storage is not filling, not unknown, when every extractor has stopped', () => {
+    const result = colonyCheckRow(input(detail(-5, 100), null));
+    expect(result.status).toBe('stopped');
+    expect(result.storage.hoursToFull).toBeNull();
+    expect(result.storage.extractionStopped).toBe(true);
+    expect(result.storage.fillsBeforeHaul).toBe(false);
+  });
+
+  it('keeps a running colony marked as filling', () => {
+    expect(colonyCheckRow(input(detail(70), null)).storage.extractionStopped).toBe(false);
   });
 
   it("measures CPU and Power load as used over this colony's own budget", () => {
@@ -760,6 +776,7 @@ describe('coloniesTabCount', () => {
       status: 'needs-look',
       storage: {
         hoursToFull: 16,
+        extractionStopped: false,
         haulHours: 168,
         fillsBeforeHaul: true,
         stallHours: 152,
