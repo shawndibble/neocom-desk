@@ -2,7 +2,7 @@ import { callerFromAuth, signedInCharacter, verifyAccessToken, type Caller } fro
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { createActionGroup, type CallableHandler } from './callableRouter.js';
 import { trackServer } from './serverAnalytics.js';
-import { claimPlayerCharactersHandler } from './playerLayer.js';
+import { claimPlayerCharactersHandler, unlinkPlayerCharacterHandler } from './playerLayer.js';
 import { firestorePlayerLayerStore } from './playerLayerStore.js';
 import type { CallableAction } from './callableManifest.js';
 import { runDailyHousekeeping } from './dailyHousekeeping.js';
@@ -1354,6 +1354,13 @@ corpTaxBookAction('claimPlayerCharactersCallable', (request) =>
     verify: (accessToken) => verifyEveAccessToken(accessToken, verifyOptions),
     now: () => Date.now(),
     log: (message, data) => logWarn(message, data),
+  })(request)
+);
+
+corpTaxBookAction('unlinkPlayerCharacterCallable', (request) =>
+  unlinkPlayerCharacterHandler({
+    store: firestorePlayerLayerStore(firestore()),
+    now: () => Date.now(),
   })(request)
 );
 

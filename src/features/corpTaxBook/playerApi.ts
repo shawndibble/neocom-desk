@@ -46,3 +46,12 @@ export function declineLink(
     );
   });
 }
+
+export async function unlinkPlayerCharacter(characterId: number): Promise<void> {
+  await ensureSignedIn(characterId);
+  await callRouted<Record<string, never>, { unlinked: boolean }>(
+    'unlinkPlayerCharacterCallable',
+    {},
+    characterId
+  );
+}

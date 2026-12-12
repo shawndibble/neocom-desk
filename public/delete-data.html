@@ -69,14 +69,12 @@
       </ol>
       <p>
         This deletes the synced data of every character logged in on this device from the sync
-        server, along with any Alerts when closed token the server holds for them and this device's
-        push registration, then erases everything the app stores on this device. A character whose
-        login has expired, or a deletion made while offline, cannot reach the server; that
-        character's synced data is then deleted automatically after 90 days without a sync. SRP
-        Claims and Corp Tax Book lines are the corporation's records and stay with it (<a
-          href="#corp-records"
-          >below</a
-        >).
+        server, along with any Alerts when closed token the server holds for them, the record of
+        which characters are yours, and this device's push registration, then erases everything the
+        app stores on this device. A character whose login has expired, or a deletion made while
+        offline, cannot reach the server; that character's synced data is then deleted automatically
+        after 90 days without a sync. SRP Claims and Corp Tax Book lines are the corporation's
+        records and stay with it (<a href="#corp-records">below</a>).
       </p>
 
       <h2 id="remove-character">Remove one character from a device</h2>
@@ -134,8 +132,10 @@
           <strong>Which characters are yours:</strong> when you log in, the server records which
           characters you are logged in with together (their character IDs and EVE's owner code for
           each, never a name), so a Corp Tax Book can group them as one miner.
-          <strong>Delete all data</strong> and the 90-day clean-up do not remove this record; it has
-          no time limit.
+          <strong>Delete all data</strong> removes the characters logged in on that device from this
+          record, and the 90-day clean-up removes a character once no device has synced it for 90
+          days. A grouping a Corp Tax Book already made from it is the corporation's record and
+          stays.
         </li>
         <li>
           <strong>Push notifications:</strong> if you turned them on, the server holds this device's

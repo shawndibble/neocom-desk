@@ -7,6 +7,8 @@ import {
   type PlayerLayerDeps,
   type PlayerLayerStore,
   type PlayerTx,
+  unlinkPlayerCharacter,
+  unlinkPlayerCharacterHandler,
 } from './playerLayer.js';
 import type { EveTokenClaims } from './verifyEveToken.js';
 
@@ -171,5 +173,66 @@ describe('claimPlayerCharactersHandler', () => {
         auth: { uid: 'char:7', token: { ownerHash: 'h' } },
       } as never)
     ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('unlinkPlayerCharacter', () => {
+  it('is a no-op for a character with no link', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2)]);
+    expect(await unlinkPlayerCharacter(deps, 9)).toEqual({ unlinked: false });
+    expect(players.get('1')?.characterIds).toEqual([1, 2]);
+    expect(links.size).toBe(2);
+  });
+
+  it('deletes the link and the Player when it was the last member', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(7), [tok(7)]);
+    expect(await unlinkPlayerCharacter(deps, 7)).toEqual({ unlinked: true });
+    expect(links.size).toBe(0);
+    expect(players.size).toBe(0);
+  });
+
+  it('removes a non-key member from its Player and leaves other Players alone', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2), tok(3)]);
+    await claimPlayerCharacters(deps, caller(8), [tok(8), tok(9)]);
+    await unlinkPlayerCharacter({ ...deps, now: () => 5_000 }, 2);
+    expect(links.has(2)).toBe(false);
+    expect(players.get('1')).toEqual({
+      id: '1',
+      characterIds: [1, 3],
+      uids: ['char:1', 'char:3'],
+      updatedAt: new Date(5_000).toISOString(),
+    });
+    expect(players.get('8')?.characterIds).toEqual([8, 9]);
+    expect(links.get(9)?.playerId).toBe('8');
+  });
+
+  it('re-keys the Player when the unlinked character named it, so its id is gone', async () => {
+    const { deps, players, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2), tok(3)]);
+    await unlinkPlayerCharacter(deps, 1);
+    expect(players.has('1')).toBe(false);
+    expect(players.get('2')).toMatchObject({ id: '2', characterIds: [2, 3] });
+    expect(links.get(2)?.playerId).toBe('2');
+    expect(links.get(3)?.playerId).toBe('2');
+  });
+});
+
+describe('unlinkPlayerCharacterHandler', () => {
+  it('unlinks only the signed-in character', async () => {
+    const { deps, links } = setup();
+    await claimPlayerCharacters(deps, caller(1), [tok(1), tok(2)]);
+    const handler = unlinkPlayerCharacterHandler(deps);
+    const res = await handler({
+      data: { characterId: 1 },
+      auth: { uid: 'char:2', token: { ownerHash: 'h' } },
+    } as never);
+    expect(res).toEqual({ unlinked: true });
+    expect([...links.keys()]).toEqual([1]);
+    await expect(handler({ data: {}, auth: undefined } as never)).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
   });
 });

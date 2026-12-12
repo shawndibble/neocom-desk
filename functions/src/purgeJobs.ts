@@ -4,6 +4,8 @@ import { characterIdForUid } from './verifyEveToken.js';
 import { deleteAlertGrant as deleteAlertGrantFor, type AlertGrantDeps } from './alertGrant.js';
 import { deleteCorpSyncGrantsHeldBy, type CorpSyncDeps } from './corpSyncGrant.js';
 import { purgeCharacterCommunities } from './communitiesStore.js';
+import { unlinkPlayerCharacter } from './playerLayer.js';
+import { firestorePlayerLayerStore } from './playerLayerStore.js';
 import {
   FEED_PURGE_BATCH_SIZE,
   FEED_PURGE_MAX_PASSES,
@@ -130,6 +132,22 @@ export async function runPurgeStaleAccounts({
       }
     } catch (err) {
       logWarn('Stale account purge: Corp sync grant cleanup failed, will retry', {
+        uid: ref.id,
+        error: err instanceof Error ? err.name : 'unknown',
+      });
+      continue;
+    }
+
+    try {
+      const characterId = characterIdForUid(ref.id);
+      if (characterId !== undefined) {
+        await unlinkPlayerCharacter(
+          { store: firestorePlayerLayerStore(db), now: () => Date.now() },
+          characterId
+        );
+      }
+    } catch (err) {
+      logWarn('Stale account purge: Player link cleanup failed, will retry', {
         uid: ref.id,
         error: err instanceof Error ? err.name : 'unknown',
       });
