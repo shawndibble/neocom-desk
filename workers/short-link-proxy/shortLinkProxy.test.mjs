@@ -120,6 +120,7 @@ describe('short link proxy', () => {
     );
     expect(res.status).toBe(429);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(res.headers.get('retry-after')).toBe('60');
     expect(limit).toHaveBeenCalledWith({ key: '203.0.113.9' });
     expect(fetchFn).not.toHaveBeenCalled();
   });

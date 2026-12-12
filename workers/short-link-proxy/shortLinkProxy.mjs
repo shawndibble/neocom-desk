@@ -55,7 +55,7 @@ export async function handleRequest(
   const ip = request.headers.get('cf-connecting-ip') ?? '';
   if (env.LIMITER) {
     const { success } = await env.LIMITER.limit({ key: ip || 'unknown' });
-    if (!success) return json(429, { error: 'too many requests' });
+    if (!success) return json(429, { error: 'too many requests' }, { 'retry-after': '60' });
   }
 
   let body;

@@ -306,8 +306,9 @@ service cloud.firestore {
     // share can't be rewritten after it was sent, and a write to a taken id is
     // refused rather than merged. `type` mirrors SHARE_TYPES; the appraisal
     // item cap mirrors MAX_SNAPSHOT_ITEMS, the fitting code cap
-    // MAX_FITTING_SHARE_CODE_LENGTH. `expiresAt` allows a day of client
-    // clock skew past the 7 the client asks for.
+    // MAX_FITTING_SHARE_CODE_LENGTH. A survey's `v` is its payload version (the
+    // client writes 1). `expiresAt` allows a day of client clock skew past the 7
+    // the client asks for.
     match /shares/{shareId} {
       allow get: if resource.data.expiresAt > request.time;
       allow list: if false;
