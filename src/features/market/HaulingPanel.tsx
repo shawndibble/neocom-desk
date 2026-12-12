@@ -924,9 +924,11 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
                           books: MAX_BOOK_CANDIDATES,
                         })
               }`
-            : ''}{' '}
-          <HaulingHiddenNote onShow={() => setHiddenOpen(true)} />
+            : ''}
         </p>
+        <div className="px-3 pb-2 empty:hidden">
+          <HaulingHiddenNote onShow={() => setHiddenOpen(true)} />
+        </div>
       </Panel>
     );
 
