@@ -166,9 +166,7 @@ export function OrderWhoCheaperSection({
         <div className="px-3 pb-2">
           <LiveStatus>{loadingDeep ? t('market.orders.checkingDeeper') : null}</LiveStatus>
           {allClean && (
-            <p className="pt-1.5 text-xs text-success">
-              {t(raise ? 'market.orders.cheapestSellerHere' : 'market.orders.onlySeller')}
-            </p>
+            <p className="pt-1.5 text-xs text-success">{t('market.orders.onlySeller')}</p>
           )}
           {raise && (
             <p className="pt-1.5 text-xs text-text">
