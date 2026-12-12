@@ -209,6 +209,7 @@ export interface ColonyCheckRow {
   planetId: number;
   systemId: number;
   planetType: CharacterPlanet['planet_type'];
+  radiusKm: number | null;
   status: CheckStatus;
   extractor: ExtractorFacts;
   slowedToFraction: number | null;
@@ -364,6 +365,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     planetId: planet.planet_id,
     systemId: planet.solar_system_id,
     planetType: planet.planet_type,
+    radiusKm: input.radiusKm,
     status: rowStatus,
     extractor,
     slowedToFraction: slowed !== null && Number.isFinite(slowed) ? slowed : null,

@@ -5,7 +5,7 @@ import { factoryBalance, type FactoryBalance } from '@/engine/pi/factoryBalance'
 import { pinsLoad } from '@/engine/pi/pinBudget';
 import type { PinLoad } from '@/engine/pi/types';
 import type { BuiltColonyAdvice } from './systemPlanetModel';
-import { productBySchematicId } from './productMap';
+import { productBySchematicId } from '@/engine/pi/productMap';
 
 export function colonyFactoryBalance(colony: BuiltColonyAdvice, pi: PiData): FactoryBalance[] {
   const productBySchematic = productBySchematicId(pi);

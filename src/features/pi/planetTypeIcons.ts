@@ -1,6 +1,6 @@
 import type { PlanetType } from '@/engine/pi/goalTypes';
 
-export const PLANET_TYPE_ICON_ID: Record<PlanetType, number> = {
+export const PLANET_TYPE_ID: Record<PlanetType, number> = {
   temperate: 11,
   ice: 12,
   gas: 13,

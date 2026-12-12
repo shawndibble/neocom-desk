@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { TypeIcon } from '@/components/ui';
 import type { PlanetType } from '@/engine/pi/goalTypes';
 import { cx } from '@/lib/cx';
-import { PLANET_TYPE_ICON_ID } from './planetTypeIcons';
+import { PLANET_TYPE_ID } from './planetTypeIcons';
 
 export function PlanetImage({
   type,
@@ -21,7 +21,7 @@ export function PlanetImage({
       style={{ width: size, height: size }}
     >
       <TypeIcon
-        typeId={PLANET_TYPE_ICON_ID[type]}
+        typeId={PLANET_TYPE_ID[type]}
         size={64}
         width={size}
         height={size}
