@@ -1,4 +1,5 @@
-import { DAY_MS } from './timeConstants.js';
+import { isDeepStrictEqual } from 'node:util';
+import { DAY_MS, HOUR_MS, utcDay } from './timeConstants.js';
 import { FieldPath, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { BOOKS_COLLECTION, FEEDERS, REMOVAL_LINKS_COLLECTION } from './corpTaxBook.js';
 import { isMissingIndex, isTopLevelChild } from './indexedSweep.js';
@@ -11,6 +12,11 @@ import {
   type ObservedRow,
 } from './corpTaxBookEngine.js';
 import type { FeederRecord, RefineryStructureDoc } from './corpTaxBookFeeders.js';
+import {
+  advanceObservedThrough,
+  readObservedThrough,
+  type LedgerRead,
+} from './corpTaxBookObservedThrough.js';
 import {
   SCHEDULED_VIA,
   appendAudit,
@@ -41,7 +47,13 @@ export const READABLE_FEEDER_STATUSES: readonly FeederRecord['status'][] = [
 ];
 
 export type FeederLedgerRead =
-  | { kind: 'ok'; rows: ObservedRow[]; refineries: number; truncated: boolean }
+  | {
+      kind: 'ok';
+      rows: ObservedRow[];
+      reads: LedgerRead[];
+      refineries: number;
+      truncated: boolean;
+    }
   | { kind: 'refused' }
   | { kind: 'budget' }
   | { kind: 'unavailable' };
@@ -56,6 +68,7 @@ export async function readFeederLedger(
   if (observers.kind === 'backoff') return { kind: 'budget' };
   if (observers.kind !== 'ok') return { kind: 'unavailable' };
   const rows: ObservedRow[] = [];
+  const reads: LedgerRead[] = [];
   let truncated = observers.truncated;
   for (const structureId of observers.data) {
     if (esi.budgetLow()) return { kind: 'budget' };
@@ -66,9 +79,10 @@ export async function readFeederLedger(
     rows.push(
       ...observedRowsFromLedger(structureId, ledger.data, ledger.fetchedAt, feederCorporationId)
     );
+    reads.push({ structureId, fetchedAt: ledger.fetchedAt, truncated: ledger.truncated });
     truncated ||= ledger.truncated;
   }
-  return { kind: 'ok', rows, refineries: observers.data.length, truncated };
+  return { kind: 'ok', rows, reads, refineries: observers.data.length, truncated };
 }
 
 export function structuresToLookUp(
@@ -265,6 +279,21 @@ export interface FeederReadRecord {
   outcome: FeederReadOutcome;
   reason?: string;
   refineries?: number;
+  ledgerReads?: readonly LedgerRead[];
+  rowsChanged?: number;
+}
+
+export const OPEN_PRICES_LAND_MS = 3 * HOUR_MS;
+
+export function feederViewDayMoved(
+  lastReadWellAt: number | undefined,
+  now: number,
+  graceHours: number
+): boolean {
+  if (lastReadWellAt === undefined) return true;
+  return [0, graceHours * HOUR_MS, OPEN_PRICES_LAND_MS].some(
+    (shift) => utcDay(lastReadWellAt - shift) !== utcDay(now - shift)
+  );
 }
 
 export interface FeederReadResult {
@@ -295,6 +324,7 @@ export async function recordFeederRead(
       ...(record.staleSince !== undefined ? { staleSince: iso(record.staleSince) } : {}),
     };
     const next = advanceFeederHealth(prev, read.outcome, new Date(now).toISOString());
+    const grace = Number(book.get('graceHours') ?? BOOK_DEFAULTS.graceHours);
     const update: Record<string, unknown> = {
       lastSyncResult: {
         at: now,
@@ -306,8 +336,10 @@ export async function recordFeederRead(
     if (next.staleSince === undefined) update.staleReason = FieldValue.delete();
     else if (record.staleSince === undefined) update.staleReason = read.reason ?? 'unknown';
     if (read.outcome === 'ok') update.lastReadWellAt = now;
+    const heldThrough = readObservedThrough(record.observedThrough);
+    const observedThrough = advanceObservedThrough(heldThrough, read.ledgerReads ?? []);
+    if (!isDeepStrictEqual(observedThrough, heldThrough)) update.observedThrough = observedThrough;
     if (next.status === 'disconnected') {
-      const grace = Number(book.get('graceHours') ?? BOOK_DEFAULTS.graceHours);
       update.status = 'disconnected';
       update.disconnectedAt = now;
       update.coveragePeriods = disconnectedCoverage(record.coveragePeriods, next, grace);
@@ -329,7 +361,11 @@ export async function recordFeederRead(
     const staleMoved = (record.staleSince === undefined) !== (next.staleSince === undefined);
     return {
       status: next.status,
-      viewChanged: read.outcome === 'ok' || next.status === 'disconnected' || staleMoved,
+      viewChanged:
+        next.status === 'disconnected' ||
+        staleMoved ||
+        (read.outcome === 'ok' &&
+          (read.rowsChanged !== 0 || feederViewDayMoved(record.lastReadWellAt, now, grace))),
     };
   });
 }
