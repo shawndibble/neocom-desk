@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StandingIcon, type DataTableColumn } from '@/components/ui';
+import { COL_SMALL_NUMBER } from '@/components/ui/dataTableWidths';
 import { HintText } from '@/components/ui/HintText';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import { useUrlSort } from '@/lib/useUrlState';
@@ -170,7 +171,7 @@ export function useContactsCharacterColumns({
         id: 'flags',
         header: t('contacts.flags'),
         align: 'center',
-        width: '8ch',
+        width: COL_SMALL_NUMBER,
         className: 'max-sm:hidden!',
         render: (contact) =>
           contact.is_blocked === true || contact.is_watched === true ? (

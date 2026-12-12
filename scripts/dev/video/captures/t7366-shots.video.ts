@@ -114,7 +114,8 @@ async function open(page: Page, path: string, active: 'arden' | 'mira') {
     active,
     warm: false,
     before: async (p: Page) => {
-      const esi = (path: string) => new RegExp(`^https://esi\\.evetech\\.net/${path}/?(\\?|$)`);
+      const esi = (endpoint: string) =>
+        new RegExp(`^https://esi\\.evetech\\.net/${endpoint}/?(\\?|$)`);
       await p.route(esi(`characters/${MIRA.id}/industry/jobs`), (r) => json(r, deliveredJobs()));
       await p.route(esi(`characters/${MIRA.id}/mining`), (r) => json(r, longLedger()));
       await p.route(esi(`characters/${ARDEN.id}/orders`), (r) => json(r, manyOrders()));

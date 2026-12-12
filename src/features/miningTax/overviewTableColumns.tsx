@@ -60,7 +60,6 @@ export function overviewColumnsById({
       id: 'character',
       width: '20ch',
       header: t('miningTax.characterColumn'),
-      className: 'truncate',
       render: (row) => <span>{row.characterName}</span>,
       sortValue: (row) => row.characterName,
     },

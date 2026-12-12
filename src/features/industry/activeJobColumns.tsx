@@ -254,7 +254,7 @@ export function historyColumns({
       id: 'activity',
       header: t('industry.jobsColActivity'),
       width: '24ch',
-      className: 'truncate text-text-dim',
+      className: 'text-text-dim',
       sortValue: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
       render: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
     },
