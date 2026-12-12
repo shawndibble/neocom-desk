@@ -148,18 +148,94 @@ export interface LocalePlan {
   importsByFile: Map<string, string[]>;
 }
 
+export const FILE_COST_BYTES = 4096;
+
+interface Cluster {
+  roots: Set<string>;
+  leaves: string[];
+  bytes: number;
+  partner?: Cluster;
+  gain: number;
+  merged?: boolean;
+}
+
+function mergeGain(a: Cluster, b: Cluster, fileCost: number): number {
+  let shared = 0;
+  for (const root of a.roots) if (b.roots.has(root)) shared++;
+  return shared * fileCost - (b.roots.size - shared) * a.bytes - (a.roots.size - shared) * b.bytes;
+}
+
+function offerPartner(cluster: Cluster, other: Cluster, fileCost: number): void {
+  const gain = mergeGain(cluster, other, fileCost);
+  if (gain <= cluster.gain) return;
+  cluster.gain = gain;
+  cluster.partner = other;
+}
+
+function mergeClusters(clusters: Cluster[], fileCost: number): Cluster[] {
+  const findPartner = (a: Cluster) => {
+    a.partner = undefined;
+    a.gain = 0;
+    for (const b of clusters) {
+      if (b !== a && !b.merged) offerPartner(a, b, fileCost);
+    }
+  };
+  clusters.forEach(findPartner);
+  for (;;) {
+    let a: Cluster | undefined;
+    for (const c of clusters) if (!c.merged && c.partner && (!a || c.gain > a.gain)) a = c;
+    if (!a) return clusters.filter((c) => !c.merged);
+    const b = a.partner!;
+    b.merged = true;
+    for (const root of b.roots) a.roots.add(root);
+    a.leaves.push(...b.leaves);
+    a.bytes += b.bytes;
+    findPartner(a);
+    for (const c of clusters) {
+      if (c.merged || c === a) continue;
+      if (c.partner === a || c.partner === b) findPartner(c);
+      else offerPartner(c, a, fileCost);
+    }
+  }
+}
+
+function chunkRootsByFile(
+  sources: Readonly<Record<string, string>>,
+  startupFiles: ReadonlySet<string>,
+  srcRoot: string
+): Map<string, string[]> {
+  const graph = importGraph(sources, srcRoot);
+  const roots = new Set<string>();
+  for (const file of Object.keys(sources).sort()) {
+    for (const target of graph.dynamicImports(file)) {
+      if (!startupFiles.has(target)) roots.add(target);
+    }
+  }
+  const byFile = new Map<string, string[]>();
+  for (const root of roots) {
+    for (const file of graph.closure([root])) {
+      const list = byFile.get(file);
+      if (list) list.push(root);
+      else byFile.set(file, [root]);
+    }
+  }
+  return byFile;
+}
+
 export function planLocaleSplit(
   en: LocaleTree,
   sources: Readonly<Record<string, string>>,
   lazySections: readonly string[] = LAZY_SECTIONS,
   startupFiles: ReadonlySet<string> = new Set(),
-  srcRoot = ''
+  srcRoot = '',
+  fileCost = FILE_COST_BYTES
 ): LocalePlan {
   const sections = lazySections.filter((s) => typeof en[s] === 'object');
   const leaves = leafPaths(en, sections);
 
   const namedBy = new Map<string, string[]>();
   for (const file of Object.keys(sources).sort()) {
+    if (file.endsWith('.stories.tsx')) continue;
     for (const leaf of referencedLeaves(sources[file], leaves, sections)) {
       const files = namedBy.get(leaf);
       if (files) files.push(file);
@@ -167,13 +243,28 @@ export function planLocaleSplit(
     }
   }
 
-  const bySignature = new Map<string, string[]>();
+  const rootsByFile = chunkRootsByFile(sources, startupFiles, srcRoot);
+  const byRoots = new Map<string, Cluster>();
   for (const [leaf, files] of namedBy) {
     if (files.some((file) => startupFiles.has(file))) continue;
-    const signature = files.join('\n');
-    const group = bySignature.get(signature);
-    if (group) group.push(leaf);
-    else bySignature.set(signature, [leaf]);
+    const roots = [...new Set(files.flatMap((file) => rootsByFile.get(file) ?? [file]))].sort();
+    const rootsKey = roots.join('\n');
+    let cluster = byRoots.get(rootsKey);
+    if (!cluster) {
+      cluster = { roots: new Set(roots), leaves: [], bytes: 0, gain: 0 };
+      byRoots.set(rootsKey, cluster);
+    }
+    cluster.leaves.push(leaf);
+    cluster.bytes += leaf.length - leaf.lastIndexOf('.') + getLeaf(en, leaf).length;
+  }
+  const clusters = mergeClusters(
+    [...byRoots.keys()].sort().map((rootsKey) => byRoots.get(rootsKey)!),
+    fileCost
+  );
+  const bySignature = new Map<string, string[]>();
+  for (const { leaves: merged } of clusters) {
+    const importers = [...new Set(merged.flatMap((leaf) => namedBy.get(leaf)!))].sort();
+    bySignature.set(importers.join('\n'), merged);
   }
 
   const shell = structuredClone(en);
@@ -206,22 +297,7 @@ export function planLocaleSplit(
   return { shell, groups, importsByFile };
 }
 
-export function staticImportClosure(
-  sources: Readonly<Record<string, string>>,
-  entries: readonly string[],
-  srcRoot: string
-): Set<string> {
-  const specifiers = (code: string) => {
-    const bare = code.replace(/^\s*\/\/.*$/gm, '');
-    const out: string[] = [];
-    for (const m of bare.matchAll(
-      /(?:^|[\n;])\s*(import|export)\s+(type\s+)?([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g
-    )) {
-      if (!m[2]) out.push(m[4]);
-    }
-    for (const m of bare.matchAll(/(?:^|[\n;])\s*import\s*['"]([^'"]+)['"]/g)) out.push(m[1]);
-    return out;
-  };
+function importGraph(sources: Readonly<Record<string, string>>, srcRoot: string) {
   const resolve = (from: string, specifier: string): string | undefined => {
     let base: string;
     if (specifier.startsWith('@/')) base = `${srcRoot}/${specifier.slice(2)}`;
@@ -239,17 +315,53 @@ export function staticImportClosure(
     }
     return undefined;
   };
-  const seen = new Set<string>(entries);
-  const queue = [...entries];
-  while (queue.length > 0) {
-    const file = queue.shift()!;
-    for (const specifier of specifiers(sources[file] ?? '')) {
-      const target = resolve(file, specifier);
-      if (target && !seen.has(target)) {
-        seen.add(target);
-        queue.push(target);
+  const resolveAll = (from: string, specifiers: readonly string[]) =>
+    specifiers.map((s) => resolve(from, s)).filter((target) => target !== undefined);
+  const bare = (file: string) => (sources[file] ?? '').replace(/^\s*\/\/.*$/gm, '');
+  const memo = new Map<string, string[]>();
+  const staticImports = (file: string) => {
+    let targets = memo.get(file);
+    if (!targets) {
+      const code = bare(file);
+      const specifiers: string[] = [];
+      for (const m of code.matchAll(
+        /(?:^|[\n;])\s*(import|export)\s+(type\s+)?([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g
+      )) {
+        if (!m[2]) specifiers.push(m[4]);
       }
+      for (const m of code.matchAll(/(?:^|[\n;])\s*import\s*['"]([^'"]+)['"]/g))
+        specifiers.push(m[1]);
+      targets = resolveAll(file, specifiers);
+      memo.set(file, targets);
     }
-  }
-  return seen;
+    return targets;
+  };
+  return {
+    dynamicImports: (file: string) =>
+      resolveAll(
+        file,
+        [...bare(file).matchAll(/(?<!typeof\s)\bimport\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
+      ),
+    closure(entries: readonly string[]): Set<string> {
+      const seen = new Set<string>(entries);
+      const queue = [...entries];
+      while (queue.length > 0) {
+        for (const target of staticImports(queue.shift()!)) {
+          if (!seen.has(target)) {
+            seen.add(target);
+            queue.push(target);
+          }
+        }
+      }
+      return seen;
+    },
+  };
+}
+
+export function staticImportClosure(
+  sources: Readonly<Record<string, string>>,
+  entries: readonly string[],
+  srcRoot: string
+): Set<string> {
+  return importGraph(sources, srcRoot).closure(entries);
 }
