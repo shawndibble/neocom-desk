@@ -16,7 +16,7 @@ import {
   turnOnLine,
   unsized,
 } from './hologramMoves.mjs';
-import { about, angleBetween, inverse, rotate } from './hologramSpins.mjs';
+import { about, angleBetween, inverse, rotate, STANCE_CLIPS } from './hologramSpins.mjs';
 
 const identity = [0, 0, 0, 1];
 const close = (actual, expected, digits = 4) =>
@@ -581,6 +581,47 @@ describe('movingParts', () => {
     expect(found.entry.bones[0].slice(6)).toEqual([
       0, 0, 0, 0, 30000, 0, 0, 0, 0, 60, 0, 2000, 0, 120, 0, 0, 0,
     ]);
+  });
+
+  it('gives a stance hull its mode clips on the bone numbers of its idle entry, and lets what rides a part follow it', () => {
+    const ship = hull(2, slides);
+    ship.bones = ship.bones.map((each) =>
+      each.name === 'Part1' ? { ...each, stanced: true } : each
+    );
+    const clip = (position) => ({
+      duration: 4,
+      tracks: new Map([['Part1', track(parked, position)]]),
+    });
+    ship.stances = STANCE_CLIPS.map(({ key }) =>
+      key.includes('>')
+        ? clip(linear([2, 1, 0], [2, 2, 0], 4))
+        : clip(constant([2, key === 'defense' ? 1 : 2, 0]))
+    );
+    ship.lights = [1];
+    ship.riders = [2];
+    ship.riderCones = 0;
+    const found = movingParts(ship);
+    expect(found.problem).toBeNull();
+    expect(found.held).toBe(0);
+    expect(found.entry.bones).toHaveLength(2);
+    expect(found.entry.bones[1].slice(3, 6)).toEqual([0, 0, 1]);
+    expect(found.entry.lights).toEqual([1, 1]);
+    expect(found.entry.engines).toEqual([2, 1]);
+    expect(found.entry.cones).toBeUndefined();
+    expect(found.stances.bones).toEqual([2]);
+    expect(found.stances.defense).toEqual([found.entry.bones[1]]);
+    expect(found.stances.propulsion[0]).not.toEqual(found.entry.bones[1]);
+    expect(found.stances['defense>propulsion'][0].slice(3, 5)).toEqual([4, 120]);
+  });
+
+  it('leaves a hull with no stance clips as it was, its stance parts at their bind pose', () => {
+    const ship = hull(2, slides);
+    ship.bones = ship.bones.map((each) =>
+      each.name === 'Part1' ? { ...each, stanced: true } : each
+    );
+    const found = movingParts(ship);
+    expect(found.stances).toBeUndefined();
+    expect(found.entry.bones).toHaveLength(1);
   });
 
   it('has no entry for a hull slice 1 already shows whole', () => {

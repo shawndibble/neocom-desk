@@ -1,12 +1,13 @@
 import { fetchShipIndex, readHologram, type Hologram } from './hologram/ships';
 import type { showShip } from './hologram/show';
-import type { loadIdlePose, loadSkin } from './hologram/skin';
+import type { loadIdlePose, loadSkin, loadStances } from './hologram/skin';
 
 export interface HologramRuntime {
   hologram: Hologram;
   showShip: typeof showShip;
   loadSkin: typeof loadSkin;
   loadIdlePose: typeof loadIdlePose;
+  loadStances: typeof loadStances;
 }
 
 let loading: Promise<HologramRuntime> | null = null;
@@ -22,6 +23,7 @@ async function load(): Promise<HologramRuntime> {
     showShip: show.showShip,
     loadSkin: skin.loadSkin,
     loadIdlePose: skin.loadIdlePose,
+    loadStances: skin.loadStances,
   };
 }
 

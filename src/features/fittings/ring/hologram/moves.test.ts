@@ -46,6 +46,19 @@ describe('unpackMoves', () => {
     expect(unpackMoves(entry([held], { lights: [2, 3] }), 5, 3)).toBeNull();
   });
 
+  it('puts the cones and engines a stance part carries after the lights, each on its bone', () => {
+    const riders = { cones: 1, engines: 2 };
+    const moves = unpackMoves(
+      entry([held, piston], { lights: [1, 1], cones: [2, 1], engines: [0, 1, 2, 1] }),
+      5,
+      1,
+      riders
+    )!;
+    expect([...moves.lights]).toEqual([1, 2, 0, 2]);
+    expect([...unpackMoves(entry([held, piston]), 5, 1, riders)!.lights]).toEqual([0, 0, 0, 0]);
+    expect(unpackMoves(entry([held], { engines: [1, 1] }), 5, 1, riders)).toBeNull();
+  });
+
   it('is nothing without an entry, with no bones, or with more than the shaders hold', () => {
     expect(unpackMoves(null, 5, 0)).toBeNull();
     expect(unpackMoves(undefined, 5, 0)).toBeNull();
