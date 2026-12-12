@@ -356,6 +356,57 @@ describe('HaulingLoopPanel', () => {
     expect(replan).toHaveBeenCalled();
   });
 
+  const noSlots = {
+    ...ready,
+    loop: {
+      ...ready.loop!,
+      profit: 0,
+      iskPerJump: 0,
+      legs: ready.loop!.legs.map((leg) => ({
+        ...leg,
+        plan: { ...plan([]), binding: 'slots' as const },
+      })),
+    },
+  } as HaulingLoopState;
+
+  it('says the order slots are the limit when no leg carries anything, and offers the fill', () => {
+    const set = vi.fn();
+    renderPanel(noSlots, false, { free: 0, total: 77 }, { status: 'off', retry: () => {}, set });
+    expect(screen.queryByText('Nothing on these lanes is worth carrying')).toBeNull();
+    expect(screen.getByText('0 free of 77')).toBeTruthy();
+    expect(screen.getAllByText('empty · no free order slot')).toHaveLength(3);
+    expect(screen.getByText(/Your free order slots are the limit/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Fly in Route Safety' })).toBeNull();
+    fireEvent.click(screen.getByLabelText('Fill the rest with Sell now items'));
+    expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('opens the first carrying leg once the fill makes an empty loop carry', () => {
+    const fill: LoopFill = { status: 'off', retry: () => {}, set: () => {} };
+    const editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} };
+    const route: LoopRoute = { all: false, set: () => {} };
+    const view = renderPanel(noSlots, false, null, fill, editing, route);
+    expect(screen.queryByText('Sell at Amarr')).toBeNull();
+    view.rerender(
+      withItemActions(
+        <MemoryRouter>
+          <HaulingLoopPanel
+            state={ready}
+            refresh={() => {}}
+            budgetSet={false}
+            cargoSet={false}
+            orderSlots={null}
+            fill={{ ...fill, status: 'on' }}
+            editing={editing}
+            route={route}
+            cargoControl={<button type="button">Ship</button>}
+          />
+        </MemoryRouter>
+      )
+    );
+    expect(screen.getByText('Sell at Amarr')).toBeTruthy();
+  });
+
   it('says the route is kept while edited, and re-plans on request', () => {
     const replan = vi.fn();
     renderPanel(ready, false, null, null, { locked: true, edit: () => {}, replan });

@@ -424,8 +424,9 @@ function LoopReady({
   const columns = useLegColumns(nameOf);
   const legs: Leg[] = (loop?.legs ?? []).map((leg, i) => ({ ...leg, n: i + 1 }));
   const firstCarrying = legs.find(hasCargo)?.n ?? null;
-  const [pickedLeg, setPickedLeg] = useState(firstCarrying);
-  const selected = legs.find((l) => l.n === pickedLeg);
+  const [pickedLeg, setPickedLeg] = useState<number | null>(null);
+  const shownLeg = pickedLeg ?? firstCarrying;
+  const selected = legs.find((l) => l.n === shownLeg);
   const { copied, flash } = useCopyFeedback<CopiedList | 'failed'>(2000);
   const [folded, setFolded] = useState<ReadonlySet<LoopSection>>(new Set());
   const [legsRef, [legCards = false]] = useElementNarrowerThan<HTMLDivElement>([LEG_TABLE_MIN_REM]);
@@ -436,7 +437,7 @@ function LoopReady({
       return next;
     });
 
-  if (!loop || firstCarrying === null) {
+  if (!loop) {
     return (
       <LoopShell cargoControl={cargoControl}>
         <EmptyState
@@ -554,7 +555,7 @@ function LoopReady({
           columns={columns}
           rows={legs}
           rowKey={(l) => l.n}
-          selectedRowKey={pickedLeg}
+          selectedRowKey={shownLeg}
           rowClickable={hasCargo}
           onRowClick={(l) => setPickedLeg(l.n)}
           rowClassName={(l) => (hasCargo(l) ? undefined : 'text-text-dim')}
@@ -622,16 +623,18 @@ function LoopReady({
               )}
             </div>
           )}
-          <Link
-            to={flyHref}
-            className={buttonClassName({
-              variant: 'primary',
-              size: 'sm',
-              className: cx('shrink-0', legCards ? 'self-end' : 'ml-auto'),
-            })}
-          >
-            {t('market.hauling.loop.fly')}
-          </Link>
+          {firstCarrying !== null && (
+            <Link
+              to={flyHref}
+              className={buttonClassName({
+                variant: 'primary',
+                size: 'sm',
+                className: cx('shrink-0', legCards ? 'self-end' : 'ml-auto'),
+              })}
+            >
+              {t('market.hauling.loop.fly')}
+            </Link>
+          )}
         </div>
       </LoopShell>
       {selected && hasCargo(selected) && (
