@@ -3,9 +3,8 @@ import { sharedPopTitle, type SharedPopEntry } from '@/features/character/calend
 import { loadSharedPopsRead } from '@/features/character/calendarSharedPopsRead';
 import { loadMoonOreTypeIdByName } from '@/features/corp/moons/keptSurveyScan';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { linkSharedPopSurvey } from '@/sync/sharedPops';
+import { linkSharedPopSurvey, isAlreadyLinked } from '@/sync/sharedPops';
 import { applyPopFill } from './applyPopFill';
-import { isAlreadyLinked } from './startPopLink';
 import type { InfoSurvey } from './SurveyInfoPanel';
 import {
   popLinkCandidates,

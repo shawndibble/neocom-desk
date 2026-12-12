@@ -7,7 +7,10 @@ const { linkSharedPopSurvey, loadSharedPopsCached } = vi.hoisted(() => ({
   linkSharedPopSurvey: vi.fn(),
   loadSharedPopsCached: vi.fn(),
 }));
-vi.mock('@/sync/sharedPops', () => ({ linkSharedPopSurvey }));
+vi.mock('@/sync/sharedPops', async () => ({
+  ...(await vi.importActual<object>('@/sync/sharedPops')),
+  linkSharedPopSurvey,
+}));
 vi.mock('@/features/notifications/sharedPopsCache', () => ({ loadSharedPopsCached }));
 
 const alreadyLinked = { code: 'functions/failed-precondition', message: 'already linked' };
@@ -51,13 +54,13 @@ describe('linkStartPop', () => {
       onlyIfUnlinked: false,
       characterId: 9,
     });
-    expect(stored()).toEqual({ popId: 'p1', status: 'taken', failed: true });
+    expect(stored()?.status).toBe('replaceFailed');
   });
 
   it('leaves the usual prompt to ask when the first link fails', async () => {
     linkSharedPopSurvey.mockRejectedValue(new Error('offline'));
     await linkStartPop('p1', 's1', 7);
 
-    expect(stored()?.status).toBe('failed');
+    expect(stored()?.status).toBe('fallback');
   });
 });

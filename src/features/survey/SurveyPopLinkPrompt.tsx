@@ -27,9 +27,9 @@ interface PromptProps {
 
 const rowClassName = 'mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm';
 
-export function SurveyPopLinkPrompt(props: PromptProps) {
+export function SurveyPopLinkPrompt({ moon, ...props }: PromptProps & { moon: boolean }) {
   const start = useStartPopLinks((s) => s.bySurvey[props.survey.id]);
-  if (start?.status === 'taken') {
+  if (start?.status === 'taken' || start?.status === 'replaceFailed') {
     return (
       <ReplacePopScanPrompt
         link={start}
@@ -38,8 +38,8 @@ export function SurveyPopLinkPrompt(props: PromptProps) {
       />
     );
   }
-  if (start && start.status !== 'failed') return null;
-  return <CandidatePopPrompt {...props} />;
+  if (start && start.status !== 'fallback') return null;
+  return moon ? <CandidatePopPrompt {...props} /> : null;
 }
 
 function ReplacePopScanPrompt({
@@ -76,7 +76,7 @@ function ReplacePopScanPrompt({
       >
         {t('survey.popLink.assign')}
       </Button>
-      {link.failed && <InlineError>{t('survey.popLink.failed')}</InlineError>}
+      {link.status === 'replaceFailed' && <InlineError>{t('survey.popLink.failed')}</InlineError>}
     </div>
   );
 }

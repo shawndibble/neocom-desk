@@ -43,6 +43,14 @@ export async function linkSharedPopSurvey(
   );
 }
 
+export function isAlreadyLinked(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  return (
+    String(code ?? '').endsWith('failed-precondition') &&
+    String(message ?? '').includes('already linked')
+  );
+}
+
 export function findSharedPop(
   pops: readonly SharedPopView[],
   id: string

@@ -14,7 +14,10 @@ const { loadSharedPopsRead, linkSharedPopSurvey, applyPopFill } = vi.hoisted(() 
   applyPopFill: vi.fn(),
 }));
 vi.mock('@/features/character/calendarSharedPopsRead', () => ({ loadSharedPopsRead }));
-vi.mock('@/sync/sharedPops', () => ({ linkSharedPopSurvey }));
+vi.mock('@/sync/sharedPops', async () => ({
+  ...(await vi.importActual<object>('@/sync/sharedPops')),
+  linkSharedPopSurvey,
+}));
 vi.mock('./applyPopFill', () => ({ applyPopFill }));
 vi.mock('@/features/corp/moons/keptSurveyScan', () => ({
   loadMoonOreTypeIdByName: async () =>
@@ -65,7 +68,13 @@ const entry = (
 
 const onStored = vi.fn();
 const survey = { id: SURVEY_ID, expiresAt: NOW + 24 * H, published: null, info: null };
-const props = { survey, characterId: 7, oreNames: ['Bitumens', 'Cobaltite'], onStored };
+const props = {
+  survey,
+  characterId: 7,
+  moon: true,
+  oreNames: ['Bitumens', 'Cobaltite'],
+  onStored,
+};
 
 beforeEach(async () => {
   loadSharedPopsRead.mockReset();
@@ -237,6 +246,12 @@ describe('SurveyPopLinkPrompt after a pop start link', () => {
         characterId: 7,
       })
     );
+  });
+
+  it('asks even when the scan has no moon ore', async () => {
+    startedAs('taken');
+    render(<SurveyPopLinkPrompt {...props} moon={false} />);
+    expect(await screen.findByRole('button', { name: 'Dismiss' })).toBeTruthy();
   });
 
   it('keeps the old scan on Dismiss', async () => {

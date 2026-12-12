@@ -1,25 +1,16 @@
 import { create } from 'zustand';
 import { loadSharedPopsCached } from '@/features/notifications/sharedPopsCache';
-import { linkSharedPopSurvey } from '@/sync/sharedPops';
+import { findSharedPop, isAlreadyLinked, linkSharedPopSurvey } from '@/sync/sharedPops';
 import { dismissPopLink, useDismissedPopLinks } from './surveyPref';
 
 export interface StartPopLink {
   popId: string;
-  status: 'linking' | 'linked' | 'taken' | 'failed';
-  failed?: boolean;
+  status: 'linking' | 'linked' | 'fallback' | 'taken' | 'replaceFailed';
 }
 
 export const useStartPopLinks = create<{ bySurvey: Record<string, StartPopLink | undefined> }>(
   () => ({ bySurvey: {} })
 );
-
-export const isAlreadyLinked = (error: unknown): boolean => {
-  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
-  return (
-    String(code ?? '').endsWith('failed-precondition') &&
-    String(message ?? '').includes('already linked')
-  );
-};
 
 function record(surveyId: string, link: StartPopLink | undefined): void {
   useStartPopLinks.setState((s) => ({ bySurvey: { ...s.bySurvey, [surveyId]: link } }));
@@ -32,8 +23,8 @@ async function stopAsking(surveyId: string): Promise<void> {
 }
 
 export async function dismissStartPop(surveyId: string): Promise<void> {
-  record(surveyId, undefined);
   await stopAsking(surveyId);
+  record(surveyId, undefined);
 }
 
 export async function linkStartPop(
@@ -47,11 +38,11 @@ export async function linkStartPop(
     const pops = await loadSharedPopsCached().catch(() => []);
     await linkSharedPopSurvey(popId, surveyId, {
       onlyIfUnlinked: !replace,
-      characterId: pops.find((p) => p.id === popId)?.viewerCharacterIds?.[0] ?? characterId,
+      characterId: findSharedPop(pops, popId)?.viewerCharacterIds?.[0] ?? characterId,
     });
   } catch (error) {
-    if (replace) record(surveyId, { popId, status: 'taken', failed: true });
-    else record(surveyId, { popId, status: isAlreadyLinked(error) ? 'taken' : 'failed' });
+    const firstSend = isAlreadyLinked(error) ? 'taken' : 'fallback';
+    record(surveyId, { popId, status: replace ? 'replaceFailed' : firstSend });
     return;
   }
   record(surveyId, { popId, status: 'linked' });
