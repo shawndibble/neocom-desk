@@ -342,7 +342,7 @@ describe('PilotLookupPanel', () => {
     await waitFor(() =>
       expect(usePublicInfoModalStore.getState().request).toEqual({ kind: 'character', id: 77 })
     );
-    expect(probe.search).toBe('');
+    await waitFor(() => expect(probe.search).toBe(''));
   });
 
   it('tells an empty page that a Local list or D-Scan can be pasted', () => {
@@ -406,7 +406,7 @@ describe('PilotLookupPanel', () => {
 
       expect(await screen.findByText('2 names, Local list')).toBeTruthy();
       expect(screen.queryByRole('heading', { name: 'Some Pilot' })).toBeNull();
-      expect(probe.search).toBe('');
+      await waitFor(() => expect(probe.search).toBe(''));
     });
 
     it('looks a typed list up with the Look up button too', async () => {
