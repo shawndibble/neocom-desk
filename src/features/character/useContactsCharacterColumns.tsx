@@ -88,6 +88,7 @@ export function useContactsCharacterColumns({
       type: {
         id: 'type',
         header: t('contacts.type'),
+        width: '13ch',
         className: 'text-text-dim',
         render: (contact) => {
           const label = t(contactTypeLabelKey(contact));
@@ -135,10 +136,14 @@ export function useContactsCharacterColumns({
             : entityName(contactNames, row.corporationId);
         },
       },
-      achievement: achievementColumn(t, (contact) => contact.contact_id, achievements, true),
+      achievement: {
+        ...achievementColumn(t, (contact) => contact.contact_id, achievements, true),
+        width: '20ch',
+      },
       labels: {
         id: 'labels',
         header: t('contacts.labels'),
+        width: '20ch',
         render: (contact) => {
           const names = contactLabelNames(contact, contactLabels);
           if (names.length === 0) return <EmptyCell />;
@@ -155,6 +160,7 @@ export function useContactsCharacterColumns({
         id: 'standing',
         header: t('contacts.standing'),
         align: 'center',
+        width: '10ch',
         cardCorner: true,
         render: (contact) => <StandingIcon value={contact.standing} />,
         sortValue: (contact) => contact.standing,
@@ -163,6 +169,7 @@ export function useContactsCharacterColumns({
         id: 'flags',
         header: t('contacts.flags'),
         align: 'center',
+        width: '8ch',
         className: 'max-sm:hidden!',
         render: (contact) =>
           contact.is_blocked === true || contact.is_watched === true ? (

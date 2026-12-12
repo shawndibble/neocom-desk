@@ -53,18 +53,21 @@ describe('status helpers', () => {
 
 describe('mergeJobHistory', () => {
   it('keeps stored delivered jobs ESI no longer returns', () => {
-    const merged = mergeJobHistory([job({ job_id: 1 })], [job({ job_id: 2 })]);
+    const { jobs: merged } = mergeJobHistory([job({ job_id: 1 })], [job({ job_id: 2 })]);
     expect(merged.map((j) => j.job_id).sort()).toEqual([1, 2]);
   });
 
   it('dedupes by job_id, the fetched copy winning', () => {
-    const merged = mergeJobHistory([job({ job_id: 1, runs: 1 })], [job({ job_id: 1, runs: 5 })]);
+    const { jobs: merged } = mergeJobHistory(
+      [job({ job_id: 1, runs: 1 })],
+      [job({ job_id: 1, runs: 5 })]
+    );
     expect(merged).toHaveLength(1);
     expect(merged[0].runs).toBe(5);
   });
 
   it('stores only delivered jobs from the fetch', () => {
-    const merged = mergeJobHistory(
+    const { jobs: merged } = mergeJobHistory(
       [],
       [
         job({ job_id: 1, status: 'active' }),
@@ -78,16 +81,35 @@ describe('mergeJobHistory', () => {
   });
 
   it('drops a stored job a later fetch reports as reverted or cancelled', () => {
-    const merged = mergeJobHistory([job({ job_id: 1 })], [job({ job_id: 1, status: 'reverted' })]);
+    const { jobs: merged } = mergeJobHistory(
+      [job({ job_id: 1 })],
+      [job({ job_id: 1, status: 'reverted' })]
+    );
     expect(merged).toEqual([]);
   });
 
   it('orders newest end_date first', () => {
-    const merged = mergeJobHistory(
+    const { jobs: merged } = mergeJobHistory(
       [job({ job_id: 1, end_date: '2026-08-01T00:00:00Z' })],
       [job({ job_id: 2, end_date: '2026-09-01T00:00:00Z' })]
     );
     expect(merged.map((j) => j.job_id)).toEqual([2, 1]);
+  });
+
+  it('reports no change when the fetch only repeats what is stored', () => {
+    const stored = [job({ job_id: 1 }), job({ job_id: 2, end_date: '2026-08-01T00:00:00Z' })];
+    const fetched = [job({ job_id: 1 }), job({ job_id: 3, status: 'active' })];
+    expect(mergeJobHistory(stored, fetched).changed).toBe(false);
+  });
+
+  it('reports a change for a new delivery, a dropped job or a changed field', () => {
+    const stored = [job({ job_id: 1, runs: 5 })];
+    expect(mergeJobHistory(stored, [job({ job_id: 2 })]).changed).toBe(true);
+    expect(mergeJobHistory(stored, [job({ job_id: 1, status: 'cancelled' })]).changed).toBe(true);
+    expect(mergeJobHistory(stored, [job({ job_id: 1, runs: 5, successful_runs: 3 })]).changed).toBe(
+      true
+    );
+    expect(mergeJobHistory([], []).changed).toBe(false);
   });
 });
 
@@ -254,6 +276,6 @@ describe('mergeJobHistory picks up successful_runs (#6166)', () => {
   it('replaces a stored copy without the field by a fetched copy with it', () => {
     const stored = [job({ job_id: 9, activity_id: 8, runs: 5 })];
     const fetched = [job({ job_id: 9, activity_id: 8, runs: 5, successful_runs: 2 })];
-    expect(mergeJobHistory(stored, fetched)[0].successful_runs).toBe(2);
+    expect(mergeJobHistory(stored, fetched).jobs[0].successful_runs).toBe(2);
   });
 });

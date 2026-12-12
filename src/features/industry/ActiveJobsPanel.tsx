@@ -718,6 +718,7 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
                 {...historyExport.tableProps}
                 rows={historyRows}
                 rowKey={(job) => job.job_id}
+                virtualize="auto"
                 label={t('industry.historyTableLabel')}
                 defaultSort={{ columnId: 'delivered', direction: 'desc' }}
                 density="compact"

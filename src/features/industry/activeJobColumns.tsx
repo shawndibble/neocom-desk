@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { TFunction } from 'i18next';
 import { Pill } from '@/components/ui/Pill';
 import { Button, type DataTableColumn } from '@/components/ui';
+import { COL_DATETIME } from '@/components/ui/dataTableWidths';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import type { BuildPlanRecord } from '@/db';
 import { ItemInfoLink, CharacterLink } from '@/features/entities';
@@ -252,7 +253,8 @@ export function historyColumns({
     {
       id: 'activity',
       header: t('industry.jobsColActivity'),
-      className: 'text-text-dim',
+      width: '24ch',
+      className: 'truncate text-text-dim',
       sortValue: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
       render: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
     },
@@ -261,6 +263,7 @@ export function historyColumns({
       id: 'runs',
       header: t('industry.jobsColRuns'),
       align: 'right',
+      width: '18ch',
       className: 'tabular-nums',
       sortValue: (job) => job.runs,
       render: (job) => {
@@ -275,6 +278,7 @@ export function historyColumns({
     {
       id: 'delivered',
       header: t('industry.historyColDelivered'),
+      width: COL_DATETIME,
       className: 'whitespace-nowrap text-text-dim',
       sortValue: (job) => Date.parse(job.end_date),
       render: (job) => {
@@ -286,6 +290,7 @@ export function historyColumns({
       id: 'logProduction',
       header: '',
       align: 'right',
+      width: '30ch',
       cellClassName: () => 'dt-action-row',
       render: (job) => {
         if (!isLoggableHistoryJob(job)) return null;
