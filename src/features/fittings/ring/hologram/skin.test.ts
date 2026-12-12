@@ -335,6 +335,30 @@ describe('loadSkin', () => {
     expect(urls.some((url) => url.includes('e.44'))).toBe(false);
   });
 
+  it('adds the smart lights of the hull in the faction, after its effects', async () => {
+    const lights = { meshes: [], flares: [[2]], layers: [{ mesh: 0, maps: ['s.55'] }] };
+    const withLights = {
+      ...index,
+      effects: {
+        hulls: { mf4_t1: [{ group: 'fx', meshes: [], flares: [[1]], layers: [] }] },
+        groups: { minmatarbase: ['fx'] },
+      },
+      smartLights: {
+        mf4_t1: { minmatarbase: lights, other: lights },
+        gone: { minmatarbase: lights },
+      },
+    };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withLights) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.effects.map((set) => set.flares)).toEqual([[[1]], [[2]]]);
+    expect(skin?.effects[1]?.layers).toHaveLength(1);
+    const urls = fetchMock.mock.calls.map(([url]) => url as string);
+    expect(urls.filter((url) => url.endsWith('/effects/s.55.webp'))).toHaveLength(1);
+  });
+
   it('has no effects for skins built before them, or a faction that shows none', async () => {
     const unshown = {
       ...index,

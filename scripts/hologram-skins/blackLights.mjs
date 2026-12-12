@@ -93,6 +93,9 @@ const classes = new Set([
   'EveSOFDataHullPlaneSetItem',
   'EveSOFDataHullChildSet',
   'EveSOFDataHullChildSetItem',
+  'EveSOFDataHullLocatorSet',
+  'EveSOFDataHullLocatorSetGroup',
+  'EveSOFDataTransform',
 ]);
 
 export function parseHull(bytes) {
@@ -161,6 +164,18 @@ export function readChildSets(hull) {
       items: items.filter((item) => (item.buildFilter ?? STANDALONE) & STANDALONE),
     };
   });
+}
+
+export function readLocatorSets(hull) {
+  const flat = (sets) =>
+    (sets ?? [])
+      .filter(Boolean)
+      .flatMap((set) => (set.locatorSets ? flat(set.locatorSets) : [set]));
+  return flat(hull?.locatorSets).map((set) => ({
+    name: set.name ?? '',
+    unreadable: set.unreadable === true,
+    locators: (set.locators ?? []).filter(Boolean),
+  }));
 }
 
 export function readSpotlightSets(hull) {

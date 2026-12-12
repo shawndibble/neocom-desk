@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseHull,
   readChildSets,
+  readLocatorSets,
   readDecalSets,
   readHazeSets,
   readPlaneSets,
@@ -277,6 +278,28 @@ describe('readHazeSets', () => {
       },
     ]);
     expect(readHazeSets(black(['EveSOFDataHull', { name: 'bare' }]))).toEqual([]);
+  });
+});
+
+describe('readLocatorSets', () => {
+  it('lists the locator sets of a hull, those inside a group too, past empty entries', () => {
+    const spot = { position: [1, 2, 3] };
+    const sets = readLocatorSets({
+      locatorSets: [
+        { name: 'damage', locators: [spot, null] },
+        null,
+        {
+          name: 'lights',
+          locatorSets: [{ name: 'spots', locators: [spot, spot] }, { unreadable: true }],
+        },
+      ],
+    });
+    expect(sets).toEqual([
+      { name: 'damage', unreadable: false, locators: [spot] },
+      { name: 'spots', unreadable: false, locators: [spot, spot] },
+      { name: '', unreadable: true, locators: [] },
+    ]);
+    expect(readLocatorSets(undefined)).toEqual([]);
   });
 });
 

@@ -2,7 +2,7 @@ import { sum } from '@/engine/math';
 import { scrolled } from './planes';
 
 export const EFFECT_VERTEX_FLOATS = 8;
-export const FLARE_FLOATS = 8;
+export const FLARE_FLOATS = 16;
 const FRAME_FLOATS = 9;
 const MAPS = 3;
 const MASK = 2;
@@ -113,7 +113,9 @@ export function packEffects<Texture>(sets: readonly EffectSet<Texture>[]): {
     vertices,
     indices,
     layers,
-    flares: Float32Array.from(flares.flatMap((flare) => flare.slice(0, FLARE_FLOATS))),
+    flares: Float32Array.from(
+      flares.flatMap((flare) => Array.from({ length: FLARE_FLOATS }, (_, i) => flare[i] ?? 0))
+    ),
     flareCount: flares.length,
   };
 }

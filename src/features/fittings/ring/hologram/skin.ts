@@ -116,6 +116,7 @@ interface SkinIndex {
   glowTints?: Record<string, number[][]>;
   effects?: { hulls: Record<string, EffectSet<string>[]>; groups: Record<string, string[]> };
   pointLights?: Record<string, Record<string, unknown>>;
+  smartLights?: Record<string, Record<string, Omit<EffectSet<string>, 'group'>>>;
   occlusion?: Record<string, { file?: unknown; vertices?: unknown }>;
   factions: Record<string, SkinColors>;
 }
@@ -208,9 +209,11 @@ export async function loadSkin(
   const planeFiles = [...new Set([...planeSets, ...glowSets].flatMap((set) => set.maps))];
   const wantedPlanes = planeFiles.map((file) => orNull(image(file, 'planes')));
   const shownGroups = skins?.effects?.groups[faction ?? ''] ?? [];
-  const effectSets = (skins?.effects?.hulls[hull ?? ''] ?? []).filter((set) =>
-    shownGroups.includes(set.group)
-  );
+  const smartLights = skins?.smartLights?.[hull ?? '']?.[faction ?? ''];
+  const effectSets = [
+    ...(skins?.effects?.hulls[hull ?? ''] ?? []).filter((set) => shownGroups.includes(set.group)),
+    ...(smartLights ? [{ ...smartLights, group: '' }] : []),
+  ];
   const effectFiles = [
     ...new Set(effectSets.flatMap((set) => set.layers.flatMap((layer) => layer.maps))),
   ];

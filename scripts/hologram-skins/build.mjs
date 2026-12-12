@@ -10,6 +10,7 @@ import {
   parseHull,
   readChildSets,
   readHazeSets,
+  readLocatorSets,
   readControllers,
   readDecalSets,
   readPlaneSets,
@@ -56,6 +57,11 @@ import {
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
 import { pickPointLights } from '../lib/hologramPointLights.mjs';
+import {
+  pickSmartLights,
+  smartLightEntries,
+  smartLightMeshes,
+} from '../lib/hologramSmartLights.mjs';
 import { pickGlows } from '../lib/hologramGlows.mjs';
 import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
 import { restPlaced } from '../lib/hologramMoves.mjs';
@@ -168,6 +174,7 @@ const planePicks = {};
 const factionColors = {};
 const factionPlanes = {};
 const effectPicks = {};
+const smartPicks = {};
 const POINT_LIT_HULLS = [
   'oreba1_t1',
   'oreba1_t2',
@@ -271,8 +278,10 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     }
     try {
       const sets = readChildSets(sof());
-      if (sets.length > 0)
+      if (sets.length > 0) {
         effectPicks[hullName] = { sets, controllers: readControllers(sof()), centre, size };
+        smartPicks[hullName] = { sets, locatorSets: readLocatorSets(sof()), centre, size };
+      }
     } catch (error) {
       problems.push(`${hullName}: its effects could not be read (${error.message})`);
     }
@@ -517,18 +526,29 @@ const { pointLights, problems: pointLightProblems } = await pickPointLights({
   factionColors,
 });
 problems.push(...pointLightProblems);
+const { picked: smartPicked, problems: smartPickProblems } = await pickSmartLights({
+  reader: effectReader,
+  picks: smartPicks,
+  types: Object.values(types),
+  factionGroups,
+  factionColors,
+});
+problems.push(...smartPickProblems);
+const smartParts = smartLightMeshes(smartPicked);
 const drawnEffects = Object.values(effectDraws).flatMap((pick) =>
   pick.sets.map((set) => set.draws)
 );
 const effectGeometry = new Map();
-for (const path of effectMeshes(drawnEffects)) {
+for (const path of new Set([...effectMeshes(drawnEffects), ...smartParts.meshes])) {
   try {
     effectGeometry.set(path, await effectReader.mesh(path));
   } catch (error) {
     problems.push(`effect mesh ${path}: ${error.message}`);
   }
 }
-const effectManifest = await textureManifest('effect', effectTextures(drawnEffects));
+const effectManifest = await textureManifest('effect', [
+  ...new Set([...effectTextures(drawnEffects), ...smartParts.textures]),
+]);
 execFileSync(
   'uv',
   [
@@ -612,6 +632,12 @@ const { effects, problems: effectProblems } = effectEntries(
   factionGroups
 );
 problems.push(...effectProblems);
+const { smartLights, problems: smartLightProblems } = smartLightEntries(
+  smartPicked,
+  effectGeometry,
+  effectFiles
+);
+problems.push(...smartLightProblems);
 const occlusion = {};
 for (const { name } of occlusionManifest) {
   if (!existsSync(join(out, 'occlusion', `${name}.webp`))) {
@@ -649,6 +675,7 @@ await writeFile(
     glowTints,
     effects,
     pointLights,
+    smartLights,
     occlusion,
     factions,
   })

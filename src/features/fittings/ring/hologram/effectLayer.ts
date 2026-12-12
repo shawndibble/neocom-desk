@@ -56,7 +56,7 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
   }, 0);
   gl.bindVertexArray(flareArray);
   gl.bindBuffer(gl.ARRAY_BUFFER, flareBuffer);
-  for (const attribute of [0, 1]) {
+  for (const attribute of [0, 1, 2, 3]) {
     gl.enableVertexAttribArray(attribute);
     gl.vertexAttribPointer(attribute, 4, gl.FLOAT, false, FLARE_BYTES, attribute * 16);
     gl.vertexAttribDivisor(attribute, 1);

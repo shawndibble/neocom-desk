@@ -111,6 +111,17 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      `POINT_LIT_HULLS`; the listed hulls' child-file lights arrive under `pointLights` instead.
    - `effects drawn in part on N hulls (<three of them>): <reason>`: one of a drawn hull's child files was
      refused whole, for that reason. None today.
+   - `smart lights drawn without <part> on N hulls (<three of them>)`: the hulls' smart light sets are drawn,
+     less that part. Expected today: `the light they cast on the hull` (every hull with a set: the sets' spot
+     and point lamps are not cast) and `the lights on a bone` (about forty hulls). Other parts name a kind of
+     light or modifier `restSmartLights` in `scripts/lib/hologramSmartLights.mjs` refuses; draw it there, with
+     a test, from what the game does with it.
+   - `smart lights not drawn on N hulls (<three of them>): <reason>`: a hull's light set file could not be
+     opened or read. Expected today for the two Triglavian frigate hulls, whose shared file is not in the
+     resource index.
+   - `<hull>: N smart lights past the most a hull may carry`: a hull carries 96 flares and 24 beams; the largest are
+     kept. Expected for the carriers and a few Upwell hulls.
+   - `<hull>: N light beams lack a mesh or a texture, so are not drawn`: as for an effect layer below.
    - `<hull>: its effects could not be read (...)`: the hull's list of child sets failed; its effects are left
      out and the rest of the hull is built.
    - `<hull>: an effect set of N vertices is left out, past the 4096 a hull may carry`: the client indexes a
@@ -254,6 +265,13 @@ sky above that vertex the rest of the hull leaves open (white is all of it), mea
 held where the ring first shows them. `occlusion.<hull>` is `{ file, vertices }`. The game has no such
 texture; it darkens recesses on screen each frame, and this stands in for that. See
 `docs/context/decisions/20261211-171444-the-ring-shades-the-ships-recesses-from-a.md`.
+
+`smartLights.<hull>.<faction>` is one effect set without a group, `{ meshes, layers, flares }`: the hull's smart
+light sets as they stand on a ship at rest (109 hulls). A layer is a light beam that turns about its own axis to
+the eye; a flare is 16 numbers, the 8 of an effect flare, then the lamp's direction, the reach of its fade with
+the viewing angle (positive: brightest seen from in front; 0: no fade), and the colour it turns to and how far.
+A hull carries at most 96 flares and 24 beams. The textures are in `effects/`. A client from before the key
+ignores it. See `docs/context/decisions/20261211-205921-the-ring-ship-draws-the-hulls-smart-light.md`.
 
 `pointLights.<hull>.<faction>` is a flat list, seven numbers a light: x, y, z and radius in the hull's normalised
 space (`(v − centre) / size`), then red, green and blue in linear light, already multiplied by brightness and
