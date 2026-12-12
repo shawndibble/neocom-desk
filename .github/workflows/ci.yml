@@ -49,10 +49,11 @@ jobs:
   # hits them. It mirrors every actions/cache and setup-node cache
   # below (path, key, runner image), so change one in both places. The one
   # exception is the lint/format/typecheck result cache in `static`, saved by
-  # check-cache-warm.yml (path list and key prefix must match there too). `build`'s boot-size cache
-  # is a result, not a dependency cache, and is not mirrored either. Jobs that
-  # restore node_modules don't also take setup-node's npm download cache: on a
-  # hit it is a wasted download, and on a miss each PR would save its own.
+  # check-cache-warm.yml (path list and key prefix must match there too). `build`'s
+  # boot-size cache is a result, not a dependency cache, and is not mirrored
+  # either. Jobs that restore node_modules don't also take setup-node's npm
+  # download cache: on a hit it is a wasted download, and on a miss each PR
+  # would save its own.
   #
   # One runner for the root lint/format/typecheck/case checks. Back to back they
   # take about as long as the slowest test shard, so one runner costs no wall
