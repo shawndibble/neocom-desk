@@ -5,6 +5,7 @@ import { db } from '@/db';
 import type { SharedPopEntry } from '@/features/character/calendarSharedPops';
 import type { SharedPopView } from '@/sync/sharedPops';
 import { SurveyPopLinkPrompt } from './SurveyPopLinkPrompt';
+import { useStartPopLinks } from './startPopLink';
 import { useDismissedPopLinks } from './surveyPref';
 
 const { loadSharedPopsRead, linkSharedPopSurvey, applyPopFill } = vi.hoisted(() => ({
@@ -73,6 +74,7 @@ beforeEach(async () => {
   onStored.mockReset();
   await db.settings.clear();
   useDismissedPopLinks.setState({ value: [], hydrated: false });
+  useStartPopLinks.setState({ bySurvey: {} });
 });
 afterEach(cleanup);
 
@@ -204,5 +206,44 @@ describe('SurveyPopLinkPrompt', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Link' }));
     await waitFor(() => expect(linkSharedPopSurvey).toHaveBeenCalled());
     expect(applyPopFill).not.toHaveBeenCalled();
+  });
+});
+
+describe('SurveyPopLinkPrompt after a pop start link', () => {
+  const startedAs = (status: 'linking' | 'linked' | 'taken') =>
+    useStartPopLinks.setState({ bySurvey: { [SURVEY_ID]: { popId: 'p1', status } } });
+
+  beforeEach(() => {
+    loadSharedPopsRead.mockResolvedValue({ entries: [entry('p1')], corporations: [] });
+  });
+
+  it.each(['linking', 'linked'] as const)('asks nothing while %s', (status) => {
+    startedAs(status);
+    const { container } = render(<SurveyPopLinkPrompt {...props} />);
+    expect(container.textContent).toBe('');
+  });
+
+  it('asks before replacing a scan, with Dismiss first', async () => {
+    startedAs('taken');
+    render(<SurveyPopLinkPrompt {...props} />);
+    expect(
+      await screen.findByText(/Alpha Refinery \(Mining Co\) already has a moon scan/)
+    ).toBeTruthy();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Dismiss', 'Assign']);
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() =>
+      expect(linkSharedPopSurvey).toHaveBeenCalledWith('p1', SURVEY_ID, {
+        onlyIfUnlinked: false,
+        characterId: 7,
+      })
+    );
+  });
+
+  it('keeps the old scan on Dismiss', async () => {
+    startedAs('taken');
+    render(<SurveyPopLinkPrompt {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(useDismissedPopLinks.getState().value).toEqual([SURVEY_ID]));
+    expect(linkSharedPopSurvey).not.toHaveBeenCalled();
   });
 });

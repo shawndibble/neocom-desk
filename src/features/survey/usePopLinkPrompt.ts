@@ -5,6 +5,7 @@ import { loadMoonOreTypeIdByName } from '@/features/corp/moons/keptSurveyScan';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { linkSharedPopSurvey } from '@/sync/sharedPops';
 import { applyPopFill } from './applyPopFill';
+import { isAlreadyLinked } from './startPopLink';
 import type { InfoSurvey } from './SurveyInfoPanel';
 import {
   popLinkCandidates,
@@ -49,14 +50,6 @@ const optionOf = (
       entry?.corporation.name ?? null
     ),
   };
-};
-
-const isAlreadyLinked = (error: unknown): boolean => {
-  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
-  return (
-    String(code ?? '').endsWith('failed-precondition') &&
-    String(message ?? '').includes('already linked')
-  );
 };
 
 export function usePopLinkPrompt({
