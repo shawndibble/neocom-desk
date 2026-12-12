@@ -1292,7 +1292,8 @@ stay out of the set and keep their own review.
 (the Tax tab's Conflicts Review) carries paired carets in `IconButton`s
 ("Previous day" / "Next day") and "k of N" in its header. Finishing an item drops
 it from the list and shows the next one. The result screen has no carets, so an
-item that is done can't be stepped back into.
+item that is done can't be stepped back into. A caret
+asks before dropping typed input (`useDiscardGuard`).
 
 **A closed-app delivery mark that needs a step.** The broadcast mark on a Notification Event row (`ScheduledPushBadge`) says the event reaches a closed app. When it needs a grant no Character on the device has (Alerts when closed, with mail or location for those events), the same mark turns `danger` red with a slash through it, and its tooltip names the step. The slash means the colour is never the only signal. It turns back to the normal mark once the grant exists. One meaning: "cannot reach a closed app yet, and here is the step".
 
