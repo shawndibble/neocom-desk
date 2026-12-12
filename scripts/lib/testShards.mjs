@@ -20,7 +20,10 @@ export function weightsFromVitestReports(reports) {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([file, list]) => [
         file,
-        Math.max(1, Math.round(list.reduce((sum, value) => sum + value, 0) / list.length)),
+        Math.max(
+          0.01,
+          Math.round((list.reduce((sum, value) => sum + value, 0) / list.length) * 10) / 10
+        ),
       ])
   );
 }
