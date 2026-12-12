@@ -38,8 +38,8 @@ jobs:
   # whole account (Free plan), and every job here counts against it. Parallel
   # PRs share that pool, so a job that saves no wall time is a slot another
   # PR's jobs queue for. The shard counts and job merges below are sized
-  # against it. `e2e-book` (the Corp Tax Book specs) is one more runner, not a
-  # matrix: its suite runs inside the window `test-shard` already takes.
+  # against it. `e2e-book` (the Corp Tax Book specs) is two runners: on one it
+  # was the longest job of a PR that reaches it.
   # `rules` is one more on a PR that touches the backend, and none on the rest.
   #
   # Caches: a PR run can restore only caches its own PR saved or ones saved on
@@ -495,17 +495,25 @@ jobs:
   # `emulatorsOn`), which is compile-time false in a build so production can
   # never reach one, and `dist/` is built with Firebase blanked.
   #
-  # One runner, one Playwright worker: every test wipes and seeds the one
-  # emulator database. ~37 tests run ~3.5 min, plus ~1.5 min to install,
-  # start the emulators and warm up, which fits the `test-shard` window; a
-  # second shard would buy nothing on the critical path (see "Runner budget").
-  # ~11 minutes on its own, so a PR runs it only when its change can reach the
-  # specs (`needsBookE2eOnPr`); the full run (develop-full.yml) always does.
+  # One Playwright worker per runner: every test wipes and seeds the one
+  # emulator database. On one runner the ~86 tests took ~6.7 min plus ~1.5 min
+  # of setup (~10 min on a PR), the longest job of any PR that reached them,
+  # so two shards, each with its own emulators. Playwright's `--shard` deals
+  # out whole files (the config is not `fullyParallel`); no spec reads another
+  # file's data, since the auto `book` fixture wipes Firestore before every
+  # test. A PR runs it only when its change can reach the specs
+  # (`needsBookE2eOnPr`); the full run (develop-full.yml) always does.
   e2e-book:
     needs: [tests-needed]
     if: needs.tests-needed.outputs.run_book == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # `fail-fast: false` as in `e2e-shard`: one shard's failure still lets the
+    # other report.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # The same image as `e2e-shard`, so the browser is the one the pinned
     # @playwright/test expects (that job's "Check the image" step guards the
     # tag) and node_modules shares its cache.
@@ -543,11 +551,11 @@ jobs:
           key: firebase-tools-container-14.27.0-${{ runner.os }}
       - run: npm ci --prefix functions
       - name: Run the Corp Tax Book specs
-        run: npx playwright test -c playwright.book.config.ts
+        run: npx playwright test -c playwright.book.config.ts --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-book
+          name: playwright-report-book-shard-${{ matrix.shard }}
           # The config writes its HTML report to playwright-report/book.
           path: |
             playwright-report
