@@ -212,7 +212,8 @@ converge — very unlikely), abandon and report that `develop` would not settle.
 ### Pre-commit hook, then CI
 
 A pre-commit hook (`lint-staged`: `eslint --fix` + `prettier --write` on
-staged files, then `npm run typecheck`) runs on every commit, in every
+staged files, then the source-guard tests when `src/` changed, then
+`npm run typecheck`) runs on every commit, in every
 worktree. Step 3 (`setup-worktree.mjs`) installs it explicitly via
 `npx husky` right after `npm ci`, rather than relying on npm's `prepare`
 lifecycle script — this agent's sandboxed shell forces `ignore-scripts`,

@@ -1,2 +1,3 @@
 npx lint-staged
+git diff --cached --quiet -- src || npx vitest run --project unit src/components/ui/handBuiltRecipes.test.ts src/components/ui/interactionGrammar.test.ts src/i18n/tooltipLength.test.ts src/lib/swRoutes.test.ts
 npm run typecheck
