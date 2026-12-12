@@ -24,8 +24,7 @@ Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in
   not a local pre-PR run. On every PR (`ci.yml` is PR-only; `deploy.yml` handles pushes
   to `develop`/`main`, and `cache-warm.yml` saves CI's dependency caches on `develop` so
   a PR's first run hits them) the `static` job runs `check:case`, `lint`, `format:check`,
-  `typecheck`, the Firestore rules tests and the `functions/` typecheck and tests, and
-  `build` builds the bundle.
+  and `typecheck`, and `build` builds the bundle.
 
   **A PR runs what its change can reach; `develop` runs everything.** The ruleset
   requires one check, `ci` (the aggregate job at the bottom of `ci.yml`, which fails
@@ -51,10 +50,15 @@ Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in
     app against the Firebase emulators" below, ~11 minutes) run on a PR only when its
     change can reach them: `functions/`, the rules, their harness and specs, or code under
     `src/` whose path names tax, mining, moons, sync or db (`needsBookE2eOnPr`).
+  - **Functions and rules tests** (`rules`: the `functions/` typecheck and tests and the
+    Firestore rules tests against the emulator) run on a PR only when its change can
+    reach them: `functions/`, `rules-tests/`, `firestore.*`, Firebase config, the
+    lockfiles or `package.json`, `vitest.rules.config.ts`, `ci.yml`, or the
+    `src/engine` code the rules tests import (`needsRulesTests`).
   - **`develop-full.yml`** calls `ci.yml` with `full: true` on every push to `develop`
     (one run at a time, at least 30 minutes after the previous one started, so it does not
-    starve PRs of runners): every unit test, every e2e spec including the layout ones, and
-    the Corp Tax Book specs. When it fails it opens (or comments on) an issue titled
+    starve PRs of runners): every unit test, every e2e spec including the layout ones, the
+    Corp Tax Book specs, and the functions and rules tests. When it fails it opens (or comments on) an issue titled
     "Develop full CI is failing": **fix that in its own PR, before other work**, like any
     flake. To run it on a branch by hand: `gh workflow run ci.yml --ref <branch> -f full=true`.
     In ticket-loop work (`/next-ticket`, `/implement`),

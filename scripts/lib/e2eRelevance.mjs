@@ -59,3 +59,23 @@ export function needsBookE2eOnPr(changedFiles) {
     )
   );
 }
+
+const RULES_INPUTS = [
+  /^functions\//,
+  /^rules-tests\//,
+  /^firestore\./,
+  /^firebase\.json$/,
+  /^\.firebaserc$/,
+  /^package(-lock)?\.json$/,
+  /^src\/engine\/communities\//,
+  /^src\/engine\/contracts\/contractStatus\.ts$/,
+  /^vitest\.rules\.config\.ts$/,
+  /^\.github\/workflows\/ci\.yml$/,
+];
+
+export function needsRulesTests(changedFiles) {
+  return (
+    changedFiles.length === 0 ||
+    changedFiles.some((file) => RULES_INPUTS.some((pattern) => pattern.test(file)))
+  );
+}

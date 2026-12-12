@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { needsBookE2e, needsBookE2eOnPr, needsE2e } from './e2eRelevance.mjs';
+import { needsBookE2e, needsBookE2eOnPr, needsE2e, needsRulesTests } from './e2eRelevance.mjs';
 
 describe('needsE2e', () => {
   it('skips e2e when every change is docs, tooling config or backend-only', () => {
@@ -104,5 +104,41 @@ describe('needsBookE2eOnPr', () => {
 
   it('runs when the diff failed', () => {
     expect(needsBookE2eOnPr([])).toBe(true);
+  });
+});
+
+describe('needsRulesTests', () => {
+  it('runs for the backend, the rules, their config and what the rules tests import', () => {
+    for (const file of [
+      'functions/src/corpTaxBook.ts',
+      'functions/package-lock.json',
+      'rules-tests/communities.rules.test.ts',
+      'firestore.rules',
+      'firestore.indexes.json',
+      'firebase.json',
+      '.firebaserc',
+      'package-lock.json',
+      'package.json',
+      'src/engine/communities/delivery.ts',
+      'src/engine/contracts/contractStatus.ts',
+      'vitest.rules.config.ts',
+      '.github/workflows/ci.yml',
+    ])
+      expect(needsRulesTests([file]), file).toBe(true);
+  });
+
+  it('skips app code and docs', () => {
+    expect(
+      needsRulesTests([
+        'src/features/mining/MiningTaxPage.tsx',
+        'src/engine/industry/build.ts',
+        'docs/ARCHITECTURE.md',
+        '.github/workflows/deploy.yml',
+      ])
+    ).toBe(false);
+  });
+
+  it('runs when the diff failed', () => {
+    expect(needsRulesTests([])).toBe(true);
   });
 });
