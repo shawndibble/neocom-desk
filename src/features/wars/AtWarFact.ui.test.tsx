@@ -13,8 +13,9 @@ vi.mock('@/features/character/names', () => ({
   resolveNames: async (ids: readonly number[]) => new Map(ids.map((id) => [id, `Corp ${id}`])),
 }));
 
+const now = Date.now();
+
 function war(id: number, over: Partial<StoredWar> = {}): StoredWar {
-  const now = Date.now();
   return {
     id,
     declared: now - 30 * HOUR_MS,
