@@ -111,4 +111,26 @@ describe('ClosedDayConflictNotice', () => {
     expect(screen.getByText('Brass Corp: Zeolites 40 → 70 · tax 10% → 8%')).toBeInTheDocument();
     expect(screen.getByText('Brass Corp: nothing → 70 Zeolites at 10%')).toBeInTheDocument();
   });
+
+  it('says a Fix that only clears review does just that', async () => {
+    const user = userEvent.setup();
+    const plan = planClosedDayFix(
+      day({
+        oreLines: [{ typeId: ZEO, quantity: 70 }],
+        allocations: [
+          {
+            id: 'c',
+            payeeId: 'own',
+            taxPct: 10,
+            oreLines: [{ typeId: ZEO, quantity: 70 }],
+            status: 'needs-review',
+          },
+        ],
+      }),
+      new Set()
+    );
+    render(<ClosedDayConflictNotice plan={plan} names={names} onFix={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Fix my records' }));
+    expect(screen.getByText('Brass Corp: no longer needs review')).toBeInTheDocument();
+  });
 });

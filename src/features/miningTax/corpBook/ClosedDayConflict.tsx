@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import {
   closedDayDifferences,
-  fixChanges,
   type AssignmentFix,
   type ClosedDayPlan,
   type FixTerms,
 } from '@/engine/corpTaxBook/closedDayFix';
+import { termsDiff } from '@/engine/miningTax/recordChanges';
 import type { OreLine } from '@/engine/miningTax/types';
 import { formatCount } from '@/lib/formatCount';
 import { Well } from '@/components/ui/Well';
@@ -88,7 +88,7 @@ export function ClosedDayFixPreview({
   const change = ({ before, after }: AssignmentFix) => {
     if (before === null || after.oreLines.length === 0)
       return t(k('change'), { before: terms(before), after: terms(after) });
-    const moved = fixChanges(before, after);
+    const moved = termsDiff(before, after);
     return [
       ...moved.ore.map((l) =>
         t(k('oreChange'), {
@@ -100,17 +100,16 @@ export function ClosedDayFixPreview({
       ...(moved.rate ? [t(k('rateChange'), moved.rate)] : []),
     ].join(' · ');
   };
-  const rows = plan.fixes
-    .map((fix) => ({ fix, text: change(fix) }))
-    .filter((row) => row.text !== '');
-  if (rows.length === 0) return null;
   return (
     <div className="space-y-1 text-xs">
       <p className="text-text-dim">{t(k('previewTitle'))}</p>
       <ul className="space-y-0.5">
-        {rows.map(({ fix, text }) => (
-          <li key={fix.assignmentId ?? `new:${fix.payeeId}`}>
-            {t(k('previewLine'), { payee: names.payee(fix.payeeId), change: text })}
+        {plan.fixes.map((f) => (
+          <li key={f.assignmentId ?? `new:${f.payeeId}`}>
+            {t(k('previewLine'), {
+              payee: names.payee(f.payeeId),
+              change: change(f) || t(k('reviewed')),
+            })}
           </li>
         ))}
       </ul>
