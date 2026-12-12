@@ -20200,6 +20200,7 @@
     },
     "activityLoading": "Loading the last hour of jumps and kills…",
     "activityUnavailable": "Some last-hour figures couldn't be loaded. They show as —, not zero.",
+    "shipMassUnavailable": "Ship data didn't load, so this route doesn't account for your ship.",
     "dataAgeNote": "Jumps and kills cover the last hour and update about hourly.",
     "notApplicable": "N/A",
     "wormholeSpace": "ESI doesn't report wormhole space",
