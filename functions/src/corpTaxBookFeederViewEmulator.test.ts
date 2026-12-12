@@ -808,6 +808,14 @@ emulatorSuite('moon owner view', () => {
     });
   });
 
+  it('member copy: an unchanged copy is not written again', async () => {
+    await save(await newInvite(), 6);
+    const ref = collectorBook().collection('feederCoverage').doc(String(FEEDER));
+    const before = (await ref.get()).updateTime;
+    await rebuildFeederView(bookDeps(), COLLECTOR, FEEDER);
+    expect((await ref.get()).updateTime?.isEqual(before!)).toBe(true);
+  });
+
   it('member copy: leaving ends the coverage there too', async () => {
     await save(await newInvite());
     await leaveFeeder(deps(), who(FEEDER_DIRECTOR), asDirector);

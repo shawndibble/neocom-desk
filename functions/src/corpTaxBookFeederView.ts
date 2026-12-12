@@ -56,8 +56,12 @@ export async function writeMemberCoverage(
   record: FeederRecord | undefined
 ): Promise<void> {
   const ref = bookRef(db, collector).collection(FEEDER_COVERAGE).doc(String(feeder));
-  if (record) await ref.set(memberCoverageOf(record));
-  else await ref.delete();
+  if (!record) {
+    await ref.delete();
+    return;
+  }
+  const next = memberCoverageOf(record);
+  if (!isDeepStrictEqual((await ref.get()).data(), next)) await ref.set(next);
 }
 
 export async function refreshMemberCoverage(
