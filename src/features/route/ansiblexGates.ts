@@ -11,6 +11,8 @@ import { getCharacterSearch } from '@/esi/endpoints';
 import { requiredScopesForEndpoints, type EsiEndpointId } from '@/esi/registry';
 import { loadStructureInfo } from '@/features/character/structures';
 import { loadGrantedScopes } from '@/app/grantedScopes';
+import { runPool } from '@/lib/asyncPool';
+import { ESI_FANOUT_CONCURRENCY } from '@/lib/concurrency';
 
 export type { AnsiblexGateRecord };
 
@@ -54,13 +56,13 @@ export async function findGatesWithCharacter(
 
   const found = new Map<number, AnsiblexGate>();
   const unknown = new Set<string>();
-  for (const structureId of ids) {
+  await runPool(ids, ESI_FANOUT_CONCURRENCY, async (structureId) => {
     const structure = await loadStructureInfo(characterId, structureId).catch(() => null);
-    if (!structure) continue;
+    if (!structure) return;
     const read = foundGate(structure, lookup);
     if (read.kind === 'gate') found.set(structureId, read.gate);
     else if (read.kind === 'unknown') for (const name of read.names) unknown.add(name);
-  }
+  });
 
   const now = Date.now();
   await db.transaction('rw', db.ansiblexGates, async () => {

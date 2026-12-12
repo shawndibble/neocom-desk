@@ -97,6 +97,7 @@ export async function readCachedTypeNames(
   typeIds: readonly number[]
 ): Promise<Map<number, string>> {
   const unique = [...new Set(typeIds)];
+  if (unique.length === 0) return new Map();
   const types = await loadTypes();
   const map = new Map<number, string>();
   const notInSde: number[] = [];

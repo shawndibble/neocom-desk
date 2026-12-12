@@ -122,3 +122,49 @@ describe('EVE time is a 24-hour clock', () => {
     );
   });
 });
+
+describe('formatters are reused without leaking between zones and clocks', () => {
+  const afternoon = new Date('2026-09-06T13:28:00.000Z');
+  const local = () =>
+    afternoon.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+  it('keeps the 24-hour EVE clock apart from the viewer clock', () => {
+    expect(formatTimeOfDay(afternoon, 'UTC')).toBe('13:28');
+    expect(formatTimeOfDay(afternoon)).toBe(local());
+    expect(formatTimeOfDay(afternoon, 'UTC')).toBe('13:28');
+  });
+
+  it('answers each zone it is given, in any order', () => {
+    const utc = formatFullTimestamp(afternoon, 'UTC');
+    expect(formatFullTimestamp(afternoon, 'America/New_York')).toMatch(/9:28/);
+    expect(formatFullTimestamp(afternoon, 'UTC')).toBe(utc);
+  });
+
+  it('follows a host time zone that changes while the app is open', () => {
+    const before = formatTimestamp(afternoon);
+    process.env.TZ = 'Asia/Tokyo';
+    try {
+      expect(formatTimestamp(afternoon)).not.toBe(before);
+      expect(formatTimestamp(afternoon)).toBe(formatTimestamp(afternoon, 'Asia/Tokyo'));
+    } finally {
+      process.env.TZ = 'UTC';
+    }
+  });
+
+  it('tells apart two host zones that share an offset on different dates', () => {
+    const summer = new Date('2026-07-01T12:00:00.000Z');
+    const winter = new Date('2026-01-01T12:00:00.000Z');
+    try {
+      process.env.TZ = 'Europe/London';
+      formatTimestamp(summer);
+      process.env.TZ = 'Europe/Berlin';
+      expect(formatTimestamp(winter)).toBe(formatTimestamp(winter, 'Europe/Berlin'));
+    } finally {
+      process.env.TZ = 'UTC';
+    }
+  });
+
+  it('answers an invalid date with text instead of throwing', () => {
+    expect(formatTimestamp(new Date(Number.NaN))).toBe('Invalid Date');
+  });
+});

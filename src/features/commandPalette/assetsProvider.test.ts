@@ -7,7 +7,6 @@ import {
   buildPaletteAssets,
   createAssetsProvider,
   loadPaletteAssets,
-  loadPaletteAssetsScope,
   type PaletteAsset,
 } from './assetsProvider';
 import type { PaletteProvider, PaletteResult } from './types';
@@ -189,7 +188,7 @@ describe('loadPaletteAssets', () => {
   it('reads only Characters that granted the assets scope, from cache alone', async () => {
     await grant(1, [ASSETS_SCOPE]);
     await grant(2, ['esi-skills.read_skills.v1']);
-    const rows = await loadPaletteAssets();
+    const { assets: rows } = await loadPaletteAssets();
     expect(rows.map((r) => r.name)).toEqual(['Tritanium']);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -197,7 +196,7 @@ describe('loadPaletteAssets', () => {
   it('uses a lapsed cached list without refreshing it', async () => {
     await grant(1, [ASSETS_SCOPE]);
     await grant(2, [ASSETS_SCOPE]);
-    const rows = await loadPaletteAssets();
+    const { assets: rows } = await loadPaletteAssets();
     expect(rows.map((r) => r.name).sort()).toEqual(['Rifter', 'Tritanium']);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -205,14 +204,17 @@ describe('loadPaletteAssets', () => {
   it('names every Character without a grant or a cached list as missing', async () => {
     await grant(1, [ASSETS_SCOPE]);
     await grant(2, ['esi-skills.read_skills.v1']);
-    expect(await loadPaletteAssetsScope()).toEqual({ total: 2, missing: ['Alt'] });
+    expect((await loadPaletteAssets()).scope).toEqual({ total: 2, missing: ['Alt'] });
     await db.esiCache.clear();
-    expect(await loadPaletteAssetsScope()).toEqual({ total: 2, missing: ['Main', 'Alt'] });
+    expect((await loadPaletteAssets()).scope).toEqual({ total: 2, missing: ['Main', 'Alt'] });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('is empty when no Character granted the scope', async () => {
     await grant(1, []);
-    expect(await loadPaletteAssets()).toEqual([]);
+    expect(await loadPaletteAssets()).toEqual({
+      assets: [],
+      scope: { total: 2, missing: ['Main', 'Alt'] },
+    });
   });
 });
