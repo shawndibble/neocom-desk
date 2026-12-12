@@ -10196,7 +10196,7 @@
       "recreated_one": "Recreated {{name}} with {{count}} entry.",
       "recreated_other": "Recreated {{name}} with {{count}} entries.",
       "rateNeeded": "Enter a tax % from 0 to 100.",
-      "nameLookupFailed": "Couldn't look up the name.",
+      "nameLookupFailed": "Couldn't look up the name, so the Payee can't be recreated yet.",
       "unknownEntity": "EVE id {{id}}"
     },
     "changePayee": {

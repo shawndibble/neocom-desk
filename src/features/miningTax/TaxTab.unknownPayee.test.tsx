@@ -430,7 +430,9 @@ describe('TaxTab: entries of a deleted Payee', () => {
     const user = renderTab();
 
     await openAttention(user);
-    expect(await screen.findByText("Couldn't look up the name.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Couldn't look up the name, so the Payee can't be recreated yet.")
+    ).toBeInTheDocument();
     const recreate = screen.getByRole('button', { name: 'Recreate Payee and reassign' });
     expect(recreate).toHaveAttribute('aria-disabled', 'true');
     await user.click(recreate);
