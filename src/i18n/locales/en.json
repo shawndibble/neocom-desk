@@ -16187,6 +16187,8 @@
       "sellsOutPastExpiry": "Runs past the day this order expires",
       "details": "Details",
       "onlySeller": "You are the only seller here",
+      "cheapestSellerHere": "You are the cheapest seller here",
+      "raiseRoom": "You could raise to {{price}} ISK and make {{gain}} ISK more after fees and tax, if the rest sells.",
       "scopeTheirPrice": "Their price",
       "scopeOverBy": "I am over by",
       "scopeDistance": "Distance",

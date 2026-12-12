@@ -28,6 +28,7 @@ export function OrderWhoCheaperSection({
   deep,
   loadingDeep,
   regionJumps,
+  raise,
   stationNameFor,
   expanded,
   onToggle,
@@ -40,6 +41,7 @@ export function OrderWhoCheaperSection({
   deep: RegionCompetition | null;
   loadingDeep: boolean;
   regionJumps: OrderDetailView['regionJumps'];
+  raise: OrderDetailView['raise'];
   stationNameFor: OrderDetailView['stationNameFor'];
   expanded: boolean;
   onToggle: () => void;
@@ -164,7 +166,17 @@ export function OrderWhoCheaperSection({
         <div className="px-3 pb-2">
           <LiveStatus>{loadingDeep ? t('market.orders.checkingDeeper') : null}</LiveStatus>
           {allClean && (
-            <p className="pt-1.5 text-xs text-success">{t('market.orders.onlySeller')}</p>
+            <p className="pt-1.5 text-xs text-success">
+              {t(raise ? 'market.orders.cheapestSellerHere' : 'market.orders.onlySeller')}
+            </p>
+          )}
+          {raise && (
+            <p className="pt-1.5 text-xs text-text">
+              {t('market.orders.raiseRoom', {
+                price: formatMarketIsk(raise.price),
+                gain: formatMarketIsk(raise.netGain),
+              })}
+            </p>
           )}
           {deep?.truncated && <IncompleteNotice className="pt-1.5" />}
           {showCheckDeeper && (

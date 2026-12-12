@@ -11,7 +11,13 @@ import {
   type UndercutScope,
   type UndercutResult,
 } from '@/engine/market/undercut';
-import { netPerUnitAt, orderFloor, type OrderFloor } from '@/engine/market/orderFloor';
+import {
+  netPerUnitAt,
+  orderFloor,
+  type OrderFloor,
+  orderFeeRates,
+} from '@/engine/market/orderFloor';
+import type { OrderFeeRates } from '@/engine/market/raiseRoom';
 import { structureBrokerPct } from '@/engine/market/structureFee';
 import type { StructureFees } from '@/features/market/structureFees';
 import type { ResolvedStandings } from '@/engine/market/standings';
@@ -77,6 +83,7 @@ export interface OpenOrderRow {
   frequentlyUndercut: boolean;
   competitionUnchecked?: boolean;
   turnInEach?: number;
+  feeRates?: OrderFeeRates;
 }
 
 export interface CharacterSkills {
@@ -277,18 +284,23 @@ function buildRow(
   const skills = skillsByCharacter.get(entry.characterId);
   const standing = standingsByOrder?.get(order.order_id);
   const ownerPct = structureFees?.[order.location_id];
+  const feeInputs = skills
+    ? {
+        accountingLevel: skills.accountingLevel,
+        brokerRelationsLevel: skills.brokerRelationsLevel,
+        advancedBrokerRelationsLevel: skills.advancedBrokerRelationsLevel,
+        factionStanding: standing?.factionStanding,
+        corpStanding: standing?.corpStanding,
+        feeDiscountFactor: standing?.feeDiscountFactor,
+        structureBrokerPct: ownerPct === undefined ? undefined : structureBrokerPct(ownerPct),
+      }
+    : null;
   const floor =
-    costBasis && skills
+    costBasis && feeInputs
       ? orderFloor({
           unitCost: costBasis.unitCost,
           remainingQuantity: order.volume_remain,
-          accountingLevel: skills.accountingLevel,
-          brokerRelationsLevel: skills.brokerRelationsLevel,
-          advancedBrokerRelationsLevel: skills.advancedBrokerRelationsLevel,
-          factionStanding: standing?.factionStanding,
-          corpStanding: standing?.corpStanding,
-          feeDiscountFactor: standing?.feeDiscountFactor,
-          structureBrokerPct: ownerPct === undefined ? undefined : structureBrokerPct(ownerPct),
+          ...feeInputs,
         })
       : null;
 
@@ -345,6 +357,7 @@ function buildRow(
       wasFrequentlyUndercut(input.problemSamples?.get(order.order_id) ?? [], input.now),
     competitionUnchecked: aggregate === undefined && deepUndercut === null,
     ...(turnInEach !== undefined ? { turnInEach } : {}),
+    ...(feeInputs ? { feeRates: orderFeeRates(feeInputs) } : {}),
   };
 }
 

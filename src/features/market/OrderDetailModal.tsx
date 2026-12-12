@@ -88,6 +88,7 @@ export function OrderDetailContent({
   structureMarket,
   relistFees,
   accountingLevel,
+  raise,
   walking = false,
   turnIn = null,
   onCheckDeeper,
@@ -208,6 +209,7 @@ export function OrderDetailContent({
             deep={deep}
             loadingDeep={loadingDeep}
             regionJumps={regionJumps}
+            raise={raise}
             stationNameFor={stationNameFor}
             expanded={isExpanded('whoCheaper')}
             onToggle={() => toggleSection('whoCheaper')}

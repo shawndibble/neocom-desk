@@ -8,6 +8,7 @@ import {
   relistDiscountPct,
   relistBrokerFeePct,
   relistBreakEvenPrice,
+  modifyOrderFee,
 } from '@/engine/industry/fees';
 
 describe('salesTaxPct', () => {
@@ -202,5 +203,19 @@ describe('a hub fee discount factor (Amarr Deaconry, measured in game: 1.69% sal
     expect(relistBreakEvenPrice(1_000_000, 1, 5, 3, 5, 0, 0, 0.5) as number).toBeLessThan(
       relistBreakEvenPrice(1_000_000, 1, 5, 3, 5) as number
     );
+  });
+});
+
+describe('modifyOrderFee', () => {
+  it('charges the discounted fee on the new value plus the full fee on a raise', () => {
+    expect(modifyOrderFee(60_000, 70_000, 1.88, 4)).toBeCloseTo(530.16, 6);
+  });
+
+  it('charges only the discounted fee when the price is lowered', () => {
+    expect(modifyOrderFee(60_000, 50_000, 1.88, 4)).toBeCloseTo(244.4, 6);
+  });
+
+  it('applies the 100 ISK minimum to the total', () => {
+    expect(modifyOrderFee(1_000, 2_000, 1.5, 5)).toBe(100);
   });
 });
