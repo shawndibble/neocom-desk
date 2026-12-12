@@ -1,5 +1,6 @@
 import type { Caller } from './actorAuth.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { HOUR_MS } from './timeConstants.js';
 import { clearEmulator, emulatorDb as db, emulatorSuite } from './testSupport/emulator.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { parseTurnOnInput } from './corpTaxBook.js';
@@ -372,6 +373,37 @@ emulatorSuite('feeder invites', () => {
       });
       await recordFeederRead(deps(), COLLECTOR, FEEDER, { outcome: 'ok' });
       expect(await feederRecord()).not.toHaveProperty('staleReason');
+    });
+
+    it('keeps a watermark only from whole reads, and rebuilds the view only when something moved', async () => {
+      await accept((await invite()).code);
+      const fetchedAt = new Date(now).toISOString();
+      await recordFeederRead(deps(), COLLECTOR, FEEDER, {
+        outcome: 'ok',
+        rowsChanged: 0,
+        ledgerReads: [
+          { structureId: 5001, fetchedAt, truncated: false },
+          { structureId: 5002, fetchedAt, truncated: true },
+        ],
+      });
+      expect((await feederRecord())?.observedThrough).toEqual({ '5001': now });
+      now += HOUR_MS;
+      const quiet = await recordFeederRead(deps(), COLLECTOR, FEEDER, {
+        outcome: 'ok',
+        rowsChanged: 0,
+      });
+      expect(quiet?.viewChanged).toBe(false);
+      const moved = await recordFeederRead(deps(), COLLECTOR, FEEDER, {
+        outcome: 'ok',
+        rowsChanged: 2,
+      });
+      expect(moved?.viewChanged).toBe(true);
+      now += DAY;
+      const nextDay = await recordFeederRead(deps(), COLLECTOR, FEEDER, {
+        outcome: 'ok',
+        rowsChanged: 0,
+      });
+      expect(nextDay?.viewChanged).toBe(true);
     });
 
     it('takes a disconnected moon owner back only with a new grant', async () => {

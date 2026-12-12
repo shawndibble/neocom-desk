@@ -25,7 +25,9 @@ import {
   type BookDeps,
   type OpenPricesReader,
   mergeObservedInto,
+  writeBilledByPointers,
 } from './corpTaxBookStore.js';
+import { readObservedThrough, splitSettled } from './corpTaxBookObservedThrough.js';
 import { tryRebuildFeederView } from './corpTaxBookFeederView.js';
 import {
   FeederStorm,
@@ -668,7 +670,13 @@ export async function syncOneFeeder(
       error: err instanceof Error ? err.name : 'unknown',
     });
   }
-  await mergeObservedInto(bookDeps(deps), collectorCorporationId, read.rows);
+  const { settled, toMerge } = splitSettled(
+    read.rows,
+    readObservedThrough(feederNow.observedThrough)
+  );
+  const rowsChanged = await mergeObservedInto(bookDeps(deps), collectorCorporationId, toMerge);
+  if (settled.length > 0)
+    await writeBilledByPointers(bookDeps(deps), collectorCorporationId, settled);
   try {
     await refreshRefineryStructures(
       bookDeps(deps),
@@ -688,7 +696,11 @@ export async function syncOneFeeder(
       error: err instanceof Error ? err.name : 'unknown',
     });
   }
-  return finish({ outcome, refineries: read.refineries }, false, live);
+  return finish(
+    { outcome, refineries: read.refineries, ledgerReads: read.reads, rowsChanged },
+    false,
+    live
+  );
 }
 
 async function dropFeederGrant(

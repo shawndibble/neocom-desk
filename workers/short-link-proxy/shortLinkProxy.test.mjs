@@ -109,4 +109,43 @@ describe('short link proxy', () => {
     });
     expect((await handleRequest(req('/short'), ENV, down)).status).toBe(502);
   });
+
+  it('refuses a rate-limited caller before calling the function', async () => {
+    const fetchFn = upstreamOk();
+    const limit = vi.fn(async () => ({ success: false }));
+    const res = await handleRequest(
+      req('/short', { headers: { 'cf-connecting-ip': '203.0.113.9' } }),
+      { ...ENV, LIMITER: { limit } },
+      fetchFn
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(res.headers.get('retry-after')).toBe('60');
+    expect(limit).toHaveBeenCalledWith({ key: '203.0.113.9' });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a hung function with a 502', async () => {
+    const hung = vi.fn(
+      (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init.signal.addEventListener('abort', () => reject(init.signal.reason))
+        )
+    );
+    expect((await handleRequest(req('/short'), ENV, hung, 10)).status).toBe(502);
+    expect(hung.mock.calls[0][1].signal.aborted).toBe(true);
+  });
+
+  it('gives up with a 502 when the function stalls mid-body', async () => {
+    const stalled = vi.fn(async (_url, init) => {
+      const body = new ReadableStream({
+        start(controller) {
+          init.signal.addEventListener('abort', () => controller.error(init.signal.reason));
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+    expect((await handleRequest(req('/short'), ENV, stalled, 10)).status).toBe(502);
+    expect(stalled.mock.calls[0][1].signal.aborted).toBe(true);
+  });
 });

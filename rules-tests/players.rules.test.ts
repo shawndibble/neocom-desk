@@ -1,9 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import {
-  assertFails,
-  assertSucceeds,
-  type RulesTestEnvironment,
-} from '@firebase/rules-unit-testing';
+import { assertFails, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
   collection,
   deleteDoc,
@@ -44,10 +40,10 @@ beforeEach(async () => {
 });
 
 describe('players rules', () => {
-  it('lets a member read its Player, by get and by a uids query', async () => {
+  it('denies a member, so a sold Character cannot read its old Player', async () => {
     const db = characterAuth(env, 2, 'h').firestore();
-    await assertSucceeds(getDoc(doc(db, 'players/1')));
-    await assertSucceeds(
+    await assertFails(getDoc(doc(db, 'players/1')));
+    await assertFails(
       getDocs(query(collection(db, 'players'), where('uids', 'array-contains', 'char:2')))
     );
   });
@@ -66,8 +62,9 @@ describe('players rules', () => {
 });
 
 describe('playerCharacters rules', () => {
-  it('lets the Character itself get its proof doc, nobody else', async () => {
-    await assertSucceeds(getDoc(doc(characterAuth(env, 1, 'h').firestore(), 'playerCharacters/1')));
+  it('denies every client get, the Character itself and a former owner included', async () => {
+    await assertFails(getDoc(doc(characterAuth(env, 1, 'h').firestore(), 'playerCharacters/1')));
+    await assertFails(getDoc(doc(characterAuth(env, 1, 'new').firestore(), 'playerCharacters/1')));
     await assertFails(getDoc(doc(characterAuth(env, 2, 'h').firestore(), 'playerCharacters/1')));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'playerCharacters/1')));
   });

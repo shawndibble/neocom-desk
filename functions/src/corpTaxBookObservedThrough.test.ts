@@ -4,6 +4,7 @@ import {
   advanceObservedThrough,
   isSettledRow,
   readObservedThrough,
+  splitSettled,
 } from './corpTaxBookObservedThrough.js';
 
 const DAY = 24 * 3_600_000;
@@ -31,6 +32,19 @@ describe('isSettledRow', () => {
 
   it('a grace of days, so ESI’s hour of cache and late ledger postings are covered', () => {
     expect(SETTLED_GRACE_MS).toBeGreaterThanOrEqual(3 * DAY);
+  });
+});
+
+describe('splitSettled', () => {
+  it('keeps settled rows out of the merge, and an unread refinery in it', () => {
+    const old = { structureId: 5000, date: '2026-10-10' };
+    const fresh = { structureId: 5000, date: '2026-10-20' };
+    const unread = { structureId: 6000, date: '2026-10-10' };
+    const through = { '5000': dayEnd('2026-10-10') + SETTLED_GRACE_MS };
+    expect(splitSettled([old, fresh, unread], through)).toEqual({
+      settled: [old],
+      toMerge: [fresh, unread],
+    });
   });
 });
 

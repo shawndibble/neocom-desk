@@ -14,7 +14,7 @@ import {
 } from './corpTaxBookStore.js';
 import {
   advanceObservedThrough,
-  isSettledRow,
+  splitSettled,
   readObservedThrough,
   type LedgerRead,
   type ObservedThrough,
@@ -351,9 +351,7 @@ export async function runBookSync(
     extractions.length > 0 ? extractions : before.extractions,
     systemIds
   );
-  const settled: ObservedRow[] = [];
-  const toMerge: ObservedRow[] = [];
-  for (const r of placed) (isSettledRow(r, before.observedThrough) ? settled : toMerge).push(r);
+  const { settled, toMerge } = splitSettled(placed, before.observedThrough);
   const batches = chunk(toMerge, OBSERVED_PER_CALL);
   const extraCalls = chunk(extractions, EXTRACTIONS_PER_CALL);
 

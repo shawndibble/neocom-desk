@@ -21,6 +21,7 @@ import {
 } from './corpTaxBookEngine.js';
 import { appendAgreedRate } from './corpTaxBookFeederOwnerCalls.js';
 import { refreshMemberCoverage } from './corpTaxBookFeederView.js';
+import type { ObservedThrough } from './corpTaxBookObservedThrough.js';
 import {
   appendAudit,
   authorizeOfficer,
@@ -47,6 +48,7 @@ export interface FeederRecord {
   grantHolder?: number;
   lastSyncResult?: { at: number; outcome: 'synced' | 'skipped' | 'stale'; reason?: string };
   lastReadWellAt?: number;
+  observedThrough?: ObservedThrough;
   staleSince?: number;
   staleReason?: string;
   disconnectedAt?: number;
