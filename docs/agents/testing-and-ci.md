@@ -136,8 +136,13 @@ Detail moved out of `CLAUDE.md` so it is read on demand. The short rules stay in
   only), so such a load fails before the file's resets. Then the shared
   `afterEach` puts real timers and the real `Date` back and waits for pending
   IndexedDB opens and transactions (Dexie, and Firebase's heartbeat probe that
-  failed shards with "self is not defined"). A test that fakes timers still
-  restores them itself. A bare `vi.useFakeTimers()` leaves `setImmediate` and
+  failed shards with "self is not defined"). Once a file is finished, after its
+  `afterAll` hooks and `beforeAll` cleanups, the runner drains once more and
+  closes IndexedDB: a later `open` or `deleteDatabase` never answers, so work
+  nothing awaits (a debounced sync pass starting a Firebase app) can't call back
+  into a torn-down jsdom (`src/test/teardownFileEnd.dom.test.ts`). A test that
+  fakes timers still restores them itself. A bare `vi.useFakeTimers()` leaves
+  `setImmediate` and
   `clearImmediate` real: the config default (`test.fakeTimers.toFake` in
   `vite.config.ts`) is vitest's own list without them, because fake-indexeddb
   schedules every request on `setImmediate`, and a Dexie request parked on the
