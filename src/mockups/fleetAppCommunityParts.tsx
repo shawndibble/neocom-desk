@@ -1,24 +1,20 @@
 import { usePhoneColumns } from './fleetPhoneColumns';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import {
   Button,
   CharacterAvatar,
-  Checkbox,
   DataTable,
   type DataTableColumn,
   EmptyState,
   Field,
   Fields,
   Modal,
-  NativeSelect,
   Panel,
-  SegmentedControl,
   TabPanel,
   Tabs,
   TextInput,
   useTabsId,
 } from '@/components/ui';
-import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { Pill } from '@/components/ui/Pill';
 import { holdBackIsk, MAX_SHARE_WEIGHT, splitIsk } from '@/engine/communities/fleetPayouts';
@@ -46,13 +42,26 @@ const opColumns: DataTableColumn<(typeof COMMUNITY_OPS)[number]>[] = [
   {
     id: 'op',
     header: 'Op',
+    sortValue: (op) => op.title,
     render: (op) => <FleetOpLink op={op} />,
   },
-  { id: 'start', header: 'Starts', render: (op) => op.startsAt },
-  { id: 'fc', header: 'Creator', phoneHidden: true, render: (op) => op.creator },
+  {
+    id: 'start',
+    header: 'Starts',
+    sortValue: (op) => op.id,
+    render: (op) => op.startsAt,
+  },
+  {
+    id: 'fc',
+    header: 'Creator',
+    phoneHidden: true,
+    sortValue: (op) => op.creator,
+    render: (op) => op.creator,
+  },
   {
     id: 'state',
     header: 'State',
+    sortValue: (op) => op.state,
     cardCorner: true,
     render: (op) => <StatePill state={op.state} />,
   },
@@ -60,6 +69,7 @@ const opColumns: DataTableColumn<(typeof COMMUNITY_OPS)[number]>[] = [
     id: 'pilots',
     header: 'Pilots',
     align: 'right',
+    sortValue: (op) => (op.state === 'done' ? op.attended : op.signedUp),
     render: (op) => (op.state === 'done' ? `${op.attended} attended` : `${op.signedUp} signed up`),
   },
 ];
@@ -81,7 +91,6 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
           { id: 'fittings', label: 'Fittings' },
           { id: 'plans', label: 'Skill Plans' },
           { id: 'requests', label: 'Requests', count: 3 },
-          { id: 'payouts', label: 'Payouts' },
           { id: 'ops', label: 'Fleet ops', count: rows.length || undefined },
           { id: 'members', label: 'Members', count: 14 },
         ]}
@@ -119,36 +128,22 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
   );
 }
 
-export type PilotSource = 'paste' | 'op' | 'fleet';
-type Rule = 'equal' | 'weighted' | 'minutes';
-
 const PILE = 1_240_000_000;
 const HOLD_BACK = 10;
 
-export function FleetPayoutFromOpDialog({ initialSource = 'op' }: { initialSource?: PilotSource }) {
-  const opId = useId();
-  const [source, setSource] = useState<PilotSource>(initialSource);
-  const [rule, setRule] = useState<Rule>(initialSource === 'op' ? 'minutes' : 'equal');
-  const [unticked, setUnticked] = useState<ReadonlySet<number>>(new Set());
-  const imported = source !== 'paste';
-  const hasMinutes = source === 'op';
-  const activeRule: Rule = !hasMinutes && rule === 'minutes' ? 'equal' : rule;
-  const pilots = imported ? PILOTS : [];
-  const ticked = pilots.filter((pilot) => !unticked.has(pilot.id));
+export function SplitPayoutDialog() {
+  const [pile, setPile] = useState(PILE);
   const shares = splitIsk(
-    PILE,
+    pile,
     HOLD_BACK,
-    activeRule === 'equal' ? 'equal' : 'weighted',
-    ticked.map((pilot) =>
-      activeRule === 'minutes' ? Math.min(MAX_SHARE_WEIGHT, pilot.minutes) : 1
-    )
+    'weighted',
+    PILOTS.map((pilot) => Math.min(MAX_SHARE_WEIGHT, pilot.minutes))
   );
-  const iskFor = new Map(ticked.map((pilot, i) => [pilot.id, shares[i]!]));
   return (
     <Modal
       open
       onClose={() => undefined}
-      title="New Fleet Payout"
+      title="Split payout"
       placement="wide"
       footer={
         <DialogFooter>
@@ -157,109 +152,37 @@ export function FleetPayoutFromOpDialog({ initialSource = 'op' }: { initialSourc
         </DialogFooter>
       }
     >
-      <div className="space-y-4 text-sm">
-        <Fields variant="stacked">
-          <Field label="Name">
-            <TextInput defaultValue="Ferox roam loot" />
-          </Field>
-        </Fields>
-        <NewComponent name="PayoutPilotSource">
-          <div className="space-y-2">
-            <SegmentedControl
-              size="sm"
-              label="Pilots from"
-              value={source}
-              onChange={(next) => setSource(next as PilotSource)}
-              options={[
-                { value: 'paste', label: 'Paste names' },
-                { value: 'op', label: 'Fleet op' },
-                { value: 'fleet', label: 'Current fleet' },
-              ]}
-            />
-            {source === 'op' && (
-              <Fields variant="stacked">
-                <Field label="Fleet op" htmlFor={opId}>
-                  <NativeSelect id={opId} size="sm" defaultValue={OPS[0]!.id}>
-                    <option value={OPS[0]!.id}>{`${OPS[0]!.title} · ${OPS[0]!.startsAt}`}</option>
-                    <option value={OPS[4]!.id}>{`${OPS[4]!.title} · ${OPS[4]!.startsAt}`}</option>
-                  </NativeSelect>
-                </Field>
-              </Fields>
-            )}
-            {source === 'fleet' && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
-                <Button size="sm">Read the fleet again</Button>
-                <span>5 pilots read just now. You need to be the fleet boss.</span>
-              </div>
-            )}
-          </div>
-        </NewComponent>
-        <p className="text-sm font-medium tabular-nums">Loot value {formatIsk(PILE)} ISK</p>
-        <NewComponent name="WeightByMinutes">
-          <SegmentedControl
-            size="sm"
-            label="Split"
-            value={activeRule}
-            onChange={(next) => setRule(next as Rule)}
-            options={[
-              { value: 'equal', label: 'Equal' },
-              { value: 'weighted', label: 'Weighted' },
-              ...(hasMinutes ? [{ value: 'minutes' as const, label: 'By minutes' }] : []),
-            ]}
-          />
-        </NewComponent>
-        {imported ? (
-          <ul aria-label="Pilots" className="divide-y divide-line rounded-xs border border-line">
-            {pilots.map((pilot) => {
-              const on = !unticked.has(pilot.id);
-              return (
-                <li key={pilot.id} className="flex items-center gap-3 px-3 py-1.5">
-                  <label className={touchCheckboxLabelClassName}>
-                    <Checkbox
-                      aria-label={`Include ${pilot.name}`}
-                      checked={on}
-                      onChange={(e) =>
-                        setUnticked((current) => {
-                          const next = new Set(current);
-                          if (e.target.checked) next.delete(pilot.id);
-                          else next.add(pilot.id);
-                          return next;
-                        })
-                      }
-                    />
-                  </label>
-                  <CharacterAvatar characterId={pilot.id} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{pilot.name}</span>
-                    {hasMinutes && (
-                      <span className="block text-xs text-text-dim">
-                        {pilot.minutes} min · {pilot.ship}
-                      </span>
-                    )}
-                  </span>
-                  {activeRule === 'weighted' && on && (
-                    <TextInput
-                      size="sm"
-                      inputMode="numeric"
-                      aria-label={`Weight of ${pilot.name}`}
-                      defaultValue="1"
-                      className="w-14 text-right"
-                    />
-                  )}
-                  <span className="shrink-0 text-right tabular-nums">
-                    {on ? `${formatIsk(iskFor.get(pilot.id) ?? 0)} ISK` : ''}
-                  </span>
-                </li>
-              );
-            })}
+      <NewComponent name="SplitPayoutFromOp">
+        <div className="space-y-4 text-sm">
+          <Fields variant="stacked">
+            <Field label="Loot value (ISK)" htmlFor="split-pile">
+              <TextInput
+                id="split-pile"
+                inputMode="numeric"
+                value={String(pile)}
+                onChange={(event) => setPile(Number(event.target.value.replace(/\D/g, '')))}
+              />
+            </Field>
+          </Fields>
+          <p className="text-xs text-text-dim">
+            {OPS[0]!.title} · 31 pilots, split by minutes · {HOLD_BACK}% held back (
+            {formatIsk(holdBackIsk(pile, HOLD_BACK))} ISK)
+          </p>
+          <ul aria-label="Shares" className="divide-y divide-line rounded-xs border border-line">
+            {PILOTS.map((pilot, i) => (
+              <li key={pilot.id} className="flex items-center gap-3 px-3 py-1.5">
+                <CharacterAvatar characterId={pilot.id} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{pilot.name}</span>
+                  <span className="block text-xs text-text-dim">{pilot.minutes} min</span>
+                </span>
+                <span className="shrink-0 tabular-nums">{formatIsk(shares[i]!)} ISK</span>
+              </li>
+            ))}
           </ul>
-        ) : (
-          <p className="text-xs text-text-dim">Today&apos;s paste box stays here.</p>
-        )}
-        <p className="text-xs text-text-dim tabular-nums">
-          Held back {formatIsk(holdBackIsk(PILE, HOLD_BACK))} ISK ({HOLD_BACK}%)
-        </p>
-      </div>
+          <Button size="sm">Change split or pilots</Button>
+        </div>
+      </NewComponent>
     </Modal>
   );
 }

@@ -13,7 +13,8 @@ const meta = {
     shell: FLEET_SHELL,
     docs: {
       description: {
-        component: 'New components in this mockup: AudiencePicker, TrackingWhereChoice.',
+        component:
+          'New components in this mockup: AudiencePicker, TrackingWhereChoice, DualZoneTimeField, DoctrineFitPicker, FitPicker.',
       },
     },
   },
@@ -31,7 +32,7 @@ export const Create: Story = {
       <OpDialog />
     </>
   ),
-  parameters: summary('New op: audience, doctrine, calendar event, sign-ups and waitlist.'),
+  parameters: summary('New op: type, start time in either zone, allowed ships, pilot limit.'),
 };
 
 export const CreatePhone: Story = { ...Create, ...phone };
@@ -58,11 +59,31 @@ export const SignUp: Story = {
 
 export const SignUpPhone: Story = { ...SignUp, ...phone };
 
+export const CreateMining: Story = {
+  render: () => (
+    <>
+      <FleetOpsList />
+      <OpDialog type="mining" />
+    </>
+  ),
+  parameters: summary('A mining op has mining roles.'),
+};
+
 export const XUp: Story = {
   render: () => (
     <>
       <FleetOpsList initialTab="live" />
       <XUpDialog />
+    </>
+  ),
+  parameters: summary('Join the waitlist with a doctrine fit; see what you can fly.'),
+};
+
+export const XUpSaved: Story = {
+  render: () => (
+    <>
+      <FleetOpsList initialTab="live" />
+      <XUpDialog initialSource="saved" />
     </>
   ),
   parameters: summary('Joining the waitlist with a saved fitting.'),
@@ -78,7 +99,7 @@ export const XUpPaste: Story = {
   parameters: summary('Joining the waitlist with a pasted fit.'),
 };
 
-export const XUpPhone: Story = { ...XUpPaste, ...phone };
+export const XUpPhone: Story = { ...XUp, ...phone };
 
 export const Track: Story = {
   render: () => (

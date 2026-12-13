@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { FLEET_SHELL } from './fleetOpsShell';
 import { fireEvent, within } from 'storybook/test';
-import { FleetOpsList } from './fleetOpsListParts';
+import { FleetOpsList, FleetPayoutsPage } from './fleetOpsListParts';
 
 const summary = (story: string) => ({ docs: { description: { story } } });
 
@@ -58,3 +58,10 @@ export const RowMenu: Story = {
     });
   },
 };
+
+export const Payouts: Story = {
+  render: () => <FleetPayoutsPage />,
+  parameters: summary('Every Fleet Payout you owe or are owed, from any op.'),
+};
+
+export const PayoutsPhone: Story = { ...Payouts, ...phone };

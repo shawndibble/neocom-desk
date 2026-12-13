@@ -14,7 +14,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'New components in this mockup: TrackingStatusChip, AttendanceTimeline, WaitlistBoard, PublicCheckCard.',
+          'New components in this mockup: TrackingStatusChip, ServerTrackingSwitch, AttendanceTimeline, WaitlistBoard, PublicCheckCard, DoctrineShipList, DoctrineMark, RosterFilters, StatCallouts.',
       },
     },
   },
@@ -50,22 +50,20 @@ export const RosterMenu: Story = {
   },
 };
 
-export const Waitlist: Story = {
-  render: () => <FleetOpDetail initialTab="waitlist" />,
-  parameters: summary('FC waitlist board with Invite.'),
+export const SignUpsNoWaitlist: Story = {
+  render: () => <FleetOpDetail initialTab="signups" noWaitlist />,
+  parameters: summary('Nobody waiting: no waitlist box, and the count is sign-ups only.'),
 };
 
-export const WaitlistPhone: Story = { ...Waitlist, ...phone };
-
 export const PublicCheck: Story = {
-  render: () => <FleetOpDetail initialTab="waitlist" waitlist="checks" />,
+  render: () => <FleetOpDetail initialTab="signups" waitlist="checks" />,
   parameters: summary('Public checks popover open on a flagged pilot.'),
 };
 
 export const PublicCheckPhone: Story = { ...PublicCheck, ...phone };
 
 export const InvitePermission: Story = {
-  render: () => <FleetOpDetail initialTab="waitlist" waitlist="needs-invite" />,
+  render: () => <FleetOpDetail initialTab="signups" waitlist="needs-invite" />,
   parameters: summary('Invite needs the write Permission; the mark asks for it.'),
 };
 
@@ -81,16 +79,16 @@ export const AttendanceEnded: Story = {
 
 export const AttendancePhone: Story = { ...AttendanceEnded, ...phone };
 
-export const Report: Story = {
-  render: () => <FleetOpDetail initialTab="report" ended />,
-  parameters: summary('After-action report.'),
+export const Summary: Story = {
+  render: () => <FleetOpDetail initialTab="summary" ended />,
+  parameters: summary('After the op: figures, payout, SRP claims.'),
 };
 
-export const ReportPhone: Story = { ...Report, ...phone };
+export const SummaryPhone: Story = { ...Summary, ...phone };
 
-export const Linked: Story = {
-  render: () => <FleetOpDetail initialTab="linked" ended />,
-  parameters: summary('Fleet payouts and SRP claims attached to the op.'),
+export const AttendanceMember: Story = {
+  render: () => <FleetOpDetail initialTab="attendance" notBoss />,
+  parameters: summary('A fleet member sees who is in the fleet.'),
 };
 
 export const TrackingOnServer: Story = {
@@ -110,7 +108,9 @@ export const TrackingPausedBossChanged: Story = {
 
 export const NotFleetBoss: Story = {
   render: () => <FleetOpDetail notBoss />,
-  parameters: summary('The viewer is not fleet boss, so membership cannot be read.'),
+  parameters: summary(
+    'The viewer is not fleet boss. No warning box; the details list names the boss.'
+  ),
 };
 
 export const NotFleetBossPhone: Story = { ...NotFleetBoss, ...phone };

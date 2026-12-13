@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { userEvent, within } from 'storybook/test';
-import { CalendarEventFleetOp, CommunityMembersMenu, CorpMembersMenu } from './fleetAppMenusParts';
+import {
+  CalendarEventFleetOp,
+  CommunityMembersMenu,
+  ContactsWithNotes,
+  CorpMembersMenu,
+  StandingNoteDialog,
+} from './fleetAppMenusParts';
 import { FLEET_SHELL } from './fleetOpsShell';
 
 const meta = {
@@ -64,3 +70,21 @@ export const CalendarEventDialog: Story = {
   },
   render: () => <CalendarEventFleetOp />,
 };
+
+export const StandingAndNote: Story = {
+  parameters: {
+    docs: {
+      description: { story: '@summary Set a pilot standing and keep a note from any fleet row.' },
+    },
+  },
+  render: () => <StandingNoteDialog />,
+};
+
+export const ContactNotes: Story = {
+  parameters: {
+    shell: { path: '/contacts', scopes: FLEET_SHELL.scopes },
+    docs: { description: { story: '@summary The note shows on Contacts beside the standing.' } },
+  },
+  render: () => <ContactsWithNotes />,
+};
+export const ContactNotesPhone: Story = { ...ContactNotes, ...PHONE };

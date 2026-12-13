@@ -22,6 +22,7 @@ import {
 import { Pill } from '@/components/ui/Pill';
 import { OPS, VIEWER, type MockOp, type OpAudience } from './fleetOpsFixtures';
 import { StatePill } from './fleetOpsSharedParts';
+import { NewComponent } from './NewComponent';
 
 export type ListTab = 'upcoming' | 'live' | 'past';
 
@@ -68,6 +69,7 @@ function columns(tab: ListTab, phone: boolean): DataTableColumn<MockOp>[] {
       id: 'title',
       header: 'Fleet op',
       primary: true,
+      sortValue: (op) => op.title,
       render: (op) => (
         <span className="inline-flex flex-wrap items-center gap-2">
           <Link to={hrefFor(op)} className={entityLinkClassName('font-semibold')}>
@@ -77,17 +79,30 @@ function columns(tab: ListTab, phone: boolean): DataTableColumn<MockOp>[] {
         </span>
       ),
     },
-    { id: 'start', header: 'Starts', render: (op) => op.startsAt },
+    {
+      id: 'start',
+      header: 'Starts',
+      sortValue: (op) => OPS.findIndex((o) => o.id === op.id),
+      render: (op) => op.startsAt,
+    },
     {
       id: 'audience',
       header: 'Audience',
+      sortValue: (op) => op.audienceName,
       render: (op) => (phone ? op.audienceName : <Pill>{op.audienceName}</Pill>),
     },
-    { id: 'fc', header: 'Run by', phoneHidden: true, render: (op) => op.creator },
+    {
+      id: 'fc',
+      header: 'Run by',
+      phoneHidden: true,
+      sortValue: (op) => op.creator,
+      render: (op) => op.creator,
+    },
     {
       id: 'doctrine',
       header: 'Doctrine',
       phoneHidden: true,
+      sortValue: (op) => op.doctrine ?? '',
       render: (op) => op.doctrine ?? 'Any ship',
     },
     {
@@ -105,6 +120,7 @@ function columns(tab: ListTab, phone: boolean): DataTableColumn<MockOp>[] {
             header: 'Waiting',
             align: 'right' as const,
             stackAffix: { after: ' waiting' },
+            sortValue: (op: MockOp) => op.waiting,
             render: (op: MockOp) => op.waiting,
           },
         ]
@@ -127,6 +143,14 @@ export function FleetOpsList({
   const [audiences, setAudiences] = useState<readonly OpAudience[]>(initialAudiences);
   const inTab = (id: ListTab) =>
     empty ? [] : PAST_OPS.filter((op) => TAB_STATES[id].includes(op.state));
+  const tabs = (
+    [
+      { id: 'upcoming', label: 'Upcoming', count: inTab('upcoming').length },
+      { id: 'live', label: 'Live', count: inTab('live').length },
+      { id: 'past', label: 'Past' },
+    ] as const
+  ).filter(({ id }) => inTab(id).length > 0);
+  const hasHistory = inTab('past').length > 0;
   const rows = inTab(tab).filter((op) => audiences.length === 0 || audiences.includes(op.audience));
   const phone = useIsPhone();
   const shownColumns = usePhoneColumns(columns(tab, phone));
@@ -141,24 +165,29 @@ export function FleetOpsList({
         title="Fleets"
         actions={
           <>
-            <Link to="/fleets/stats" className={buttonClassName({})}>
-              Fleet stats
-            </Link>
+            {hasHistory && (
+              <>
+                <Link to="/fleets/payouts" className={buttonClassName({})}>
+                  Payouts
+                </Link>
+                <Link to="/fleets/stats" className={buttonClassName({})}>
+                  Fleet stats
+                </Link>
+              </>
+            )}
             <Button variant="primary">New fleet op</Button>
           </>
         }
       />
-      <Tabs
-        tabsId={tabsId}
-        label="Fleet ops by time"
-        value={tab}
-        onChange={(id) => setTab(id as ListTab)}
-        tabs={[
-          { id: 'upcoming', label: 'Upcoming', count: inTab('upcoming').length },
-          { id: 'live', label: 'Live', count: inTab('live').length },
-          { id: 'past', label: 'Past' },
-        ]}
-      />
+      {tabs.length > 0 && (
+        <Tabs
+          tabsId={tabsId}
+          label="Fleet ops by time"
+          value={tab}
+          onChange={(id) => setTab(id as ListTab)}
+          tabs={[...tabs]}
+        />
+      )}
       <TabPanel tabsId={tabsId} tabId={tab} className="space-y-3">
         {!empty && (
           <div role="group" aria-label="Audience" className="flex flex-wrap gap-2">
@@ -222,6 +251,77 @@ export function FleetOpsList({
           </Panel>
         )}
       </TabPanel>
+    </div>
+  );
+}
+
+interface PayoutRow {
+  readonly id: string;
+  readonly name: string;
+  readonly op: MockOp;
+  readonly share: string;
+  readonly status: string;
+  readonly paid: boolean;
+}
+
+const PAYOUT_ROWS: readonly PayoutRow[] = [
+  {
+    id: 'pay-1',
+    name: 'Home defence loot split',
+    op: OPS[0]!,
+    share: '412.6M ISK to split',
+    status: '24 of 31 paid',
+    paid: false,
+  },
+  {
+    id: 'pay-2',
+    name: 'Ice belt ore',
+    op: PAST_OPS[5]!,
+    share: 'Your share 38.2M ISK',
+    status: 'You are paid',
+    paid: true,
+  },
+];
+
+const payoutColumns: DataTableColumn<PayoutRow>[] = [
+  {
+    id: 'payout',
+    header: 'Payout',
+    primary: true,
+    sortValue: (p) => p.name,
+    render: (p) => <span className="font-medium text-accent">{p.name}</span>,
+  },
+  { id: 'op', header: 'Fleet op', sortValue: (p) => p.op.title, render: (p) => p.op.title },
+  { id: 'share', header: 'Amount', sortValue: (p) => p.share, render: (p) => p.share },
+  {
+    id: 'status',
+    header: 'Status',
+    align: 'right',
+    cardCorner: true,
+    sortValue: (p) => p.status,
+    render: (p) => <Pill tone={p.paid ? 'success' : 'warning'}>{p.status}</Pill>,
+  },
+];
+
+export function FleetPayoutsPage() {
+  return (
+    <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
+      <Link to="/fleets" className={entityLinkClassName('text-sm')}>
+        ‹ Fleets
+      </Link>
+      <PageHeader title="Fleet payouts" actions={<Button>New payout</Button>} />
+      <Panel padded={false}>
+        <NewComponent name="FleetPayoutsPage">
+          <DataTable
+            label="Fleet payouts"
+            stackLayout="dense"
+            columns={payoutColumns}
+            rows={PAYOUT_ROWS}
+            rowKey={(p) => p.id}
+            onRowClick={() => undefined}
+          />
+        </NewComponent>
+      </Panel>
     </div>
   );
 }

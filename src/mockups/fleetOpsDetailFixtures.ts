@@ -7,6 +7,7 @@ export interface MockSignUp {
   readonly shipTypeId: number;
   readonly answer: 'coming' | 'maybe';
   readonly when: string;
+  readonly order: number;
 }
 
 export const SIGN_UPS: readonly MockSignUp[] = PILOTS.map((pilot, index) => ({
@@ -16,6 +17,7 @@ export const SIGN_UPS: readonly MockSignUp[] = PILOTS.map((pilot, index) => ({
   shipTypeId: pilot.shipTypeId,
   answer: index === 3 ? 'maybe' : 'coming',
   when: ['2 days ago', '2 days ago', 'Yesterday', '5h ago', '20m ago'][index]!,
+  order: index,
 }));
 
 export interface MockInterval {

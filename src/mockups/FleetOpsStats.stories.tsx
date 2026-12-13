@@ -8,7 +8,9 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     shell: FLEET_SHELL,
-    docs: { description: { component: 'New components in this mockup: RoleCoverage.' } },
+    docs: {
+      description: { component: 'New components in this mockup: StatCallouts, GoneQuietList.' },
+    },
   },
 } satisfies Meta;
 
@@ -17,7 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Stats: Story = {
   render: () => <FleetOpsStats />,
-  parameters: { docs: { description: { story: 'Regulars, gone quiet, FCs and role coverage.' } } },
+  parameters: { docs: { description: { story: 'Regulars, gone quiet with Archive, and FCs.' } } },
 };
 
 export const StatsPhone: Story = {

@@ -64,6 +64,8 @@ Read scope is `esi-fleets.read_fleet.v1`, write scope `esi-fleets.write_fleet.v1
 - Members: invite, move, change role, kick.
 - Not available: creating a fleet, passing boss, voice or registration settings. No join-request call either; the request is still open (https://github.com/esi/esi-issues/issues/897).
 
+Contacts (compatibility date 2026-11-01 spec, https://esi.evetech.net/meta/openapi.json): a character's own contacts can be added, edited and removed (POST, PUT, DELETE `/characters/{id}/contacts`, scope `esi-characters.write_contacts.v1`: standing, labels, watched). Corporation and alliance contacts are read only. No endpoint carries a contact note.
+
 ## 3. Calendar
 
 ESI **cannot create, edit or delete events**. The only calendar write is the response [spec].

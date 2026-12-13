@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
-  Button,
   CharacterAvatar,
-  DataTable,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  entityLinkClassName,
+  FilterChip,
+  IconButton,
   Modal,
   StatChip,
   StatChips,
@@ -17,78 +14,71 @@ import {
   useTabsId,
   type TabItem,
 } from '@/components/ui';
+import * as Icon from '@/components/ui/icons';
 import { CorporationLogoGlyph } from '@/features/character/CorporationLogoGlyph';
 import { allianceLogoUrl } from '@/lib/eveImages';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { FleetOpLink } from './fleetAppSrpParts';
-import { OPS } from './fleetOpsFixtures';
 import type { InfoSubject } from './fleetShellShowInfoFixtures';
+import { FleetGlyph } from './fleetOpsShell';
 import { NewComponent } from './NewComponent';
 
-function FleetPilotActions() {
-  return (
-    <NewComponent name="FleetPilotInfoActions">
-      <div className="flex flex-wrap gap-2 pt-1">
-        <Button size="sm">Invite to fleet</Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm">Add to a fleet op</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {OPS.filter((op) => op.state === 'planned' && op.creator === 'Aria Voss').map((op) => (
-              <DropdownMenuItem key={op.id}>{`${op.title} · ${op.startsAt}`}</DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>New op</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </NewComponent>
-  );
+const KINDS = ['All', 'Wallet', 'Contracts', 'Mail', 'Kills', 'Fleet ops'] as const;
+
+interface FlownTogether {
+  readonly id: string;
+  readonly title: string;
+  readonly when: string;
+  readonly detail: string;
 }
 
-function FleetOpsTab({
-  fleets,
-  name,
-}: {
-  fleets: NonNullable<InfoSubject['fleets']>;
-  name: string;
-}) {
+const FLOWN: readonly FlownTogether[] = [
+  {
+    id: 'op-1',
+    title: 'Home defence: Ferox roam',
+    when: 'Today',
+    detail: 'Mira 66 min in a Claymore · you 74 min',
+  },
+  {
+    id: 'op-5',
+    title: 'Structure bash: Fountain',
+    when: 'Tue 8 Dec',
+    detail: 'Mira 54 min in a Claymore · you 60 min',
+  },
+  {
+    id: 'op-5',
+    title: 'Gate camp, Y-2ANO',
+    when: 'Sat 5 Dec',
+    detail: 'Mira 48 min in a Claymore · you 48 min',
+  },
+];
+
+function FleetInteractions() {
+  const [kind, setKind] = useState<(typeof KINDS)[number]>('Fleet ops');
   return (
-    <NewComponent name="FleetOpsInfoTab">
+    <NewComponent name="FleetInteractionKind">
       <div className="space-y-3">
-        <StatChips>
-          {fleets.figures.map((figure) => (
-            <StatChip key={figure.label} label={figure.label} value={figure.value} />
+        <div role="group" aria-label="Kind" className="flex flex-wrap gap-2">
+          {KINDS.map((id) => (
+            <FilterChip key={id} label={id} selected={kind === id} onToggle={() => setKind(id)} />
           ))}
+        </div>
+        <StatChips>
+          <StatChip label="Ops together" value="4" emphasis />
+          <StatChip label="First flown" value="Nov 2026" />
         </StatChips>
-        <DataTable
-          label="Fleet ops"
-          stackLayout="dense"
-          rows={fleets.ops}
-          rowKey={(op) => op.id}
-          columns={[
-            { id: 'op', header: 'Op', render: (op) => <FleetOpLink op={op} />, primary: true },
-            { id: 'when', header: 'When', render: (op) => op.when },
-            {
-              id: 'theirs',
-              header: fleets.theirsHeader,
-              stackAffix:
-                fleets.theirsHeader === 'Pilots seen'
-                  ? { after: ' pilots' }
-                  : { before: `${name} ` },
-              render: (op) => op.theirs,
-            },
-            {
-              id: 'yours',
-              header: 'Your time',
-              stackAffix: { before: 'you ' },
-              render: (op) => op.yours,
-              align: 'right',
-            },
-          ]}
-        />
-        <p className="text-xs text-text-dim">Only ops you are in the audience of are counted.</p>
+        <ul className="divide-y divide-line text-sm">
+          {FLOWN.map((row) => (
+            <li key={row.title} className="flex flex-wrap justify-between gap-x-3 py-2">
+              <span className="min-w-0">
+                <Link to={`/fleets/${row.id}`} className={entityLinkClassName()}>
+                  {row.title}
+                </Link>
+                <span className="block text-xs text-text-dim">{row.detail}</span>
+              </span>
+              <span className="text-xs text-text-dim">{row.when}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </NewComponent>
   );
@@ -97,9 +87,11 @@ function FleetOpsTab({
 export function FleetShowInfo({
   subject,
   initialTab,
+  boss = false,
 }: {
   subject: InfoSubject;
   initialTab: string;
+  boss?: boolean;
 }) {
   const { t } = useTranslation();
   const tabsId = useTabsId();
@@ -114,7 +106,6 @@ export function FleetShowInfo({
     interactions: t('interactions.tab'),
   };
   const tabs: TabItem[] = subject.tabs.map((id) => ({ id, label: labels[id] }));
-  if (subject.fleets) tabs.push({ id: 'fleets', label: 'Fleet ops' });
 
   return (
     <Modal
@@ -122,9 +113,28 @@ export function FleetShowInfo({
       onClose={() => setOpen(false)}
       title={subject.name}
       placement={isPhone ? 'sheet-full' : 'wide'}
+      titleActions={
+        <span className="inline-flex items-center gap-1">
+          {boss && (
+            <NewComponent name="InviteToFleetAction">
+              <IconButton
+                size="sm"
+                label="Invite to your fleet"
+                tooltip="Invite to your fleet"
+                icon={<FleetGlyph />}
+              />
+            </NewComponent>
+          )}
+          <IconButton
+            size="sm"
+            label="Open in EVE"
+            tooltip="Open in EVE"
+            icon={<Icon.External />}
+          />
+        </span>
+      }
     >
       <div className="space-y-3">
-        {subject.characterId !== undefined && <FleetPilotActions />}
         <Tabs
           tabsId={tabsId}
           tabs={tabs}
@@ -133,8 +143,8 @@ export function FleetShowInfo({
           label={t('publicInfo.tabsLabel')}
         />
         <TabPanel tabsId={tabsId} tabId={tab}>
-          {tab === 'fleets' && subject.fleets ? (
-            <FleetOpsTab fleets={subject.fleets} name={subject.name.split(' ')[0]!} />
+          {tab === 'interactions' ? (
+            <FleetInteractions />
           ) : (
             <div className="flex items-center gap-3">
               {subject.characterId !== undefined && (

@@ -1,22 +1,42 @@
 import { usePhoneColumns } from './fleetPhoneColumns';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { NewComponent } from './NewComponent';
 import {
+  Button,
   DataTable,
   entityLinkClassName,
   PageHeader,
   Panel,
-  ProgressBar,
   SegmentedControl,
-  StatChip,
-  StatChips,
   type DataTableColumn,
 } from '@/components/ui';
-import { NewComponent } from './NewComponent';
-import { REGULARS, type FleetRole, type MockRegular } from './fleetOpsFixtures';
-import { PilotName } from './fleetOpsSharedParts';
+import { REGULARS, type MockRegular } from './fleetOpsFixtures';
+import { PilotName, StatCallouts } from './fleetOpsSharedParts';
+
+const seen = (days: number) => (days === 0 ? 'today' : `${days} days ago`);
+
+const showRate = (r: MockRegular) => (r.showRate === null ? 'No sign-ups' : `${r.showRate}%`);
+
+const pilotColumn: DataTableColumn<MockRegular> = {
+  id: 'pilot',
+  header: 'Pilot',
+  primary: true,
+  sortValue: (r) => r.name,
+  render: (r) => <PilotName name={r.name} />,
+};
+
+const rateColumn: DataTableColumn<MockRegular> = {
+  id: 'rate',
+  header: 'Show rate',
+  align: 'right',
+  stackAffix: { before: 'shows ' },
+  sortValue: (r) => r.showRate ?? -1,
+  render: showRate,
+};
 
 const regularColumns: DataTableColumn<MockRegular>[] = [
-  { id: 'pilot', header: 'Pilot', primary: true, render: (r) => <PilotName name={r.name} /> },
+  pilotColumn,
   {
     id: 'ops30',
     header: 'Ops, 30 days',
@@ -46,14 +66,48 @@ const regularColumns: DataTableColumn<MockRegular>[] = [
     render: (r) => `${Math.floor(r.minutes30 / 60)}h ${r.minutes30 % 60}m`,
     sortValue: (r) => r.minutes30,
   },
-  { id: 'last', header: 'Last seen', stackAffix: { before: 'seen ' }, render: (r) => r.lastSeen },
+  rateColumn,
+  {
+    id: 'last',
+    header: 'Last seen',
+    stackAffix: { before: 'seen ' },
+    sortValue: (r) => -r.lastSeenDays,
+    render: (r) => seen(r.lastSeenDays),
+  },
 ];
 
-const quietColumns: DataTableColumn<MockRegular>[] = regularColumns
-  .filter((c) => c.id !== 'ops30' && c.id !== 'minutes')
-  .map((c) =>
-    c.id === 'ops90' ? { ...c, phoneHidden: false, stackAffix: { after: ' ops in 90 days' } } : c
-  );
+function quietColumns(onArchive: (name: string) => void): DataTableColumn<MockRegular>[] {
+  return [
+    pilotColumn,
+    {
+      id: 'ops90',
+      header: 'Ops, 90 days',
+      align: 'right',
+      stackAffix: { after: ' ops in 90 days' },
+      sortValue: (r) => r.ops90,
+      render: (r) => r.ops90,
+    },
+    rateColumn,
+    {
+      id: 'last',
+      header: 'Last seen',
+      cardCorner: true,
+      sortValue: (r) => -r.lastSeenDays,
+      render: (r) => seen(r.lastSeenDays),
+    },
+    {
+      id: 'archive',
+      header: 'Actions',
+      align: 'right',
+      stackEdge: 'below',
+      render: (r) => (
+        <Button size="sm" onClick={() => onArchive(r.name)}>
+          Archive
+        </Button>
+      ),
+    },
+  ];
+}
 
 interface FcRow {
   readonly name: string;
@@ -69,9 +123,16 @@ const FCS: readonly FcRow[] = [
 ];
 
 const fcColumns: DataTableColumn<FcRow>[] = [
-  { id: 'fc', header: 'FC', primary: true, render: (r) => <PilotName name={r.name} /> },
+  {
+    id: 'fc',
+    header: 'FC',
+    primary: true,
+    sortValue: (r) => r.name,
+    render: (r) => <PilotName name={r.name} />,
+  },
   {
     id: 'ops',
+    sortValue: (r) => r.ops,
     header: 'Ops run',
     align: 'right',
     cardCorner: true,
@@ -84,6 +145,7 @@ const fcColumns: DataTableColumn<FcRow>[] = [
   },
   {
     id: 'pilots',
+    sortValue: (r) => r.pilots,
     header: 'Avg pilots',
     align: 'right',
     stackAffix: { after: ' pilots on average' },
@@ -91,6 +153,7 @@ const fcColumns: DataTableColumn<FcRow>[] = [
   },
   {
     id: 'show',
+    sortValue: (r) => r.showUp,
     header: 'Show rate',
     align: 'right',
     stackAffix: { after: ' showed up' },
@@ -98,6 +161,7 @@ const fcColumns: DataTableColumn<FcRow>[] = [
   },
   {
     id: 'length',
+    sortValue: (r) => r.length,
     header: 'Avg length',
     align: 'right',
     stackAffix: { after: ' long' },
@@ -105,21 +169,10 @@ const fcColumns: DataTableColumn<FcRow>[] = [
   },
 ];
 
-const COVERAGE: readonly { role: FleetRole; pilots: number; need: number }[] = [
-  { role: 'DPS', pilots: 38, need: 25 },
-  { role: 'Logistics', pilots: 5, need: 6 },
-  { role: 'Boosts', pilots: 1, need: 2 },
-  { role: 'Tackle', pilots: 9, need: 3 },
-  { role: 'Scout', pilots: 2, need: 2 },
-];
-
-function coverageGap(pilots: number, need: number) {
-  if (pilots === need) return 'met';
-  return pilots > need ? `${pilots - need} over` : `${need - pilots} short`;
-}
-
 export function FleetOpsStats() {
+  const [archived, setArchived] = useState<ReadonlySet<string>>(new Set(['Sol Imari']));
   const regulars = usePhoneColumns(regularColumns);
+  const quiet = REGULARS.filter((r) => r.ops30 === 0 && !archived.has(r.name));
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <Link to="/fleets" className={entityLinkClassName('text-sm')}>
@@ -135,19 +188,19 @@ export function FleetOpsStats() {
             options={[
               { value: 'mine', label: 'Mine' },
               { value: 'corp', label: 'Corp' },
-              { value: 'alliance', label: 'Alliance' },
+              { value: 'community', label: 'Community' },
             ]}
           />
         }
       />
-      <Panel title="Last 30 days">
-        <StatChips>
-          <StatChip label="Ops run" value="15" emphasis />
-          <StatChip label="Pilots seen" value="58" />
-          <StatChip label="Average fleet" value="27" />
-          <StatChip label="Gone quiet" value="7" tone="warning" />
-        </StatChips>
-      </Panel>
+      <StatCallouts
+        items={[
+          { label: 'Ops run', value: '15', note: 'last 30 days' },
+          { label: 'Pilots seen', value: '58' },
+          { label: 'Average fleet', value: '27' },
+          { label: 'Gone quiet', value: String(quiet.length) },
+        ]}
+      />
       <Panel title="Regulars" padded={false}>
         <DataTable
           label="Regulars"
@@ -158,14 +211,28 @@ export function FleetOpsStats() {
           defaultSort={{ columnId: 'ops30', direction: 'desc' }}
         />
       </Panel>
-      <Panel title="Gone quiet" meta="Not seen in 30 days, sample shown" padded={false}>
-        <DataTable
-          label="Gone quiet"
-          stackLayout="dense"
-          columns={quietColumns}
-          rows={REGULARS.filter((r) => r.ops30 === 0)}
-          rowKey={(r) => r.name}
-        />
+      <Panel
+        title="Gone quiet"
+        meta="Seen in the last 90 days, not in the last 30"
+        actions={
+          archived.size > 0 && (
+            <Button size="sm" onClick={() => setArchived(new Set())}>
+              Restore {archived.size} archived
+            </Button>
+          )
+        }
+        padded={false}
+      >
+        <NewComponent name="GoneQuietList">
+          <DataTable
+            label="Gone quiet"
+            stackLayout="dense"
+            columns={quietColumns((name) => setArchived(new Set([...archived, name])))}
+            rows={quiet}
+            rowKey={(r) => r.name}
+            defaultSort={{ columnId: 'last', direction: 'desc' }}
+          />
+        </NewComponent>
       </Panel>
       <Panel title="FCs" padded={false}>
         <DataTable
@@ -175,30 +242,6 @@ export function FleetOpsStats() {
           rows={FCS}
           rowKey={(r) => r.name}
         />
-      </Panel>
-      <Panel title="Roles flown" meta="against a usual fleet">
-        <NewComponent name="RoleCoverage">
-          <ul className="space-y-3 text-sm">
-            {COVERAGE.map((c) => (
-              <li
-                key={c.role}
-                className="grid max-w-xl grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3"
-              >
-                <span>{c.role}</span>
-                <ProgressBar
-                  label={`${c.role} coverage`}
-                  value={c.pilots}
-                  max={c.need}
-                  tone={c.pilots >= c.need ? 'success' : 'warning'}
-                  decorative
-                />
-                <span className="min-w-28 text-right tabular-nums text-text-dim">
-                  {c.pilots} of {c.need}, {coverageGap(c.pilots, c.need)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </NewComponent>
       </Panel>
     </div>
   );

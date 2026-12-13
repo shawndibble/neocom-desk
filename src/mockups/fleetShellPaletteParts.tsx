@@ -51,7 +51,7 @@ const STATE_ORDER: Record<MockOp['state'], number> = {
   cancelled: 3,
 };
 
-const OP_ROWS: readonly Row[] = [...OPS]
+const OP_ROWS: readonly Row[] = OPS.filter((op) => op.state === 'live' || op.state === 'planned')
   .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state])
   .map((op) => ({
     id: op.id,

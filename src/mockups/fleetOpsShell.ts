@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/icons';
+import { createElement, type SVGProps } from 'react';
 import { db } from '@/db';
 import { ESI_REGISTRY } from '@/esi/registry';
 import { ACTIVE_CHARACTER_KEY } from '@/stores/activeCharacter';
@@ -36,4 +36,17 @@ export const FLEET_SHELL: AppShellParameters = {
   seed: signInViewer,
 };
 
-export const FleetGlyph = Icon.ScheduledPush;
+const SHIP = 'M0-34 28 30 0 17-28 30Z';
+
+export function FleetGlyph({
+  size = '1em',
+  ...rest
+}: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return createElement(
+    'svg',
+    { width: size, height: size, viewBox: '0 0 256 256', fill: 'currentColor', ...rest },
+    ['translate(128 62)', 'translate(62 176)', 'translate(194 176)'].map((transform) =>
+      createElement('path', { key: transform, d: SHIP, transform: `${transform} scale(1.25)` })
+    )
+  );
+}

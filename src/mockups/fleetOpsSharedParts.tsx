@@ -68,12 +68,52 @@ export function TrackingStatusChip({ status, action }: { status: Tracking; actio
 const pilotId = (name: string) =>
   [...PILOTS, ...WAITING_PILOTS, ...NOT_SEEN_PILOTS].find((p) => p.name === name)?.id ?? 2112000009;
 
-export function PilotName({ name, portrait = true }: { name: string; portrait?: boolean }) {
+export function PilotName({
+  name,
+  portrait = true,
+  mark,
+  detail,
+}: {
+  name: string;
+  portrait?: boolean;
+  mark?: ReactNode;
+  detail?: ReactNode;
+}) {
   return (
     <span className="inline-flex items-center gap-2">
-      {portrait && <CharacterAvatar characterId={pilotId(name)} size="sm" />}
-      <CharacterLink id={pilotId(name)}>{name}</CharacterLink>
+      {portrait && <CharacterAvatar characterId={pilotId(name)} size={detail ? 'md' : 'sm'} />}
+      <span className="min-w-0">
+        <span className="flex items-center gap-1.5">
+          <CharacterLink id={pilotId(name)}>{name}</CharacterLink>
+          {mark}
+        </span>
+        {detail && (
+          <span className="flex flex-wrap items-center gap-x-1.5 text-xs font-normal text-text-dim">
+            {detail}
+          </span>
+        )}
+      </span>
     </span>
+  );
+}
+
+export function StatCallouts({
+  items,
+}: {
+  items: readonly { label: string; value: string; note?: string }[];
+}) {
+  return (
+    <NewComponent name="StatCallouts">
+      <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {items.map((item) => (
+          <div key={item.label} className="rounded-xs border border-line bg-panel-2 px-3 py-2">
+            <dt className="text-xs text-text-dim">{item.label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{item.value}</dd>
+            {item.note && <dd className="text-xs text-text-dim">{item.note}</dd>}
+          </div>
+        ))}
+      </dl>
+    </NewComponent>
   );
 }
 

@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CorpFleetBoard, EmptyFleetBoard, OverviewFleetBoard } from './fleetShellWidgetsParts';
+import {
+  CorpFleetBoard,
+  EmptyFleetBoard,
+  FleetWidgetSizes,
+  OverviewFleetBoard,
+} from './fleetShellWidgetsParts';
 
 const meta = {
   title: 'mockups/FleetShellWidgets',
@@ -41,3 +46,28 @@ export const CorpBoard: Story = {
 };
 
 export const CorpBoardPhone: Story = { ...CorpBoard, globals: PHONE };
+
+export const SizesNumber: Story = {
+  parameters: {
+    docs: { description: { story: '@summary Number view at S, M, L and full width.' } },
+  },
+  render: () => <FleetWidgetSizes view="number" />,
+};
+
+export const SizesTable: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: '@summary Table view at S, M, L and full width; columns drop as it narrows.',
+      },
+    },
+  },
+  render: () => <FleetWidgetSizes view="table" />,
+};
+
+export const SizesChart: Story = {
+  parameters: {
+    docs: { description: { story: '@summary Turnout chart at S, M, L and full width.' } },
+  },
+  render: () => <FleetWidgetSizes view="chart" />,
+};

@@ -1,11 +1,19 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Modal, Panel, Radio } from '@/components/ui';
+import { Button, Modal, Panel, TextInput } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { PERMISSIONS, WRITE_GROUPS } from '@/esi/registry';
 import { NewComponent } from './NewComponent';
 
-function PermissionRow({ label, caption }: { label: string; caption: string }) {
+function PermissionRow({
+  label,
+  caption,
+  status = 'Not granted',
+}: {
+  label: string;
+  caption: string;
+  status?: string;
+}) {
   return (
     <li className="flex items-center justify-between gap-4 border-t border-line py-2">
       <div className="min-w-0 flex-1">
@@ -13,8 +21,8 @@ function PermissionRow({ label, caption }: { label: string; caption: string }) {
         <div className="text-text-dim">{caption}</div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <span className="text-text-dim">Not granted</span>
-        <Button size="sm">Grant</Button>
+        <span className="text-text-dim">{status}</span>
+        {status === 'Not granted' && <Button size="sm">Grant</Button>}
       </div>
     </li>
   );
@@ -30,6 +38,7 @@ export function FleetPermissionRows() {
             <ul className="pt-4 sm:pt-0">
               <PermissionRow
                 label="Fleet"
+                status="On by default"
                 caption="Who is in your fleet, their ships and systems. Only works while you are fleet boss."
               />
               <PermissionRow
@@ -55,6 +64,10 @@ export function FleetPermissionRows() {
                 <PermissionRow
                   label="Fleet invites"
                   caption="Send fleet invites to pilots when you press Invite."
+                />
+                <PermissionRow
+                  label="Contact standings"
+                  caption="Set a pilot's standing from Neocom Desk. It changes your in-game contacts."
                 />
               </ul>
             </NewComponent>
@@ -98,6 +111,12 @@ export function FleetFaqEntry() {
                 </span>
               </li>
               <li>
+                Corp and Community ops{' '}
+                <span className="text-text-dim">
+                  until the corp or Community deletes them. Officers and admins see all of them.
+                </span>
+              </li>
+              <li>
                 Waitlist fits <span className="text-text-dim">until the op ends</span>
               </li>
             </StoreList>
@@ -109,21 +128,6 @@ export function FleetFaqEntry() {
 }
 
 export function DeleteDataWithAttendance() {
-  const [choice, setChoice] = useState<'remove' | 'keep'>('remove');
-  const option = (value: 'remove' | 'keep', label: string, hint: string) => (
-    <label className="flex cursor-pointer gap-2 py-1.5 touch:min-h-11">
-      <Radio
-        name="attendance"
-        checked={choice === value}
-        onChange={() => setChoice(value)}
-        className="mt-0.5"
-      />
-      <span>
-        <span className="block text-text">{label}</span>
-        <span className="block text-xs text-text-dim">{hint}</span>
-      </span>
-    </label>
-  );
   return (
     <Modal
       open
@@ -141,22 +145,42 @@ export function DeleteDataWithAttendance() {
           This permanently deletes your characters&apos; synced data from the sync server and erases
           all app data from this device. The page then reloads.
         </p>
-        <NewComponent name="AttendanceDeleteChoice">
-          <fieldset>
-            <legend className="font-semibold text-text">Your Fleet Op attendance</legend>
-            {option(
-              'remove',
-              'Remove me from attendance',
-              'Removed from our server. Copies already downloaded by others stay.'
-            )}
-            {option(
-              'keep',
-              'Leave it in the op reports',
-              'They stay up to 30 days on our server and 1 year on devices that have them.'
-            )}
-          </fieldset>
+        <NewComponent name="FleetOpDeleteNote">
+          <div className="space-y-2">
+            <h3 className="font-semibold text-text">Your fleet ops</h3>
+            <StoreList>
+              <li>Deleted: ops you ran for yourself, your alliance or a public link.</li>
+              <li>Kept: corp and Community ops. They belong to the corp or the Community.</li>
+              <li>Kept: your time in fleets other pilots recorded.</li>
+            </StoreList>
+          </div>
         </NewComponent>
       </div>
     </Modal>
+  );
+}
+
+export function WatchlistSettings() {
+  return (
+    <div className="mx-auto max-w-2xl p-4">
+      <NewComponent name="WatchlistSettingsPanel">
+        <Panel title="Watchlist" meta="Brave Mining Co">
+          <div className="space-y-3 text-sm">
+            <p className="text-text-dim">
+              One list for your corp. Vetting and fleet public checks both read it.
+            </p>
+            <ul className="divide-y divide-line">
+              {['Unknown Holdings', 'Red Tide Syndicate'].map((name) => (
+                <li key={name} className="flex items-center justify-between gap-2 py-2">
+                  <span>{name}</span>
+                  <Button size="sm">Remove</Button>
+                </li>
+              ))}
+            </ul>
+            <TextInput aria-label="Add to watchlist" placeholder="Pilot, corp or alliance" />
+          </div>
+        </Panel>
+      </NewComponent>
+    </div>
   );
 }

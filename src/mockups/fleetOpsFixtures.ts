@@ -2,7 +2,8 @@ import { SAMPLE_CHARACTERS, samplePortraitDataUri } from '@/storybook/sampleData
 
 export type OpState = 'planned' | 'live' | 'done' | 'cancelled';
 export type OpAudience = 'me' | 'community' | 'corp' | 'alliance' | 'link';
-export type FleetRole = 'DPS' | 'Logistics' | 'Boosts' | 'Tackle' | 'Scout';
+export type FleetRole =
+  'DPS' | 'Logistics' | 'Boosts' | 'Tackle' | 'Scout' | 'Miner' | 'Hauler' | 'Defence';
 
 export const VIEWER = 'Aria Voss';
 
@@ -196,8 +197,7 @@ export const PILOTS: readonly MockPilot[] = [
 
 export interface MockWaiter {
   readonly pilot: MockPilot;
-  readonly waited: string;
-  readonly fit: 'ok' | 'skills-missing' | 'not-shared';
+  readonly waited: number;
 }
 
 export const WAITING_PILOTS: readonly MockPilot[] = [
@@ -212,9 +212,9 @@ export const WAITING_PILOTS: readonly MockPilot[] = [
 ];
 
 export const WAITLIST: readonly MockWaiter[] = [
-  { pilot: WAITING_PILOTS[0]!, waited: '6m', fit: 'ok' },
-  { pilot: WAITING_PILOTS[1]!, waited: '4m', fit: 'skills-missing' },
-  { pilot: WAITING_PILOTS[2]!, waited: '1m', fit: 'not-shared' },
+  { pilot: WAITING_PILOTS[0]!, waited: 6 },
+  { pilot: WAITING_PILOTS[1]!, waited: 4 },
+  { pilot: WAITING_PILOTS[2]!, waited: 1 },
 ];
 
 export const DOCTRINE_HULLS: readonly {
@@ -234,15 +234,134 @@ export interface MockRegular {
   readonly ops30: number;
   readonly ops90: number;
   readonly minutes30: number;
-  readonly lastSeen: string;
+  readonly showRate: number | null;
+  readonly lastSeenDays: number;
 }
 
 export const REGULARS: readonly MockRegular[] = [
-  { name: 'Aria Voss', ops30: 11, ops90: 29, minutes30: 812, lastSeen: 'today' },
-  { name: 'Kade Orrin', ops30: 9, ops90: 27, minutes30: 640, lastSeen: 'today' },
-  { name: 'Mira Teskanen', ops30: 4, ops90: 6, minutes30: 210, lastSeen: '3 days ago' },
-  { name: 'Jorund Hale', ops30: 0, ops90: 14, minutes30: 0, lastSeen: '41 days ago' },
+  { name: 'Aria Voss', ops30: 11, ops90: 29, minutes30: 812, showRate: 96, lastSeenDays: 0 },
+  { name: 'Kade Orrin', ops30: 9, ops90: 27, minutes30: 640, showRate: 88, lastSeenDays: 0 },
+  { name: 'Mira Teskanen', ops30: 4, ops90: 6, minutes30: 210, showRate: null, lastSeenDays: 3 },
+  { name: 'Jorund Hale', ops30: 0, ops90: 14, minutes30: 0, showRate: 71, lastSeenDays: 41 },
+  { name: 'Tovan Reyk', ops30: 0, ops90: 5, minutes30: 0, showRate: 40, lastSeenDays: 68 },
 ];
+
+export const FLEET_CAP = 256;
+export const FILTERS_FROM_ROWS = 20;
+
+export type OpType = 'combat' | 'mining' | 'hauling' | 'other';
+
+export const OP_TYPES: readonly { id: OpType; label: string; roles: readonly FleetRole[] }[] = [
+  { id: 'combat', label: 'Combat', roles: ['DPS', 'Logistics', 'Boosts', 'Tackle', 'Scout'] },
+  { id: 'mining', label: 'Mining', roles: ['Miner', 'Boosts', 'Hauler', 'Defence'] },
+  { id: 'hauling', label: 'Hauling', roles: ['Hauler', 'Defence', 'Scout'] },
+  { id: 'other', label: 'Other', roles: ['DPS', 'Logistics', 'Scout', 'Hauler'] },
+];
+
+export interface MockDoctrineFit {
+  readonly id: string;
+  readonly hull: string;
+  readonly typeId: number;
+  readonly name: string;
+  readonly role: FleetRole;
+  readonly want: number;
+  readonly modules: readonly string[];
+  readonly missingSkills: readonly string[];
+}
+
+export const DOCTRINE_FITS: readonly MockDoctrineFit[] = [
+  {
+    id: 'ferox',
+    hull: 'Ferox',
+    typeId: 16227,
+    name: 'Home defence rails',
+    role: 'DPS',
+    want: 25,
+    modules: [
+      '250mm Railgun II x6',
+      'Magnetic Field Stabilizer II x2',
+      'Large Shield Extender II x2',
+      'Tracking Enhancer II',
+    ],
+    missingSkills: [],
+  },
+  {
+    id: 'basilisk',
+    hull: 'Basilisk',
+    typeId: 11985,
+    name: 'Cap chain logi',
+    role: 'Logistics',
+    want: 6,
+    modules: ['Large Remote Shield Booster II x4', 'Large Remote Capacitor Transmitter II x2'],
+    missingSkills: ['Logistics Cruisers III', 'Capacitor Emission Systems IV'],
+  },
+  {
+    id: 'claymore',
+    hull: 'Claymore',
+    typeId: 22468,
+    name: 'Skirmish links',
+    role: 'Boosts',
+    want: 2,
+    modules: ['Skirmish Command Burst II x2', 'Large Shield Extender II x2'],
+    missingSkills: ['Command Ships I'],
+  },
+  {
+    id: 'sabre',
+    hull: 'Sabre',
+    typeId: 22456,
+    name: 'Bubbles',
+    role: 'Tackle',
+    want: 3,
+    modules: ['Interdiction Sphere Launcher I', '200mm AutoCannon II x6'],
+    missingSkills: [],
+  },
+];
+
+export type DoctrineMatch =
+  | { readonly state: 'full' }
+  | { readonly state: 'partial'; readonly missing: string[]; readonly extra: string[] }
+  | { readonly state: 'none' };
+
+export type SkillResult =
+  | { readonly state: 'ok' }
+  | { readonly state: 'missing'; readonly skills: string[]; readonly canFly: string[] }
+  | { readonly state: 'not-shared' };
+
+export interface MockFitCheck {
+  readonly doctrine: DoctrineMatch;
+  readonly skills: SkillResult;
+}
+
+const FULL_OK: MockFitCheck = { doctrine: { state: 'full' }, skills: { state: 'ok' } };
+
+export const FIT_CHECKS: Readonly<Record<string, MockFitCheck>> = {
+  'Jorund Hale': {
+    doctrine: {
+      state: 'partial',
+      missing: ['200mm AutoCannon II x2'],
+      extra: ['Nanofiber Internal Structure II'],
+    },
+    skills: { state: 'ok' },
+  },
+  'Seven Kestrel': { doctrine: { state: 'none' }, skills: { state: 'not-shared' } },
+  'Tovan Reyk': {
+    doctrine: { state: 'partial', missing: ['200mm AutoCannon II'], extra: [] },
+    skills: { state: 'ok' },
+  },
+  'Ilsa Varn': {
+    doctrine: { state: 'full' },
+    skills: { state: 'missing', skills: ['Command Ships I'], canFly: ['Ferox', 'Sabre'] },
+  },
+  'Dax Morrow': { doctrine: { state: 'none' }, skills: { state: 'not-shared' } },
+};
+
+export const fitCheckFor = (name: string): MockFitCheck => FIT_CHECKS[name] ?? FULL_OK;
+
+export const STANDINGS: Readonly<Record<string, { value: number; from: string }>> = {
+  'Mira Teskanen': { value: 5, from: 'Your contact' },
+  'Seven Kestrel': { value: -10, from: 'Corp standing' },
+  'Dax Morrow': { value: -5, from: 'Alliance standing' },
+};
 
 export const portraitFor = (name: string) => samplePortraitDataUri(name);
 export const ACTIVE_PILOT = SAMPLE_CHARACTERS[0];

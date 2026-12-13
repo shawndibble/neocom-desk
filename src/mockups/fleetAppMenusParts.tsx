@@ -1,5 +1,11 @@
+import { useState } from 'react';
 import {
   Button,
+  type DataTableColumn,
+  StandingIcon,
+  TextArea,
+  Field,
+  Fields,
   CharacterAvatar,
   DataTable,
   MenuGroup,
@@ -16,6 +22,7 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { Well } from '@/components/ui/Well';
+import { DialogFooter } from '@/components/ui/DialogFooter';
 import { KIND_TEXT } from '@/components/ui/kindTone';
 import { Pill } from '@/components/ui/Pill';
 import { CharacterRowMenu } from '@/features/corp/corpRowMenus';
@@ -42,6 +49,7 @@ function FleetPilotItems() {
     <NewComponent name="FleetPilotMenuItems">
       <div className="min-w-72 pt-1">
         <MenuItem>Invite to fleet</MenuItem>
+        <MenuItem>Standing and note…</MenuItem>
         <MenuSub>
           <MenuSubTrigger>Add to a fleet op</MenuSubTrigger>
           <MenuSubContent>
@@ -173,5 +181,119 @@ export function CalendarEventFleetOp() {
         </NewComponent>
       </div>
     </Modal>
+  );
+}
+
+const STANDING_STEPS = [-10, -5, 0, 5, 10] as const;
+
+export function StandingNoteDialog() {
+  const [standing, setStanding] = useState<(typeof STANDING_STEPS)[number]>(-5);
+  return (
+    <Modal
+      open
+      onClose={() => undefined}
+      title="Standing and note: Seven Kestrel"
+      footer={
+        <DialogFooter>
+          <Button variant="ghost">Cancel</Button>
+          <Button variant="primary">Save</Button>
+        </DialogFooter>
+      }
+    >
+      <NewComponent name="StandingNoteDialog">
+        <div className="space-y-4 p-4 text-sm">
+          <fieldset>
+            <legend className="mb-1 text-xs text-text-dim">
+              Your standing (changes your in-game contacts)
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {STANDING_STEPS.map((step) => (
+                <Button
+                  key={step}
+                  size="sm"
+                  aria-pressed={standing === step}
+                  variant={standing === step ? 'accent' : 'ghost'}
+                  onClick={() => setStanding(step)}
+                >
+                  <StandingIcon value={step} label="" />
+                  {step > 0 ? `+${step}` : step}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+          <Fields variant="stacked">
+            <Field
+              label="Note"
+              htmlFor="pilot-note"
+              note="Kept in Neocom Desk. The game has no way for an app to store a note."
+            >
+              <TextArea id="pilot-note" rows={3} defaultValue="Left fleet early twice." />
+            </Field>
+          </Fields>
+        </div>
+      </NewComponent>
+    </Modal>
+  );
+}
+
+interface NotedContact {
+  readonly id: number;
+  readonly name: string;
+  readonly standing: number;
+  readonly note: string;
+}
+
+const noteColumns: DataTableColumn<NotedContact>[] = [
+  {
+    id: 'name',
+    header: 'Name',
+    primary: true,
+    sortValue: (c) => c.name,
+    render: (c) => (
+      <span className="inline-flex items-center gap-2">
+        <CharacterAvatar characterId={c.id} size="sm" />
+        {c.name}
+      </span>
+    ),
+  },
+  {
+    id: 'standing',
+    header: 'Standing',
+    cardCorner: true,
+    sortValue: (c) => c.standing,
+    render: (c) => (
+      <span className="inline-flex items-center gap-1">
+        <StandingIcon value={c.standing} label={`Standing ${c.standing}`} />
+        {c.standing}
+      </span>
+    ),
+  },
+  { id: 'note', header: 'Note', sortValue: (c) => c.note, render: (c) => c.note },
+];
+
+export function ContactsWithNotes() {
+  return (
+    <div className="mx-auto max-w-page space-y-3 p-4">
+      <h1 className="text-lg font-semibold">Contacts</h1>
+      <Panel padded={false}>
+        <NewComponent name="ContactNoteColumn">
+          <DataTable
+            label="Contacts"
+            stackLayout="dense"
+            columns={noteColumns}
+            rows={[
+              {
+                id: PILOTS[4]!.id,
+                name: PILOTS[4]!.name,
+                standing: -5,
+                note: 'Left fleet early twice.',
+              },
+              { id: PILOTS[2]!.id, name: PILOTS[2]!.name, standing: 5, note: 'Good booster.' },
+            ]}
+            rowKey={(c) => c.id}
+          />
+        </NewComponent>
+      </Panel>
+    </div>
   );
 }

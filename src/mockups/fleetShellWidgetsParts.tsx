@@ -107,6 +107,20 @@ const EMPTY_VIEW = view('0', '', UPCOMING_TABLE, {
   emptyLinkLabel: 'Plan a fleet op',
 });
 
+const TURNOUT = [18, 24, 12, 31, 27, 22, 44, 31];
+
+const TURNOUT_VIEW = view('31', 'pilots, last op', UPCOMING_TABLE, {
+  chart: {
+    kind: 'bars',
+    values: TURNOUT,
+    max: '44 pilots',
+    xStart: '16 Nov',
+    xEnd: 'today',
+    barLabels: TURNOUT.map((n) => `${n}`),
+    summary: 'Pilots per fleet op, last 30 days',
+  },
+});
+
 interface Slot {
   readonly id: string;
   readonly title: string;
@@ -187,6 +201,23 @@ export function CorpFleetBoard() {
           model: view('31 in fleet', 'Ferox Railguns', COVERAGE_TABLE, { to: '/fleets/op-1' }),
         },
       ]}
+    />
+  );
+}
+
+const SIZES: readonly WidgetSize[] = ['S', 'M', 'L', 'F'];
+
+export function FleetWidgetSizes({ view: shown }: { view: WidgetView }) {
+  return (
+    <Board
+      title={`Fleet ops widget: ${shown}`}
+      slots={SIZES.map((size) => ({
+        id: `${shown}-${size}`,
+        title: shown === 'chart' ? 'Fleet turnout' : 'Fleet ops',
+        size,
+        view: shown,
+        model: shown === 'chart' ? TURNOUT_VIEW : OVERVIEW_VIEW,
+      }))}
     />
   );
 }

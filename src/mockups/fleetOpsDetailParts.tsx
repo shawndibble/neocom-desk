@@ -8,6 +8,10 @@ import {
   DropdownMenuSeparator,
   entityLinkClassName,
   HeaderMoreMenu,
+  IconButton,
+  plainTextActionClassName,
+  FilterChip,
+  SearchInput,
   MenuItem,
   MenuSeparator,
   PageHeader,
@@ -15,8 +19,6 @@ import {
   ProgressBar,
   ReauthBanner,
   RowActionsMenu,
-  StatChip,
-  StatChips,
   Tabs,
   TabPanel,
   Tooltip,
@@ -25,13 +27,17 @@ import {
   ValueRow,
   type DataTableColumn,
 } from '@/components/ui';
+import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
-import { Well } from '@/components/ui/Well';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { MINUTE_MS } from '@/lib/age';
 import { eveTimeOfDay } from '@/lib/eveTime';
 import { NewComponent } from './NewComponent';
 import {
+  DOCTRINE_FITS,
   DOCTRINE_HULLS,
+  FILTERS_FROM_ROWS,
+  fitCheckFor,
   OPS,
   PILOTS,
   VIEWER,
@@ -49,16 +55,51 @@ import {
 import {
   PilotName,
   ShipName,
+  StatCallouts,
   StatePill,
   TrackingStatusChip,
   type Tracking,
 } from './fleetOpsSharedParts';
 import { WaitlistBoard, type WaitlistVariant } from './fleetOpsWaitlistParts';
+import { DoctrineMark, FitDetail, FlyPill, PilotStanding, SkillCheck } from './fleetOpsFitParts';
 
-export type DetailTab = 'overview' | 'signups' | 'waitlist' | 'attendance' | 'report' | 'linked';
+export type DetailTab = 'overview' | 'signups' | 'attendance' | 'summary';
 
 const LIVE = OPS[0]!;
 const ENDED: MockOp = { ...OPS[0]!, state: 'done' };
+
+function DoctrinePanel() {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Panel title="Doctrine ships" meta="Ferox Railguns" padded={false}>
+      <NewComponent name="DoctrineShipList">
+        <ul className="divide-y divide-line">
+          {DOCTRINE_FITS.map((fit) => (
+            <li key={fit.id} className="space-y-2 px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="min-w-0 flex-1">
+                  <ShipName typeId={fit.typeId} name={fit.hull} />
+                  <span className="block text-xs text-text-dim">
+                    {fit.name} · {fit.role}
+                  </span>
+                </span>
+                <FlyPill fit={fit} />
+                <Button
+                  size="sm"
+                  aria-expanded={open === fit.id}
+                  onClick={() => setOpen(open === fit.id ? null : fit.id)}
+                >
+                  {open === fit.id ? 'Hide fit' : 'View fit'}
+                </Button>
+              </div>
+              {open === fit.id && <FitDetail fit={fit} />}
+            </li>
+          ))}
+        </ul>
+      </NewComponent>
+    </Panel>
+  );
+}
 
 function Overview({ op, canXUp }: { op: MockOp; canXUp: boolean }) {
   return (
@@ -71,9 +112,21 @@ function Overview({ op, canXUp }: { op: MockOp; canXUp: boolean }) {
           <ValueList>
             <ValueRow label="Starts" value={op.startsAt} />
             <ValueRow label="Form up" value={op.formUp} />
-            <ValueRow label="Doctrine" value={op.doctrine ?? 'Any ship'} />
-            <ValueRow label="Run by" value={<PilotName name={op.creator} portrait={false} />} />
-            <ValueRow label="Fleet boss" value={<PilotName name={op.boss} portrait={false} />} />
+            <ValueRow label="Type" value="Combat" />
+            {op.creator === op.boss ? (
+              <ValueRow
+                label="Run by (fleet boss)"
+                value={<PilotName name={op.creator} portrait={false} />}
+              />
+            ) : (
+              <>
+                <ValueRow label="Run by" value={<PilotName name={op.creator} portrait={false} />} />
+                <ValueRow
+                  label="Fleet boss"
+                  value={<PilotName name={op.boss} portrait={false} />}
+                />
+              </>
+            )}
             <ValueRow label="Who can see it" value={op.audienceName} />
             <ValueRow
               label="In-game calendar"
@@ -85,6 +138,7 @@ function Overview({ op, canXUp }: { op: MockOp; canXUp: boolean }) {
             />
           </ValueList>
         </Panel>
+        <DoctrinePanel />
       </div>
       <div className="order-first space-y-4 lg:order-none">
         <Panel title="You">
@@ -125,68 +179,180 @@ function Overview({ op, canXUp }: { op: MockOp; canXUp: boolean }) {
   );
 }
 
-const signUpColumns: DataTableColumn<MockSignUp>[] = [
-  { id: 'pilot', header: 'Pilot', primary: true, render: (s) => <PilotName name={s.name} /> },
-  { id: 'role', header: 'Role', render: (s) => s.role, sortValue: (s) => s.role },
-  {
-    id: 'ship',
-    header: 'Ship',
-    render: (s) => <ShipName typeId={s.shipTypeId} name={s.ship} />,
-    sortValue: (s) => s.ship,
-  },
-  {
-    id: 'answer',
-    header: 'Answer',
-    render: (s) => (
-      <Pill tone={s.answer === 'coming' ? 'success' : 'neutral'}>
-        {s.answer === 'coming' ? 'Coming' : 'Maybe'}
-      </Pill>
-    ),
-    phoneHidden: true,
-  },
-  { id: 'when', header: 'Signed up', phoneHidden: true, render: (s) => s.when },
-];
-
-function SignUps() {
-  const columns = usePhoneColumns(signUpColumns);
-  return (
-    <Panel title="Sign-ups" meta="24 pilots, sample shown" padded={false}>
-      <DataTable
-        label="Sign-ups"
-        stackLayout="dense"
-        groupBy={{
-          key: (s) => s.answer,
-          minSize: 1,
-          defaultExpanded: () => true,
-          renderHeader: (rows) => (
-            <span className="text-xs font-semibold uppercase">
-              {rows[0]?.answer === 'coming' ? 'Coming' : 'Maybe'} · {rows.length}
-            </span>
-          ),
-        }}
-        columns={columns}
-        rows={SIGN_UPS}
-        rowKey={(s) => s.name}
-        rowMoreActions
-        rowContextMenu={(s, tr) => (
-          <RowActionsMenu
-            name={s.name}
-            modal={false}
-            linksKeepBrowserMenu
-            items={
+function signUpColumns(phone: boolean): DataTableColumn<MockSignUp>[] {
+  const mark = (s: MockSignUp) => (
+    <DoctrineMark ship={s.ship} match={fitCheckFor(s.name).doctrine} />
+  );
+  return [
+    {
+      id: 'pilot',
+      header: 'Pilot',
+      primary: true,
+      sortValue: (s) => s.name,
+      render: (s) => (
+        <PilotName
+          name={s.name}
+          mark={<PilotStanding name={s.name} />}
+          detail={
+            phone ? (
               <>
-                <MenuItem>Public checks</MenuItem>
-                <MenuItem>Change role</MenuItem>
-                <MenuSeparator />
-                <MenuItem className="text-danger">Remove sign-up</MenuItem>
+                {s.role} · <ShipName typeId={s.shipTypeId} name={s.ship} />
+                {mark(s)}
               </>
-            }
-          >
-            {tr}
-          </RowActionsMenu>
-        )}
-      />
-    </Panel>
+            ) : undefined
+          }
+        />
+      ),
+    },
+    {
+      id: 'role',
+      header: 'Role',
+      phoneHidden: true,
+      render: (s) => s.role,
+      sortValue: (s) => s.role,
+    },
+    {
+      id: 'ship',
+      header: 'Ship',
+      phoneHidden: true,
+      sortValue: (s) => s.ship,
+      render: (s) => (
+        <span className="inline-flex items-center gap-1.5">
+          <ShipName typeId={s.shipTypeId} name={s.ship} />
+          {mark(s)}
+        </span>
+      ),
+    },
+    {
+      id: 'fit',
+      header: 'Fit check',
+      sortValue: (s) => fitCheckFor(s.name).skills.state,
+      render: (s) => <SkillCheck result={fitCheckFor(s.name).skills} />,
+    },
+    {
+      id: 'answer',
+      header: 'Answer',
+      phoneHidden: true,
+      sortValue: (s) => s.answer,
+      render: (s) => (
+        <Pill tone={s.answer === 'coming' ? 'success' : 'neutral'}>
+          {s.answer === 'coming' ? 'Coming' : 'Maybe'}
+        </Pill>
+      ),
+    },
+    {
+      id: 'when',
+      header: 'Signed up',
+      phoneHidden: true,
+      sortValue: (s) => s.order,
+      render: (s) => s.when,
+    },
+  ];
+}
+
+const ROLE_FILTERS = ['DPS', 'Logistics', 'Boosts', 'Tackle', 'Scout'] as const;
+
+function useRosterFilter<T extends { name: string }>(
+  rows: readonly T[],
+  roleOf: (row: T) => string
+) {
+  const [query, setQuery] = useState('');
+  const [roles, setRoles] = useState<ReadonlySet<string>>(new Set());
+  const shown = rows.filter(
+    (row) =>
+      row.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (roles.size === 0 || roles.has(roleOf(row)))
+  );
+  const bar = (
+    <NewComponent name="RosterFilters">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+        <SearchInput
+          aria-label="Search pilots"
+          placeholder="Search pilots"
+          className="w-full sm:w-56"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <div role="group" aria-label="Role" className="flex flex-wrap gap-2">
+          {ROLE_FILTERS.map((role) => (
+            <FilterChip
+              key={role}
+              label={role}
+              selected={roles.has(role)}
+              onToggle={() =>
+                setRoles((current) => {
+                  const next = new Set(current);
+                  if (!next.delete(role)) next.add(role);
+                  return next;
+                })
+              }
+            />
+          ))}
+        </div>
+      </div>
+    </NewComponent>
+  );
+  return { shown, bar };
+}
+
+function SignUps({
+  total,
+  waitlist,
+  canInvite,
+  showWaitlist,
+}: {
+  total: number;
+  waitlist: WaitlistVariant;
+  canInvite: boolean;
+  showWaitlist: boolean;
+}) {
+  const phone = useIsPhone();
+  const columns = usePhoneColumns(signUpColumns(phone));
+  const { shown, bar } = useRosterFilter(SIGN_UPS, (s) => s.role);
+  return (
+    <div className="space-y-4">
+      <Panel title="Sign-ups" meta={`${total} pilots, sample shown`} padded={false}>
+        {total > FILTERS_FROM_ROWS && bar}
+        <DataTable
+          label="Sign-ups"
+          stackLayout="dense"
+          groupBy={{
+            key: (s) => s.answer,
+            minSize: 1,
+            defaultExpanded: () => true,
+            renderHeader: (rows) => (
+              <span className="text-xs font-semibold uppercase">
+                {rows[0]?.answer === 'coming' ? 'Coming' : 'Maybe'} · {rows.length}
+              </span>
+            ),
+          }}
+          columns={columns}
+          rows={shown}
+          rowKey={(s) => s.name}
+          rowMoreActions
+          rowContextMenu={(s, tr) => (
+            <RowActionsMenu
+              name={s.name}
+              modal={false}
+              linksKeepBrowserMenu
+              items={
+                <>
+                  <MenuItem>View fit</MenuItem>
+                  <MenuItem>Public checks</MenuItem>
+                  <MenuItem>Standing and note…</MenuItem>
+                  <MenuItem>Change role</MenuItem>
+                  <MenuSeparator />
+                  <MenuItem className="text-danger">Remove sign-up</MenuItem>
+                </>
+              }
+            >
+              {tr}
+            </RowActionsMenu>
+          )}
+        />
+      </Panel>
+      {showWaitlist && <WaitlistBoard variant={waitlist} canInvite={canInvite} />}
+    </div>
   );
 }
 
@@ -220,9 +386,25 @@ function Timeline({ name }: { name: string }) {
 
 function attendanceColumns(live: boolean): DataTableColumn<MockPilot>[] {
   return [
-    { id: 'pilot', header: 'Pilot', primary: true, render: (p) => <PilotName name={p.name} /> },
-    { id: 'ship', header: 'Ship', render: (p) => <ShipName typeId={p.shipTypeId} name={p.ship} /> },
-    { id: 'system', header: live ? 'System' : 'Last system', render: (p) => p.system },
+    {
+      id: 'pilot',
+      header: 'Pilot',
+      primary: true,
+      sortValue: (p) => p.name,
+      render: (p) => <PilotName name={p.name} mark={<PilotStanding name={p.name} />} />,
+    },
+    {
+      id: 'ship',
+      header: 'Ship',
+      sortValue: (p) => p.ship,
+      render: (p) => <ShipName typeId={p.shipTypeId} name={p.ship} />,
+    },
+    {
+      id: 'system',
+      header: live ? 'System' : 'Last system',
+      sortValue: (p) => p.system,
+      render: (p) => p.system,
+    },
     {
       id: 'minutes',
       header: 'Time',
@@ -235,11 +417,13 @@ function attendanceColumns(live: boolean): DataTableColumn<MockPilot>[] {
       id: 'timeline',
       header: '19:00 to 20:14',
       stackEdge: 'below',
+      sortValue: (p) => INTERVALS[p.name]?.[0]?.from ?? 0,
       render: (p) => <Timeline name={p.name} />,
     },
     {
       id: 'doctrine',
       header: 'Doctrine',
+      sortValue: (p) => p.doctrine,
       render: (p) =>
         p.doctrine === 'ok' ? (
           <span data-dense-omit="">
@@ -262,20 +446,28 @@ function ServerCopyNote({ className }: { className: string }) {
   );
 }
 
-function Attendance({ live }: { live: boolean }) {
+function Attendance({ live, member }: { live: boolean; member: boolean }) {
+  const { shown, bar } = useRosterFilter(PILOTS, (p) => p.role);
   return (
     <Panel
       title={live ? 'In fleet now' : 'Attendance'}
-      meta={live ? '31 pilots, sample shown' : '31 pilots over 1h 14m, sample shown'}
+      meta={
+        live
+          ? member
+            ? '31 pilots, everyone in this fleet can see the list'
+            : '31 pilots, sample shown'
+          : '31 pilots over 1h 14m, sample shown'
+      }
       padded={false}
     >
       {!live && <ServerCopyNote className="px-3 py-2" />}
+      {31 > FILTERS_FROM_ROWS && bar}
       <NewComponent name="AttendanceTimeline">
         <DataTable
           label="Attendance"
           stackLayout="dense"
           columns={attendanceColumns(live)}
-          rows={PILOTS}
+          rows={shown}
           rowKey={(p) => p.id}
           defaultSort={{ columnId: 'minutes', direction: 'desc' }}
         />
@@ -284,29 +476,63 @@ function Attendance({ live }: { live: boolean }) {
   );
 }
 
-function Report() {
+function Summary() {
   return (
     <div className="space-y-4">
-      <Panel
-        title="Summary"
-        actions={
-          <span className="flex gap-2">
-            <Button size="sm">Copy report</Button>
-            <Button size="sm">Download</Button>
-          </span>
-        }
-      >
-        <ServerCopyNote className="mb-2" />
-        <StatChips>
-          <StatChip label="Pilots" value="31" emphasis />
-          <StatChip label="Signed up and came" value="21 of 24" />
-          <StatChip label="Walk-ins" value="10" />
-          <StatChip label="Length" value="1h 14m" />
-          <StatChip label="Median time" value="1h 06m" />
-          <StatChip label="Tracking gaps" value="None" />
-        </StatChips>
-      </Panel>
+      <StatCallouts
+        items={[
+          { label: 'Pilots', value: '31' },
+          { label: 'Turned out', value: '21', note: 'of 24 signed up' },
+          { label: 'Walk-ins', value: '10', note: 'no sign-up' },
+          { label: 'Length', value: '1h 14m' },
+        ]}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary">Split payout</Button>
+        <Button>Copy report</Button>
+        <Button>Download</Button>
+        <ServerCopyNote className="w-full sm:w-auto" />
+      </div>
       <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Fleet payouts">
+          <ul className="space-y-2 text-sm">
+            {PAYOUTS.map((p) => (
+              <li key={p.id} className="flex flex-wrap justify-between gap-2">
+                <Link to="/fleets/payouts" className={entityLinkClassName()}>
+                  {p.name}
+                </Link>
+                <span className="tabular-nums text-text-dim">
+                  {p.isk} · {p.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="SRP claims">
+          <ul className="divide-y divide-line text-sm">
+            {SRP_CLAIMS.map((c) => (
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+              >
+                <span className="inline-flex flex-wrap items-center gap-x-3">
+                  <PilotName name={c.pilot} portrait={false} />
+                  <ShipName typeId={c.shipTypeId} name={c.ship} />
+                </span>
+                <span className="flex items-center gap-2">
+                  <Link
+                    to={`/corp/srp/queue?claim=${c.id}`}
+                    aria-label={`Open SRP claim of ${c.isk} for ${c.pilot}`}
+                    className={entityLinkClassName('tabular-nums')}
+                  >
+                    {c.isk}
+                  </Link>
+                  <Pill tone={c.status === 'Paid' ? 'success' : 'warning'}>{c.status}</Pill>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
         <Panel title="Hulls against doctrine">
           <ValueList>
             {DOCTRINE_HULLS.map((h) => (
@@ -334,49 +560,23 @@ function Report() {
   );
 }
 
-function Linked() {
+function ServerTrackingSwitch() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title="Fleet payouts" actions={<Button size="sm">Add payout</Button>}>
-        <ul className="space-y-2 text-sm">
-          {PAYOUTS.map((p) => (
-            <li key={p.id} className="flex flex-wrap justify-between gap-2">
-              <Link to="/communities?tab=payouts&payout=pay-1" className={entityLinkClassName()}>
-                {p.name}
-              </Link>
-              <span className="tabular-nums text-text-dim">
-                {p.isk} · {p.status}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-      <Panel title="SRP claims" actions={<Button size="sm">Attach claim</Button>}>
-        <ul className="divide-y divide-line text-sm">
-          {SRP_CLAIMS.map((c) => (
-            <li
-              key={c.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
-            >
-              <span className="inline-flex flex-wrap items-center gap-x-3">
-                <PilotName name={c.pilot} portrait={false} />
-                <ShipName typeId={c.shipTypeId} name={c.ship} />
-              </span>
-              <span className="flex items-center gap-2">
-                <Link
-                  to={`/corp/srp/queue?claim=${c.id}`}
-                  aria-label={`Open SRP claim of ${c.isk} for ${c.pilot}`}
-                  className={entityLinkClassName('tabular-nums')}
-                >
-                  {c.isk}
-                </Link>
-                <Pill tone={c.status === 'Paid' ? 'success' : 'warning'}>{c.status}</Pill>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    </div>
+    <NewComponent name="ServerTrackingSwitch">
+      <span className="inline-flex items-center gap-1">
+        <button type="button" className={plainTextActionClassName('py-1')}>
+          Use server tracking
+        </button>
+        <IconButton
+          size="sm"
+          variant="plain"
+          openOnTap
+          icon={<Icon.Info />}
+          label="What server tracking does"
+          tooltip="Our server reads your fleet until the op ends, so you can close the app. It asks for one more EVE permission: a fleet-read sign-in our server holds until then."
+        />
+      </span>
+    </NewComponent>
   );
 }
 
@@ -387,6 +587,7 @@ export function FleetOpDetail({
   notBoss = false,
   needsRead = false,
   waitlist = 'board',
+  noWaitlist = false,
 }: {
   initialTab?: DetailTab;
   ended?: boolean;
@@ -394,19 +595,21 @@ export function FleetOpDetail({
   notBoss?: boolean;
   needsRead?: boolean;
   waitlist?: WaitlistVariant;
+  noWaitlist?: boolean;
 }) {
   const tabsId = useTabsId();
   const [tab, setTab] = useState<DetailTab>(initialTab);
   const op = ended ? ENDED : LIVE;
   const boss = notBoss || tracking === 'paused-boss' ? 'Kade Orrin' : op.boss;
   const isBoss = boss === VIEWER;
+  const showWaitlist = !ended && !noWaitlist;
   const panels: Record<DetailTab, ReactNode> = {
     overview: <Overview op={{ ...op, boss }} canXUp={notBoss} />,
-    signups: <SignUps />,
-    waitlist: <WaitlistBoard variant={waitlist} canInvite={isBoss} />,
-    attendance: <Attendance live={!ended} />,
-    report: <Report />,
-    linked: <Linked />,
+    signups: (
+      <SignUps total={24} waitlist={waitlist} canInvite={isBoss} showWaitlist={showWaitlist} />
+    ),
+    attendance: <Attendance live={!ended} member={notBoss} />,
+    summary: <Summary />,
   };
   const status: Tracking = notBoss || needsRead ? 'off' : tracking;
   return (
@@ -439,7 +642,10 @@ export function FleetOpDetail({
           status={status}
           action={
             status === 'running' || status === 'server' ? (
-              <Button size="sm">Stop tracking</Button>
+              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Button size="sm">Stop tracking</Button>
+                {status === 'running' && <ServerTrackingSwitch />}
+              </span>
             ) : isBoss ? (
               <Button size="sm" variant="primary">
                 {status === 'off' ? 'Start tracking' : 'Resume tracking'}
@@ -453,14 +659,6 @@ export function FleetOpDetail({
           ? 'Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk.'
           : 'Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.'}
       </p>
-      {notBoss && (
-        <Well tone="warning" size="lg">
-          <p className="text-sm">
-            {boss} is fleet boss. Only the boss can read who is in the fleet. Ask them to pass it to
-            you, or to open this op and start tracking.
-          </p>
-        </Well>
-      )}
       {needsRead && (
         <ReauthBanner
           title="Permission needed to read your fleet"
@@ -476,13 +674,9 @@ export function FleetOpDetail({
         onChange={(id) => setTab(id as DetailTab)}
         tabs={[
           { id: 'overview', label: 'Overview' },
-          { id: 'signups', label: 'Sign-ups', count: 24 },
-          ...(ended
-            ? []
-            : [{ id: 'waitlist', label: 'Waitlist', count: 3, countTone: 'warning' as const }]),
+          { id: 'signups', label: showWaitlist ? 'Sign-ups (24 + 3)' : 'Sign-ups (24)' },
           { id: 'attendance', label: 'Attendance' },
-          ...(ended ? [{ id: 'report', label: 'Report' }] : []),
-          { id: 'linked', label: 'Linked' },
+          ...(ended ? [{ id: 'summary', label: 'Summary' }] : []),
         ]}
       />
       <TabPanel tabsId={tabsId} tabId={tab}>

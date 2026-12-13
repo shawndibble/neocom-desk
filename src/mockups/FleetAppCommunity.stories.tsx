@@ -1,9 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  CommunityOpsTab,
-  FleetPayoutFromOpDialog,
-  PayoutDetailFromOp,
-} from './fleetAppCommunityParts';
+import { CommunityOpsTab, SplitPayoutDialog, PayoutDetailFromOp } from './fleetAppCommunityParts';
 import { FLEET_SHELL } from './fleetOpsShell';
 
 const meta = {
@@ -15,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'New components in this mockup: CommunityFleetOpsTab, PayoutPilotSource, WeightByMinutes, PayoutFromOpLine.',
+          'New components in this mockup: CommunityFleetOpsTab, SplitPayoutFromOp, PayoutFromOpLine.',
       },
     },
   },
@@ -36,23 +32,15 @@ export const OpsTabEmpty: Story = {
   render: () => <CommunityOpsTab empty />,
 };
 
-export const PayoutFromOp: Story = {
+export const SplitPayout: Story = {
   parameters: {
     docs: {
-      description: { story: '@summary Fleet Payout with pilots and minutes taken from an op.' },
+      description: { story: '@summary One press from the op summary; only the ISK is typed.' },
     },
   },
-  render: () => <FleetPayoutFromOpDialog />,
+  render: () => <SplitPayoutDialog />,
 };
-export const PayoutFromOpPhone: Story = { ...PayoutFromOp, ...PHONE };
-export const PayoutImportFromFleet: Story = {
-  parameters: {
-    docs: {
-      description: { story: '@summary Fleet Payout with pilots read from the current fleet.' },
-    },
-  },
-  render: () => <FleetPayoutFromOpDialog initialSource="fleet" />,
-};
+export const SplitPayoutPhone: Story = { ...SplitPayout, ...PHONE };
 
 export const PayoutDetail: Story = {
   parameters: { docs: { description: { story: '@summary A payout that links back to its op.' } } },

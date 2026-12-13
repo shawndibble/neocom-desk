@@ -16,20 +16,18 @@ import {
   type DataTableColumn,
 } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { NewComponent } from './NewComponent';
-import { WAITLIST, type MockWaiter } from './fleetOpsFixtures';
+import { fitCheckFor, STANDINGS, WAITLIST, type MockWaiter } from './fleetOpsFixtures';
+import { DoctrineMark, PilotStanding, SkillCheck } from './fleetOpsFitParts';
+import { usePhoneColumns } from './fleetPhoneColumns';
 import { PilotName, ShipName } from './fleetOpsSharedParts';
 
 export type WaitlistVariant = 'board' | 'checks' | 'needs-invite';
 
-const FIT: Record<MockWaiter['fit'], { tone: 'success' | 'warning' | 'neutral'; label: string }> = {
-  ok: { tone: 'success', label: 'Can fly it' },
-  'skills-missing': { tone: 'warning', label: 'Skills missing' },
-  'not-shared': { tone: 'neutral', label: 'Skills not shared' },
-};
-
 function PublicChecks({ waiter, open }: { waiter: MockWaiter; open: boolean }) {
   const { pilot } = waiter;
+  const standing = STANDINGS[pilot.name];
   return (
     <Popover defaultOpen={open}>
       <PopoverTrigger asChild>
@@ -62,10 +60,13 @@ function PublicChecks({ waiter, open }: { waiter: MockWaiter; open: boolean }) {
               <ValueRow label="Kills, 90 days" value="212" />
               <ValueRow label="Losses, 90 days" value="17" />
               <ValueRow label="Killed our pilots" value="3 times" tone="danger" />
-              <ValueRow label="Watchlist standing" value="Red: Unknown Holdings" tone="danger" />
+              <ValueRow label="Corp watchlist" value="Unknown Holdings" tone="danger" />
+              {standing && (
+                <ValueRow label={standing.from} value={String(standing.value)} tone="danger" />
+              )}
             </ValueList>
             <p className="text-xs text-text-dim">
-              Public data only. The pilot is not asked for anything.
+              Public data and your own contacts. The pilot is not asked for anything.
             </p>
             <Link to="/corp/vetting" className={entityLinkClassName('text-xs')}>
               Request review
@@ -77,31 +78,67 @@ function PublicChecks({ waiter, open }: { waiter: MockWaiter; open: boolean }) {
   );
 }
 
-function columns(variant: WaitlistVariant, canInvite: boolean): DataTableColumn<MockWaiter>[] {
+function columns(
+  variant: WaitlistVariant,
+  canInvite: boolean,
+  phone: boolean
+): DataTableColumn<MockWaiter>[] {
+  const mark = (w: MockWaiter) => (
+    <DoctrineMark ship={w.pilot.ship} match={fitCheckFor(w.pilot.name).doctrine} />
+  );
   return [
     {
       id: 'pilot',
       header: 'Pilot',
       primary: true,
-      render: (w) => <PilotName name={w.pilot.name} />,
+      sortValue: (w) => w.pilot.name,
+      render: (w) => (
+        <PilotName
+          name={w.pilot.name}
+          mark={<PilotStanding name={w.pilot.name} />}
+          detail={
+            phone ? (
+              <>
+                {w.pilot.role} · <ShipName typeId={w.pilot.shipTypeId} name={w.pilot.ship} />
+                {mark(w)}
+              </>
+            ) : undefined
+          }
+        />
+      ),
+    },
+    {
+      id: 'role',
+      header: 'Role',
+      phoneHidden: true,
+      sortValue: (w) => w.pilot.role,
+      render: (w) => w.pilot.role,
     },
     {
       id: 'ship',
       header: 'Ship',
-      render: (w) => <ShipName typeId={w.pilot.shipTypeId} name={w.pilot.ship} />,
+      phoneHidden: true,
+      sortValue: (w) => w.pilot.ship,
+      render: (w) => (
+        <span className="inline-flex items-center gap-1.5">
+          <ShipName typeId={w.pilot.shipTypeId} name={w.pilot.ship} />
+          {mark(w)}
+        </span>
+      ),
     },
-    { id: 'role', header: 'Role', render: (w) => w.pilot.role },
     {
       id: 'fit',
       header: 'Fit check',
-      render: (w) => <Pill tone={FIT[w.fit].tone}>{FIT[w.fit].label}</Pill>,
+      sortValue: (w) => fitCheckFor(w.pilot.name).skills.state,
+      render: (w) => <SkillCheck result={fitCheckFor(w.pilot.name).skills} />,
     },
     {
       id: 'waited',
       header: 'Waiting',
       align: 'right',
       cardCorner: true,
-      render: (w) => w.waited,
+      sortValue: (w) => w.waited,
+      render: (w) => `${w.waited}m`,
     },
     {
       id: 'invite',
@@ -147,15 +184,18 @@ export function WaitlistBoard({
   variant: WaitlistVariant;
   canInvite: boolean;
 }) {
+  const phone = useIsPhone();
+  const shown = usePhoneColumns(columns(variant, canInvite, phone));
   return (
     <Panel title="Waitlist" meta="3 waiting, longest 6m" padded={false}>
       <NewComponent name="WaitlistBoard">
         <DataTable
           label="Waitlist"
           stackLayout="dense"
-          columns={columns(variant, canInvite)}
+          columns={shown}
           rows={WAITLIST}
           rowKey={(w) => w.pilot.id}
+          defaultSort={{ columnId: 'waited', direction: 'desc' }}
           rowMoreActions
           rowContextMenu={(w, tr) => (
             <RowActionsMenu
@@ -165,6 +205,7 @@ export function WaitlistBoard({
               items={
                 <>
                   <MenuItem>View fit</MenuItem>
+                  <MenuItem>Standing and note…</MenuItem>
                   <MenuItem>Move to top</MenuItem>
                   <MenuSeparator />
                   <MenuItem className="text-danger">Remove from waitlist</MenuItem>
