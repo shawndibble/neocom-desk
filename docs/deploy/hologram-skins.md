@@ -11,14 +11,15 @@ rebuild, by hand, a few times a year at most; CI never does it.
 ## Rebuild and upload
 
 Needs: what the package's [building guide](https://github.com/neocomdesk/eve-ship-hologram/blob/main/docs/building.md)
-lists (Node 22.18+, `uv`, about 2 GB of disk), and a logged-in wrangler (`npx wrangler@4 whoami` prints your
+lists (Node 22.18+, `uv`, about 6 GB of disk), and a logged-in wrangler (`npx wrangler@4 whoami` prints your
 email; if not, `npx wrangler@4 login`).
 
-1. Build every hull in a clone of the package, at the tag `package.json` names:
+1. Build every hull in a clone of the package at `v0.1.3`. Its pipeline keeps converted textures and hull
+   shading between runs, and writes the same format as the viewer `package.json` names:
 
    ```sh
    git clone https://github.com/neocomdesk/eve-ship-hologram.git ../eve-ship-hologram
-   cd ../eve-ship-hologram && git checkout v0.1.1 && npm ci
+   cd ../eve-ship-hologram && git checkout v0.1.3 && npm ci
    node pipeline/build.mjs --out ../neocom-desk/.cache/hologram-skins
    ```
 
