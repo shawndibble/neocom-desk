@@ -1,4 +1,5 @@
 import { EMPTY_ATTENDANCE, type Attendance } from './attendance';
+import type { LossClaim } from './reimbursement';
 import type { FleetOp, FleetRole, FleetSignUp, FleetWaiter } from './types';
 
 const HEADER_KEYS = [
@@ -18,6 +19,7 @@ const HEADER_KEYS = [
   'startedAt',
   'endedAt',
   'cancelledAt',
+  'reimbursement',
 ] as const;
 
 export type FleetHeader = Pick<FleetOp, (typeof HEADER_KEYS)[number]>;
@@ -42,13 +44,14 @@ export interface RemoteFleetOp extends FleetHeader {
   waiting: FleetWaiter[];
   attendance: Attendance | null;
   attendanceFull: boolean;
+  claims?: LossClaim[];
 }
 
 export type FleetList = 'signup' | 'waitlist';
 
 export type FleetCommand =
   | { kind: 'publish'; as: number; create: boolean; header: FleetHeader }
-  | { kind: 'close'; as: number; change: 'end' | 'delete'; at: number }
+  | { kind: 'close'; as: number; change: 'end' | 'reopen' | 'delete'; at: number }
   | {
       kind: 'entry';
       as: number;
@@ -66,7 +69,10 @@ export type FleetCommand =
   | { kind: 'attendance'; as: number; fleetId: number | null; attendance: Attendance };
 
 export function headerOf(op: FleetHeader): FleetHeader {
-  return Object.fromEntries(HEADER_KEYS.map((key) => [key, op[key]])) as FleetHeader;
+  return {
+    ...(Object.fromEntries(HEADER_KEYS.map((key) => [key, op[key]])) as FleetHeader),
+    reimbursement: op.reimbursement ?? null,
+  };
 }
 
 function canonical(value: unknown): unknown {
@@ -151,6 +157,8 @@ export function planPush(op: FleetOpRecord, mine: ReadonlySet<number>): FleetCom
   } else if (creator === null && boss !== null && base) {
     if (op.endedAt !== null && base.header.endedAt === null) {
       commands.push({ kind: 'close', as: boss, change: 'end', at: op.endedAt });
+    } else if (op.endedAt === null && base.header.endedAt !== null) {
+      commands.push({ kind: 'close', as: boss, change: 'reopen', at: 0 });
     }
   }
   const manager = creator ?? boss;
@@ -185,18 +193,17 @@ export function ackPush(
 ): FleetServerBase | undefined {
   if (command.kind === 'publish') {
     const held = base ?? { updatedAt: 0, signUps: [], waiting: [], lastReadAt: null };
-    return {
-      ...held,
-      header: command.header,
-      waiting: isClosed(command.header) ? [] : held.waiting,
-    };
+    return { ...held, header: command.header };
   }
   if (!base) return undefined;
   switch (command.kind) {
     case 'close':
       return command.change === 'delete'
         ? undefined
-        : { ...base, header: { ...base.header, endedAt: command.at }, waiting: [] };
+        : {
+            ...base,
+            header: { ...base.header, endedAt: command.change === 'end' ? command.at : null },
+          };
     case 'attendance':
       return { ...base, lastReadAt: command.attendance.lastReadAt };
     case 'entry':
@@ -279,15 +286,18 @@ export function mergeRemote(
       attendance: remote.attendance ?? EMPTY_ATTENDANCE,
       signUps: remote.signUps,
       waiting: remote.waiting,
+      ...(remote.claims ? { claims: remote.claims } : {}),
       server,
     };
   }
   const base = local.server;
   const creator = mine.has(local.characterId);
-  const keeps = (key: keyof FleetHeader) => (base ? !same(local[key], base.header[key]) : creator);
+  const own = headerOf(local);
+  const keeps = (key: keyof FleetHeader) => (base ? !same(own[key], base.header[key]) : creator);
   const merged = Object.fromEntries(
-    HEADER_KEYS.map((key) => [key, keeps(key) ? local[key] : header[key]])
+    HEADER_KEYS.map((key) => [key, keeps(key) ? own[key] : header[key]])
   ) as FleetHeader;
+  const claims = remote.claims && mergeClaims(local.claims ?? [], remote.claims);
   const manages = creator || mine.has(local.bossId);
   const takes = (id: number) => entriesOf === undefined || entriesOf.has(id);
   return {
@@ -299,6 +309,16 @@ export function mergeRemote(
     signUps: mergeEntries(local.signUps, base?.signUps ?? [], remote.signUps, takes, manages),
     waiting: mergeEntries(local.waiting, base?.waiting ?? [], remote.waiting, takes, manages),
     attendance: mergeAttendance(local.attendance, remote),
+    ...(claims ? { claims } : {}),
     server,
   };
+}
+
+export function mergeClaims(
+  local: readonly LossClaim[],
+  remote: readonly LossClaim[]
+): LossClaim[] {
+  const merged = new Map(local.map((claim) => [claim.killmailId, claim]));
+  for (const claim of remote) merged.set(claim.killmailId, claim);
+  return [...merged.values()];
 }

@@ -1,9 +1,15 @@
 import { useCallback, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
-import { applyReading, EMPTY_ATTENDANCE, expiredOpIds } from '@/engine/fleets/attendance';
-import { opState } from '@/engine/fleets/ops';
-import { FLEET_CAP, type FleetOp, type FleetSignUp, type FleetWaiter } from '@/engine/fleets/types';
+import { EMPTY_ATTENDANCE, expiredOpIds } from '@/engine/fleets/attendance';
+import { outcomeChange } from '@/engine/fleets/tracking';
+import {
+  FLEET_CAP,
+  type FleetOp,
+  type FleetOutcome,
+  type FleetSignUp,
+  type FleetWaiter,
+} from '@/engine/fleets/types';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import {
   fetchLinkOp,
@@ -12,7 +18,6 @@ import {
   pullFleets,
   pushFleets,
 } from './fleetSync';
-import type { FleetOutcome } from './readFleet';
 
 const PAGE_PULL_MS = 30_000;
 
@@ -29,6 +34,7 @@ export type FleetOpDraft = Pick<
   | 'takesSignUps'
   | 'hasWaitlist'
   | 'pilotLimit'
+  | 'reimbursement'
 >;
 
 export interface FleetPerson {
@@ -100,11 +106,16 @@ export function startTracking(id: string, now: number): Promise<void> {
     startedAt: op.startedAt ?? now,
     endedAt: null,
     trackStatus: 'tracking',
+    goneReads: 0,
   }));
 }
 
 export function endOp(id: string, now: number): Promise<void> {
-  return changeOp(id, () => ({ endedAt: now, trackStatus: 'off', waiting: [] }));
+  return changeOp(id, () => ({ endedAt: now, trackStatus: 'off' }));
+}
+
+export function reopenOp(id: string): Promise<void> {
+  return changeOp(id, () => ({ endedAt: null, trackStatus: 'off', goneReads: 0 }));
 }
 
 export function cancelOp(id: string, now: number): Promise<void> {
@@ -112,23 +123,7 @@ export function cancelOp(id: string, now: number): Promise<void> {
 }
 
 export function recordOutcome(id: string, outcome: FleetOutcome, now: number): Promise<void> {
-  return changeOp(id, (op) => {
-    if (opState(op) !== 'live') return {};
-    switch (outcome.kind) {
-      case 'members':
-        return {
-          fleetId: outcome.fleetId,
-          trackStatus: 'tracking',
-          attendance: applyReading(op.attendance, outcome.members, now, op.startedAt!),
-        };
-      case 'fleet-gone':
-        return op.fleetId === null
-          ? { trackStatus: 'not-boss' }
-          : { endedAt: op.attendance.lastReadAt ?? now, trackStatus: 'off', waiting: [] };
-      default:
-        return { trackStatus: outcome.kind };
-    }
-  });
+  return changeOp(id, (op) => outcomeChange(op, outcome, now));
 }
 
 const without = <T extends { characterId: number }>(rows: readonly T[], characterId: number) =>

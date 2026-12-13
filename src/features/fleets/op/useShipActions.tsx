@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { attendanceRows } from '@/engine/fleets/opView';
 import { opState } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
@@ -8,10 +9,14 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { leaveWaitlist, removeSignUp } from '../fleetStore';
 import { FleetShipDialog } from '../FleetShipDialog';
 
+export const isFull = (op: FleetOp) =>
+  op.signUps.filter((s) => s.answer === 'coming').length >= op.pilotLimit;
+
 export function useShipActions(op: FleetOp, mine: ReadonlySet<number>) {
   const { t } = useTranslation();
   const active = useActiveCharacter((s) => s.activeCharacterId);
   const [mode, setMode] = useState<'signup' | 'waitlist' | null>(null);
+  const [warning, setWarning] = useState(false);
   const state = opState(op);
   const signUp =
     op.signUps.find((s) => s.characterId === active) ??
@@ -32,7 +37,7 @@ export function useShipActions(op: FleetOp, mine: ReadonlySet<number>) {
       {canSignUp && (
         <Button
           variant={signUp || canXUp ? undefined : 'primary'}
-          onClick={() => setMode('signup')}
+          onClick={() => (!signUp && isFull(op) ? setWarning(true) : setMode('signup'))}
         >
           {t(signUp ? 'fleets.op.you.changeSignUp' : 'fleets.op.you.signUp')}
         </Button>
@@ -54,12 +59,26 @@ export function useShipActions(op: FleetOp, mine: ReadonlySet<number>) {
     </>
   );
   const dialog = (
-    <FleetShipDialog
-      open={mode !== null}
-      onClose={() => setMode(null)}
-      op={op}
-      mode={mode ?? 'signup'}
-    />
+    <>
+      <FleetShipDialog
+        open={mode !== null}
+        onClose={() => setMode(null)}
+        op={op}
+        mode={mode ?? 'signup'}
+      />
+      <ConfirmDialog
+        open={warning}
+        title={t('fleets.op.you.fullTitle')}
+        body={t(op.hasWaitlist ? 'fleets.op.you.full' : 'fleets.op.you.fullNoWaitlist', {
+          limit: op.pilotLimit,
+        })}
+        actionLabel={t('fleets.op.you.signUpAnyway')}
+        cancelLabel={t('fleets.op.cancel')}
+        danger={false}
+        onConfirm={async () => setMode('signup')}
+        onClose={() => setWarning(false)}
+      />
+    </>
   );
   return { primary, withdraw, dialog, canSignUp, canXUp, signUp, waiting };
 }

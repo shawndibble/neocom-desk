@@ -4,6 +4,7 @@ import {
   attendanceRows,
   attendanceWindow,
   hullRows,
+  opRoster,
   reportText,
   roleRows,
   timelineSegments,
@@ -55,6 +56,19 @@ describe('trackingView', () => {
     expect(trackingView(opFixture({ startedAt: 1, trackStatus: 'not-boss', fleetId: 7 }), 2)).toBe(
       'boss-changed'
     );
+  });
+
+  it('tells a member who is tracking, and never that they should start', () => {
+    const op = opFixture({ startedAt: MIN, attendance: attendance({ lastReadAt: 10 * MIN }) });
+    expect(trackingView(op, 11 * MIN, false)).toBe('by-other');
+    expect(trackingView(op, 30 * MIN, false)).toBe('live');
+    expect(trackingView(opFixture({ startedAt: MIN }), 2 * MIN, false)).toBe('live');
+  });
+
+  it('tells a stopped tracker from one that never started', () => {
+    const stopped = opFixture({ startedAt: MIN, attendance: attendance({ lastReadAt: 2 * MIN }) });
+    expect(trackingView(stopped, 3 * MIN)).toBe('stopped');
+    expect(trackingView(opFixture({ startedAt: MIN }), 3 * MIN)).toBe('off');
   });
 
   it('passes the other statuses through', () => {
@@ -110,6 +124,77 @@ describe('attendanceRows', () => {
       }),
       expect.objectContaining({ characterId: 2, ms: 5 * MIN, walkIn: true, inFleet: false }),
     ]);
+  });
+});
+
+describe('a pilot who left', () => {
+  it('carries the time they were last seen', () => {
+    const op = opFixture({
+      startedAt: 0,
+      attendance: attendance({
+        lastReadAt: 10 * MIN,
+        pilots: [
+          { characterId: 2, spans: [span(0, 4)] },
+          { characterId: 3, spans: [span(0, 10)] },
+        ],
+      }),
+    });
+    expect(attendanceRows(op).map((row) => row.leftAt)).toEqual([4 * MIN, null]);
+  });
+});
+
+describe('opRoster', () => {
+  const op = opFixture({
+    startedAt: 0,
+    endedAt: 10 * MIN,
+    pilotLimit: 3,
+    signUps: [
+      signUpFixture(1, { at: 1 }),
+      signUpFixture(2, { at: 2 }),
+      signUpFixture(3, { at: 3, answer: 'maybe' }),
+      signUpFixture(4, { at: 4 }),
+      signUpFixture(5, { at: 5 }),
+    ],
+    waiting: [signUpFixture(6)],
+    attendance: attendance({
+      lastReadAt: 10 * MIN,
+      pilots: [
+        { characterId: 1, spans: [span(0, 4, 200)] },
+        { characterId: 7, spans: [span(0, 10)] },
+      ],
+    }),
+  });
+  const rows = new Map(opRoster(op).map((row) => [row.characterId, row]));
+
+  it('gives every signed up, waitlisted and seen pilot one outcome', () => {
+    expect([...rows].map(([id, row]) => [id, row.outcome])).toEqual([
+      [1, 'attended'],
+      [2, 'no-show'],
+      [3, 'maybe'],
+      [4, 'no-show'],
+      [5, 'not-invited'],
+      [6, 'not-invited'],
+      [7, 'walk-in'],
+    ]);
+  });
+
+  it('keeps the ship signed up apart from the ship flown, and when they left', () => {
+    expect(rows.get(1)).toMatchObject({
+      signedShipTypeId: 16227,
+      flown: { shipTypeId: 200, ms: 4 * MIN, leftAt: 4 * MIN },
+    });
+    expect(rows.get(7)).toMatchObject({ name: null, signedShipTypeId: null });
+    expect(rows.get(2)!.flown).toBeNull();
+  });
+
+  it('calls nobody a walk-in when the op took no sign-ups', () => {
+    const open = opRoster({ ...op, takesSignUps: false, signUps: [], waiting: [] });
+    expect(open.map((row) => row.outcome)).toEqual(['attended', 'attended']);
+  });
+
+  it('counts a pilot past the limit as a no show when the waitlist is off', () => {
+    const off = opRoster({ ...op, hasWaitlist: false, waiting: [] });
+    expect(off.find((row) => row.characterId === 5)!.outcome).toBe('no-show');
   });
 });
 
@@ -221,10 +306,13 @@ describe('reportText', () => {
         'pilots 2',
         'turnedOut 1|2',
         'walkIns 1',
+        'noShows 1',
+        'notInvited 0',
         'length 1h 14m',
         '',
         'line Pilot 1|Hull 100|1h 14m',
-        'line Pilot 2|Hull 100|18m',
+        'walkInLine Pilot 2|Hull 100|18m',
+        'outcomeLine Pilot 3|no-show',
       ].join('\n')
     );
   });

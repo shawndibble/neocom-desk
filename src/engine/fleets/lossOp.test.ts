@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendedBy, claimOp, lossOp, pilotOps } from './lossOp';
+import { attendedBy, claimOp, claimOpFlag, lossOp, pilotOps } from './lossOp';
 import { opFixture, signUpFixture } from './testOps';
 
 const span = { from: 1_000_000, to: 2_000_000, shipTypeId: 587, systemId: 30000142 };
@@ -54,5 +54,46 @@ describe('op shown on a claim', () => {
     expect(claimOp(undefined, match)).toEqual({ id: 'tracked', name: tracked.name, span });
     expect(claimOp(undefined, 'untracked')).toBe('untracked');
     expect(claimOp(undefined, null)).toBeNull();
+  });
+});
+
+describe('claim that does not match its op', () => {
+  const mine = new Set([tracked.characterId]);
+  const claim = {
+    characterId: 1,
+    killedAt: 1_500_000,
+    hullTypeId: 587,
+    fleetOp: { id: 'tracked' },
+  };
+
+  it('passes a pilot seen in that hull at loss time', () => {
+    expect(claimOpFlag([tracked], claim, mine)).toBeNull();
+  });
+
+  it('flags a picked op that did not see the pilot then', () => {
+    expect(claimOpFlag([tracked], { ...claim, characterId: 2 }, mine)).toBe('not-seen');
+    expect(claimOpFlag([tracked], { ...claim, killedAt: 9_000_000 }, mine)).toBe('not-seen');
+  });
+
+  it('flags another hull, on a picked op or a matched one', () => {
+    expect(claimOpFlag([tracked], { ...claim, hullTypeId: 1 }, mine)).toBe('other-hull');
+    expect(claimOpFlag([tracked], { ...claim, hullTypeId: 1, fleetOp: undefined }, mine)).toBe(
+      'other-hull'
+    );
+  });
+
+  it('says nothing about attendance that may be only part of the fleet', () => {
+    const theirs = { ...claim, characterId: 2 };
+    expect(claimOpFlag([tracked], theirs, new Set([50]))).toBeNull();
+    const corp = { ...tracked, audience: { kind: 'corp' as const, id: '9', name: 'Corp' } };
+    expect(claimOpFlag([corp], theirs, new Set([50]))).toBe('not-seen');
+  });
+
+  it('says nothing it cannot know', () => {
+    expect(claimOpFlag([], claim, mine)).toBeNull();
+    expect(claimOpFlag([opFixture({ id: 'tracked' })], claim, mine)).toBeNull();
+    const gap = { from: 4_000_000, to: 9_000_000 };
+    const gapped = { ...tracked, attendance: { ...tracked.attendance, gaps: [gap] } };
+    expect(claimOpFlag([gapped], { ...claim, killedAt: 5_000_000 }, mine)).toBeNull();
   });
 });

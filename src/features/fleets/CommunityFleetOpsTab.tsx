@@ -4,8 +4,8 @@ import { Button, DataTable, type DataTableColumn, EmptyState, Panel } from '@/co
 import { opState, opSummary } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
 import { useTimeZone } from '@/lib/timeFormat';
-import { formatCalendarTimestamp } from '@/lib/timestamp';
 import { useFleetCommand } from './fleetCommandStore';
+import { formatOpStart } from './opText';
 import { StatePill } from './op/parts';
 
 export function CommunityFleetOpsTab({
@@ -41,7 +41,7 @@ export function CommunityFleetOpsTab({
       id: 'start',
       header: t('fleets.integrations.community.columns.starts'),
       sortValue: (op) => op.startsAt,
-      render: (op) => formatCalendarTimestamp(new Date(op.startsAt), zone),
+      render: (op) => formatOpStart(op.startsAt, zone, t),
     },
     {
       id: 'creator',

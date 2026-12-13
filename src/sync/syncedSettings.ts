@@ -16,6 +16,8 @@ export const SYNCED_SETTING_KEYS: readonly string[] = [
   'sync.corpDarkAfterDays',
   'sync.courierHighCollateralRatio',
   'sync.defaultCharacterFilter',
+  'sync.fleetPayoutDefaults',
+  'sync.fleetReimbursement',
   SYNCED_SELECTED_DAMAGE_PROFILE_KEY,
   SYNCED_CUSTOM_DAMAGE_PROFILES_KEY,
   SYNCED_SELECTED_TARGET_PROFILE_KEY,

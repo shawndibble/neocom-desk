@@ -2,26 +2,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GrantBanner } from '@/app/GrantNote';
 import { Button } from '@/components/ui';
-import { Pill, type PillTone } from '@/components/ui/Pill';
+import { Pill } from '@/components/ui/Pill';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
-import { trackingView, type TrackingView } from '@/engine/fleets/opView';
+import { trackingView } from '@/engine/fleets/opView';
 import type { FleetOp } from '@/engine/fleets/types';
 import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
-import { changeOp, startTracking } from '../fleetStore';
+import { changeOp, reopenOp, startTracking } from '../fleetStore';
 import { readLiveFleets } from '../readLiveFleets';
 import { TrackFleetDialog } from '../TrackFleetDialog';
+import { TRACKING_TONE } from '../trackingTone';
 import { useFleetClock } from './useFleetClock';
-
-const TONE: Record<TrackingView, PillTone> = {
-  running: 'success',
-  paused: 'warning',
-  'boss-changed': 'warning',
-  'not-boss': 'warning',
-  unreachable: 'warning',
-  'no-access': 'warning',
-  off: 'neutral',
-};
 
 async function resume(opId: string) {
   await startTracking(opId, Date.now());
@@ -34,32 +25,43 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
   const clock = useFleetClock();
   const [starting, setStarting] = useState(false);
   const state = opState(op);
-  if (state === 'done' || state === 'cancelled') return null;
-  if (state === 'planned' && !viewer.creator && !viewer.boss) return null;
+  if (state === 'cancelled') return null;
+  if (state !== 'live' && !viewer.creator && !viewer.boss) return null;
+  if (state === 'done') {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
+        <span>{t('fleets.op.tracking.detail.done')}</span>
+        <Button size="sm" onClick={() => void reopenOp(op.id)}>
+          {t('fleets.op.tracking.reopen')}
+        </Button>
+      </div>
+    );
+  }
 
-  const view = state === 'planned' ? 'off' : trackingView(op, now);
+  const view = state === 'planned' ? 'off' : trackingView(op, now, viewer.boss);
   const lastRead = op.attendance.lastReadAt;
-  const detail =
-    view === 'running' && !viewer.boss
-      ? t('fleets.op.tracking.detail.byOther', { boss: op.bossName })
+  const detailKey =
+    state === 'planned'
+      ? viewer.boss
+        ? 'off'
+        : 'waitingBoss'
       : view === 'paused' && lastRead === null
-        ? t('fleets.op.tracking.detail.noReads')
-        : view === 'paused'
-          ? t('fleets.op.tracking.detail.paused', { time: clock.when(lastRead!) })
-          : t(`fleets.op.tracking.detail.${view}`, { boss: op.bossName });
+        ? 'noReads'
+        : view === 'off'
+          ? 'offLive'
+          : view;
+  const detail = t(`fleets.op.tracking.detail.${detailKey}`, {
+    boss: op.bossName,
+    time: lastRead === null ? '' : clock.when(lastRead),
+  });
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
         <p className="flex flex-wrap items-center gap-2" role="status">
-          <Pill tone={TONE[view]}>{t(`fleets.op.tracking.label.${view}`)}</Pill>
+          <Pill tone={TRACKING_TONE[view]}>{t(`fleets.op.tracking.label.${view}`)}</Pill>
           <span>{detail}</span>
         </p>
-        {view === 'running' && viewer.boss && (
-          <Button size="sm" onClick={() => void changeOp(op.id, () => ({ trackStatus: 'off' }))}>
-            {t('fleets.op.tracking.stop')}
-          </Button>
-        )}
         {view !== 'running' && viewer.boss && (
           <Button
             size="sm"
@@ -67,6 +69,11 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
             onClick={() => (state === 'planned' ? setStarting(true) : void resume(op.id))}
           >
             {t(state === 'planned' ? 'fleets.op.tracking.start' : 'fleets.op.tracking.resume')}
+          </Button>
+        )}
+        {state === 'live' && viewer.boss && op.trackStatus !== 'off' && (
+          <Button size="sm" onClick={() => void changeOp(op.id, () => ({ trackStatus: 'off' }))}>
+            {t('fleets.op.tracking.stop')}
           </Button>
         )}
       </div>

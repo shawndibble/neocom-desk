@@ -46,20 +46,40 @@ describe('FleetOpPage', () => {
     expect(screen.getByText('This op was cancelled. Nothing is tracked.')).toBeInTheDocument();
   });
 
-  it('lists sign-ups with the waitlist under them', async () => {
+  it('lists the waitlist above sign-ups while live', async () => {
     await show(
       { startedAt: 0, signUps: [signUpFixture(2)], waiting: [signUpFixture(3)] },
       '?tab=signups'
     );
-    expect(screen.getByRole('table', { name: 'Sign-ups' })).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: 'Waitlist' })).toBeInTheDocument();
+    const names = screen.getAllByRole('table').map((table) => table.getAttribute('aria-label'));
+    expect(names).toEqual(['Waitlist', 'Sign-ups']);
   });
 
-  it('shows attendance with walk-ins marked', async () => {
-    await show({ startedAt: 0, endedAt: 3_600_000, attendance: seen }, '?tab=attendance');
-    expect(screen.getByRole('table', { name: 'Attendance' })).toBeInTheDocument();
-    expect(screen.getByText('No sign-up')).toBeInTheDocument();
+  it('tells a member who is tracking a live op, without offering to start', async () => {
+    await show({ characterId: 9, bossId: 9, bossName: 'Kade', startedAt: 0 });
+    expect(screen.getByRole('status')).toHaveTextContent('Kade is fleet boss');
+    expect(screen.queryByRole('button', { name: /tracking/i })).not.toBeInTheDocument();
   });
+
+  it.each(['signups', 'attendance'])(
+    'lands an old %s link on the finished op pilots, by outcome',
+    async (tab) => {
+      await show(
+        {
+          startedAt: 0,
+          endedAt: 3_600_000,
+          attendance: seen,
+          signUps: [signUpFixture(3)],
+          waiting: [signUpFixture(4)],
+        },
+        `?tab=${tab}`
+      );
+      const table = screen.getByRole('table', { name: 'Pilots' });
+      expect(table).toHaveTextContent('Walk-in');
+      expect(table).toHaveTextContent('No show');
+      expect(table).toHaveTextContent('Not invited');
+    }
+  );
 
   it('sums up a finished op', async () => {
     await show({ startedAt: 0, endedAt: 3_600_000, attendance: seen }, '?tab=summary');

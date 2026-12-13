@@ -8,7 +8,11 @@ import {
   MenuSubTrigger,
   Modal,
 } from '@/components/ui';
+import { useOpenInFittings } from '@/features/fittings/useOpenInFittings';
 import { OpenInEveMenuItem } from '@/features/openInEve/OpenInEveMenuItem';
+import { pilotEft } from '@/engine/fleets/pilotFit';
+import { useFleetCatalog } from '../fleetFits';
+import { fitLocationFor } from '../useFitLocation';
 import { writeToClipboard } from '@/lib/clipboard';
 import { FLEET_ROLES, type FleetOp, type FleetRole } from '@/engine/fleets/types';
 import { changeOp } from '../fleetStore';
@@ -19,9 +23,10 @@ export interface PilotTarget {
   characterId: number;
   name: string;
   eft: string | null;
+  fitId?: string | null;
 }
 
-type Open = { kind: 'fit' | 'checks' | 'note'; pilot: PilotTarget };
+type Open = { kind: 'checks' | 'note'; pilot: PilotTarget };
 
 const setRole = (opId: string, characterId: number, role: FleetRole) =>
   changeOp(opId, (op) => ({
@@ -34,6 +39,18 @@ export function usePilotDialogs(op: FleetOp) {
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
 
+  const catalog = useFleetCatalog();
+  const fittings = useOpenInFittings();
+  const viewFit = (pilot: PilotTarget) => {
+    const eft = pilotEft(op, { eft: pilot.eft, fitId: pilot.fitId ?? null });
+    if (!eft || !catalog?.fromEft(eft)) return null;
+    return (
+      <MenuItem onSelect={() => fittings.open(() => fitLocationFor(catalog, eft))}>
+        {t('fleets.signups.menu.viewFit')}
+      </MenuItem>
+    );
+  };
+
   const menuItems = (
     pilot: PilotTarget,
     { checks, role, extra }: { checks: boolean; role?: FleetRole | null; extra?: ReactNode } = {
@@ -41,11 +58,7 @@ export function usePilotDialogs(op: FleetOp) {
     }
   ) => (
     <>
-      {pilot.eft && (
-        <MenuItem onSelect={() => setOpen({ kind: 'fit', pilot })}>
-          {t('fleets.signups.menu.viewFit')}
-        </MenuItem>
-      )}
+      {viewFit(pilot)}
       {checks && (
         <MenuItem onSelect={() => setOpen({ kind: 'checks', pilot })}>
           {t('fleets.signups.menu.publicChecks')}
@@ -90,9 +103,6 @@ export function usePilotDialogs(op: FleetOp) {
         <PublicCheckCard pilotId={open.pilot.characterId} name={open.pilot.name} />
       )}
       {open?.kind === 'note' && <StandingNote pilot={open.pilot} onClose={close} />}
-      {open?.kind === 'fit' && (
-        <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{open.pilot.eft}</pre>
-      )}
     </Modal>
   );
 

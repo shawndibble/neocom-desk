@@ -14,6 +14,7 @@ import {
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { FieldError } from '@/components/ui/FieldError';
 import type { Fitting } from '@/engine/fittings/types';
+import { defaultRole } from '@/engine/fleets/fits';
 import {
   FLEET_ROLES,
   type FleetFit,
@@ -52,7 +53,10 @@ export function DoctrineFitPicker({
   const corp = useCorpDoctrineFittings(characterId);
   const saved = useSavedFittings(characterId);
   const roles: readonly FleetRole[] = FLEET_ROLES[type];
-  const roleOf = (fit: FleetFit) => (roles.includes(fit.role) ? fit.role : roles[0]!);
+  const show = (next: Adding) => {
+    setAdding(next);
+    setFailed(false);
+  };
 
   const add = (fitting: Fitting, eft = catalog.toEft(fitting)) => {
     const id = crypto.randomUUID();
@@ -60,14 +64,13 @@ export function DoctrineFitPicker({
       id,
       name: fitting.name,
       shipTypeId: fitting.shipTypeId,
-      role: roles[0]!,
+      role: defaultRole(catalog.hullOf(fitting.shipTypeId), type),
       wanted: null,
       eft,
     };
     onChange([...fits, fit], new Set([...chosen, id]));
-    setAdding(null);
+    show(null);
     setPaste('');
-    setFailed(false);
   };
   const addCode = async (code: string, name: string) => {
     const fitting = await fittingFromCode(code, name);
@@ -87,7 +90,7 @@ export function DoctrineFitPicker({
 
   const needle = query.trim().toLowerCase();
   const shown = fits.filter((fit) =>
-    `${catalog.typeName(fit.shipTypeId)} ${fit.name} ${t(`fleets.op.role.${roleOf(fit)}`)}`
+    `${catalog.typeName(fit.shipTypeId)} ${fit.name} ${t(`fleets.op.role.${fit.role}`)}`
       .toLowerCase()
       .includes(needle)
   );
@@ -110,6 +113,8 @@ export function DoctrineFitPicker({
         <ul className="max-h-96 divide-y divide-line overflow-y-auto rounded-xs border border-line">
           {shown.map((fit) => {
             const hull = catalog.typeName(fit.shipTypeId);
+            const stale = !roles.includes(fit.role);
+            const needsRole = stale && chosen.has(fit.id);
             return (
               <li key={fit.id} className="flex flex-wrap items-center gap-2 px-3 py-1.5 text-sm">
                 <label
@@ -124,26 +129,44 @@ export function DoctrineFitPicker({
                 <NativeSelect
                   size="sm"
                   aria-label={t('fleets.dialog.roleOf', { ship: hull })}
-                  value={roleOf(fit)}
+                  value={stale ? '' : fit.role}
+                  aria-invalid={needsRole || undefined}
+                  aria-describedby={needsRole ? `op-role-${fit.id}` : undefined}
                   onChange={(event) => patch(fit.id, { role: event.target.value as FleetRole })}
                 >
+                  {stale && (
+                    <option value="" disabled>
+                      {t('fleets.dialog.pickRole')}
+                    </option>
+                  )}
                   {roles.map((role) => (
                     <option key={role} value={role}>
                       {t(`fleets.op.role.${role}`)}
                     </option>
                   ))}
                 </NativeSelect>
-                <TextInput
-                  size="sm"
-                  inputMode="numeric"
-                  aria-label={t('fleets.dialog.wantedOf', { ship: hull })}
-                  value={fit.wanted ?? ''}
-                  onChange={(event) => {
-                    const digits = event.target.value.replace(/\D/g, '');
-                    patch(fit.id, { wanted: digits === '' ? null : Number(digits) });
-                  }}
-                  className="w-14 text-right"
-                />
+                <label className="flex items-center gap-1.5 text-xs text-text-dim">
+                  {t('fleets.dialog.wanted')}
+                  <TextInput
+                    size="sm"
+                    inputMode="numeric"
+                    aria-label={t('fleets.dialog.wantedOf', { ship: hull })}
+                    value={fit.wanted ?? ''}
+                    onChange={(event) => {
+                      const digits = event.target.value.replace(/\D/g, '');
+                      patch(fit.id, { wanted: digits === '' ? null : Number(digits) });
+                    }}
+                    className="w-14 text-right"
+                  />
+                </label>
+                {needsRole && (
+                  <FieldError id={`op-role-${fit.id}`} className="block w-full text-xs">
+                    {t('fleets.dialog.roleGone', {
+                      role: t(`fleets.op.role.${fit.role}`),
+                      type: t(`fleets.op.type.${type}`),
+                    })}
+                  </FieldError>
+                )}
               </li>
             );
           })}
@@ -151,14 +174,14 @@ export function DoctrineFitPicker({
       )}
       <div className="flex flex-wrap gap-2">
         {corp.rows.length > 0 && (
-          <Button size="sm" onClick={() => setAdding('corp')}>
+          <Button size="sm" onClick={() => show('corp')}>
             {t('fleets.dialog.addCorpFit')}
           </Button>
         )}
-        <Button size="sm" onClick={() => setAdding('saved')}>
+        <Button size="sm" onClick={() => show('saved')}>
           {t('fleets.dialog.addSavedFit')}
         </Button>
-        <Button size="sm" onClick={() => setAdding('paste')}>
+        <Button size="sm" onClick={() => show('paste')}>
           {t('fleets.dialog.pasteFit')}
         </Button>
       </div>

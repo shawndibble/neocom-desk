@@ -13,7 +13,6 @@ import {
 import { hasWalletScope, loadWalletJournalHistory } from '@/features/character/wallet';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { createLocalSetting } from '@/lib/useLocalSetting';
-import { setFleetShareDone } from './fleetPayoutStore';
 
 const MAX_REMEMBERED = MAX_FLEET_SHARES * MAX_OPEN_PAYOUTS_PER_MEMBER;
 
@@ -53,36 +52,36 @@ export function useOwnWalletJournal(
 }
 
 export function useAutoTickShares({
-  characterId,
-  communityId,
+  owner,
   payoutId,
   shares,
   links,
+  setPaid,
   onTicked,
   onFailed,
 }: {
-  characterId: number;
-  communityId: string;
+  owner: string;
   payoutId: string;
-  shares: readonly FleetShare[] | null;
+  shares: readonly Pick<FleetShare, 'id' | 'paid'>[] | null;
   links: ReadonlyMap<string, ShareLink>;
+  setPaid: (shareId: string) => Promise<void>;
   onTicked: () => void;
   onFailed: () => void;
 }): void {
   const skipped = useRef(new Set<string>());
   const live = useRef<string | null>(null);
   useEffect(() => {
-    live.current = `${characterId}:${communityId}:${payoutId}`;
+    live.current = owner;
     return () => {
       live.current = null;
     };
-  }, [characterId, communityId, payoutId]);
+  }, [owner]);
+  const tick = useEffectEvent(setPaid);
   const ticked = useEffectEvent(onTicked);
   const failed = useEffectEvent(onFailed);
 
   useEffect(() => {
     if (!shares || links.size === 0) return;
-    const owner = `${characterId}:${communityId}:${payoutId}`;
     const still = () => live.current === owner;
     void (async () => {
       const touched = await loadTouchedShares();
@@ -91,9 +90,7 @@ export function useAutoTickShares({
       );
       if (ids.length === 0) return;
       for (const id of ids) skipped.current.add(autoTickKey(payoutId, id));
-      const results = await Promise.allSettled(
-        ids.map((id) => setFleetShareDone(characterId, communityId, payoutId, id, true))
-      );
+      const results = await Promise.allSettled(ids.map((id) => tick(id)));
       const done = ids.filter((_, i) => results[i].status === 'fulfilled');
       await rememberTouchedShares(done.map((id) => autoTickKey(payoutId, id)));
       if (!still()) return;
@@ -102,5 +99,5 @@ export function useAutoTickShares({
     })().catch(() => {
       if (still()) failed();
     });
-  }, [characterId, communityId, payoutId, shares, links]);
+  }, [owner, payoutId, shares, links]);
 }

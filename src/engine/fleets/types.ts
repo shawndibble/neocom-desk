@@ -1,4 +1,5 @@
-import type { Attendance } from './attendance';
+import type { LossClaim, ReimbursementTerms } from '../../../functions/src/fleetReimbursement';
+import type { Attendance, FleetReading } from './attendance';
 
 export const FLEET_CAP = 256;
 
@@ -51,7 +52,15 @@ export interface FleetSignUp extends FleetPilotShip {
 
 export type FleetWaiter = FleetPilotShip;
 
-export type FleetTrackStatus = 'off' | 'tracking' | 'not-boss' | 'unreachable' | 'no-access';
+export type FleetTrackStatus =
+  'off' | 'tracking' | 'fleet-gone' | 'not-boss' | 'unreachable' | 'no-access';
+
+export type FleetOutcome =
+  | { kind: 'members'; fleetId: number; members: FleetReading[] }
+  | { kind: 'fleet-gone' }
+  | { kind: 'not-boss' }
+  | { kind: 'no-access' }
+  | { kind: 'unreachable' };
 
 export interface FleetOp {
   id: string;
@@ -75,10 +84,13 @@ export interface FleetOp {
   endedAt: number | null;
   cancelledAt: number | null;
   trackStatus: FleetTrackStatus;
+  goneReads?: number;
   attendance: Attendance;
   signUps: FleetSignUp[];
   waiting: FleetWaiter[];
   payouts?: FleetOpPayout[];
+  reimbursement?: ReimbursementTerms | null;
+  claims?: LossClaim[];
 }
 
 export interface FleetOpPayoutShare {

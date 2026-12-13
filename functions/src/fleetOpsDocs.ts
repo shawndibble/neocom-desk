@@ -3,6 +3,8 @@ import { commitInBatches } from './commitInBatches.js';
 import {
   FLEET_ATTENDANCE_COLLECTION,
   FLEET_ATTENDANCE_DOC,
+  FLEET_CLAIMS_COLLECTION,
+  FLEET_CLAIM_THROTTLE_COLLECTION,
   FLEET_OPS_COLLECTION,
   FLEET_OP_LIMITS,
   FLEET_SIGNUPS_COLLECTION,
@@ -30,6 +32,19 @@ export async function clearList(
   list: FleetList
 ): Promise<void> {
   const docs = await listCollection(ref, list).listDocuments();
+  await commitInBatches(
+    db,
+    docs.map((doc) => (batch) => batch.delete(doc))
+  );
+}
+
+export const claimsCollection = (ref: DocumentReference) => ref.collection(FLEET_CLAIMS_COLLECTION);
+
+export async function clearClaims(db: Firestore, ref: DocumentReference): Promise<void> {
+  const docs = [
+    ...(await claimsCollection(ref).listDocuments()),
+    ...(await ref.collection(FLEET_CLAIM_THROTTLE_COLLECTION).listDocuments()),
+  ];
   await commitInBatches(
     db,
     docs.map((doc) => (batch) => batch.delete(doc))
@@ -65,13 +80,17 @@ export async function sweepFleetOps(
       } else {
         const signUps = await listCollection(doc.ref, 'signup').listDocuments();
         await attendanceRef(doc.ref).delete();
+        const claims = await claimsCollection(doc.ref).select('characterId').get();
         await doc.ref.update({
           sweepAt: FieldValue.delete(),
           attendeeIds: [],
           rosterIds: [],
           watcherIds: union(
             [op.creatorId, op.bossId],
-            signUps.map((s) => Number(s.id))
+            [
+              ...signUps.map((s) => Number(s.id)),
+              ...claims.docs.map((d) => Number(d.get('characterId'))),
+            ]
           ),
         });
       }

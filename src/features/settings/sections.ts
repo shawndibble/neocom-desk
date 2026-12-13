@@ -17,7 +17,16 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   {
     id: 'defaults',
     labelKey: 'settings.groups.defaults',
-    sections: ['industry', 'pi', 'market', 'miningTax', 'characters', 'corporation', 'travel'],
+    sections: [
+      'industry',
+      'pi',
+      'market',
+      'miningTax',
+      'fleets',
+      'characters',
+      'corporation',
+      'travel',
+    ],
   },
   {
     id: 'account',

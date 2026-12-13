@@ -612,6 +612,7 @@ describe('Settings — sections rail', () => {
       'Planetary Industry',
       'Market',
       'Moon mining tax',
+      'Fleets',
       'Characters',
       'Travel',
       'Permissions',
@@ -665,7 +666,7 @@ describe('Settings — phone list', () => {
       expect(within(nav).getByText(group)).toBeInTheDocument();
     }
     expect(within(nav).queryByRole('link', { name: /corporation/i })).not.toBeInTheDocument();
-    expect(within(nav).getAllByRole('link')).toHaveLength(14);
+    expect(within(nav).getAllByRole('link')).toHaveLength(15);
     expect(within(nav).getByRole('link', { name: /^display/i })).toHaveTextContent(
       /default text, my local time/i
     );

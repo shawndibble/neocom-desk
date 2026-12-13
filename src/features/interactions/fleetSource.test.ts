@@ -44,3 +44,15 @@ describe('fleet interactions', () => {
     expect(fleetInteractions([shared], 3, 'Kade', [1], new Map(), t)).toEqual([]);
   });
 });
+
+describe('corp fleet interactions', () => {
+  it('lists a corp op the pilot flew even when none of my characters did', () => {
+    const rows = fleetInteractions([shared], 2, 'Mira', [9], new Map([[587, 'Rifter']]), t, true);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        characterId: undefined,
+        detail: 'interactions.fleet.theirs Mira 66 Rifter',
+      }),
+    ]);
+  });
+});

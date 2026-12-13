@@ -16,7 +16,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 async function loadOpClaims(characterId: number, corporationId: number, opId: string) {
   const backend = srpMemberBackend();
   const status = await backend.status(characterId, corporationId);
-  if (!status.enabled) return [];
+  if (!status.enabled) return { officer: false, rows: [] };
   const officer = await verifySrpOfficer(characterId, corporationId).then(
     (verdict) => verdict.canManage,
     () => false
@@ -24,7 +24,7 @@ async function loadOpClaims(characterId: number, corporationId: number, opId: st
   const claims = officer
     ? await readAllSrpClaims(characterId, corporationId)
     : await backend.claims(characterId, corporationId);
-  return claims.filter((claim) => claim.fleetOp?.id === opId);
+  return { officer, rows: claims.filter((claim) => claim.fleetOp?.id === opId) };
 }
 
 export function SrpClaimsPanel({
@@ -41,31 +41,35 @@ export function SrpClaimsPanel({
     () => loadOpClaims(characterId!, corporationId!, op.id),
     [characterId, corporationId, op.id]
   );
-  const claims = useKeyedLoad(
+  const loaded = useKeyedLoad(
     characterId === null || corporationId === null
       ? null
       : `${characterId}:${corporationId}:${op.id}`,
     load
   ).data;
+  const claims = loaded?.rows;
   const hulls = useTypeNames(claims?.map((claim) => claim.hullTypeId) ?? []);
   if (!claims || claims.length === 0) return null;
+  const page = loaded.officer ? '/corp/srp' : '/srp';
   return (
     <Panel title={t('fleets.summary.srp')}>
       <ul className="space-y-2 text-sm">
         {claims.map((claim) => (
           <li key={claim.killmailId} className="flex flex-wrap items-center gap-2">
-            <Link to="/corp/srp" className={entityLinkClassName()}>
+            <Link to={page} className={entityLinkClassName()}>
               {'characterName' in claim
                 ? claim.characterName
                 : (pilotName(characterId!) ?? t('fleets.op.unnamedPilot'))}
             </Link>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 basis-32 break-words">
               {hulls.get(claim.hullTypeId) ?? `#${claim.hullTypeId}`}
             </span>
-            {claim.amount !== null && (
-              <span className="text-text-dim tabular-nums">{formatIsk(claim.amount)}</span>
-            )}
-            <ClaimStatePill state={claim.state} />
+            <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
+              {claim.amount !== null && (
+                <span className="text-text-dim tabular-nums">{formatIsk(claim.amount)}</span>
+              )}
+              <ClaimStatePill state={claim.state} />
+            </span>
           </li>
         ))}
       </ul>

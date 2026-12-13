@@ -73,7 +73,7 @@ export function FleetPayouts() {
   const payouts = useFleetPayoutRows(characterId, ops ?? []);
   const now = useTicker(MINUTE_MS);
   const [params, setParams] = useSearchParams();
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openId = params.get('payout');
   const [composing, setComposing] = useState<Composing | null>(null);
   const pendingRemovals = useDeferredCommits();
   const splitOp = ops?.find((op) => op.id === params.get('split'));
@@ -81,6 +81,9 @@ export function FleetPayouts() {
   const rows = payouts.rows.filter(
     (row) => row.kind === 'local' || !pendingRemovals.hiddenIds.has(row.payout.id)
   );
+
+  const showPayout = (payoutId: string | null) =>
+    setParams(payoutId === null ? {} : { payout: payoutId }, { replace: true });
 
   const compose = async (communityId: string) => {
     if (characterId === null) return;
@@ -150,7 +153,7 @@ export function FleetPayouts() {
   ];
   const { table, picker } = usePhoneTable(columns, rows);
 
-  const open = rows.find((row) => row.key === openKey) ?? null;
+  const open = rows.find((row) => row.payout.id === openId) ?? null;
   const newLabel = t('communities.payouts.new');
   const newPayout =
     characterId === null || payouts.communities.length === 0 ? null : payouts.communities.length ===
@@ -200,7 +203,7 @@ export function FleetPayouts() {
       {rows.length === 0 ? (
         <Panel>
           {ops === undefined || payouts.loading ? (
-            <Spinner size="sm" label={t('common.loading')} />
+            <Spinner block="panel" label={t('common.loading')} />
           ) : (
             <EmptyState title={t('fleets.payouts.empty')} hint={t('fleets.payouts.emptyHint')} />
           )}
@@ -212,13 +215,19 @@ export function FleetPayouts() {
             label={t('fleets.payouts.title')}
             stackLayout="dense"
             rowKey={(row) => row.key}
-            selectedRowKey={openKey}
-            onRowClick={(row) => setOpenKey(row.key)}
+            selectedRowKey={open?.key ?? null}
+            onRowClick={(row) => showPayout(row.payout.id)}
           />
         </Panel>
       )}
       {open?.kind === 'local' && (
-        <LocalPayoutDetail op={open.op} payout={open.payout} onClose={() => setOpenKey(null)} />
+        <LocalPayoutDetail
+          key={open.key}
+          op={open.op}
+          ops={ops ?? []}
+          payout={open.payout}
+          onClose={() => showPayout(null)}
+        />
       )}
       {open?.kind === 'community' && characterId !== null && (
         <FleetPayoutDetail
@@ -228,7 +237,7 @@ export function FleetPayouts() {
           now={now}
           characterId={characterId}
           communityId={open.communityId}
-          onClose={() => setOpenKey(null)}
+          onClose={() => showPayout(null)}
           onChanged={payouts.reload}
           onRemove={({ message, commit }) => {
             pendingRemovals.defer({
@@ -239,7 +248,7 @@ export function FleetPayouts() {
                 payouts.reload();
               },
             });
-            setOpenKey(null);
+            showPayout(null);
           }}
         />
       )}
@@ -256,7 +265,7 @@ export function FleetPayouts() {
           members={composing.members}
           onClose={() => setComposing(null)}
           onCreated={(payoutId) => {
-            setOpenKey(`${composing.communityId}:${payoutId}`);
+            showPayout(payoutId);
             payouts.reload();
           }}
         />

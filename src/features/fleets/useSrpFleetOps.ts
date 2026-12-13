@@ -1,9 +1,18 @@
 import { useCallback, useState } from 'react';
-import { attendedBy, lossOp, pilotOps, type LossOp } from '@/engine/fleets/lossOp';
+import { useTranslation } from 'react-i18next';
+import { useCharacters } from '@/features/character/useCharacters';
+import {
+  attendedBy,
+  claimOpFlag,
+  lossOp,
+  pilotOps,
+  type ClaimOpFlag,
+  type LossOp,
+} from '@/engine/fleets/lossOp';
 import { DAY_MS } from '@/lib/age';
 import { useTimeZone } from '@/lib/timeFormat';
-import { formatCalendarTimestamp } from '@/lib/timestamp';
 import { useFleetOps } from './fleetStore';
+import { formatOpStart } from './opText';
 
 export interface SrpOpChoice {
   id: string;
@@ -12,13 +21,14 @@ export interface SrpOpChoice {
 }
 
 export function useSrpOpChoices(characterId: number, windowDays: number): SrpOpChoice[] {
+  const { t } = useTranslation();
   const ops = useFleetOps();
   const zone = useTimeZone();
   const [now] = useState(() => Date.now());
   return pilotOps(ops ?? [], characterId, now - windowDays * DAY_MS, now).map((op) => ({
     id: op.id,
     name: op.name,
-    label: `${op.name} · ${formatCalendarTimestamp(new Date(op.startsAt), zone)}`,
+    label: `${op.name} · ${formatOpStart(op.startsAt, zone, t)}`,
   }));
 }
 
@@ -35,5 +45,14 @@ export function useTrackedLoss(): (claim: {
       return lossOp(ops, claim.characterId, claim.killedAt) ?? 'untracked';
     },
     [ops]
+  );
+}
+
+export function useClaimOpFlag(): (claim: Parameters<typeof claimOpFlag>[1]) => ClaimOpFlag {
+  const ops = useFleetOps();
+  const characters = useCharacters();
+  return useCallback(
+    (claim) => claimOpFlag(ops ?? [], claim, new Set(characters.map((entry) => entry.characterId))),
+    [ops, characters]
   );
 }

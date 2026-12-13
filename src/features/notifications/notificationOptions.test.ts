@@ -129,3 +129,14 @@ describe('NOTIFICATION_ROUTES against the real route table', () => {
     expect(Object.keys(ROUTE_REQUIREMENTS)).toContain(NOTIFICATION_FALLBACK_ROUTE);
   });
 });
+
+describe('fleet op starting alert link', () => {
+  const key = '7:fleetOpStarting:op-1:99';
+
+  it('opens the op, not the list', () => {
+    expect(occurrencePath('fleetOpStarting', key)).toBe('/fleets/op-1');
+    expect(notificationUrlForSubject('fleetOpStarting', undefined, 7, key)).toBe(
+      '/fleets/op-1?character=7'
+    );
+  });
+});

@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { entityLinkClassName, Panel, ProgressBar, ValueList, ValueRow } from '@/components/ui';
 import { roleRows } from '@/engine/fleets/opView';
-import type { FleetViewer } from '@/engine/fleets/ops';
+import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import { FLEET_CAP, type FleetOp } from '@/engine/fleets/types';
 import { useTimeZone } from '@/lib/timeFormat';
 import { DoctrineShips } from './DoctrineShips';
 import { PilotName } from './parts';
 import { audienceLabel, formatOpStart } from '../opText';
+import { ReimbursementPanel } from '../reimbursement/ReimbursementPanel';
+import { TermsList } from '../reimbursement/TermsList';
 import { useHullNames } from './useOpData';
 import { YouPanel } from './YouPanel';
 
@@ -116,6 +118,15 @@ export function OverviewTab({
             )}
           </ValueList>
         </Panel>
+        {opState(op) === 'live' ? (
+          <ReimbursementPanel op={op} />
+        ) : (
+          op.reimbursement && (
+            <Panel title={t('fleets.reimbursement.title')}>
+              <TermsList terms={op.reimbursement} />
+            </Panel>
+          )
+        )}
         {op.fits.length > 0 && <DoctrineShips op={op} shipName={shipName} />}
       </div>
       <div className="order-first space-y-4 lg:order-none">

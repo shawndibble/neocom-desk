@@ -66,7 +66,7 @@ export function CalendarEventLink({
           </NativeSelect>
         </Field>
       </Fields>
-      {read.status === 'loading' && <Spinner size="sm" label={t('common.loading')} />}
+      {read.status === 'loading' && <Spinner size="sm" label={t('common.loading')} showLabel />}
       {characterId !== null && (
         <GrantNote characterId={characterId} endpoints={['getCharacterCalendar']} />
       )}

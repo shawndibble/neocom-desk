@@ -9,15 +9,16 @@ export interface LossOp {
 const spansOf = (op: FleetOp, characterId: number) =>
   op.attendance.pilots.find((pilot) => pilot.characterId === characterId)?.spans ?? [];
 
+const covers = (span: AttendanceSpan, at: number) =>
+  at >= span.from && at <= span.to + MAX_READ_GAP_MS;
+
 export function lossOp(
   ops: readonly FleetOp[],
   characterId: number,
   killedAt: number
 ): LossOp | null {
   for (const op of ops) {
-    const span = spansOf(op, characterId).find(
-      (s) => killedAt >= s.from && killedAt <= s.to + MAX_READ_GAP_MS
-    );
+    const span = spansOf(op, characterId).find((s) => covers(s, killedAt));
     if (span) return { op, span };
   }
   return null;
@@ -59,4 +60,32 @@ export function claimOp(
   if (picked) return { ...picked, span: match?.op.id === picked.id ? match.span : null };
   if (match) return { id: match.op.id, name: match.op.name, span: match.span };
   return tracked === 'untracked' ? 'untracked' : null;
+}
+
+export type ClaimOpFlag = 'not-seen' | 'other-hull' | null;
+
+export function claimOpFlag(
+  ops: readonly FleetOp[],
+  claim: {
+    characterId: number;
+    killedAt: number;
+    hullTypeId: number;
+    fleetOp?: { id: string };
+  },
+  mine: ReadonlySet<number>
+): ClaimOpFlag {
+  const { characterId, killedAt, hullTypeId, fleetOp } = claim;
+  const op = fleetOp
+    ? ops.find((entry) => entry.id === fleetOp.id)
+    : lossOp(ops, characterId, killedAt)?.op;
+  if (!op || op.attendance.pilots.length === 0) return null;
+  const readInFull = mine.has(op.characterId) || mine.has(op.bossId) || op.audience.kind === 'corp';
+  if (!readInFull) return null;
+  const then = spansOf(op, characterId).filter((span) => covers(span, killedAt));
+  if (then.length === 0) {
+    return op.attendance.gaps.some((gap) => killedAt > gap.from && killedAt < gap.to)
+      ? null
+      : 'not-seen';
+  }
+  return then.some((span) => span.shipTypeId === hullTypeId) ? null : 'other-hull';
 }

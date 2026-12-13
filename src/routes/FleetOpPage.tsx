@@ -9,22 +9,27 @@ import {
   Tabs,
   useTabsId,
 } from '@/components/ui';
-import { opState, viewerOf, waitlistOf } from '@/engine/fleets/ops';
+import { opRoster } from '@/engine/fleets/opView';
+import { opState, signUpQueue, viewerOf } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
 import { useCharactersOrLoading } from '@/features/character/useCharacters';
 import { useFleetOp } from '@/features/fleets/fleetStore';
 import { AttendanceTab } from '@/features/fleets/op/AttendanceTab';
 import { OpHeader } from '@/features/fleets/op/OpHeader';
 import { OverviewTab } from '@/features/fleets/op/OverviewTab';
+import { RosterTab } from '@/features/fleets/op/RosterTab';
 import { SignUpsTab } from '@/features/fleets/op/SignUpsTab';
 import { SummaryTab } from '@/features/fleets/op/SummaryTab';
 import { TrackingStatus } from '@/features/fleets/op/TrackingStatus';
 import { enumParam } from '@/lib/urlState';
 import { useUrlParam } from '@/lib/useUrlState';
 
-type OpTab = 'overview' | 'signups' | 'attendance' | 'summary';
+type OpTab = 'overview' | 'signups' | 'attendance' | 'roster' | 'summary';
 
-const TAB_PARAM = enumParam<OpTab>(['overview', 'signups', 'attendance', 'summary'], 'overview');
+const TAB_PARAM = enumParam<OpTab>(
+  ['overview', 'signups', 'attendance', 'roster', 'summary'],
+  'overview'
+);
 
 function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   const { t } = useTranslation();
@@ -32,9 +37,11 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   const [chosen, setTab] = useUrlParam('tab', TAB_PARAM);
   const state = opState(op);
   const viewer = viewerOf(op, mine);
-  const waiting = state === 'planned' || state === 'live' ? waitlistOf(op).length : 0;
-  const tracked = state === 'live' || state === 'done';
-  const signUps = op.takesSignUps || op.signUps.length > 0 || op.hasWaitlist;
+  const done = state === 'done';
+  const queue = signUpQueue(op);
+  const waiting = state === 'planned' || state === 'live' ? queue.waiting : 0;
+  const signUps = !done && (op.takesSignUps || op.signUps.length > 0 || op.hasWaitlist);
+  const count = waiting > 0 ? queue.signedUp : op.signUps.length;
   const tabs: { id: OpTab; label: string }[] = [
     { id: 'overview', label: t('fleets.op.tabs.overview') },
     ...(signUps
@@ -43,15 +50,26 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
             id: 'signups' as const,
             label:
               waiting > 0
-                ? t('fleets.op.tabs.signUpsWaiting', { count: op.signUps.length, waiting })
-                : t('fleets.op.tabs.signUps', { count: op.signUps.length }),
+                ? t('fleets.op.tabs.signUpsWaiting', { count, waiting })
+                : t('fleets.op.tabs.signUps', { count }),
           },
         ]
       : []),
-    ...(tracked ? [{ id: 'attendance' as const, label: t('fleets.op.tabs.attendance') }] : []),
-    ...(state === 'done' ? [{ id: 'summary' as const, label: t('fleets.op.tabs.summary') }] : []),
+    ...(state === 'live'
+      ? [{ id: 'attendance' as const, label: t('fleets.op.tabs.attendance') }]
+      : []),
+    ...(done
+      ? [
+          {
+            id: 'roster' as const,
+            label: t('fleets.op.tabs.roster', { count: opRoster(op).length }),
+          },
+          { id: 'summary' as const, label: t('fleets.op.tabs.summary') },
+        ]
+      : []),
   ];
-  const tab = tabs.some((entry) => entry.id === chosen) ? chosen : 'overview';
+  const wanted = done && (chosen === 'signups' || chosen === 'attendance') ? 'roster' : chosen;
+  const tab = tabs.some((entry) => entry.id === wanted) ? wanted : 'overview';
   const notice = state === 'done' ? 'recorded' : state === 'cancelled' ? 'cancelled' : 'tracked';
 
   return (
@@ -70,6 +88,7 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
         {tab === 'overview' && <OverviewTab op={op} mine={mine} viewer={viewer} />}
         {tab === 'signups' && <SignUpsTab op={op} mine={mine} viewer={viewer} />}
         {tab === 'attendance' && <AttendanceTab op={op} viewer={viewer} />}
+        {tab === 'roster' && <RosterTab op={op} mine={mine} viewer={viewer} />}
         {tab === 'summary' && <SummaryTab op={op} viewer={viewer} />}
       </TabPanel>
     </div>

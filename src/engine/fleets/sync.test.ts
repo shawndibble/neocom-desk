@@ -8,6 +8,7 @@ import {
   type FleetServerBase,
   type RemoteFleetOp,
 } from './sync';
+import type { LossClaim } from './reimbursement';
 import { opFixture, signUpFixture } from './testOps';
 
 const corp = { kind: 'corp' as const, id: '98000001', name: 'Corp' };
@@ -99,6 +100,17 @@ describe('planPush', () => {
   });
 });
 
+describe('reopening', () => {
+  it('lets a boss who did not make the op reopen it', () => {
+    const op = synced({ characterId: 7, startedAt: 0, endedAt: 5 });
+    expect(planPush({ ...op, endedAt: null }, mine)).toEqual([
+      { kind: 'close', as: op.bossId, change: 'reopen', at: 0 },
+    ]);
+    const acked = ackPush(op.server, { kind: 'close', as: op.bossId, change: 'reopen', at: 0 });
+    expect(acked?.header.endedAt).toBeNull();
+  });
+});
+
 describe('mergeRemote', () => {
   it('creates a mirrored op that this device does not track', () => {
     const op = mergeRemote(undefined, remoteOf(shared({ characterId: 7, startedAt: 0 })), mine);
@@ -163,6 +175,57 @@ describe('mergeRemote', () => {
     expect(merged.attendance.pilots.map((p) => p.characterId)).toEqual([1, 2]);
     expect(merged.attendance.pilots[0].spans).toHaveLength(2);
     expect(merged.attendance.lastReadAt).toBe(40);
+  });
+
+  const terms = { name: 'Half', percentage: 50, maxIsk: null, windowDays: 7, overrides: [] };
+  const claim = (killmailId: number, patch: Partial<LossClaim> = {}): LossClaim => ({
+    characterId: 2,
+    name: 'Pilot 2',
+    killmailId,
+    killmailHash: 'a'.repeat(40),
+    killedAt: 1,
+    shipTypeId: 587,
+    classId: 25,
+    valueIsk: 1,
+    filedAt: 2,
+    state: 'pending',
+    amountIsk: null,
+    reason: null,
+    decidedAt: null,
+    paidAt: null,
+    ...patch,
+  });
+
+  it('takes the server’s state of a claim and keeps one it never sent', () => {
+    const local = synced({ claims: [claim(1), claim(2)] });
+    const paid = claim(1, { state: 'paid' });
+    const merged = mergeRemote(local, remoteOf(local, { claims: [paid, claim(3)] }), mine);
+    expect(merged.claims?.map((c) => [c.killmailId, c.state])).toEqual([
+      [1, 'paid'],
+      [2, 'pending'],
+      [3, 'pending'],
+    ]);
+  });
+
+  it('keeps claims when the server sends none', () => {
+    const local = synced({ claims: [claim(1)] });
+    expect(mergeRemote(local, remoteOf(local), mine).claims).toHaveLength(1);
+  });
+
+  it('does not republish an op just because the server spells no terms as null', () => {
+    const op = shared();
+    const merged = mergeRemote(synced(), remoteOf(op, { reimbursement: null }), mine);
+    expect(planPush(merged, mine)).toEqual([]);
+  });
+
+  it('publishes the terms copied onto an op', () => {
+    const op = { ...synced(), reimbursement: terms };
+    expect(planPush(op, mine)).toEqual([
+      expect.objectContaining({
+        kind: 'publish',
+        header: expect.objectContaining({ reimbursement: terms }),
+      }),
+    ]);
   });
 
   it('drops an entry the server no longer has', () => {

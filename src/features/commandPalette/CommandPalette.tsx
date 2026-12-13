@@ -73,8 +73,8 @@ import { createFleetOpsProvider } from './fleetOpsProvider';
 import { useFleetOps } from '@/features/fleets/fleetStore';
 import { useFleetCommand } from '@/features/fleets/fleetCommandStore';
 import { audienceLabel } from '@/features/fleets/fleetLabels';
+import { formatOpStart } from '@/features/fleets/opText';
 import { useTimeZone } from '@/lib/timeFormat';
-import { formatCalendarTimestamp } from '@/lib/timestamp';
 import { type PaletteAltOutcome, type PaletteProvider, type PaletteResult } from './types';
 import { groupCountLabel, rankGroups, visibleRowCounts } from './rowBudget';
 import { usePaletteSearch } from './usePaletteSearch';
@@ -204,10 +204,7 @@ function useShippedProviders(): {
         navigate: (path) => void navigate(path),
         keywords: t('fleets.integrations.opKeywords'),
         describe: (op) =>
-          [
-            formatCalendarTimestamp(new Date(op.startsAt), zone),
-            audienceLabel(op.audience, t),
-          ].join(' · '),
+          [formatOpStart(op.startsAt, zone, t), audienceLabel(op.audience, t)].join(' · '),
         stateHint: (state) => t(`fleets.integrations.state.${state}`),
       }),
     [fleetOps, navigate, t, zone]

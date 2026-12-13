@@ -197,7 +197,11 @@ export function OpHeader({
       <ConfirmDialog
         open={ask === 'delete'}
         title={t('fleets.op.confirm.deleteTitle')}
-        body={t('fleets.op.confirm.deleteBody')}
+        body={[
+          t('fleets.op.confirm.deleteBody'),
+          ...(op.payouts?.length ? [t('fleets.op.confirm.deletePayouts')] : []),
+          ...(op.audience.kind === 'private' ? [] : [t('fleets.op.confirm.deleteShared')]),
+        ].join(' ')}
         actionLabel={t('fleets.op.actions.delete')}
         cancelLabel={t('fleets.op.confirm.keep')}
         onConfirm={async () => {

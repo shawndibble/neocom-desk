@@ -14,6 +14,15 @@ export function overLimit(signUps: readonly FleetSignUp[], limit: number): Fleet
     .slice(limit);
 }
 
+export function signUpQueue(op: FleetOp) {
+  const overIds = new Set(overLimit(op.signUps, op.pilotLimit).map((s) => s.characterId));
+  return {
+    overIds,
+    signedUp: op.signUps.length - (op.hasWaitlist ? overIds.size : 0),
+    waiting: waitlistOf(op).length,
+  };
+}
+
 export function waitlistOf(op: FleetOp): FleetWaiter[] {
   if (!op.hasWaitlist) return [];
   const inFleet = new Set(inFleetNow(op.attendance));
@@ -29,7 +38,6 @@ export interface FleetOpSummary {
   signedUp: number;
   turnedOut: number;
   walkIns: number[];
-  notSeen: number[];
   lengthMs: number;
 }
 
@@ -42,7 +50,6 @@ export function opSummary(op: FleetOp): FleetOpSummary {
     signedUp: signed.size,
     turnedOut: [...signed].filter((id) => seen.has(id)).length,
     walkIns: [...seen].filter((id) => !signed.has(id)),
-    notSeen: [...signed].filter((id) => !seen.has(id)),
     lengthMs: op.startedAt === null || end === null ? 0 : Math.max(0, end - op.startedAt),
   };
 }

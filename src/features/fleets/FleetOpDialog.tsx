@@ -14,7 +14,10 @@ import {
 } from '@/components/ui';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { DialogFooter } from '@/components/ui/DialogFooter';
+import { FieldError } from '@/components/ui/FieldError';
 import { InlineError } from '@/components/ui/InlineError';
+import { fitsNeedingRole } from '@/engine/fleets/fits';
+import { startInPast } from '@/engine/fleets/startTime';
 import {
   FLEET_CAP,
   FLEET_ROLES,
@@ -24,13 +27,17 @@ import {
   type FleetOpType,
 } from '@/engine/fleets/types';
 import { useCharacters } from '@/features/character/useCharacters';
-import { HOUR_MS } from '@/lib/age';
+import { HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { cx } from '@/lib/cx';
+import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { CalendarEventLink } from './CalendarEventLink';
 import { DoctrineFitPicker } from './DoctrineFitPicker';
 import { useFleetCatalog } from './fleetFits';
 import { changeOp, createOp, privateDraft, type FleetOpDraft } from './fleetStore';
+import { CorpSrpNote } from './reimbursement/FleetSettingsForm';
+import { ReimbursementField } from './reimbursement/ReimbursementField';
+import { useReimbursementChoice } from './reimbursement/useReimbursementChoice';
 import { StartTimeField } from './StartTimeField';
 import { useFleetAudiences, type FleetAudienceChoices } from './useFleetAudiences';
 
@@ -69,6 +76,7 @@ function startingDraft(op: FleetOp | undefined, initial: Partial<FleetOpDraft> |
     takesSignUps: op.takesSignUps,
     hasWaitlist: op.hasWaitlist,
     pilotLimit: op.pilotLimit,
+    reimbursement: op.reimbursement,
     ...initial,
   };
 }
@@ -131,37 +139,41 @@ function AudiencePicker({
     <fieldset className="space-y-2">
       <legend className="mb-1 text-xs text-text-dim">{t('fleets.dialog.whoCanSee')}</legend>
       {options.map(({ kind, audience, hint }) => (
-        <label key={kind} className={cx('flex items-start gap-2 text-sm', tappableRowClassName)}>
-          <Radio
-            name="audience"
-            checked={value.kind === kind}
-            onChange={() => onChange(audience)}
-          />
-          <span>
-            {t(`fleets.dialog.audience.${kind}`)}
-            <span className="block text-xs text-text-dim">{hint}</span>
-          </span>
-        </label>
-      ))}
-      {value.kind === 'community' && (
-        <NativeSelect
-          aria-label={t('fleets.dialog.community')}
-          value={value.id ?? ''}
-          onChange={(event) => {
-            const next = communities.find((c) => c.id === event.target.value);
-            if (next) onChange(next);
-          }}
-        >
-          {!communities.some((c) => c.id === value.id) && (
-            <option value={value.id ?? ''}>{value.name}</option>
+        <div key={kind} className="space-y-1">
+          <label className={cx('flex items-start gap-2 text-sm', tappableRowClassName)}>
+            <Radio
+              name="audience"
+              checked={value.kind === kind}
+              onChange={() => onChange(audience)}
+            />
+            <span>
+              {t(`fleets.dialog.audience.${kind}`)}
+              <span className="block text-xs text-text-dim">{hint}</span>
+            </span>
+          </label>
+          {kind === 'community' && value.kind === 'community' && (
+            <div className="pl-6">
+              <NativeSelect
+                aria-label={t('fleets.dialog.community')}
+                value={value.id ?? ''}
+                onChange={(event) => {
+                  const next = communities.find((c) => c.id === event.target.value);
+                  if (next) onChange(next);
+                }}
+              >
+                {!communities.some((c) => c.id === value.id) && (
+                  <option value={value.id ?? ''}>{value.name}</option>
+                )}
+                {communities.map((c) => (
+                  <option key={c.id} value={c.id ?? ''}>
+                    {c.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
           )}
-          {communities.map((c) => (
-            <option key={c.id} value={c.id ?? ''}>
-              {c.name}
-            </option>
-          ))}
-        </NativeSelect>
-      )}
+        </div>
+      ))}
     </fieldset>
   );
 }
@@ -181,6 +193,8 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
   const [failed, setFailed] = useState(false);
   const catalog = useFleetCatalog();
   const audiences = useFleetAudiences(characterId);
+  const reimbursement = useReimbursementChoice(op);
+  const reimburses = draft.audience.kind === 'community' || draft.audience.kind === 'link';
   const set = (change: Partial<FleetOpDraft>) => {
     setDraft((current) => ({ ...current, ...change }));
     setDirty(true);
@@ -188,24 +202,29 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
   const creator = characters.find((c) => c.characterId === characterId);
   const limitValue = Number(limit);
   const limitValid = Number.isInteger(limitValue) && limitValue >= 1 && limitValue <= FLEET_CAP;
-  const ready = draft.name.trim() !== '' && limitValid && (op !== undefined || !!creator);
+  const now = useTicker(MINUTE_MS / 4);
+  const past = startInPast(draft.startsAt, now, op?.startsAt);
+  const blocker = [
+    draft.name.trim() === '' && 'name',
+    past && 'past',
+    fitsNeedingRole(draft.fits, chosen, draft.type).length > 0 && 'role',
+    !limitValid && 'limit',
+    !op && !creator && 'pilot',
+  ].find((reason) => reason !== false);
+  const ready = blocker === undefined;
 
   const submit = async () => {
     setBusy(true);
     setFailed(false);
-    const roles: readonly string[] = FLEET_ROLES[draft.type];
     const next: FleetOpDraft = {
       ...draft,
       name: draft.name.trim(),
       pilotLimit: limitValue,
-      fits: draft.fits
-        .filter((fit) => chosen.has(fit.id))
-        .map((fit) => ({
-          ...fit,
-          role: roles.includes(fit.role) ? fit.role : FLEET_ROLES[draft.type][0],
-        })),
+      fits: draft.fits.filter((fit) => chosen.has(fit.id)),
+      reimbursement: reimburses ? reimbursement.terms() : null,
     };
     try {
+      if (reimburses) await reimbursement.remember();
       let id: string;
       if (op) {
         await changeOp(op.id, () => next);
@@ -239,12 +258,18 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
       placement="medium"
       dirty={dirty && !busy}
       footer={
-        <DialogFooter>
+        <DialogFooter className="flex-wrap items-center">
+          {blocker && (
+            <p id="op-blocked" className="mr-auto text-xs text-warning">
+              {t(`fleets.dialog.blocked.${blocker}`)}
+            </p>
+          )}
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             variant="primary"
             loading={busy}
             aria-disabled={!ready || busy || undefined}
+            aria-describedby={blocker ? 'op-blocked' : undefined}
             onClick={() => {
               if (ready && !busy) void submit();
             }}
@@ -286,7 +311,14 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
               </NativeSelect>
             </Field>
           </Fields>
-          <StartTimeField value={draft.startsAt} onChange={(startsAt) => set({ startsAt })} />
+          <div className="space-y-1">
+            <StartTimeField value={draft.startsAt} onChange={(startsAt) => set({ startsAt })} />
+            {past && (
+              <FieldError id="op-start-error" className="block text-xs">
+                {t('fleets.dialog.startPast')}
+              </FieldError>
+            )}
+          </div>
           <CalendarEventLink
             characterId={characterId}
             value={draft.calendarEventId}
@@ -333,7 +365,7 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
               }}
             />
           ) : (
-            <Spinner size="sm" label={t('common.loading')} />
+            <Spinner size="sm" label={t('common.loading')} showLabel />
           )}
         </div>
         <div className="space-y-4">
@@ -342,6 +374,10 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
             choices={audiences}
             onChange={(audience) => set({ audience })}
           />
+          {reimburses && (
+            <ReimbursementField choice={reimbursement} onChange={() => setDirty(true)} />
+          )}
+          {draft.audience.kind === 'corp' && <CorpSrpNote />}
           {toggle(
             'takesSignUps',
             t('fleets.dialog.takeSignUps'),

@@ -330,7 +330,10 @@ export interface FiledSrpClaim {
 
 const isValue = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 1;
 
-async function softZkill(source: SrpKillmailSource, killmailId: number): Promise<ZkillRecord> {
+export async function softZkill(
+  source: SrpKillmailSource,
+  killmailId: number
+): Promise<ZkillRecord> {
   try {
     const z = await source.zkill(killmailId);
     return { hash: z.hash, totalValue: isValue(z.totalValue) ? z.totalValue : null };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,7 +10,7 @@ import {
   SlideOver,
   Spinner,
 } from '@/components/ui';
-import { inlineLinkClassName, touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import {
   fleetPayoutProgress,
@@ -24,11 +24,7 @@ import {
   sentShareLinks,
   type LinkWindow,
   type ShareLink,
-  type ShareWalletEntry,
 } from '@/engine/communities/fleetShareWallet';
-import { highlightHref } from '@/lib/highlightParam';
-import { useTimeZone } from '@/lib/timeFormat';
-import { formatTimestamp } from '@/lib/timestamp';
 import { characterIdForUid } from '@/sync/uid';
 import { formatIsk } from '@/lib/isk';
 import { Well } from '@/components/ui/Well';
@@ -38,36 +34,12 @@ import {
   useAutoTickShares,
   useOwnWalletJournal,
 } from './fleetShareWalletLinks';
+import { PayoutOpenInEvePrompt, PayoutShareActions } from './PayoutShareActions';
 import { formatLeft, formatShortAge } from './requestFormat';
+import { ShareLinkLine, WalletEntryLink } from './ShareWalletLine';
 import { useMyFleetShare } from './useMyFleetShare';
 
 const NO_LINKS: ReadonlyMap<string, ShareLink> = new Map();
-
-function WalletEntryLink({
-  entry,
-  labelKey,
-}: {
-  entry: ShareWalletEntry;
-  labelKey: 'communities.payouts.detail.sentInGame' | 'communities.payouts.detail.received';
-}) {
-  const { t } = useTranslation();
-  const timeZone = useTimeZone();
-  return (
-    <Link
-      to={highlightHref('/wallet/journal', entry.journalEntryId)}
-      className={inlineLinkClassName}
-    >
-      {t(labelKey, { when: formatTimestamp(new Date(entry.date), timeZone) })}
-    </Link>
-  );
-}
-
-function ShareLinkLine({ link }: { link: ShareLink | undefined }) {
-  const { t } = useTranslation();
-  if (!link) return null;
-  if (link.kind === 'kept') return <span>{t('communities.payouts.detail.kept')}</span>;
-  return <WalletEntryLink entry={link} labelKey="communities.payouts.detail.sentInGame" />;
-}
 
 function MemberView({
   payout,
@@ -141,6 +113,7 @@ export function FleetPayoutDetail({
   const [shares, setShares] = useState<FleetShare[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const readShares = useCallback(
@@ -168,11 +141,11 @@ export function FleetPayoutDetail({
     [shares, journal, from, until, payout.ownerUid]
   );
   useAutoTickShares({
-    characterId,
-    communityId,
+    owner: `${characterId}:${communityId}:${payout.id}`,
     payoutId: payout.id,
     shares,
     links,
+    setPaid: (shareId) => setFleetShareDone(characterId, communityId, payout.id, shareId, true),
     onTicked: () => {
       void readShares();
       onChanged();
@@ -195,6 +168,18 @@ export function FleetPayoutDetail({
     }
   };
 
+  const unpaid = shares?.filter((share) => !share.paid) ?? [];
+  const markAll = async () => {
+    setError(null);
+    const results = await Promise.allSettled(
+      unpaid.map((share) => setFleetShareDone(characterId, communityId, payout.id, share.id, true))
+    );
+    await readShares();
+    onChanged();
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error('mark-all-failed');
+    }
+  };
   const progress = fleetPayoutProgress(payout);
   const paidLabel = t('communities.payouts.paidOf', { paid: progress.paid, total: progress.total });
   const rule = t(
@@ -257,6 +242,23 @@ export function FleetPayoutDetail({
               />
             </div>
             {error && <InlineError>{error}</InlineError>}
+            {unpaid.length > 0 && (
+              <NeedsConnection>
+                <Button size="sm" onClick={() => setMarkingAll(true)}>
+                  {t('communities.payouts.detail.markAll')}
+                </Button>
+              </NeedsConnection>
+            )}
+            <ConfirmDialog
+              open={markingAll}
+              title={t('communities.payouts.detail.markAllTitle')}
+              body={t('communities.payouts.detail.markAllBody')}
+              actionLabel={t('communities.payouts.detail.markAll')}
+              danger={false}
+              onClose={() => setMarkingAll(false)}
+              onConfirm={markAll}
+            />
+            <PayoutOpenInEvePrompt />
             {failed && <InlineError>{t('communities.payouts.detail.loadFailed')}</InlineError>}
             {shares === null && !failed && <Spinner size="sm" label={t('communities.loading')} />}
             {shares && (
@@ -265,7 +267,7 @@ export function FleetPayoutDetail({
                 className="divide-y divide-line rounded-xs border border-line"
               >
                 {shares.map((share) => (
-                  <li key={share.id} className="flex items-center gap-3 px-3 py-1.5">
+                  <li key={share.id} className="flex flex-wrap items-center gap-x-3 px-3 py-1.5">
                     <label className={touchCheckboxLabelClassName}>
                       <Checkbox
                         aria-label={t('communities.payouts.detail.paidToggle', {
@@ -295,6 +297,13 @@ export function FleetPayoutDetail({
                     </span>
                     <span className="tabular-nums">
                       {t('communities.payouts.isk', { isk: formatIsk(share.isk) })}
+                    </span>
+                    <span className="flex w-full justify-end">
+                      <PayoutShareActions
+                        characterId={share.characterId}
+                        pilotName={share.pilotName}
+                        isk={share.isk}
+                      />
                     </span>
                   </li>
                 ))}

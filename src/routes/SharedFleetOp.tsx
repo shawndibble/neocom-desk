@@ -6,9 +6,11 @@ import { opState } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
 import { useCharactersOrLoading } from '@/features/character/useCharacters';
 import { useFleetOp } from '@/features/fleets/fleetStore';
+import { ShipName, SignedUpLine, StatePill } from '@/features/fleets/op/parts';
 import { formatOpStart } from '@/features/fleets/opText';
 import { useHullNames } from '@/features/fleets/op/useOpData';
 import { useShipActions } from '@/features/fleets/op/useShipActions';
+import { TermsList } from '@/features/fleets/reimbursement/TermsList';
 import { ShareShell } from '@/features/share/ShareShell';
 import { useTimeZone } from '@/lib/timeFormat';
 
@@ -25,10 +27,7 @@ function OwnEntry({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
     <div className="space-y-3 text-sm">
       {signUp && (
         <p>
-          {t(`fleets.op.you.signedUp.${signUp.answer}`, {
-            role: t(`fleets.op.role.${signUp.role}`),
-            ship: shipName(signUp.shipTypeId),
-          })}
+          <SignedUpLine op={op} signUp={signUp} shipName={shipName} shared />
         </p>
       )}
       {waiting && state === 'live' && <p>{t('fleets.op.you.onWaitlist')}</p>}
@@ -45,13 +44,14 @@ function SharedOp({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   const { t } = useTranslation();
   const zone = useTimeZone();
   const shipName = useHullNames(op);
-  const ships = [...new Set(op.fits.map((fit) => shipName(fit.shipTypeId)))].join(', ');
+  const state = opState(op);
   return (
     <>
       <div className="space-y-1">
         <p className="text-xl font-semibold tracking-widest uppercase" aria-hidden="true">
           {op.name}
         </p>
+        <StatePill state={state} />
         <p className="text-sm text-text-dim">{t('fleets.share.runBy', { name: op.creatorName })}</p>
       </div>
       <Panel title={t('fleets.op.details.title')}>
@@ -61,10 +61,39 @@ function SharedOp({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
             value={formatOpStart(op.startsAt, zone, t)}
           />
           {op.formUp && <ValueRow label={t('fleets.op.details.formUp')} value={op.formUp} />}
-          {ships && <ValueRow label={t('fleets.share.ships')} value={ships} />}
         </ValueList>
         {op.briefing && <p className="mt-3 text-sm whitespace-pre-wrap">{op.briefing}</p>}
       </Panel>
+      {op.reimbursement && (
+        <Panel title={t('fleets.reimbursement.title')}>
+          <TermsList terms={op.reimbursement} />
+        </Panel>
+      )}
+      {op.fits.length > 0 && (
+        <Panel title={t('fleets.share.fits')}>
+          <ul className="space-y-2 text-sm">
+            {op.fits.map((fit) => (
+              <li key={fit.id} className="flex flex-wrap items-baseline gap-x-3">
+                <span className="min-w-0 flex-1 basis-48 break-words">
+                  <ShipName
+                    typeId={fit.shipTypeId}
+                    name={shipName(fit.shipTypeId)}
+                    eft={fit.eft}
+                    shared
+                  />
+                  <span className="block text-xs text-text-dim">{fit.name}</span>
+                </span>
+                <span>{t(`fleets.op.role.${fit.role}`)}</span>
+                {fit.wanted !== null && (
+                  <span className="text-text-dim">
+                    {t('fleets.op.ships.wanted', { count: fit.wanted })}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel title={t('fleets.share.signUp')}>
         <OwnEntry op={op} mine={mine} />
         <p className="mt-3 text-xs text-text-dim">{t('fleets.share.privacy')}</p>

@@ -19,6 +19,7 @@ import {
   Spinner,
   TabPanel,
   Tabs,
+  useOpenAfterMenu,
   useTabsId,
   type DataTableColumn,
 } from '@/components/ui';
@@ -27,13 +28,18 @@ import { Pill } from '@/components/ui/Pill';
 import { db } from '@/db';
 import { inFleetNow } from '@/engine/fleets/attendance';
 import { opInvolves, opState, opSummary, waitlistOf } from '@/engine/fleets/ops';
+import { trackingView } from '@/engine/fleets/opView';
 import type { FleetAudienceKind, FleetOp, FleetOpState } from '@/engine/fleets/types';
 import {
   CharacterFilterControl,
   type CharacterScopeChoice,
 } from '@/features/character/CharacterFilterControl';
 import { useCharacters } from '@/features/character/useCharacters';
+import { useFleetCommand } from '@/features/fleets/fleetCommandStore';
 import { FleetOpDialog } from '@/features/fleets/FleetOpDialog';
+import { TRACKING_TONE } from '@/features/fleets/trackingTone';
+import { FleetSettingsForm } from '@/features/fleets/reimbursement/FleetSettingsForm';
+import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
 import { cancelOp, useFleetOps, type FleetOpDraft } from '@/features/fleets/fleetStore';
 import { StatePill } from '@/features/fleets/op/parts';
 import { usePhoneTable } from '@/features/fleets/op/usePhoneTable';
@@ -44,6 +50,8 @@ import {
   useEmptyFleetPaths,
 } from '@/features/fleets/useEmptyFleetPaths';
 import { writeToClipboard } from '@/lib/clipboard';
+import { MINUTE_MS } from '@/lib/age';
+import { useTicker } from '@/lib/ticker';
 import { useTimeZone } from '@/lib/timeFormat';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -92,6 +100,10 @@ export function Fleets() {
   const active = useActiveCharacter((state) => state.activeCharacterId);
   const ops = useFleetOps();
   const emptyPaths = useEmptyFleetPaths();
+  const runFleetCommand = useFleetCommand((state) => state.run);
+  const trackMine = () => runFleetCommand({ kind: 'track' });
+  const afterMenu = useOpenAfterMenu();
+  const now = useTicker(MINUTE_MS / 4);
   const corporationId = useLiveQuery(
     async () => (active === null ? undefined : (await db.characters.get(active))?.corporationId),
     [active]
@@ -122,6 +134,13 @@ export function Fleets() {
   const hasStats = !emptyPaths.includes(FLEET_STATS_PATH);
   const hasPayouts = !emptyPaths.includes(FLEET_PAYOUTS_PATH);
 
+  const trackingPill = (op: FleetOp) => {
+    if (opState(op) !== 'live' || !mine.has(op.bossId)) return null;
+    const view = trackingView(op, now);
+    if (view === 'running') return null;
+    return <Pill tone={TRACKING_TONE[view]}>{t(`fleets.op.tracking.label.${view}`)}</Pill>;
+  };
+
   const countFor = (op: FleetOp) => {
     if (tab === 'upcoming') return op.signUps.length;
     return tab === 'live' ? inFleetNow(op.attendance).length : opSummary(op).pilots;
@@ -147,6 +166,7 @@ export function Fleets() {
             {op.name}
           </Link>
           {opState(op) !== 'planned' && <StatePill state={opState(op)} />}
+          {trackingPill(op)}
         </span>
       ),
     },
@@ -207,6 +227,11 @@ export function Fleets() {
       return next;
     });
 
+  const settingsButton = (
+    <PageSettingsButton pageName={t('nav.fleets')} section="fleets">
+      <FleetSettingsForm />
+    </PageSettingsButton>
+  );
   const newButton = (
     <Button variant="primary" size={phone ? 'sm' : 'md'} onClick={() => setCreating(true)}>
       {t(phone ? 'fleets.list.newShort' : 'fleets.list.new')}
@@ -230,7 +255,11 @@ export function Fleets() {
           phone ? (
             <>
               {newButton}
-              <HeaderMoreMenu>
+              {settingsButton}
+              <HeaderMoreMenu onCloseAutoFocus={afterMenu.onCloseAutoFocus}>
+                <DropdownMenuItem onSelect={() => afterMenu.run(trackMine, { keepFocus: true })}>
+                  {t('fleets.list.trackMine')}
+                </DropdownMenuItem>
                 {hasPayouts && (
                   <DropdownMenuItem onSelect={() => void navigate(FLEET_PAYOUTS_PATH)}>
                     {t('fleets.list.payouts')}
@@ -255,7 +284,9 @@ export function Fleets() {
                   {t('fleets.list.stats')}
                 </Link>
               )}
+              <Button onClick={trackMine}>{t('fleets.list.trackMine')}</Button>
               {newButton}
+              {settingsButton}
             </>
           )
         }
@@ -292,7 +323,7 @@ export function Fleets() {
           </div>
         )}
         {ops === undefined ? (
-          <Spinner label={t('common.loading')} />
+          <Spinner label={t('common.loading')} showLabel />
         ) : rows.length === 0 ? (
           <Panel>
             {inCurrent.length === 0 ? (

@@ -1,14 +1,19 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { CharacterAvatar, IconButton } from '@/components/ui';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { CharacterAvatar, entityLinkClassName, IconButton } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { Pill, type PillTone } from '@/components/ui/Pill';
 import { StandingTag } from '@/features/character/StandingTag';
 import type { EffectiveStanding } from '@/features/character/contactStandings';
 import { CharacterLink, ItemInfoLink } from '@/features/entities/EntityLink';
 import { useIsPhone } from '@/lib/useIsPhone';
-import type { FleetOp, FleetOpState, FleetPilotShip } from '@/engine/fleets/types';
+import type { FleetOp, FleetOpState, FleetPilotShip, FleetSignUp } from '@/engine/fleets/types';
+import { pilotEft } from '@/engine/fleets/pilotFit';
 import { CanFlyMark, MissingSkillsMark } from '../FitMarks';
+import { useFitLocation } from '../useFitLocation';
+
+const SHARED_FITTING_PATH = '/share/fitting';
 
 const STATE_TONE: Record<FleetOpState, PillTone> = {
   planned: 'accent',
@@ -22,11 +27,61 @@ export function StatePill({ state }: { state: FleetOpState }) {
   return <Pill tone={STATE_TONE[state]}>{t(`fleets.op.state.${state}`)}</Pill>;
 }
 
-export function ShipName({ typeId, name }: { typeId: number; name: string }) {
+export function ShipName({
+  typeId,
+  name,
+  eft = null,
+  shared = false,
+}: {
+  typeId: number;
+  name: string;
+  eft?: string | null;
+  shared?: boolean;
+}) {
+  const fit = useFitLocation(eft);
+  if (fit) {
+    return (
+      <Link
+        to={shared ? { ...fit, pathname: SHARED_FITTING_PATH } : fit}
+        className={entityLinkClassName()}
+      >
+        {name}
+      </Link>
+    );
+  }
   return (
     <ItemInfoLink typeId={typeId} itemName={name}>
       {name}
     </ItemInfoLink>
+  );
+}
+
+export function SignedUpLine({
+  op,
+  signUp,
+  shipName,
+  shared = false,
+}: {
+  op: FleetOp;
+  signUp: FleetSignUp;
+  shipName: (typeId: number) => string;
+  shared?: boolean;
+}) {
+  const { t } = useTranslation();
+  const ship = shipName(signUp.shipTypeId);
+  const eft = pilotEft(op, signUp);
+  return (
+    <Trans
+      i18nKey={`fleets.op.you.signedUp.${signUp.answer}`}
+      values={{ role: t(`fleets.op.role.${signUp.role}`), ship }}
+      components={{
+        ship: eft ? (
+          <ShipName typeId={signUp.shipTypeId} name={ship} eft={eft} shared={shared} />
+        ) : (
+          <span />
+        ),
+      }}
+    />
   );
 }
 

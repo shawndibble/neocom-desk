@@ -37,6 +37,7 @@ export const SETTINGS_TABS = definePageTabs(
     { id: 'pi', labelKey: 'settings.tabs.pi' },
     { id: 'market', labelKey: 'settings.tabs.market' },
     { id: 'miningTax', labelKey: 'settings.tabs.miningTax' },
+    { id: 'fleets', labelKey: 'settings.tabs.fleets' },
     { id: 'characters', labelKey: 'settings.tabs.characters' },
     { id: 'corporation', labelKey: 'settings.tabs.corporation' },
     { id: 'travel', labelKey: 'settings.tabs.travel' },

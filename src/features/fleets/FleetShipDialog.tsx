@@ -17,6 +17,7 @@ import { Well } from '@/components/ui/Well';
 import { roleFor } from '@/engine/fleets/fits';
 import {
   FLEET_ROLES,
+  type FleetFit,
   type FleetOp,
   type FleetRole,
   type FleetSignUp,
@@ -29,6 +30,7 @@ import { FitPicker } from './FitPicker';
 import { useChosenFit, type ChosenFit, type FitChoice } from './useChosenFit';
 import { checkFitSkills, useFleetCatalog, type FleetCatalog } from './fleetFits';
 import { joinWaitlist, signUp } from './fleetStore';
+import { TermsList } from './reimbursement/TermsList';
 
 async function skillReport(
   op: FleetOp,
@@ -56,6 +58,22 @@ async function skillReport(
   } catch {
     return null;
   }
+}
+
+function startingChoice(
+  previous: Partial<FleetSignUp> | undefined,
+  fits: readonly FleetFit[]
+): FitChoice {
+  const choice: FitChoice = {
+    source: fits.length > 0 ? 'doctrine' : 'saved',
+    fitId: null,
+    savedId: null,
+    paste: '',
+  };
+  if (fits.some((fit) => fit.id === previous?.fitId)) {
+    return { ...choice, source: 'doctrine', fitId: previous!.fitId! };
+  }
+  return previous?.eft ? { ...choice, source: 'paste', paste: previous.eft } : choice;
 }
 
 export function FleetShipDialog({
@@ -86,27 +104,36 @@ function ShipForm({
   const active = useActiveCharacter((state) => state.activeCharacterId);
   const [picked, setPicked] = useState<number | null>(null);
   const characterId = picked ?? active;
-  const existing: Partial<FleetSignUp> | undefined = (
-    mode === 'signup' ? op.signUps : op.waiting
-  ).find((entry) => entry.characterId === characterId);
+  const entryIn = (list: readonly Partial<FleetSignUp>[]) =>
+    list.find((entry) => entry.characterId === characterId);
+  const signedUp = entryIn(op.signUps);
+  const queued = entryIn(op.waiting);
+  const existing = mode === 'signup' ? signedUp : queued;
+  const previous = existing ?? (mode === 'signup' ? queued : signedUp);
   const [answerPick, setAnswer] = useState<'coming' | 'maybe' | null>(null);
-  const answer = answerPick ?? existing?.answer ?? 'coming';
-  const [choice, setChoice] = useState<FitChoice>({
-    source: op.fits.length > 0 ? 'doctrine' : 'saved',
-    fitId: null,
-    savedId: null,
-    paste: '',
-  });
+  const answer = answerPick ?? signedUp?.answer ?? 'coming';
+  const [choicePick, setChoice] = useState<FitChoice | null>(null);
+  const choice = choicePick ?? startingChoice(previous, op.fits);
   const [rolePick, setRole] = useState<FleetRole | null>(null);
-  const [share, setShare] = useState(true);
+  const [sharePick, setShare] = useState<boolean | null>(null);
+  const share = sharePick ?? previous?.skills !== null;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const catalog = useFleetCatalog();
   const { chosen, saved } = useChosenFit(op, catalog, characterId, choice);
   const hullInOp = chosen && op.fits.some((fit) => fit.shipTypeId === chosen.fitting.shipTypeId);
-  const role = chosen
-    ? (rolePick ?? roleFor(op.fits, op.type, chosen.fitting.shipTypeId, chosen.fitId))
-    : null;
+  const suggestedRole = () => {
+    const { shipTypeId } = chosen!.fitting;
+    const kept =
+      previous?.shipTypeId === shipTypeId && previous.fitId === chosen!.fitId
+        ? previous.role
+        : undefined;
+    const allowed: readonly FleetRole[] = FLEET_ROLES[op.type];
+    if (kept && allowed.includes(kept)) return kept;
+    const groupId = catalog?.hullOf(shipTypeId)?.groupId;
+    return roleFor(op.fits, op.type, shipTypeId, chosen!.fitId, groupId);
+  };
+  const role = chosen ? (rolePick ?? suggestedRole()) : null;
   const character = characters.find((c) => c.characterId === characterId);
   const ready = chosen !== null && character !== undefined && catalog !== undefined;
 
@@ -158,6 +185,12 @@ function ShipForm({
       }
     >
       <div className="space-y-4 p-4">
+        {op.reimbursement && (
+          <Well>
+            <p className="mb-1 text-xs text-text-dim">{t('fleets.reimbursement.title')}</p>
+            <TermsList terms={op.reimbursement} />
+          </Well>
+        )}
         <Fields variant="stacked">
           <Field label={t('fleets.dialog.pilot')} htmlFor="fleet-pilot">
             <NativeSelect
@@ -166,6 +199,9 @@ function ShipForm({
               onChange={(event) => {
                 setPicked(Number(event.target.value));
                 setAnswer(null);
+                setChoice(null);
+                setRole(null);
+                setShare((pick) => (pick === false ? false : null));
               }}
             >
               {characters.map((c) => (
@@ -206,7 +242,7 @@ function ShipForm({
             saved={saved}
           />
         ) : (
-          <Spinner size="sm" label={t('common.loading')} />
+          <Spinner size="sm" label={t('common.loading')} showLabel />
         )}
         {chosen && !hullInOp && role && (
           <Fields variant="stacked">
@@ -236,6 +272,11 @@ function ShipForm({
             </span>
           </label>
         </Well>
+        {op.audience.kind !== 'private' && (
+          <p className="text-xs text-text-dim">
+            {t(share ? 'fleets.dialog.sharesFitAndSkills' : 'fleets.dialog.sharesFit')}
+          </p>
+        )}
         <p className="text-xs text-text-dim">{t('fleets.dialog.trackedNotice')}</p>
         {failed && <InlineError>{t('fleets.dialog.saveFailed')}</InlineError>}
       </div>

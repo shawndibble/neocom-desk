@@ -88,6 +88,7 @@ export function SrpClaimDetail({
   const hull = ctx.names.hull(claim.hullTypeId);
   const own = ownClaimReason(claim, ctx);
   const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
+  const opFlag = ctx.opFlag?.(claim) ?? null;
   const approveReason = approveBlockedReason(claim, ctx);
   const blocked = ctx.busy || approveReason !== undefined;
   return (
@@ -152,6 +153,11 @@ export function SrpClaimDetail({
                     <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
                       {op.name}
                     </Link>
+                    {opFlag && (
+                      <span className="block text-xs text-warning">
+                        {t(`fleets.integrations.srp.flag.${opFlag}`)}
+                      </span>
+                    )}
                     {op.span && (
                       <span className="block text-xs text-text-dim">
                         {t('fleets.integrations.srp.onOp', {

@@ -8,6 +8,7 @@ import {
   linkView,
   opAttendanceFor,
   parseAttendanceUpload,
+  parseCloseInput,
   parsePublishInput,
   parseSetEntryInput,
   type StoredFleetOp,
@@ -141,6 +142,12 @@ describe('parseSetEntryInput', () => {
 
   it('accepts a withdrawal', () => {
     expect(parseSetEntryInput({ opId: OP_ID, list: 'waitlist', entry: null }).entry).toBeNull();
+  });
+});
+
+describe('parseCloseInput', () => {
+  it('accepts a reopen', () => {
+    expect(parseCloseInput({ opId: OP_ID, change: 'reopen', at: 0 }).change).toBe('reopen');
   });
 });
 

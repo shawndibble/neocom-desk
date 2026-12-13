@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fittingToEft } from '@/engine/fittings/eftExport';
+import type { HullRef } from '@/engine/fittings/improve';
 import { fitSkillVerdict } from '@/engine/fittings/fitSkillVerdict';
 import { decodeFittingShare } from '@/engine/fittings/fittingShare';
 import { shareToFitting } from '@/engine/fittings/shareMapper';
@@ -21,6 +22,7 @@ export interface FleetCatalog {
   fromEft: (text: string) => Fitting | null;
   toEft: (fitting: Fitting) => string;
   typeName: (typeId: number) => string;
+  hullOf: (typeId: number) => HullRef | undefined;
   match: (fitting: Fitting, fits: readonly FleetFit[]) => FleetFitMatch;
 }
 
@@ -41,6 +43,10 @@ export function useFleetCatalog(): FleetCatalog | undefined {
     return {
       fromEft,
       typeName,
+      hullOf: (typeId) => {
+        const type = types[String(typeId)];
+        return type && { typeId, groupId: type.groupID };
+      },
       toEft: (fitting) => fittingToEft(fitting, typeName),
       match: (fitting, fits) =>
         fitMatch(

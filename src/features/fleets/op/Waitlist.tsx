@@ -12,6 +12,7 @@ import {
 } from '@/components/ui';
 import { fleetLength } from '@/engine/fleets/opView';
 import { overLimit, type FleetViewer } from '@/engine/fleets/ops';
+import { pilotEft } from '@/engine/fleets/pilotFit';
 import type { FleetOp, FleetWaiter } from '@/engine/fleets/types';
 import { MINUTE_MS } from '@/lib/age';
 import { writeToClipboard } from '@/lib/clipboard';
@@ -75,7 +76,9 @@ export function Waitlist({
     }
   };
 
-  const ship = (w: FleetWaiter) => <ShipName typeId={w.shipTypeId} name={shipName(w.shipTypeId)} />;
+  const ship = (w: FleetWaiter) => (
+    <ShipName typeId={w.shipTypeId} name={shipName(w.shipTypeId)} eft={pilotEft(op, w)} />
+  );
   const columns: DataTableColumn<FleetWaiter>[] = [
     {
       id: 'pilot',
@@ -83,20 +86,23 @@ export function Waitlist({
       primary: true,
       sortValue: (w) => w.name,
       render: (w) => (
-        <PilotName
-          characterId={w.characterId}
-          name={w.name}
-          standing={standings?.get(w.characterId)}
-          detail={
-            phone ? (
-              <>
-                {t(`fleets.op.role.${w.role}`)} · {ship(w)}
-                <FitMarks op={op} pilot={w} />
-                <SkillCheck op={op} pilot={w} own={mine.has(w.characterId)} />
-              </>
-            ) : undefined
-          }
-        />
+        <span className="inline-flex items-center gap-2">
+          <span className="text-text-dim tabular-nums">{waiting.indexOf(w) + 1}</span>
+          <PilotName
+            characterId={w.characterId}
+            name={w.name}
+            standing={standings?.get(w.characterId)}
+            detail={
+              phone ? (
+                <>
+                  {t(`fleets.op.role.${w.role}`)} · {ship(w)}
+                  <FitMarks op={op} pilot={w} />
+                  <SkillCheck op={op} pilot={w} own={mine.has(w.characterId)} />
+                </>
+              ) : undefined
+            }
+          />
+        </span>
       ),
     },
     {

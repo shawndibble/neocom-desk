@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import {
   Button,
   CharacterAvatar,
@@ -9,6 +10,7 @@ import {
   IskInput,
   Modal,
   SegmentedControl,
+  TextArea,
   TextInput,
 } from '@/components/ui';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
@@ -29,8 +31,11 @@ import type { FleetOp, FleetOpPayout } from '@/engine/fleets/types';
 import { usePartyNames } from '@/features/character/usePartyNames';
 import { callableErrorReason } from '@/features/communities/callableError';
 import { createFleetPayout } from '@/features/communities/fleetPayoutStore';
+import { LootPriceFields } from '@/features/communities/LootPriceFields';
+import { useLootPricing } from '@/features/communities/useLootPricing';
 import { formatIsk, parseIskAmount } from '@/lib/isk';
 import { noteFleetPayouts } from './fleetPayoutsSeen';
+import { useSavedPayoutDefaults } from './fleetSettings';
 import { changeOp } from './fleetStore';
 
 const newRecord = (name: string, totalIsk: number) => ({
@@ -64,11 +69,18 @@ function SplitForm({
 }) {
   const { t } = useTranslation();
   const [loot, setLoot] = useState('');
+  const [source, setSource] = useState<'isk' | 'items'>('isk');
+  const [items, setItems] = useState('');
+  const pricing = useLootPricing(source === 'items' ? items : '');
+  const navigate = useNavigate();
   const [name, setName] = useState(() =>
     t('fleets.payouts.split.defaultName', { name: op.name }).slice(0, MAX_PAYOUT_NAME_LENGTH)
   );
-  const [rule, setRule] = useState<SplitRule>('weighted');
-  const [holdText, setHoldText] = useState(String(DEFAULT_HOLD_BACK_PCT));
+  const defaults = useSavedPayoutDefaults();
+  const [rulePick, setRule] = useState<SplitRule | null>(null);
+  const [holdPick, setHoldText] = useState<string | null>(null);
+  const rule = rulePick ?? defaults.rule;
+  const holdText = holdPick ?? String(defaults.holdBackPct);
   const [unticked, setUnticked] = useState<ReadonlySet<number>>(new Set());
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,7 +93,10 @@ function SplitForm({
   const holdBackPct = Number.isFinite(holdParsed)
     ? Math.min(MAX_HOLD_BACK_PCT, Math.max(0, Math.round(holdParsed)))
     : DEFAULT_HOLD_BACK_PCT;
-  const pile = Math.min(MAX_PAYOUT_ISK, Math.floor(parseIskAmount(loot) ?? 0));
+  const pile =
+    source === 'items'
+      ? pricing.pile
+      : Math.min(MAX_PAYOUT_ISK, Math.floor(parseIskAmount(loot) ?? 0));
   const ticked = pilots.filter((p) => !unticked.has(p.characterId));
   const isk = splitIsk(
     pile,
@@ -131,8 +146,9 @@ function SplitForm({
       }
       await changeOp(op.id, (current) => ({ payouts: [...(current.payouts ?? []), payout] }));
       await noteFleetPayouts();
-      onCreated?.(payout.id);
       onClose();
+      onCreated?.(payout.id);
+      void navigate(`/fleets/payouts?${new URLSearchParams({ payout: payout.id })}`);
     } catch (err) {
       setError(
         callableErrorReason(err) === 'too-many-open-payouts'
@@ -149,7 +165,7 @@ function SplitForm({
       onClose={busy ? () => undefined : onClose}
       title={t('fleets.payouts.split.title')}
       placement="wide"
-      dirty={loot !== '' && !busy}
+      dirty={(loot !== '' || items !== '') && !busy}
       footer={
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
@@ -169,11 +185,37 @@ function SplitForm({
       }
     >
       <div className="space-y-4 p-4 text-sm">
-        <Fields variant="stacked">
-          <Field label={t('fleets.payouts.split.loot')} htmlFor="split-pile">
-            <IskInput id="split-pile" value={loot} onChange={setLoot} />
-          </Field>
-        </Fields>
+        <SegmentedControl
+          size="sm"
+          label={t('fleets.payouts.split.lootAs')}
+          value={source}
+          onChange={setSource}
+          options={[
+            { value: 'isk', label: t('fleets.payouts.split.sourceIsk') },
+            { value: 'items', label: t('fleets.payouts.split.sourceItems') },
+          ]}
+        />
+        {source === 'isk' ? (
+          <Fields variant="stacked">
+            <Field label={t('fleets.payouts.split.loot')} htmlFor="split-pile">
+              <IskInput id="split-pile" value={loot} onChange={setLoot} />
+            </Field>
+          </Fields>
+        ) : (
+          <>
+            <Fields variant="stacked">
+              <Field label={t('communities.payouts.compose.loot')} htmlFor="split-items">
+                <TextArea
+                  id="split-items"
+                  rows={4}
+                  value={items}
+                  onChange={(event) => setItems(event.target.value)}
+                />
+              </Field>
+            </Fields>
+            <LootPriceFields pricing={pricing} />
+          </>
+        )}
         <p className="text-xs text-text-dim">
           {t('fleets.payouts.split.summary', {
             name: op.name,

@@ -2,13 +2,30 @@ import { MINUTE_MS } from '../../lib/age';
 import { formatDuration } from '../../lib/duration';
 import type { Translate } from '../../lib/translate';
 import { inFleetNow, MAX_READ_GAP_MS, pilotMs, type AttendanceSpan } from './attendance';
-import { opState, opSummary } from './ops';
-import type { FleetOp, FleetRole } from './types';
+import { opState, opSummary, signUpQueue } from './ops';
+import type { FleetOp, FleetRole, FleetWaiter } from './types';
 
 export type TrackingView =
-  'running' | 'paused' | 'boss-changed' | 'not-boss' | 'unreachable' | 'no-access' | 'off';
+  | 'running'
+  | 'paused'
+  | 'fleet-gone'
+  | 'boss-changed'
+  | 'not-boss'
+  | 'unreachable'
+  | 'no-access'
+  | 'stopped'
+  | 'off'
+  | 'by-other'
+  | 'live';
 
-export function trackingView(op: FleetOp, now: number): TrackingView {
+const SHARED_READ_GAP_MS = MAX_READ_GAP_MS + 2 * MINUTE_MS;
+
+export function trackingView(op: FleetOp, now: number, boss = true): TrackingView {
+  if (!boss) {
+    const { lastReadAt } = op.attendance;
+    return lastReadAt !== null && now - lastReadAt <= SHARED_READ_GAP_MS ? 'by-other' : 'live';
+  }
+  if (op.trackStatus === 'off' && op.attendance.lastReadAt !== null) return 'stopped';
   if (op.trackStatus === 'not-boss') return op.fleetId === null ? 'not-boss' : 'boss-changed';
   if (op.trackStatus !== 'tracking') return op.trackStatus;
   const lastAt = op.attendance.lastReadAt ?? op.startedAt ?? now;
@@ -72,6 +89,7 @@ export interface AttendanceRow {
   firstSeenAt: number;
   walkIn: boolean;
   inFleet: boolean;
+  leftAt: number | null;
 }
 
 export function attendanceRows(op: FleetOp): AttendanceRow[] {
@@ -88,6 +106,46 @@ export function attendanceRows(op: FleetOp): AttendanceRow[] {
       firstSeenAt: pilot.spans[0]!.from,
       walkIn: !signed.has(pilot.characterId),
       inFleet: present.has(pilot.characterId),
+      leftAt: present.has(pilot.characterId) ? null : last.to,
+    };
+  });
+}
+
+export const ROSTER_OUTCOMES = ['attended', 'walk-in', 'no-show', 'not-invited', 'maybe'] as const;
+
+export type RosterOutcome = (typeof ROSTER_OUTCOMES)[number];
+
+export interface RosterRow {
+  characterId: number;
+  name: string | null;
+  outcome: RosterOutcome;
+  entry: FleetWaiter | null;
+  signedShipTypeId: number | null;
+  flown: AttendanceRow | null;
+}
+
+export function opRoster(op: FleetOp): RosterRow[] {
+  const signed = new Map(op.signUps.map((s) => [s.characterId, s]));
+  const waiting = new Map(op.waiting.map((w) => [w.characterId, w]));
+  const seen = new Map(attendanceRows(op).map((row) => [row.characterId, row]));
+  const { overIds } = signUpQueue(op);
+  const queued = (id: number) => waiting.has(id) || (op.hasWaitlist && overIds.has(id));
+
+  return [...new Set([...signed.keys(), ...waiting.keys(), ...seen.keys()])].map((characterId) => {
+    const signUp = signed.get(characterId);
+    const entry = signUp ?? waiting.get(characterId) ?? null;
+    const flown = seen.get(characterId) ?? null;
+    let outcome: RosterOutcome;
+    if (flown) outcome = signUp || !op.takesSignUps ? 'attended' : 'walk-in';
+    else if (queued(characterId)) outcome = 'not-invited';
+    else outcome = signUp?.answer === 'maybe' ? 'maybe' : 'no-show';
+    return {
+      characterId,
+      name: entry?.name ?? null,
+      outcome,
+      entry,
+      signedShipTypeId: signUp?.shipTypeId ?? null,
+      flown,
     };
   });
 }
@@ -170,6 +228,8 @@ export function reportText(
   }
 ): string {
   const summary = opSummary(op);
+  const roster = opRoster(op).sort((a, b) => (b.flown?.ms ?? -1) - (a.flown?.ms ?? -1));
+  const count = (outcome: RosterOutcome) => roster.filter((row) => row.outcome === outcome).length;
   return [
     op.name,
     date,
@@ -179,16 +239,21 @@ export function reportText(
       signed: summary.signedUp,
     }),
     t('fleets.summary.report.walkIns', { count: summary.walkIns.length }),
+    t('fleets.summary.report.noShows', { count: count('no-show') }),
+    t('fleets.summary.report.notInvited', { count: count('not-invited') }),
     t('fleets.summary.report.length', { length: fleetLength(summary.lengthMs) }),
     '',
-    ...attendanceRows(op)
-      .sort((a, b) => b.ms - a.ms)
-      .map((row) =>
-        t('fleets.summary.report.line', {
-          pilot: pilotName(row.characterId),
-          ship: shipName(row.shipTypeId),
-          time: fleetLength(row.ms),
-        })
-      ),
+    ...roster.map(({ characterId, outcome, flown }) =>
+      flown
+        ? t(`fleets.summary.report.${outcome === 'walk-in' ? 'walkInLine' : 'line'}`, {
+            pilot: pilotName(characterId),
+            ship: shipName(flown.shipTypeId),
+            time: fleetLength(flown.ms),
+          })
+        : t('fleets.summary.report.outcomeLine', {
+            pilot: pilotName(characterId),
+            outcome: t(`fleets.roster.outcomes.${outcome}`),
+          })
+    ),
   ].join('\n');
 }

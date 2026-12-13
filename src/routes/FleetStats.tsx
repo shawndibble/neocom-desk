@@ -107,7 +107,7 @@ export function FleetStats() {
           {r.ops30}
           <span className="text-xs font-normal text-text-dim sm:hidden">
             {' '}
-            {t('fleets.stats.opsSuffix')}
+            {t('fleets.stats.opsSuffix', { count: r.ops30 })}
           </span>
         </>
       ),
@@ -137,9 +137,13 @@ export function FleetStats() {
       id: 'ops90',
       header: t('fleets.stats.column.ops90'),
       align: 'right',
-      stackAffix: { after: ` ${t('fleets.stats.opsIn90')}` },
       sortValue: (r) => r.ops90,
-      render: (r) => r.ops90,
+      render: (r) => (
+        <>
+          {r.ops90}
+          <span className="sm:hidden"> {t('fleets.stats.opsIn90', { count: r.ops90 })}</span>
+        </>
+      ),
     },
     rateColumn,
     { ...lastColumn, cardCorner: true },
@@ -177,7 +181,7 @@ export function FleetStats() {
           {r.ops}
           <span className="text-xs font-normal text-text-dim sm:hidden">
             {' '}
-            {t('fleets.stats.opsSuffix')}
+            {t('fleets.stats.opsSuffix', { count: r.ops })}
           </span>
         </>
       ),
@@ -186,9 +190,16 @@ export function FleetStats() {
       id: 'pilots',
       header: t('fleets.stats.column.avgPilots'),
       align: 'right',
-      stackAffix: { after: ` ${t('fleets.stats.pilotsOnAverage')}` },
       sortValue: (r) => r.averageFleet,
-      render: (r) => r.averageFleet,
+      render: (r) => (
+        <>
+          {r.averageFleet}
+          <span className="sm:hidden">
+            {' '}
+            {t('fleets.stats.pilotsOnAverage', { count: r.averageFleet })}
+          </span>
+        </>
+      ),
     },
     {
       id: 'show',
@@ -244,7 +255,7 @@ export function FleetStats() {
         actionsOwnRow
       />
       {ops === undefined ? (
-        <Spinner label={t('common.loading')} />
+        <Spinner label={t('common.loading')} showLabel />
       ) : done.length === 0 ? (
         <Panel>
           <EmptyState title={t('fleets.stats.empty')} hint={t('fleets.stats.emptyHint')} />

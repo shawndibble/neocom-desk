@@ -1,3 +1,4 @@
+import type { ClaimOpFlag } from '@/engine/fleets/lossOp';
 import type { TrackedLoss } from '@/features/fleets/useSrpFleetOps';
 import type { TFunction } from 'i18next';
 import type { SrpClaim } from '../srpClaimTypes';
@@ -20,6 +21,7 @@ export interface ClaimColumnsContext {
   selfCharacterId?: number | null;
   busy: boolean;
   trackedLoss?: (claim: SrpClaim) => TrackedLoss;
+  opFlag?: (claim: SrpClaim) => ClaimOpFlag;
 }
 
 export function ownClaimReason(claim: SrpClaim, ctx: ClaimColumnsContext): string | undefined {

@@ -12,7 +12,13 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { ATTENDANCE_KEEP_DAYS } from '@/engine/fleets/attendance';
-import { attendanceRows, fleetLength, hullRows, reportText } from '@/engine/fleets/opView';
+import {
+  attendanceRows,
+  fleetLength,
+  hullRows,
+  opRoster,
+  reportText,
+} from '@/engine/fleets/opView';
 import { fleetPayoutProgress } from '@/engine/communities/fleetPayouts';
 import { opSummary, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
@@ -21,6 +27,8 @@ import { writeToClipboard } from '@/lib/clipboard';
 import { downloadCsv } from '@/lib/downloadCsv';
 import { formatIsk } from '@/lib/isk';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { toDateTimeInput } from '../opText';
+import { ReimbursementPanel } from '../reimbursement/ReimbursementPanel';
 import { SplitPayoutDialog } from '../SplitPayoutDialog';
 import { useFleetPayoutRows } from '../useFleetPayoutRows';
 import { PilotName } from './parts';
@@ -48,7 +56,10 @@ function Payouts({ op }: { op: FleetOp }) {
               : fleetPayoutProgress(row.payout);
           return (
             <li key={row.key} className="flex flex-wrap justify-between gap-2">
-              <Link to="/fleets/payouts" className={entityLinkClassName()}>
+              <Link
+                to={`/fleets/payouts?${new URLSearchParams({ payout: row.payout.id })}`}
+                className={entityLinkClassName()}
+              >
                 {row.name}
               </Link>
               <span className="text-text-dim tabular-nums">
@@ -69,6 +80,7 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
   const pilotName = usePilotNames(op);
   const shipName = useHullNames(op);
   const rows = attendanceRows(op);
+  const roster = opRoster(op);
   const systems = useSystemNames(rows.map((r) => r.systemId));
   const [copied, setCopied] = useState(false);
   const [splitting, setSplitting] = useState(false);
@@ -107,23 +119,44 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
       () => undefined
     );
   };
+  const eveStamp = (ms: number) => toDateTimeInput(ms, 'eve').replace('T', ' ');
   const download = () =>
     downloadCsv(
       'fleet-attendance',
-      rows,
+      roster,
       [
         { header: t('fleets.signups.pilot'), value: (row) => nameOf(row.characterId) },
-        { header: t('fleets.signups.ship'), value: (row) => shipName(row.shipTypeId) },
+        {
+          header: t('fleets.roster.outcome'),
+          value: (row) => t(`fleets.roster.outcomes.${row.outcome}`),
+        },
+        {
+          header: t('fleets.summary.signedShip'),
+          value: (row) => (row.signedShipTypeId === null ? '' : shipName(row.signedShipTypeId)),
+        },
+        {
+          header: t('fleets.summary.flownShip'),
+          value: (row) => (row.flown ? shipName(row.flown.shipTypeId) : ''),
+        },
         {
           header: t('fleets.attendance.lastSystem'),
-          value: (row) => systems?.get(row.systemId) ?? row.systemId,
+          value: (row) =>
+            row.flown ? (systems?.get(row.flown.systemId) ?? row.flown.systemId) : '',
         },
         {
           header: t('fleets.summary.minutes'),
-          value: (row) => Math.round(row.ms / 60_000),
+          value: (row) => Math.round((row.flown?.ms ?? 0) / 60_000),
+        },
+        {
+          header: t('fleets.summary.csv.joined'),
+          value: (row) => (row.flown ? eveStamp(row.flown.firstSeenAt) : ''),
+        },
+        {
+          header: t('fleets.summary.csv.left'),
+          value: (row) => (row.flown ? eveStamp(row.flown.spans.at(-1)!.to) : ''),
         },
       ],
-      new Date(),
+      new Date(op.startedAt ?? op.startsAt),
       false,
       op.name
     );
@@ -131,10 +164,11 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
   return (
     <div className="space-y-4">
       <StatCallouts items={callouts} />
+      <ReimbursementPanel op={op} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <p className="mr-auto w-full text-xs text-text-dim sm:w-auto">
           {t('fleets.attendance.kept', {
-            date: clock.when(op.endedAt! + ATTENDANCE_KEEP_DAYS * DAY_MS),
+            date: clock.day(op.endedAt! + ATTENDANCE_KEEP_DAYS * DAY_MS),
           })}
         </p>
         {viewer.creator && rows.length > 0 && (
@@ -151,7 +185,7 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
           icon={<Icon.Download />}
           label={t('fleets.summary.download')}
           onClick={download}
-          disabled={rows.length === 0}
+          disabled={roster.length === 0}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -182,17 +216,27 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
             </ValueList>
           </Panel>
         )}
-        {summary.notSeen.length > 0 && (
-          <Panel title={t('fleets.summary.notSeen')}>
-            <ul className="space-y-2 text-sm">
-              {summary.notSeen.map((id) => (
-                <li key={id}>
-                  <PilotName characterId={id} name={pilotName(id)} />
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
+        {(['no-show', 'not-invited'] as const).map((outcome) => {
+          const missed = roster.filter((row) => row.outcome === outcome);
+          return (
+            missed.length > 0 && (
+              <Panel
+                key={outcome}
+                title={t(
+                  outcome === 'no-show' ? 'fleets.summary.noShows' : 'fleets.summary.notInvited'
+                )}
+              >
+                <ul className="space-y-2 text-sm">
+                  {missed.map(({ characterId }) => (
+                    <li key={characterId}>
+                      <PilotName characterId={characterId} name={pilotName(characterId)} />
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )
+          );
+        })}
       </div>
       <SplitPayoutDialog open={splitting} onClose={() => setSplitting(false)} op={op} />
       {copied && <Toast message={t('fleets.summary.copied')} onClose={() => setCopied(false)} />}

@@ -137,6 +137,8 @@ const WIRE_NAMES = [
   'fleet:listFleetOpsCallable',
   'fleet:readLinkFleetOpCallable',
   'fleet:purgeMyFleetOpsCallable',
+  'fleet:fileFleetClaimCallable',
+  'fleet:decideFleetClaimCallable',
 ];
 
 const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');

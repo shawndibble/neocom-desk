@@ -1,5 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { boundedString, docId, record } from './communities.js';
+import type { LossClaim, ReimbursementTerms } from './fleetReimbursement.js';
+import { parseTerms } from './fleetTerms.js';
 import { intIn, oneOf } from './inputParse.js';
 import { DAY_MS } from './timeConstants.js';
 
@@ -8,6 +10,8 @@ export const FLEET_SIGNUPS_COLLECTION = 'signups';
 export const FLEET_WAITLIST_COLLECTION = 'waitlist';
 export const FLEET_ATTENDANCE_COLLECTION = 'attendance';
 export const FLEET_ATTENDANCE_DOC = 'record';
+export const FLEET_CLAIMS_COLLECTION = 'claims';
+export const FLEET_CLAIM_THROTTLE_COLLECTION = 'claimThrottle';
 
 export const FLEET_SERVER_KEEP_MS = 30 * DAY_MS;
 
@@ -113,6 +117,7 @@ export interface FleetOpHeader {
   startedAt: number | null;
   endedAt: number | null;
   cancelledAt: number | null;
+  reimbursement?: ReimbursementTerms | null;
 }
 
 export interface StoredFleetOp extends FleetOpHeader {
@@ -146,10 +151,11 @@ export interface SharedOpView extends FleetOpHeader {
   waiting: SharedEntry[];
   attendance: SharedAttendance | null;
   attendanceFull: boolean;
+  claims: LossClaim[];
 }
 
 export type FleetList = 'signup' | 'waitlist';
-export type FleetCloseChange = 'end' | 'cancel' | 'delete';
+export type FleetCloseChange = 'end' | 'reopen' | 'cancel' | 'delete';
 export type FleetAccess = 'full' | 'audience' | 'guest';
 
 const invalid = (message: string) => new HttpsError('invalid-argument', message);
@@ -220,10 +226,13 @@ function parseFit(value: unknown): SharedFit {
 
 function parseHeader(value: unknown): FleetOpHeader {
   const d = record(value);
+  const audience = parseAudience(d.audience);
+  const reimburses = audience.kind === 'community' || audience.kind === 'link';
   return {
+    reimbursement: reimburses ? orNull(d.reimbursement, parseTerms) : null,
     name: boundedString(d.name, 'name', FLEET_OP_LIMITS.name),
     type: oneOf(d.type, 'type', OP_TYPES),
-    audience: parseAudience(d.audience),
+    audience,
     startsAt: time(d.startsAt, 'startsAt'),
     formUp: text(d.formUp, 'formUp', FLEET_OP_LIMITS.formUp),
     briefing: text(d.briefing, 'briefing', FLEET_OP_LIMITS.briefing),
@@ -317,7 +326,7 @@ export function parseCloseInput(data: unknown) {
   const d = record(data);
   return {
     opId: parseOpId(d.opId),
-    change: oneOf(d.change, 'change', ['end', 'cancel', 'delete'] as const),
+    change: oneOf(d.change, 'change', ['end', 'reopen', 'cancel', 'delete'] as const),
     at: time(d.at, 'at'),
   };
 }
@@ -472,7 +481,8 @@ export function opView(
   waiting: readonly SharedEntry[],
   attendance: SharedAttendance | null,
   access: FleetAccess,
-  mine: ReadonlySet<number>
+  mine: ReadonlySet<number>,
+  claims: readonly LossClaim[] = []
 ): SharedOpView {
   const entries = (rows: readonly SharedEntry[]) =>
     rows
@@ -505,17 +515,20 @@ export function opView(
     waiting: entries(waiting),
     attendance: attendance && opAttendanceFor(op, attendance, access, mine),
     attendanceFull: access === 'full',
+    reimbursement: op.reimbursement ?? null,
+    claims: [...claims],
   };
 }
 
 export function linkView(
   op: StoredFleetOp,
   ownSignUps: readonly SharedEntry[],
-  ownWaiting: readonly SharedEntry[]
+  ownWaiting: readonly SharedEntry[],
+  ownClaims: readonly LossClaim[] = []
 ): SharedOpView {
   const mine = new Set([...ownSignUps, ...ownWaiting].map((row) => row.characterId));
   return {
-    ...opView(op, ownSignUps, ownWaiting, null, 'guest', mine),
+    ...opView(op, ownSignUps, ownWaiting, null, 'guest', mine, ownClaims),
     updatedAt: op.headerStamp,
   };
 }

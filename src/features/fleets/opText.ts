@@ -1,5 +1,11 @@
 import { MINUTE_MS } from '@/lib/age';
-import { formatCalendarTimestamp, formatWeekday } from '@/lib/timestamp';
+import {
+  formatCalendarTimestamp,
+  formatDateOnly,
+  formatFullTimestamp,
+  formatTimeOfDay,
+  formatWeekday,
+} from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 
 export { audienceLabel } from './fleetLabels';
@@ -7,10 +13,32 @@ export { audienceLabel } from './fleetLabels';
 export const shareLinkFor = (opId: string) =>
   new URL(`/share/fleet/${opId}`, window.location.origin).href;
 
-export function formatOpStart(ms: number, timeZone: 'UTC' | undefined, t: Translate): string {
+const yearIn = (date: Date, timeZone: 'UTC' | undefined) =>
+  timeZone === 'UTC' ? date.getUTCFullYear() : date.getFullYear();
+
+function dated(date: Date, timeZone: 'UTC' | undefined, now: Date): string {
+  return yearIn(date, timeZone) === yearIn(now, timeZone)
+    ? `${formatWeekday(date, timeZone)} ${formatCalendarTimestamp(date, timeZone)}`
+    : formatFullTimestamp(date, timeZone);
+}
+
+export function formatOpStart(
+  ms: number,
+  timeZone: 'UTC' | undefined,
+  t: Translate,
+  now = Date.now()
+): string {
   const date = new Date(ms);
-  const text = `${formatWeekday(date, timeZone)} ${formatCalendarTimestamp(date, timeZone)}`;
-  return timeZone === 'UTC' ? t('fleets.list.eveTime', { time: text }) : text;
+  const sameDay = formatDateOnly(date, 'UTC') === formatDateOnly(date);
+  const inZone = (zone: 'UTC' | undefined, text: string) =>
+    t(zone === 'UTC' ? 'fleets.list.eveTime' : 'fleets.list.localTime', { time: text });
+  const other = timeZone === 'UTC' ? undefined : 'UTC';
+  const second = sameDay ? formatTimeOfDay(date, other) : dated(date, other, new Date(now));
+  const first = dated(date, timeZone, new Date(now));
+  return t('fleets.list.bothTimes', {
+    first: timeZone === 'UTC' ? inZone('UTC', first) : first,
+    second: inZone(other, second),
+  });
 }
 
 export function toDateTimeInput(ms: number, zone: 'local' | 'eve'): string {

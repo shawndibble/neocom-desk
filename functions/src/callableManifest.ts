@@ -137,6 +137,8 @@ export const CALLABLE_ACTIONS = {
     'listFleetOpsCallable',
     'readLinkFleetOpCallable',
     'purgeMyFleetOpsCallable',
+    'fileFleetClaimCallable',
+    'decideFleetClaimCallable',
   ],
 } as const;
 

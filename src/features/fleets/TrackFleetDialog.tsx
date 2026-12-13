@@ -5,14 +5,14 @@ import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import { Button, Modal } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { InlineError } from '@/components/ui/InlineError';
-import type { FleetOp } from '@/engine/fleets/types';
+import type { FleetOp, FleetOutcome } from '@/engine/fleets/types';
 import { useCharacters } from '@/features/character/useCharacters';
 import type { EsiEndpointId } from '@/esi/registry';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { changeOp, createOp, privateDraft, startTracking } from './fleetStore';
-import { readLiveFleets } from './readLiveFleets';
+import { changeOp, createOp, privateDraft, recordOutcome, startTracking } from './fleetStore';
+import { readFleet } from './readFleet';
 
-const FLEET_READ: readonly EsiEndpointId[] = ['getCharacterFleet'];
+const FLEET_READ: readonly EsiEndpointId[] = ['getCharacterFleet', 'getFleetMembers'];
 
 interface TrackFleetDialogProps {
   open: boolean;
@@ -32,20 +32,28 @@ function TrackForm({ onClose, op, onStarted }: Omit<TrackFleetDialogProps, 'open
   const lacks = useCharacterLacksEndpoints(active, FLEET_READ);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [refusal, setRefusal] = useState<Exclude<FleetOutcome['kind'], 'members'> | null>(null);
   const ready = boss !== undefined && !lacks;
 
   const start = async () => {
     if (!boss) return;
     setBusy(true);
     setFailed(false);
-    const now = Date.now();
+    setRefusal(null);
     try {
+      const outcome = await readFleet(boss.characterId, null);
+      if (outcome.kind !== 'members') {
+        setRefusal(outcome.kind);
+        setBusy(false);
+        return;
+      }
+      const now = Date.now();
       const person = { characterId: boss.characterId, name: boss.name };
       const id =
         op?.id ?? (await createOp(privateDraft(t('fleets.dialog.unplannedName'), now), person));
       await changeOp(id, () => ({ bossId: boss.characterId, bossName: boss.name }));
       await startTracking(id, now);
-      void readLiveFleets();
+      await recordOutcome(id, outcome, Date.now());
       onStarted?.(id);
       onClose();
     } catch {
@@ -84,6 +92,9 @@ function TrackForm({ onClose, op, onStarted }: Omit<TrackFleetDialogProps, 'open
             endpoints={FLEET_READ}
             title={t('fleets.dialog.readHint')}
           />
+        )}
+        {refusal && (
+          <InlineError>{t(`fleets.dialog.refused.${refusal}`, { name: boss?.name })}</InlineError>
         )}
         {failed && <InlineError>{t('fleets.dialog.saveFailed')}</InlineError>}
       </div>

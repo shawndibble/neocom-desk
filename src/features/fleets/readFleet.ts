@@ -1,13 +1,6 @@
 import { getCharacterFleet, getFleetMembers } from '@/esi/endpoints';
 import { EsiError } from '@/esi/errors';
-import type { FleetReading } from '@/engine/fleets/attendance';
-
-export type FleetOutcome =
-  | { kind: 'members'; fleetId: number; members: FleetReading[] }
-  | { kind: 'fleet-gone' }
-  | { kind: 'not-boss' }
-  | { kind: 'no-access' }
-  | { kind: 'unreachable' };
+import type { FleetOutcome } from '@/engine/fleets/types';
 
 export async function readFleet(
   characterId: number,

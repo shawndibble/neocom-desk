@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ATTENDANCE } from './attendance';
-import { opInvolves, opState, opSummary, overLimit, waitlistOf } from './ops';
+import { opInvolves, opState, opSummary, overLimit, waitlistOf, signUpQueue } from './ops';
 import { opFixture, signUpFixture } from './testOps';
 
 const MIN = 60_000;
@@ -42,6 +42,21 @@ describe('pilot limit', () => {
   });
 });
 
+describe('signUpQueue', () => {
+  const signUps = [signUpFixture(1, { at: 3 }), signUpFixture(2), signUpFixture(3, { at: 1 })];
+
+  it('counts a pilot over the limit as waiting, not also as signed up', () => {
+    const op = opFixture({ signUps, pilotLimit: 2 });
+    expect(signUpQueue(op)).toMatchObject({ signedUp: 2, waiting: 1, overIds: new Set([1]) });
+  });
+
+  it('puts nobody on a waitlist that is off', () => {
+    const op = opFixture({ signUps, pilotLimit: 2, hasWaitlist: false });
+    expect(signUpQueue(op)).toMatchObject({ signedUp: 3, waiting: 0, overIds: new Set([1]) });
+    expect(waitlistOf(op)).toEqual([]);
+  });
+});
+
 describe('opSummary', () => {
   it('counts who turned out, walk-ins, no shows and length', () => {
     const span = { from: 0, to: 5 * MIN, shipTypeId: 1, systemId: 1 };
@@ -64,7 +79,6 @@ describe('opSummary', () => {
       signedUp: 2,
       turnedOut: 1,
       walkIns: [3],
-      notSeen: [2],
       lengthMs: 74 * MIN,
     });
   });

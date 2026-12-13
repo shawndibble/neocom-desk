@@ -5,6 +5,7 @@ import { utcDay } from '../../../src/engine/localDay';
 import * as social from './socialEsi';
 import { iso, mix, STATION_NAMES } from './gen';
 import { corpAnswer } from './corpEsi';
+import { SEEDED_PAYOUT_SHARE_ISK, SEEDED_PAYOUT_WALLET_PILOTS } from './fleetSeed';
 
 const day = (back: number) => utcDay(Date.now() - back * DAY_MS);
 
@@ -105,7 +106,17 @@ function journal() {
     ['transaction_tax', -1],
   ] as const;
   let balance = 1_234_567_890;
-  return Array.from({ length: 80 }, (_, i) => {
+  const fleetPayments = SEEDED_PAYOUT_WALLET_PILOTS.map((pilotId, i) => ({
+    id: 5_100_000_000 + i,
+    date: iso(-(8 * 24 + i) * HOUR_MS),
+    ref_type: 'player_donation',
+    description: 'player donation',
+    amount: -SEEDED_PAYOUT_SHARE_ISK,
+    balance,
+    first_party_id: CHARACTER_ID,
+    second_party_id: pilotId,
+  }));
+  const rest = Array.from({ length: 80 }, (_, i) => {
     const [ref, sign] = refTypes[i % refTypes.length];
     const amount = sign * (250_000 + mix(i) * 91_000);
     balance -= amount;
@@ -120,6 +131,7 @@ function journal() {
       second_party_id: 91_000_000 + (i % 7),
     };
   });
+  return [...rest, ...fleetPayments];
 }
 
 function transactions() {

@@ -9,7 +9,8 @@ import {
 } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { attendanceRows } from '@/engine/fleets/opView';
-import { opState, waitlistOf, type FleetViewer } from '@/engine/fleets/ops';
+import { opState, signUpQueue, waitlistOf, type FleetViewer } from '@/engine/fleets/ops';
+import { pilotEft } from '@/engine/fleets/pilotFit';
 import type { FleetOp, FleetSignUp } from '@/engine/fleets/types';
 import { formatAge, MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
@@ -21,6 +22,7 @@ import { skillRank } from './skillRank';
 import { usePilotDialogs } from './PilotDialogs';
 import { useHullNames, useStandings } from './useOpData';
 import { usePhoneTable } from './usePhoneTable';
+import { useFleetClock } from './useFleetClock';
 import { useRosterFilter } from './useRosterFilter';
 import { Waitlist } from './Waitlist';
 
@@ -40,15 +42,36 @@ export function SignUpsTab({
   const shipName = useHullNames(op);
   const standings = useStandings(op.signUps.map((s) => s.characterId));
   const { menuItems, dialogs } = usePilotDialogs(op);
+  const clock = useFleetClock();
   const attendance = attendanceRows(op);
-  const present = new Set(
-    attendance.filter((row) => state === 'done' || row.inFleet).map((row) => row.characterId)
-  );
-  const started = state === 'live' || state === 'done';
-  const presentKey = state === 'done' ? 'came' : 'inFleet';
-  const absentKey = state === 'done' ? 'noShow' : 'notYet';
+  const present = new Set(attendance.filter((row) => row.inFleet).map((row) => row.characterId));
+  const leftAt = new Map(attendance.map((row) => [row.characterId, row.leftAt]));
+  const started = state === 'live';
+  const waiting = waitlistOf(op);
+  const position = new Map(waiting.map((w, i) => [w.characterId, i + 1]));
+  const { overIds } = signUpQueue(op);
+  const queueMark = (id: number) => {
+    const place = position.get(id);
+    if (place !== undefined) {
+      return <Pill tone="warning">{t('fleets.signups.waitlisted', { position: place })}</Pill>;
+    }
+    return overIds.has(id) && !present.has(id) ? (
+      <Pill tone="warning">{t('fleets.signups.overLimit')}</Pill>
+    ) : undefined;
+  };
+  const presence = (id: number) => {
+    if (present.has(id)) return <Pill tone="success">{t('fleets.signups.inFleet')}</Pill>;
+    const left = leftAt.get(id);
+    return (
+      <Pill>
+        {left ? t('fleets.signups.left', { time: clock.when(left) }) : t('fleets.signups.notYet')}
+      </Pill>
+    );
+  };
 
-  const ship = (s: FleetSignUp) => <ShipName typeId={s.shipTypeId} name={shipName(s.shipTypeId)} />;
+  const ship = (s: FleetSignUp) => (
+    <ShipName typeId={s.shipTypeId} name={shipName(s.shipTypeId)} eft={pilotEft(op, s)} />
+  );
   const columns: DataTableColumn<FleetSignUp>[] = [
     {
       id: 'pilot',
@@ -60,6 +83,7 @@ export function SignUpsTab({
           characterId={s.characterId}
           name={s.name}
           standing={standings?.get(s.characterId)}
+          mark={queueMark(s.characterId)}
           detail={
             phone ? (
               <>
@@ -95,15 +119,10 @@ export function SignUpsTab({
       ? [
           {
             id: 'present',
-            header: t(`fleets.signups.${state === 'done' ? 'came' : 'inFleet'}`),
+            header: t('fleets.signups.inFleet'),
             cardCorner: true,
             sortValue: (s: FleetSignUp) => (present.has(s.characterId) ? 1 : 0),
-            render: (s: FleetSignUp) =>
-              present.has(s.characterId) ? (
-                <Pill tone="success">{t(`fleets.signups.${presentKey}`)}</Pill>
-              ) : (
-                <Pill>{t(`fleets.signups.${absentKey}`)}</Pill>
-              ),
+            render: (s: FleetSignUp) => presence(s.characterId),
           },
         ]
       : []),
@@ -143,17 +162,20 @@ export function SignUpsTab({
     columnId: 'when',
     direction: 'asc',
   });
-  const waiting = waitlistOf(op);
   const total = op.signUps.length;
   const meta = started
-    ? t(`fleets.signups.meta.${presentKey}`, {
+    ? t('fleets.signups.meta.inFleet', {
         count: total,
         present: op.signUps.filter((s) => present.has(s.characterId)).length,
       })
     : t('fleets.signups.meta.planned', { count: total });
+  const waitlist = state !== 'cancelled' && waiting.length > 0 && (
+    <Waitlist op={op} waiting={waiting} mine={mine} viewer={viewer} />
+  );
 
   return (
     <div className="space-y-4">
+      {started && waitlist}
       <Panel
         title={t('fleets.signups.title')}
         meta={meta}
@@ -207,9 +229,7 @@ export function SignUpsTab({
           />
         )}
       </Panel>
-      {state !== 'done' && state !== 'cancelled' && waiting.length > 0 && (
-        <Waitlist op={op} waiting={waiting} mine={mine} viewer={viewer} />
-      )}
+      {!started && waitlist}
       {dialogs}
     </div>
   );

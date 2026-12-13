@@ -38,6 +38,7 @@ export function ClaimStatePill({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColu
 }
 
 export function ClaimFlags({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+  const flag = ctx.opFlag?.(claim);
   return (
     <>
       {claim.doctrineCheck?.status === 'off-doctrine' && (
@@ -46,6 +47,7 @@ export function ClaimFlags({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsC
       {claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null) === 'untracked' && (
         <Pill tone="warning">{ctx.t('fleets.integrations.srp.untracked')}</Pill>
       )}
+      {flag && <Pill tone="warning">{ctx.t(`fleets.integrations.srp.flag.${flag}`)}</Pill>}
     </>
   );
 }

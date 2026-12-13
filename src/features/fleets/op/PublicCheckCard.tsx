@@ -46,7 +46,7 @@ export function PublicCheckCard({ pilotId, name }: { pilotId: number; name: stri
   return (
     <div className="space-y-3 text-sm">
       <PilotName characterId={pilotId} name={name} />
-      {load.status === 'loading' && <Spinner label={t('common.loading')} />}
+      {load.status === 'loading' && <Spinner label={t('common.loading')} showLabel />}
       {load.status === 'failed' && <LoadFailedState onRetry={load.retry} />}
       {checks && (
         <>

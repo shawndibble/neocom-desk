@@ -8,19 +8,20 @@ import {
   type DataTableColumn,
 } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
-import { ATTENDANCE_KEEP_DAYS } from '@/engine/fleets/attendance';
 import {
   attendanceRows,
   attendanceWindow,
   fleetLength,
   timelineSegments,
   trackingGaps,
+  trackingView,
   type AttendanceRow,
   type TimeWindow,
 } from '@/engine/fleets/opView';
-import { opState, type FleetViewer } from '@/engine/fleets/ops';
+import type { FleetViewer } from '@/engine/fleets/ops';
+import { attendanceEft } from '@/engine/fleets/pilotFit';
 import type { FleetOp, FleetRole } from '@/engine/fleets/types';
-import { DAY_MS, MINUTE_MS } from '@/lib/age';
+import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { usePilotDialogs } from './PilotDialogs';
 import { NoSignUpPill, PilotName, ShipName } from './parts';
@@ -29,7 +30,7 @@ import { useHullNames, usePilotNames, useStandings, useSystemNames } from './use
 import { usePhoneTable } from './usePhoneTable';
 import { useRosterFilter } from './useRosterFilter';
 
-function Timeline({
+export function Timeline({
   pilot,
   row,
   gaps,
@@ -42,10 +43,6 @@ function Timeline({
 }) {
   const { t } = useTranslation();
   const clock = useFleetClock();
-  const range = (spans: readonly TimeWindow[]) =>
-    spans
-      .map((s) => t('fleets.attendance.range', { from: clock.time(s.from), to: clock.time(s.to) }))
-      .join(', ') + clock.zone;
   const merged = row.spans.reduce<TimeWindow[]>((all, span) => {
     const last = all.at(-1);
     if (last && last.to === span.from) all[all.length - 1] = { from: last.from, to: span.to };
@@ -53,8 +50,8 @@ function Timeline({
     return all;
   }, []);
   const times = [
-    t('fleets.attendance.inFleetTimes', { times: range(merged) }),
-    ...(gaps.length > 0 ? [t('fleets.attendance.gapTimes', { times: range(gaps) })] : []),
+    t('fleets.attendance.inFleetTimes', { times: clock.ranges(merged) }),
+    ...(gaps.length > 0 ? [t('fleets.attendance.gapTimes', { times: clock.ranges(gaps) })] : []),
   ].join('. ');
   return (
     <Tooltip content={times} openOnTap>
@@ -83,7 +80,8 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
   const { t } = useTranslation();
   const clock = useFleetClock();
   const now = useTicker(MINUTE_MS / 4);
-  const live = opState(op) === 'live';
+  const view = trackingView(op, now, viewer.boss);
+  const current = view === 'running' || view === 'by-other';
   const window = attendanceWindow(op, now);
   const gaps = trackingGaps(op, window);
   const rows = attendanceRows(op);
@@ -115,11 +113,17 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
       id: 'ship',
       header: t('fleets.signups.ship'),
       sortValue: (row) => shipName(row.shipTypeId),
-      render: (row) => <ShipName typeId={row.shipTypeId} name={shipName(row.shipTypeId)} />,
+      render: (row) => (
+        <ShipName
+          typeId={row.shipTypeId}
+          name={shipName(row.shipTypeId)}
+          eft={attendanceEft(op, row.characterId, row.shipTypeId)}
+        />
+      ),
     },
     {
       id: 'system',
-      header: t(live ? 'fleets.attendance.system' : 'fleets.attendance.lastSystem'),
+      header: t('fleets.attendance.system'),
       sortValue: system,
       render: system,
     },
@@ -133,10 +137,7 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
     },
     {
       id: 'timeline',
-      header: t('fleets.attendance.range', {
-        from: clock.time(window.from),
-        to: clock.time(window.to),
-      }),
+      header: clock.ranges([window]),
       stackEdge: 'below',
       sortValue: (row) => row.firstSeenAt,
       render: (row) => <Timeline pilot={nameOf(row)} row={row} gaps={gaps} window={window} />,
@@ -160,7 +161,6 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
       : []),
   ];
 
-  const current = live ? rows.filter((row) => row.inFleet) : [];
   const { shown, bar, searchable } = useRosterFilter(
     rows,
     nameOf,
@@ -170,45 +170,32 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
     columnId: 'time',
     direction: 'desc',
   });
-  const meta = live
-    ? t(
-        viewer.creator || viewer.boss
-          ? 'fleets.attendance.metaLive'
-          : 'fleets.attendance.metaMember',
-        { count: current.length, seen: rows.length }
-      )
-    : t('fleets.attendance.metaDone', {
-        count: rows.length,
-        length: fleetLength(window.to - window.from),
-      });
+  const inFleet = rows.filter((row) => row.inFleet).length;
+  const lastRead = op.attendance.lastReadAt;
+  const meta =
+    !current && lastRead !== null
+      ? t('fleets.attendance.metaLast', {
+          count: inFleet,
+          seen: rows.length,
+          time: clock.when(lastRead),
+        })
+      : t(
+          viewer.creator || viewer.boss
+            ? 'fleets.attendance.metaLive'
+            : 'fleets.attendance.metaMember',
+          { count: inFleet, seen: rows.length }
+        );
 
   return (
     <Panel
-      title={t(live ? 'fleets.attendance.titleLive' : 'fleets.attendance.title')}
+      title={t(current ? 'fleets.attendance.titleLive' : 'fleets.attendance.titleLast')}
       meta={rows.length > 0 ? meta : undefined}
       actions={searchable ? undefined : picker}
       padded={false}
     >
-      {!live && rows.length > 0 && (
-        <p className="px-3 py-2 text-xs text-text-dim">
-          {t('fleets.attendance.kept', {
-            date: clock.when((op.endedAt ?? window.to) + ATTENDANCE_KEEP_DAYS * DAY_MS),
-          })}
-        </p>
-      )}
       {gaps.length > 0 && (
         <p className="px-3 py-2 text-xs text-warning">
-          {t('fleets.attendance.gapNote', {
-            times:
-              gaps
-                .map((gap) =>
-                  t('fleets.attendance.range', {
-                    from: clock.time(gap.from),
-                    to: clock.time(gap.to),
-                  })
-                )
-                .join(', ') + clock.zone,
-          })}
+          {t('fleets.attendance.gapNote', { times: clock.ranges(gaps) })}
         </p>
       )}
       {bar(picker)}
@@ -227,7 +214,11 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
               modal={false}
               linksKeepBrowserMenu
               items={menuItems(
-                { characterId: row.characterId, name: nameOf(row), eft: null },
+                {
+                  characterId: row.characterId,
+                  name: nameOf(row),
+                  eft: attendanceEft(op, row.characterId, row.shipTypeId),
+                },
                 { checks: viewer.creator }
               )}
             >

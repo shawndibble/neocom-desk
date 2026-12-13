@@ -1627,6 +1627,10 @@ Browser Back is unchanged; the crumb is a labelled way up, not a second Back.
 An NPC faction (`FactionLink`, `?info=faction-<id>`) opens Show Info too, as its
 own view without tabs.
 
+A ship name in a fleet op that carries a fit (a doctrine fit, or the one a pilot
+brought) opens that fit in the fitting editor (`/share/fitting` on the public
+page), not Show Info.
+
 **Show Info from Show Info is a step back to.** A name clicked inside Show
 Info replaces the dialog and adds a history entry, so browser Back, the phone
 back button and a "‹" Back arrow before the dialog title (`Modal`'s `onBack`,
