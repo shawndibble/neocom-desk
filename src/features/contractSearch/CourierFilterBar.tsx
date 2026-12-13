@@ -95,19 +95,16 @@ function NumericFilterField({
   label,
   value,
   width,
-  disabled = false,
   onChange,
 }: {
   label: string;
   value: string;
   width: string;
-  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   return (
     <FilterField captionInline label={label}>
       <TextInput
-        disabled={disabled}
         type="number"
         inputMode="numeric"
         min={0}
@@ -255,13 +252,14 @@ export function CourierFilterBar({
               })
             }
           />
-          <NumericFilterField
-            label={t('contractSearch.deliveryRangeLabel')}
-            value={draft.maxDeliveryJumps}
-            width="w-32"
-            disabled={draft.toSystemId === null}
-            onChange={(maxDeliveryJumps) => setDraft({ ...draft, maxDeliveryJumps })}
-          />
+          {draft.toSystemId !== null && (
+            <NumericFilterField
+              label={t('contractSearch.deliveryRangeLabel')}
+              value={draft.maxDeliveryJumps}
+              width="w-32"
+              onChange={(maxDeliveryJumps) => setDraft({ ...draft, maxDeliveryJumps })}
+            />
+          )}
           {surface === 'sheet' && spaceField(draft, setDraft)}
           <IskFilterField
             label={t('contractSearch.minRewardLabel')}

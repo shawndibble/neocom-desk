@@ -680,6 +680,21 @@ describe('CourierResults To pickup column', () => {
     expect(calls.every(([origin]) => origin === HERE)).toBe(true);
   });
 
+  it('shows the Delivery Range only once a To system is picked', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+    await openFilters(user);
+    expect(await screen.findByRole('spinbutton', { name: 'Pickup Range' })).toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Delivery Range' })).toBeNull();
+  });
+
+  it('shows the Delivery Range when a To system is set', async () => {
+    const user = userEvent.setup();
+    renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}`);
+    await openFilters(user);
+    expect(await screen.findByRole('spinbutton', { name: 'Delivery Range' })).toBeEnabled();
+  });
+
   it('drops the system filters when searching the reverse lane', async () => {
     const user = userEvent.setup();
     vi.mocked(localJumpDistances).mockResolvedValue({
