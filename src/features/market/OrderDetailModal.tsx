@@ -2,12 +2,12 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, StatChip, StatChips } from '@/components/ui';
 import { formatMarketIsk } from '@/lib/isk';
+import { formatCount } from '@/lib/formatCount';
 import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useNow } from '@/lib/useNow';
 import type { OpenOrderRow } from './openOrdersModel';
 import { doThisPrice, rowFixCall } from './orderDoThis';
-import { summaryQuotesStationPrice } from './orderRowSummary';
 import { useOpenOrderDetail, type OrderDetail } from './useOrderDetail';
 import { keepPerUnit, type OrderDetailSnapshot, type OrderDetailView } from './orderDetailView';
 import { CopyPriceButton } from './CopyablePrice';
@@ -141,7 +141,10 @@ export function OrderDetailContent({
     }
   })();
 
-  const headerQuotesStation = !advice.verdict && summaryQuotesStationPrice(advice.summary);
+  const sellersUnderMe =
+    !row.isBuyOrder && station.kind === 'rival'
+      ? (row.deepUndercut?.byScope.station?.ordersBeatingMe ?? null)
+      : null;
 
   const phoneCopy = isPhone && copyPrice !== null && (
     <CopyPriceButton price={copyPrice} className="w-full" />
@@ -172,14 +175,18 @@ export function OrderDetailContent({
             label={t('market.orders.detail.chipYourPrice')}
             value={formatMarketIsk(row.price)}
           />
-          {!headerQuotesStation && (
+          <StatChip
+            label={t(
+              row.isBuyOrder
+                ? 'market.orders.detail.chipTopBidHere'
+                : 'market.orders.detail.chipCheapestHere'
+            )}
+            value={cheapestHere}
+          />
+          {sellersUnderMe !== null && (
             <StatChip
-              label={t(
-                row.isBuyOrder
-                  ? 'market.orders.detail.chipTopBidHere'
-                  : 'market.orders.detail.chipCheapestHere'
-              )}
-              value={cheapestHere}
+              label={t('market.orders.detail.chipSellersUnder')}
+              value={formatCount(sellersUnderMe)}
             />
           )}
           {keep !== null && (
