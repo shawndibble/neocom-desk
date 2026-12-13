@@ -19,6 +19,7 @@ export interface RecentKillAttacker {
   corporationId?: number;
   allianceId?: number;
   finalBlow?: boolean;
+  damage?: number;
 }
 
 export interface RecentKillVictim {
@@ -112,6 +113,8 @@ export function hullClassKillCounts(
     .map(([groupId, kills]) => ({ groupId, kills }))
     .sort((a, b) => b.kills - a.kills || a.groupId - b.groupId);
 }
+
+export const ATTACKER_CAP = 15;
 
 export function capAttackers<T extends RecentKillAttacker>(
   attackers: readonly T[],
