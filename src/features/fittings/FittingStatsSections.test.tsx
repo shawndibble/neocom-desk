@@ -1344,7 +1344,7 @@ describe('FittingStatsSections price', () => {
     const rare = within(dialog.getByText('Rare Thing').closest('tr')!);
     expect(rare.getAllByText('—')).toHaveLength(2);
 
-    await user.click(dialog.getByRole('button', { name: 'Copy to multibuy' }));
+    await user.click(dialog.getByRole('button', { name: 'Copy multibuy' }));
     expect(written).toEqual(['Priced Thing 2\nRare Thing 3']);
     expect(await dialog.findByText('Multibuy list copied')).toBeInTheDocument();
   });

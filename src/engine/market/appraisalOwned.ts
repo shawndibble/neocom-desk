@@ -21,11 +21,19 @@ function isShipHeld(flag: string): boolean {
   return isShipBayFlag(flag) || SHIP_HELD_FLAG_PATTERN.test(flag);
 }
 
-function placeOf(asset: OwnedAsset, byItemId: ReadonlyMap<number, OwnedAsset>): OwnedPlace | null {
+export interface OwnedOptions {
+  includeShips?: boolean;
+}
+
+function placeOf(
+  asset: OwnedAsset,
+  byItemId: ReadonlyMap<number, OwnedAsset>,
+  { includeShips = false }: OwnedOptions
+): OwnedPlace | null {
   const seen = new Set<number>();
   let current = asset;
   for (;;) {
-    if (isShipHeld(current.location_flag)) return null;
+    if (!includeShips && isShipHeld(current.location_flag)) return null;
     if (current.location_type === 'station') return { id: current.location_id, kind: 'station' };
     if (current.location_type === 'other') return { id: current.location_id, kind: 'structure' };
     if (current.location_type !== 'item') return null;
@@ -38,12 +46,13 @@ function placeOf(asset: OwnedAsset, byItemId: ReadonlyMap<number, OwnedAsset>): 
 
 function eachPlacedAsset(
   assetLists: readonly (readonly OwnedAsset[])[],
-  visit: (asset: OwnedAsset, place: OwnedPlace) => void
+  visit: (asset: OwnedAsset, place: OwnedPlace) => void,
+  options: OwnedOptions = {}
 ): void {
   for (const assets of assetLists) {
     const byItemId = new Map(assets.map((a) => [a.item_id, a]));
     for (const asset of assets) {
-      const place = placeOf(asset, byItemId);
+      const place = placeOf(asset, byItemId, options);
       if (place) visit(asset, place);
     }
   }
@@ -51,21 +60,33 @@ function eachPlacedAsset(
 
 export function ownedAtPlace(
   assetLists: readonly (readonly OwnedAsset[])[],
-  placeId: number
+  placeId: number,
+  options?: OwnedOptions
 ): Map<number, number> {
   const owned = new Map<number, number>();
-  eachPlacedAsset(assetLists, (asset, place) => {
-    if (place.id !== placeId) return;
-    owned.set(asset.type_id, (owned.get(asset.type_id) ?? 0) + asset.quantity);
-  });
+  eachPlacedAsset(
+    assetLists,
+    (asset, place) => {
+      if (place.id !== placeId) return;
+      owned.set(asset.type_id, (owned.get(asset.type_id) ?? 0) + asset.quantity);
+    },
+    options
+  );
   return owned;
 }
 
-export function ownedAnywhere(assetLists: readonly (readonly OwnedAsset[])[]): Map<number, number> {
+export function ownedAnywhere(
+  assetLists: readonly (readonly OwnedAsset[])[],
+  options?: OwnedOptions
+): Map<number, number> {
   const owned = new Map<number, number>();
-  eachPlacedAsset(assetLists, (asset) => {
-    owned.set(asset.type_id, (owned.get(asset.type_id) ?? 0) + asset.quantity);
-  });
+  eachPlacedAsset(
+    assetLists,
+    (asset) => {
+      owned.set(asset.type_id, (owned.get(asset.type_id) ?? 0) + asset.quantity);
+    },
+    options
+  );
   return owned;
 }
 
@@ -82,7 +103,8 @@ export type WithOwned<T> = T & {
   need: number;
 };
 
-export type OwnedRow = AppraisalRow & Partial<Pick<WithOwned<AppraisalRow>, 'owned' | 'need'>>;
+export type OwnedRow = AppraisalRow &
+  Partial<Pick<WithOwned<AppraisalRow>, 'owned' | 'need'> & { onShips: number }>;
 
 export function subtractOwned<T extends { typeId: number; quantity: number }>(
   items: readonly T[],
@@ -96,8 +118,12 @@ export function subtractOwned<T extends { typeId: number; quantity: number }>(
 
 export function subtractOwnedNeedFirst<T extends { typeId: number; quantity: number }>(
   items: readonly T[],
-  owned: ReadonlyMap<number, number>
-): WithOwned<T>[] {
-  const withOwned = subtractOwned(items, owned);
+  owned: ReadonlyMap<number, number>,
+  spare: ReadonlyMap<number, number> = owned
+): (WithOwned<T> & { onShips: number })[] {
+  const withOwned = subtractOwned(items, owned).map((row) => ({
+    ...row,
+    onShips: row.owned - Math.min(spare.get(row.typeId) ?? 0, row.owned),
+  }));
   return [...withOwned.filter((r) => r.need > 0), ...withOwned.filter((r) => r.need === 0)];
 }

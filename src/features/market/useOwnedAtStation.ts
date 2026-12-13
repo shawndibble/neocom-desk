@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   ownedAnywhere,
   ownedAtPlace,
@@ -8,70 +8,74 @@ import {
 import { loadAllCharactersAssets } from '@/features/assets/assets';
 import { loadStationName } from '@/features/character/stations';
 import { loadStructureNameNoRoster } from '@/features/character/structures';
+import { useAsyncLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 
 export interface OwnedAtStation {
   owned: ReadonlyMap<number, number> | null;
+  spare: ReadonlyMap<number, number> | null;
   loading: boolean;
+  failed: boolean;
   places: readonly OwnedPlace[];
   placeNames: ReadonlyMap<number, string>;
 }
 
 export type OwnedScope = number | 'all';
 
-type AssetLists = Parameters<typeof ownedAnywhere>[0];
+type AssetEntries = Awaited<ReturnType<typeof loadAllCharactersAssets>>['entries'];
 
+const NO_ENTRIES: AssetEntries = [];
 const NO_PLACES: readonly OwnedPlace[] = [];
 const NO_NAMES: ReadonlyMap<number, string> = new Map();
 
-export function useOwnedAtStation(enabled: boolean, scope: OwnedScope): OwnedAtStation {
-  const [lists, setLists] = useState<AssetLists | null>(null);
-  const [names, setNames] = useState<ReadonlyMap<number, string>>(NO_NAMES);
+async function loadEntries(): Promise<AssetEntries> {
+  return (await loadAllCharactersAssets()).entries;
+}
 
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    void loadAllCharactersAssets()
-      .then(async ({ entries }) => {
-        if (cancelled) return;
-        const loaded = entries.map((entry) => entry.assets);
-        setLists(loaded);
-        const resolved = new Map<number, string>();
-        await Promise.all(
-          ownedPlaces(loaded).map(async (place) => {
-            const holder = entries.find((entry) =>
-              entry.assets.some((a) => a.location_type === 'other' && a.location_id === place.id)
-            );
-            const name =
-              place.kind === 'station'
-                ? await loadStationName(place.id)
-                : holder
-                  ? await loadStructureNameNoRoster(holder.characterId, place.id)
-                  : null;
-            if (name) resolved.set(place.id, name);
-          })
-        );
-        if (!cancelled) setNames(resolved);
-      })
-      .catch(() => {
-        if (!cancelled) setLists([]);
-      });
-    return () => {
-      cancelled = true;
-      setLists(null);
-    };
-  }, [enabled]);
+async function loadPlaceNames(entries: AssetEntries): Promise<ReadonlyMap<number, string>> {
+  const resolved = new Map<number, string>();
+  await Promise.all(
+    ownedPlaces(entries.map((entry) => entry.assets)).map(async (place) => {
+      const holder = entries.find((entry) =>
+        entry.assets.some((a) => a.location_type === 'other' && a.location_id === place.id)
+      );
+      const name =
+        place.kind === 'station'
+          ? await loadStationName(place.id)
+          : holder
+            ? await loadStructureNameNoRoster(holder.characterId, place.id)
+            : null;
+      if (name) resolved.set(place.id, name);
+    })
+  );
+  return resolved;
+}
 
-  const owned = useMemo(() => {
+export function useOwnedAtStation(
+  enabled: boolean,
+  scope: OwnedScope,
+  includeShips: boolean
+): OwnedAtStation {
+  const load = useKeyedLoad(enabled ? 'owned' : null, loadEntries);
+  const entries = load.data;
+  const lists = useMemo(() => entries?.map((entry) => entry.assets) ?? null, [entries]);
+  const names = useAsyncLoad(useCallback(() => loadPlaceNames(entries ?? NO_ENTRIES), [entries]));
+
+  const counts = useMemo(() => {
     if (!lists) return null;
-    return scope === 'all' ? ownedAnywhere(lists) : ownedAtPlace(lists, scope);
-  }, [lists, scope]);
+    const count = (options: { includeShips: boolean }) =>
+      scope === 'all' ? ownedAnywhere(lists, options) : ownedAtPlace(lists, scope, options);
+    const spare = count({ includeShips: false });
+    return { spare, owned: includeShips ? count({ includeShips }) : spare };
+  }, [lists, scope, includeShips]);
   const places = useMemo(() => (lists ? ownedPlaces(lists) : NO_PLACES), [lists]);
+  const failed = load.status === 'failed';
 
-  const ready = enabled && owned !== null;
   return {
-    owned: ready ? owned : null,
-    loading: enabled && !ready,
+    owned: counts?.owned ?? null,
+    spare: counts?.spare ?? null,
+    loading: enabled && counts === null && !failed,
+    failed,
     places,
-    placeNames: names,
+    placeNames: names.data ?? NO_NAMES,
   };
 }

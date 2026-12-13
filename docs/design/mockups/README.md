@@ -22,6 +22,7 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 |---|---|---|
 | [fitting-apply-skill-plan](fitting-apply-skill-plan/README.md) | Owner request (no issue yet) | Built: Skill Plans listed in the Fitting's Skills menu; stats assume the plan is trained |
 | [wallet-balance-trend](wallet-balance-trend/README.md) | worked example | story `mockups-wallet--proposed`, today vs proposed |
+| fitting-price-breakdown-owned | PR #7444 | Built: Owned select (Spare only / Include items on ships / Hide), Open in Appraisal, split Copy multibuy; screenshots in `implemented/` |
 | [moons-add-my-corps](moons-add-my-corps/README.md) | Grilling session (no issue yet) | Add my other corps: picker, one confirm with How far back, guided sign-in, status list with Yours pills, Hidden corps |
 | [moon-mining-at-scale](moon-mining-at-scale/README.md) | Review request (no issue yet) | Officer pages for one heavy miner across 57 pops: pops folded by month with bill and owed in each header, payments that filter the pops they cleared, per-pop and per-moon tax adjustments, bulk bills and reminders |
 | [mining-tax-resolve](mining-tax-resolve/README.md) | Review request (no issue yet) | Not chosen yet: A (inline button + menu) or B (one Resolve dialog per problem); five outcomes split by who has to agree, a quiet line after answering, left-the-corp notice, officer won't-pay card and tax contact setting |

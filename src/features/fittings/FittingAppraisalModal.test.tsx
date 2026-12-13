@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import type { Appraisal, AppraisalRow } from '@/engine/market/appraisal';
@@ -116,7 +117,7 @@ describe('FittingAppraisalModal owned stock', () => {
   it('counts stock anywhere when the shared preference says so, and marks a partial To buy', async () => {
     await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
     useAppraisalOwnedPref.setState({
-      value: { enabled: false, stationId: null, everywhere: true },
+      value: { ...DEFAULT_APPRAISAL_OWNED_PREF, everywhere: true },
       hydrated: true,
     });
     loadAllCharactersAssets.mockResolvedValue({
@@ -136,5 +137,87 @@ describe('FittingAppraisalModal owned stock', () => {
     const dialog = within(await screen.findByRole('dialog'));
     expect(await dialog.findByText('To buy (priced items only)')).toBeInTheDocument();
     expect(dialog.getByText(/Owned counted at: any location/)).toBeInTheDocument();
+  });
+});
+
+describe('FittingAppraisalModal owned choice and actions', () => {
+  const hubId = TRADE_HUBS[0].stationId;
+  const ship = { ...asset(587, 1, hubId), item_id: 500 };
+  const fitted = {
+    item_id: 501,
+    type_id: 2,
+    quantity: 2,
+    location_id: 500,
+    location_type: 'item',
+    location_flag: 'Cargo',
+  };
+
+  async function renderWithShip() {
+    await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
+    loadAllCharactersAssets.mockResolvedValue({
+      entries: [
+        {
+          characterId: 1,
+          name: 'A',
+          truncated: false,
+          assets: [ship, asset(1, 1, hubId), fitted],
+        },
+      ],
+      skipped: [],
+    });
+    renderModal();
+    const user = userEvent.setup();
+    const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByText('To buy');
+    return { user, dialog };
+  }
+
+  it('counts what ships hold once chosen, and remembers it', async () => {
+    const { user, dialog } = await renderWithShip();
+    expect(dialog.getByText('To buy').nextSibling).toHaveTextContent('2,300');
+    await user.click(dialog.getByRole('combobox', { name: 'Owned' }));
+    await user.click(await screen.findByRole('option', { name: 'Include items on ships' }));
+    expect(dialog.getByText('To buy').nextSibling).toHaveTextContent('300');
+    expect(dialog.getAllByText('incl. 2 on ships').length).toBeGreaterThan(0);
+    expect(useAppraisalOwnedPref.getState().value).toMatchObject({
+      enabled: true,
+      includeShips: true,
+    });
+  });
+
+  it('hides Owned, To buy and Copy missing', async () => {
+    const { user, dialog } = await renderWithShip();
+    await user.click(dialog.getByRole('combobox', { name: 'Owned' }));
+    await user.click(await screen.findByRole('option', { name: 'Hide' }));
+    expect(dialog.queryByText('To buy')).not.toBeInTheDocument();
+    expect(dialog.queryByRole('columnheader', { name: 'Owned' })).not.toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: 'More copy options' })).not.toBeInTheDocument();
+    expect(useAppraisalOwnedPref.getState().value.enabled).toBe(false);
+  });
+
+  it('turns on subtraction for Appraisal when opening the list there', async () => {
+    const { user, dialog } = await renderWithShip();
+    await user.click(dialog.getByRole('button', { name: 'Open in Appraisal' }));
+    expect(useAppraisalOwnedPref.getState().value).toMatchObject({
+      enabled: true,
+      includeShips: false,
+    });
+  });
+
+  it('says so, and claims nothing is Owned, when assets cannot be read', async () => {
+    await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
+    loadAllCharactersAssets.mockRejectedValue(new Error('offline'));
+    renderModal();
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText("Couldn't read your assets.")).toBeInTheDocument();
+    expect(dialog.queryByText('To buy')).not.toBeInTheDocument();
+  });
+
+  it('copies only what is missing', async () => {
+    const { user, dialog } = await renderWithShip();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    await user.click(dialog.getByRole('button', { name: 'More copy options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy missing only' }));
+    expect(writeText).toHaveBeenCalledWith('Alpha Module 3\nBeta Module 2');
   });
 });
