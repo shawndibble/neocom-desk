@@ -1015,14 +1015,9 @@
       "copyMore": "More copy options",
       "openInAppraisal": "Open in Appraisal",
       "copyMissing": "Copy missing only",
-      "ownedMenu": "Owned: {{mode}}",
-      "ownedMode": { "spare": "Spare only", "ships": "Include ships", "hide": "Hidden" },
-      "ownedChoice": {
-        "spare": "Spare only",
-        "ships": "Include items on ships",
-        "hide": "Hide owned"
-      },
-      "onShips": "{{qty}} on ships",
+      "ownedLabel": "Owned",
+      "ownedOption": { "spare": "Spare only", "ships": "Include items on ships", "hide": "Hide" },
+      "onShips": "incl. {{qty}} on ships",
       "ownedFailed": "Couldn't read your assets."
     },
     "export": {
@@ -15616,7 +15611,8 @@
       "ownedBeneath": "{{qty}} owned",
       "minusOwned": "Minus what I own at",
       "minusOwnedStation": "Station for owned stock",
-      "minusOwnedIncludeShips": "Include ships",
+      "minusOwnedIncludeShips": "Include items on ships",
+      "minusOwnedFailed": "Couldn't read your assets, so nothing is subtracted.",
       "minusOwnedChip": "Minus owned · {{station}}",
       "minusOwnedGrantTitle": "Owned stock needs the Assets permission",
       "recentPlaceholder": "Load a recent list",

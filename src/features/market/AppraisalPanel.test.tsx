@@ -1760,7 +1760,7 @@ describe('AppraisalPanel — shopping list (#2868)', () => {
       written.push(text);
     });
     renderPanel({ controller: controller({ result: LIST_OUTCOME }) });
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Include ships' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Include items on ships' }));
     expect(await screen.findByText('3 owned')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Appraisal/ }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /^Multibuy/ }));

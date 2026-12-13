@@ -15,6 +15,21 @@ export const DEFAULT_APPRAISAL_OWNED_PREF: AppraisalOwnedPref = {
   everywhere: false,
 };
 
+export const OWNED_MODES = ['spare', 'ships', 'hide'] as const;
+
+export type OwnedMode = (typeof OWNED_MODES)[number];
+
+export function ownedModeOf(pref: AppraisalOwnedPref): OwnedMode {
+  if (pref.enabled === false) return 'hide';
+  return pref.includeShips ? 'ships' : 'spare';
+}
+
+export function withOwnedMode(pref: AppraisalOwnedPref, mode: OwnedMode): AppraisalOwnedPref {
+  return mode === 'hide'
+    ? { ...pref, enabled: false }
+    : { ...pref, enabled: true, includeShips: mode === 'ships' };
+}
+
 export const useAppraisalOwnedPref = createLocalSetting<AppraisalOwnedPref>({
   key: 'appraisalMinusOwned',
   defaultValue: DEFAULT_APPRAISAL_OWNED_PREF,

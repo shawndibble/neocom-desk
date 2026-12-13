@@ -216,3 +216,23 @@ describe('counting what ships hold', () => {
     expect([...ownedAnywhere(lists)]).toEqual([[587, 1]]);
   });
 });
+
+describe('how much of Owned is on ships', () => {
+  it('is what spare stock alone would not have covered', () => {
+    const rows = subtractOwnedNeedFirst(
+      [
+        { typeId: 1, quantity: 3 },
+        { typeId: 2, quantity: 1 },
+      ],
+      new Map([
+        [1, 9],
+        [2, 4],
+      ]),
+      new Map([
+        [1, 1],
+        [2, 4],
+      ])
+    );
+    expect(rows.map((row) => row.onShips)).toEqual([2, 0]);
+  });
+});

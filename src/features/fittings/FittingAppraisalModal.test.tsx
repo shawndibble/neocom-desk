@@ -175,10 +175,10 @@ describe('FittingAppraisalModal owned choice and actions', () => {
   it('counts what ships hold once chosen, and remembers it', async () => {
     const { user, dialog } = await renderWithShip();
     expect(dialog.getByText('To buy').nextSibling).toHaveTextContent('2,300');
-    await user.click(dialog.getByRole('button', { name: 'Owned: Spare only' }));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Include items on ships' }));
+    await user.click(dialog.getByRole('combobox', { name: 'Owned' }));
+    await user.click(await screen.findByRole('option', { name: 'Include items on ships' }));
     expect(dialog.getByText('To buy').nextSibling).toHaveTextContent('300');
-    expect(dialog.getAllByText('2 on ships').length).toBeGreaterThan(0);
+    expect(dialog.getAllByText('incl. 2 on ships').length).toBeGreaterThan(0);
     expect(useAppraisalOwnedPref.getState().value).toMatchObject({
       enabled: true,
       includeShips: true,
@@ -187,12 +187,30 @@ describe('FittingAppraisalModal owned choice and actions', () => {
 
   it('hides Owned, To buy and Copy missing', async () => {
     const { user, dialog } = await renderWithShip();
-    await user.click(dialog.getByRole('button', { name: 'Owned: Spare only' }));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Hide owned' }));
+    await user.click(dialog.getByRole('combobox', { name: 'Owned' }));
+    await user.click(await screen.findByRole('option', { name: 'Hide' }));
     expect(dialog.queryByText('To buy')).not.toBeInTheDocument();
     expect(dialog.queryByRole('columnheader', { name: 'Owned' })).not.toBeInTheDocument();
     expect(dialog.queryByRole('button', { name: 'More copy options' })).not.toBeInTheDocument();
     expect(useAppraisalOwnedPref.getState().value.enabled).toBe(false);
+  });
+
+  it('turns on subtraction for Appraisal when opening the list there', async () => {
+    const { user, dialog } = await renderWithShip();
+    await user.click(dialog.getByRole('button', { name: 'Open in Appraisal' }));
+    expect(useAppraisalOwnedPref.getState().value).toMatchObject({
+      enabled: true,
+      includeShips: false,
+    });
+  });
+
+  it('says so, and claims nothing is Owned, when assets cannot be read', async () => {
+    await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
+    loadAllCharactersAssets.mockRejectedValue(new Error('offline'));
+    renderModal();
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText("Couldn't read your assets.")).toBeInTheDocument();
+    expect(dialog.queryByText('To buy')).not.toBeInTheDocument();
   });
 
   it('copies only what is missing', async () => {

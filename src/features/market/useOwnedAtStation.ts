@@ -12,7 +12,7 @@ import { useAsyncLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 
 export interface OwnedAtStation {
   owned: ReadonlyMap<number, number> | null;
-  ownedWithShips: ReadonlyMap<number, number> | null;
+  spare: ReadonlyMap<number, number> | null;
   loading: boolean;
   failed: boolean;
   places: readonly OwnedPlace[];
@@ -50,27 +50,31 @@ async function loadPlaceNames(entries: AssetEntries): Promise<ReadonlyMap<number
   return resolved;
 }
 
-export function useOwnedAtStation(enabled: boolean, scope: OwnedScope): OwnedAtStation {
+export function useOwnedAtStation(
+  enabled: boolean,
+  scope: OwnedScope,
+  includeShips: boolean
+): OwnedAtStation {
   const load = useKeyedLoad(enabled ? 'owned' : null, loadEntries);
-  const entries = load.status === 'failed' ? NO_ENTRIES : load.data;
+  const entries = load.data;
   const lists = useMemo(() => entries?.map((entry) => entry.assets) ?? null, [entries]);
   const names = useAsyncLoad(useCallback(() => loadPlaceNames(entries ?? NO_ENTRIES), [entries]));
 
   const counts = useMemo(() => {
     if (!lists) return null;
-    const count = (includeShips: boolean) =>
-      scope === 'all'
-        ? ownedAnywhere(lists, { includeShips })
-        : ownedAtPlace(lists, scope, { includeShips });
-    return { spare: count(false), withShips: count(true) };
-  }, [lists, scope]);
+    const count = (options: { includeShips: boolean }) =>
+      scope === 'all' ? ownedAnywhere(lists, options) : ownedAtPlace(lists, scope, options);
+    const spare = count({ includeShips: false });
+    return { spare, owned: includeShips ? count({ includeShips }) : spare };
+  }, [lists, scope, includeShips]);
   const places = useMemo(() => (lists ? ownedPlaces(lists) : NO_PLACES), [lists]);
+  const failed = load.status === 'failed';
 
   return {
-    owned: counts?.spare ?? null,
-    ownedWithShips: counts?.withShips ?? null,
-    loading: enabled && counts === null,
-    failed: load.status === 'failed',
+    owned: counts?.owned ?? null,
+    spare: counts?.spare ?? null,
+    loading: enabled && counts === null && !failed,
+    failed,
     places,
     placeNames: names.data ?? NO_NAMES,
   };

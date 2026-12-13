@@ -103,7 +103,8 @@ export type WithOwned<T> = T & {
   need: number;
 };
 
-export type OwnedRow = AppraisalRow & Partial<Pick<WithOwned<AppraisalRow>, 'owned' | 'need'>>;
+export type OwnedRow = AppraisalRow &
+  Partial<Pick<WithOwned<AppraisalRow>, 'owned' | 'need'> & { onShips: number }>;
 
 export function subtractOwned<T extends { typeId: number; quantity: number }>(
   items: readonly T[],
@@ -117,8 +118,12 @@ export function subtractOwned<T extends { typeId: number; quantity: number }>(
 
 export function subtractOwnedNeedFirst<T extends { typeId: number; quantity: number }>(
   items: readonly T[],
-  owned: ReadonlyMap<number, number>
-): WithOwned<T>[] {
-  const withOwned = subtractOwned(items, owned);
+  owned: ReadonlyMap<number, number>,
+  spare: ReadonlyMap<number, number> = owned
+): (WithOwned<T> & { onShips: number })[] {
+  const withOwned = subtractOwned(items, owned).map((row) => ({
+    ...row,
+    onShips: row.owned - Math.min(spare.get(row.typeId) ?? 0, row.owned),
+  }));
   return [...withOwned.filter((r) => r.need > 0), ...withOwned.filter((r) => r.need === 0)];
 }
