@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useResolvedTypeNames } from '@/features/fittings/resolvedTypeNames';
 import { loadTypes } from '@/sde/loadSde';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
-import type { TypeLabel } from './KillmailBody';
+
+export type TypeLabel = (typeId: number) => string;
 
 export function useTypeLabel(): TypeLabel | null {
   const { status, data } = useAsyncLoad(loadTypes);

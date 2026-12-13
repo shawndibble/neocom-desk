@@ -110,10 +110,8 @@ Shared with `PublicInfoModal`'s Character tab (`src/components/PublicInfoModal.t
 ### Recent kills and losses (`PilotKillmailsSection.tsx`)
 
 - Fetches kills and losses in parallel, merges newest first by killmail id, keeps `PILOT_KILLMAIL_LIMIT = 25`. Either list failing fails the whole answer ("couldn't be loaded", warning tone) - kills alone would misstate the record. Empty: "zKillboard lists no recent kills or losses." Header link "More on zKillboard".
-- Row (button, `aria-expanded`): caret, Kill (green) / Loss (red), timestamp (user time-zone setting), ship icon + hull name, system name, "Victim: <name>" (for kills) or "Final blow: <name>" (for losses) - pilot, else corporation, else NPC's ship type -, total value (`formatIskCompact`). Phone: party text takes its own last line.
-- Expand: reads the killmail only now (inline zKillboard body, else ESI killmail by hash). Once read or in flight it is kept (no refetch on collapse/re-expand); a failed read retries on next expand. Spinner delayed 200 ms.
-- Expanded states: loading; failed ("couldn't be read from EVE. Try again in a minute."); no fit ("wasn't in a ship that can be fitted"); empty fit ("Nothing was fitted."); else `FittingModuleList` with linked item names.
-- Open in Fittings: encodes the victim's fit as a share payload (`encodeFittingShare`) and navigates to the Fittings editor (`fittingEditLocation`); busy state; error "couldn't be opened in Fittings."
+- Row (button): Kill (green) / Loss (red), timestamp (user time-zone setting), ship icon + hull name, system name, "Victim: <name>" (for kills) or "Final blow: <name>" (for losses) - pilot, else corporation, else NPC's ship type -, total value (`formatIskCompact`). Phone: party text takes its own last line.
+- A row opens the Killmail dialog (`?info=killmail-<id>-<hash>`, `KillmailDialog.tsx`), which reads the killmail then: attackers, cost, fit and cargo, zKillboard link, Open in Fittings. Back returns to the profile.
 - Names (pilots, corps, systems) resolved in one batched `resolveNames` as rows load.
 
 ## Other entry points
@@ -238,8 +236,8 @@ Folder is `features/travel/`, where the tab lives.
 5. How is ISK efficiency computed? destroyed / (destroyed + lost), null when no ISK moved (`zkillboard.ts:184`). It is parsed but no longer drawn.
 6. How are the danger and gang meters coloured, and what are their numbers? They quote zKillboard's own 0-100 figures (not computed here), clamped and rounded; > 50 high, < 50 low, == 50 "even", with the end named in words; the fill colour follows the percentage, not the side (`ZkillStatsSection.tsx:233-266`).
 7. Why is the recent list limited to 25 and how are kills and losses merged? Both lists fetched in parallel, merged by killmail id desc, first 25; either list failing fails the answer because kills alone would misstate the record (`zkillboard.ts:341-361`).
-8. When is a killmail body fetched? Only when a row is expanded; inline zKillboard body else ESI `GET /killmails/{id}/{hash}`; result kept once landed or in flight (ref guard), failed read retries on the next expand (`PilotKillmailsSection.tsx:106-126`, `pilotKillmailFit.ts:20-40`).
-9. What does Open in Fittings do? Encodes the victim's fit as a share payload (`encodeFittingShare`) and navigates to the Fittings editor via `fittingEditLocation`; busy/failed states local (`PilotKillmailsSection.tsx:296-310`).
+8. When is a killmail body fetched? When its dialog opens: inline zKillboard body else ESI `GET /killmails/{id}/{hash}` (`pilotKillmailFit.ts`).
+9. What does Open in Fittings do? Encodes the victim's fit as a share payload (`encodeFittingShare`) and navigates to the Fittings editor via `fittingEditLocation` (`KillmailInfoModal.tsx`).
 10. How do suggestions avoid stale results? Ticket counters (`latestSearch`, `latestLookup`), 300 ms debounce, `AbortController` on cleanup; typing clears suggestions and cancels exact lookup in flight (`PilotLookupPanel.tsx:82-110`).
 11. What happens to the previous result while typing a new name? It stays: typing resets only the search status and suggestions; the result changes only when a pilot is chosen and Show Info opens (`PilotLookupPanel.tsx:177-190`, `:51-56`).
 12. Who else reuses this? `PublicInfoModal`'s Character tab lazy-loads `PilotProfileView` and the stat parts for corporation/alliance (`PublicInfoModal.tsx:53,268`); corp/alliance links there switch tabs instead of opening Show Info.

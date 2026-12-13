@@ -1,7 +1,7 @@
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Caret, LiveNote, TypeIcon, Spinner } from '@/components/ui';
+import { Button, LiveNote, TypeIcon, Spinner } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { resolveNames } from '@/features/character/names';
 import { cx } from '@/lib/cx';
@@ -10,6 +10,7 @@ import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useScrollToRowKey } from '@/lib/useScrollToRowKey';
 import { formatIskCompact } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
+import { openKillmail } from '@/stores/entityInfoNavigator';
 import { formatTimestamp } from '@/lib/timestamp';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import {
@@ -21,9 +22,7 @@ import {
   type PilotKillmail,
   type PilotKillmailsResult,
 } from '@/lib/zkillboard';
-import { KillmailBody, type Expanded, type TypeLabel } from './KillmailBody';
-import { loadKillmailFit } from './pilotKillmailFit';
-import { useTypeLabel } from './useTypeLabel';
+import { useTypeLabel, type TypeLabel } from './useTypeLabel';
 
 function nameIds(detail: KillmailDetail | null): number[] {
   const ids: number[] = [];
@@ -46,11 +45,8 @@ export function PilotKillmailsSection({
   const { t } = useTranslation();
   const [result, setResult] = useState<PilotKillmailsResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState<ReadonlyMap<number, Expanded>>(new Map());
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const [names, setNames] = useState<ReadonlyMap<number, string>>(new Map());
   const typeLabel = useTypeLabel();
-  const reading = useRef(new Set<number>());
   const headingId = useId();
   const highlightId = useHighlightParam();
   const listRef = useRef<HTMLUListElement>(null);
@@ -66,14 +62,8 @@ export function PilotKillmailsSection({
   }, [characterId, attempt]);
 
   const entries = result?.ok ? result.entries : [];
-  const detailOf = (entry: PilotKillmail): KillmailDetail | null => {
-    const read = expanded.get(entry.killmailId);
-    return (
-      entry.detail ?? (read !== undefined && read !== 'loading' && read.ok ? read.detail : null)
-    );
-  };
   useScrollToRowKey(listRef, highlightId, entries);
-  const idKey = [...new Set(entries.flatMap((entry) => nameIds(detailOf(entry))))].join(',');
+  const idKey = [...new Set(entries.flatMap((entry) => nameIds(entry.detail)))].join(',');
 
   useEffect(() => {
     if (idKey === '') return;
@@ -87,24 +77,6 @@ export function PilotKillmailsSection({
       cancelled = true;
     };
   }, [idKey]);
-
-  function toggle(entry: PilotKillmail) {
-    const id = entry.killmailId;
-    const opening = !open.has(id);
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (!opening || reading.current.has(id)) return;
-    reading.current.add(id);
-    setExpanded((current) => new Map(current).set(id, 'loading'));
-    void loadKillmailFit(entry).then((read) => {
-      if (!read.ok) reading.current.delete(id);
-      setExpanded((current) => new Map(current).set(id, read));
-    });
-  }
 
   const [resultRef, , holdFocus] = useRetryFocus<HTMLElement>(
     result === null ? 'busy' : result.ok ? 'ok' : 'failed',
@@ -161,13 +133,9 @@ export function PilotKillmailsSection({
             <KillmailRow
               key={entry.killmailId}
               entry={entry}
-              detail={detailOf(entry)}
               names={names}
               typeLabel={typeLabel}
               highlighted={entry.killmailId === highlightId}
-              isOpen={open.has(entry.killmailId)}
-              read={expanded.get(entry.killmailId)}
-              onToggle={() => toggle(entry)}
             />
           ))}
         </ul>
@@ -183,28 +151,15 @@ export function PilotKillmailsSection({
 
 interface KillmailRowProps {
   entry: PilotKillmail;
-  detail: KillmailDetail | null;
   names: ReadonlyMap<number, string>;
   typeLabel: TypeLabel | null;
   highlighted: boolean;
-  isOpen: boolean;
-  read: Expanded | undefined;
-  onToggle: () => void;
 }
 
-function KillmailRow({
-  entry,
-  detail,
-  names,
-  typeLabel,
-  highlighted,
-  isOpen,
-  read,
-  onToggle,
-}: KillmailRowProps) {
+function KillmailRow({ entry, names, typeLabel, highlighted }: KillmailRowProps) {
+  const { detail } = entry;
   const { t } = useTranslation();
   const timeZone = useTimeZone();
-  const panelId = useId();
   const dash = '—';
 
   function partyName(party: KillmailParty | null): string {
@@ -226,16 +181,13 @@ function KillmailRow({
     <li data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
       <button
         type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        onClick={onToggle}
+        onClick={() => openKillmail(entry.killmailId, entry.hash)}
         className={cx(
           'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5 text-left text-sm md:min-h-0',
           rowInteractiveClassName,
           focusRingInsetClassName
         )}
       >
-        <Caret expanded={isOpen} />
         <span
           className={cx(
             'w-10 text-xs font-semibold uppercase',
@@ -268,16 +220,6 @@ function KillmailRow({
           {entry.value === null ? dash : formatIskCompact(entry.value)}
         </span>
       </button>
-      {isOpen && (
-        <KillmailBody
-          id={panelId}
-          className="border-t border-line bg-panel-2 px-3 py-2"
-          entry={entry}
-          detail={detail}
-          read={read}
-          typeLabel={typeLabel}
-        />
-      )}
     </li>
   );
 }

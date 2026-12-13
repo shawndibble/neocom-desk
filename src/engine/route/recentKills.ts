@@ -1,6 +1,7 @@
 import type { SecurityBand } from '@/engine/securityStatus';
 import { MINUTE_MS } from '@/lib/age';
 import { isCapsuleGroup } from '@/engine/fittings/activeShip';
+import { isPodTypeId } from '@/engine/podTypes';
 import { SHIP_CATEGORY_ID } from '@/sde/categories';
 
 export const INTERDICTOR_GROUP_ID = 541;
@@ -70,24 +71,31 @@ export function classifyKillTags(kill: RecentKill, { groupOf, band }: KillTagCon
 
 export interface RecentKillView extends RecentKill, KillTags {}
 
-export const SHIP_AND_POD_WINDOW_MS = 5 * MINUTE_MS;
+export const SHIP_AND_POD_WINDOW_MS = 15 * MINUTE_MS;
 
-export function groupVictimKills<T extends RecentKill>(kills: readonly T[]): T[][] {
-  const groups: T[][] = [];
+export function groupVictimKills<T extends RecentKill>(kills: readonly T[]): [T, ...T[]][] {
+  const isPod = (kill: T) => isPodTypeId(kill.victim?.shipTypeId);
+  const shipOf = (pod: T): T | undefined => {
+    const pilot = pod.victim?.characterId ?? null;
+    if (pilot === null) return undefined;
+    return kills
+      .filter(
+        (ship) =>
+          !isPod(ship) &&
+          ship.victim?.characterId === pilot &&
+          pod.time >= ship.time &&
+          pod.time - ship.time <= SHIP_AND_POD_WINDOW_MS
+      )
+      .sort((a, b) => b.time - a.time)[0];
+  };
+  const groups = new Map<T, [T, ...T[]]>();
   for (const kill of kills) {
-    const pilot = kill.victim?.characterId ?? null;
-    const group =
-      pilot === null
-        ? undefined
-        : groups.find(
-            (candidate) =>
-              candidate[0]?.victim?.characterId === pilot &&
-              Math.abs(candidate[0].time - kill.time) <= SHIP_AND_POD_WINDOW_MS
-          );
-    if (group) group.unshift(kill);
-    else groups.push([kill]);
+    const head = (isPod(kill) ? shipOf(kill) : undefined) ?? kill;
+    const group: [T, ...T[]] = groups.get(head) ?? [head];
+    groups.set(head, group);
+    if (kill !== head) group.push(kill);
   }
-  return groups;
+  return [...groups.values()];
 }
 
 export interface HullKillCount {

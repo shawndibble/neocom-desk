@@ -19,3 +19,7 @@ export function registerEntityInfoNavigator(navigator: EntityInfoNavigator): () 
 export function getEntityInfoNavigator(): EntityInfoNavigator | null {
   return current;
 }
+
+export function openKillmail(killmailId: number, hash?: string): void {
+  current?.open({ kind: 'killmail', id: killmailId, hash });
+}

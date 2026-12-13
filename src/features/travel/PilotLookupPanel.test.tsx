@@ -1,3 +1,4 @@
+import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 import { DAY_MS } from '@/lib/age';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
@@ -589,24 +590,6 @@ describe('PilotLookupPanel', () => {
       value: 3_000_000,
       detail: null,
     };
-    const FIT = {
-      ok: true as const,
-      detail: {
-        time: '2026-08-30T08:00:00Z',
-        systemId: 30000142,
-        victim: { ship_type_id: 587, items: [] },
-        victimParty: { characterId: 42, corporationId: 200, shipTypeId: 587 },
-        finalBlow: { characterId: 901, corporationId: 902, shipTypeId: 626 },
-      },
-      fitting: {
-        name: 'Rifter',
-        shipTypeId: 587,
-        modules: [{ slot: 'high' as const, slotIndex: 0, typeId: 100, state: 'active' as const }],
-        drones: [],
-        cargo: [],
-      },
-    };
-
     beforeEach(() => {
       mocks.fetchPilotKillmails.mockResolvedValue({
         ok: true,
@@ -639,34 +622,21 @@ describe('PilotLookupPanel', () => {
       expect(await screen.findByText(/Showing the latest 25/)).toBeTruthy();
     });
 
-    it('reads a hash-only row on expand, once, and opens its fit in Fittings', async () => {
-      mocks.loadKillmailFit.mockResolvedValue(FIT);
+    it('opens a row on its killmail', async () => {
+      const open = vi.fn();
+      const release = registerEntityInfoNavigator({
+        open,
+        close: vi.fn(),
+        back: vi.fn(),
+        setTab: vi.fn(),
+      });
       renderTab('/travel/pilot?pilot=42');
       const list = await screen.findByRole('list', { name: 'Recent kills and losses' });
-      const [, lossRow] = within(list).getAllByRole('button', { expanded: false });
+      const [, lossRow] = within(list).getAllByRole('button');
       fireEvent.click(lossRow!);
 
-      expect(await screen.findByText('High slots')).toBeTruthy();
-      expect(screen.getByText('Small Autocannon')).toBeTruthy();
-      expect(mocks.loadKillmailFit).toHaveBeenCalledWith(HASH_ONLY_LOSS);
-      expect(await screen.findByText('Final Blower')).toBeTruthy();
-
-      fireEvent.click(lossRow!);
-      fireEvent.click(lossRow!);
-      await screen.findByText('High slots');
-      expect(mocks.loadKillmailFit).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByRole('button', { name: 'Open in Fittings' }));
-      await waitFor(() => expect(probe.pathname).toBe('/ships/fittings/edit'));
-      expect(probe.search).toBe('?f=CODE');
-    });
-
-    it('says so when a killmail cannot be read', async () => {
-      mocks.loadKillmailFit.mockResolvedValue({ ok: false });
-      renderTab('/travel/pilot?pilot=42');
-      const list = await screen.findByRole('list', { name: 'Recent kills and losses' });
-      fireEvent.click(within(list).getAllByRole('button', { expanded: false })[1]!);
-      expect(await screen.findByText(/killmail couldn't be read/i)).toBeTruthy();
+      expect(open).toHaveBeenCalledWith({ kind: 'killmail', id: 10, hash: 'bb' });
+      release();
     });
 
     it('shows a zKillboard failure apart from an empty list', async () => {

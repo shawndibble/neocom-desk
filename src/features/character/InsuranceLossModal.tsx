@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LiveNote, Modal, Spinner } from '@/components/ui';
 import { matchLossToPayout } from '@/engine/losses/netLoss';
-import { KillmailBody, type Expanded } from '@/features/travel/KillmailBody';
-import { loadKillmailFit } from '@/features/travel/pilotKillmailFit';
-import { useTypeLabel } from '@/features/travel/useTypeLabel';
+import { KillmailDialog } from '@/features/travel/KillmailDialog';
+import { useOpenKillFit } from '@/features/travel/useOpenKillFit';
 import { parseInstant } from '@/engine/esiInstant';
 import { fetchPilotKillmailHistory, type PilotKillmail } from '@/lib/zkillboard';
 
@@ -12,7 +11,7 @@ type Found =
   | { state: 'loading' }
   | { state: 'failed' }
   | { state: 'none'; olderThanList: boolean }
-  | { state: 'found'; entry: PilotKillmail; read: Expanded };
+  | { state: 'found'; entry: PilotKillmail };
 
 interface InsuranceLossModalProps {
   payoutDate: string;
@@ -23,7 +22,7 @@ interface InsuranceLossModalProps {
 export function InsuranceLossModal({ payoutDate, characterId, onClose }: InsuranceLossModalProps) {
   const { t } = useTranslation();
   const [found, setFound] = useState<Found>({ state: 'loading' });
-  const typeLabel = useTypeLabel();
+  const fit = useOpenKillFit();
 
   useEffect(() => {
     let cancelled = false;
@@ -41,13 +40,25 @@ export function InsuranceLossModal({ payoutDate, characterId, onClose }: Insuran
         const olderThanList = history.reachesBackTo !== null && payoutMs < history.reachesBackTo;
         return setFound({ state: 'none', olderThanList });
       }
-      const read = await loadKillmailFit(match.entry);
-      if (!cancelled) setFound({ state: 'found', entry: match.entry, read });
+      if (!cancelled) setFound({ state: 'found', entry: match.entry });
     })();
     return () => {
       cancelled = true;
     };
   }, [payoutDate, characterId]);
+
+  if (found.state === 'found') {
+    const { killmailId, hash, detail, value } = found.entry;
+    return (
+      <KillmailDialog
+        request={{ killmailId, hash, detail }}
+        zkbValue={value}
+        onClose={onClose}
+        onOpenFit={(fitting) => void fit.open(fitting)}
+        openFailed={fit.failed}
+      />
+    );
+  }
 
   return (
     <Modal open onClose={onClose} title={t('wallet.insuranceLoss.title')} placement="sheet">
@@ -61,14 +72,6 @@ export function InsuranceLossModal({ payoutDate, characterId, onClose }: Insuran
         <p className="text-sm text-text-dim">
           {t(found.olderThanList ? 'wallet.insuranceLoss.noneOlder' : 'wallet.insuranceLoss.none')}
         </p>
-      )}
-      {found.state === 'found' && (
-        <KillmailBody
-          entry={found.entry}
-          detail={found.entry.detail}
-          read={found.read}
-          typeLabel={typeLabel}
-        />
       )}
     </Modal>
   );

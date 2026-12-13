@@ -121,7 +121,7 @@ export function EntityInfoRoute() {
       skill.stage(id, undefined);
     } else if (kind === 'place') {
       place.show({ id });
-    } else {
+    } else if (kind !== 'killmail') {
       publicInfo.show({ kind, id });
     }
   }, [kind, id, itemId]);
