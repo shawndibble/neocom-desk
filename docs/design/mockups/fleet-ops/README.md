@@ -8,6 +8,10 @@ Research: [docs/research/fleet-ops.md](../../../research/fleet-ops.md). Status: 
 - Audiences: just me, Community, corp, alliance, public link.
 - Waitlist, op sign-ups and tracked ops are all wanted.
 - Attendance records every pilot in the fleet, app user or not. No opt-in: CCP serves the list to the boss through ESI.
+- Tracking runs in the boss's tab by default. The boss can pick server tracking for an op to cover the whole fleet.
+- Attendance: 1 year on the device, at most 30 days on our server, there to be downloaded.
+- A public link shows the op and the visitor's own sign-up. No names or counts of other pilots.
+- Background checks: the three tiers below.
 
 ## Words
 
@@ -29,18 +33,17 @@ Not used, because the glossary or app already owns them: Fleet board (D-Scan), M
 - Server checks audience from the caller's short-lived access token: corp and alliance by public affiliation (ADR 0026 pattern), Community by membership.
 - Additive only; dev and production share one Firebase project.
 - Attendance is stored as per-pilot intervals (joined, left, hull, system), not one row per reading.
+- The server's attendance is a relay, not the record: it is deleted 30 days after the op ends. The app copies it into Dexie, which keeps it for 1 year.
 - A linked in-game calendar event is stored by event id; its time and title are read from ESI.
 
 ## Flow
 
 1. Create (or make one from an in-game event). Pick audience, doctrine, sign-ups on/off, waitlist on/off.
 2. Sign-ups until start. Calendar and alerts show the op.
-3. Start tracking. Waitlist opens; boss invites from it; attendance accrues.
+3. Start tracking, in this tab or on our server. Waitlist opens; boss invites from it; attendance accrues.
 4. End. Report; attach Fleet Payout and SRP claims.
 
 ## Background checks
-
-Recommended, awaiting owner.
 
 | Tier | Who | What | Consent |
 |---|---|---|---|
@@ -75,12 +78,20 @@ Rest of the app
 - [x] Show Info: ops section on character, corp, alliance
 - [x] Right-click menus: new rows, Corp Members, Community Members, Calendar rows. Contacts, Pilot Lookup and the Calendar event dialog get no new menu (§6c forbids a one-action menu); those pilot actions are in Show Info
 
+## Server tracking
+
+The option for a fleet where gaps matter. A server job reads the boss's fleet once a minute until the op ends.
+
+- Needs a new narrow grant (`esi-fleets.read_fleet.v1` only) whose refresh token is sent to the server. That breaks the refresh-token rule in CLAUDE.md as written, so it needs its own ADR before build.
+- The token is deleted when the op ends or the boss turns it off.
+- If fleet boss passes to someone else, the server cannot read any more. The new boss has to start tracking.
+
 ## Open questions
 
 Build and data
-1. Where does tracking run: the boss's open tab (no new server token), or a server tracker under a new narrow grant (needs an ADR)? Recommended: start with the tab.
-2. How long is attendance kept, and who sees it? The settings mockup says 90 days as a placeholder.
-3. What does a public-link visitor see: the op only, or also who is coming? The mockup shows a count, no names.
+1. Does the app download finished ops by itself when it is opened, or only when asked? Mocked: by itself, plus a file export on Report.
+2. Corp and alliance stats only cover ops this device downloaded in time. A leader who is away for 30 days has a hole. Is that acceptable?
+3. Who can download attendance: the creator and boss only, or the whole audience?
 4. A "waitlist invite sent" alert is only useful at once, so it needs a server push while the app is closed.
 
 Screens
@@ -88,9 +99,7 @@ Screens
 6. Should the boss land on Waitlist when opening a live op?
 7. Should someone who has lost fleet boss be able to x-up?
 8. Role coverage compares against a "usual fleet". What defines it: the doctrine, or a corp setting?
-9. On a phone the ops widget drops FC and Signed up. Keep signed-up with shorter dates instead?
-10. SRP's "Not on a tracked op" should only show for losses after the corp started tracking, or every old claim gets it.
-11. Background checks: accept the three tiers above?
+9. SRP's "Not on a tracked op" should only show for losses after the corp started tracking, or every old claim gets it.
 
 ## Screens
 
