@@ -11,21 +11,22 @@ const NOW = new Date(Date.UTC(2026, 11, 12, 19, 40));
 
 const UPCOMING = OPS.filter((op) => op.state === 'live' || op.state === 'planned');
 
+const whenCell = (op: (typeof UPCOMING)[number]) =>
+  op.state === 'live'
+    ? { text: 'Live now', tone: 'good' as const }
+    : op.startsAt.replace(/^\D{3} /, '').replace(' EVE', '');
+
 const UPCOMING_TABLE: TableModel = {
   fitWidth: true,
   columns: [
     { key: 'op', label: 'Op', nameFloor: true, grow: true, priority: 0, minWidth: 112 },
-    { key: 'when', label: 'When', priority: 1, minWidth: 158 },
+    { key: 'when', label: 'When', priority: 1, minWidth: 96 },
     { key: 'signed', label: 'Signed up', align: 'end', priority: 2 },
   ],
   rows: UPCOMING.map((op) => ({
     key: op.id,
     to: `/fleets/${op.id}`,
-    cells: [
-      op.title,
-      op.state === 'live' ? { text: 'Live now', tone: 'good' as const } : op.startsAt,
-      String(op.signedUp),
-    ],
+    cells: [op.title, whenCell(op), String(op.signedUp)],
   })),
 };
 
@@ -33,19 +34,14 @@ const CORP_TABLE: TableModel = {
   fitWidth: true,
   columns: [
     { key: 'op', label: 'Op', nameFloor: true, grow: true, priority: 0, minWidth: 112 },
-    { key: 'when', label: 'When', priority: 1, minWidth: 158 },
+    { key: 'when', label: 'When', priority: 1, minWidth: 96 },
     { key: 'fc', label: 'FC', priority: 3 },
     { key: 'signed', label: 'Signed up', align: 'end', priority: 2 },
   ],
   rows: UPCOMING.filter((op) => op.audience === 'corp' || op.audience === 'alliance').map((op) => ({
     key: op.id,
     to: `/fleets/${op.id}`,
-    cells: [
-      op.title,
-      op.state === 'live' ? { text: 'Live now', tone: 'good' as const } : op.startsAt,
-      op.boss,
-      String(op.signedUp),
-    ],
+    cells: [op.title, whenCell(op), op.boss, String(op.signedUp)],
   })),
 };
 

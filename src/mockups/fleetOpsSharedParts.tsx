@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ItemInfoLink, CharacterLink } from '@/features/entities/EntityLink';
 
 import { CharacterAvatar } from '@/components/ui';
@@ -6,7 +7,7 @@ import { NewComponent } from './NewComponent';
 import { PILOTS, WAITING_PILOTS, type MockOp } from './fleetOpsFixtures';
 import { NOT_SEEN_PILOTS } from './fleetOpsDetailFixtures';
 
-export type Tracking = 'running' | 'paused-tab' | 'paused-boss' | 'off';
+export type Tracking = 'running' | 'server' | 'paused-tab' | 'paused-boss' | 'off';
 
 const STATE_PILL: Record<
   MockOp['state'],
@@ -29,12 +30,17 @@ const TRACKING: Record<
   running: {
     tone: 'success',
     label: 'Tracking',
-    detail: 'Keep this tab open. Last read a few seconds ago.',
+    detail: 'Keep this tab open. Reads can slow or stop while it is hidden.',
+  },
+  server: {
+    tone: 'success',
+    label: 'Tracking on server',
+    detail: 'You can close this tab. Stops when the op ends.',
   },
   'paused-tab': {
     tone: 'warning',
     label: 'Tracking paused',
-    detail: 'The tracking tab was closed at 19:42 EVE. Attendance has a gap from then.',
+    detail: 'No reads since 19:42 EVE. Attendance has a gap from then.',
   },
   'paused-boss': {
     tone: 'warning',
@@ -44,14 +50,17 @@ const TRACKING: Record<
   off: { tone: 'neutral', label: 'Not tracking', detail: 'Attendance is recorded once you start.' },
 };
 
-export function TrackingStatusChip({ status }: { status: Tracking }) {
+export function TrackingStatusChip({ status, action }: { status: Tracking; action?: ReactNode }) {
   const { tone, label, detail } = TRACKING[status];
   return (
     <NewComponent name="TrackingStatusChip">
-      <p className="flex flex-wrap items-center gap-2 text-xs text-text-dim" role="status">
-        <Pill tone={tone}>{label}</Pill>
-        <span>{detail}</span>
-      </p>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
+        <p className="flex flex-wrap items-center gap-2" role="status">
+          <Pill tone={tone}>{label}</Pill>
+          <span>{detail}</span>
+        </p>
+        {action}
+      </div>
     </NewComponent>
   );
 }

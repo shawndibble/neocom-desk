@@ -1,9 +1,11 @@
+import { usePhoneColumns } from './fleetPhoneColumns';
 import { useId, useState } from 'react';
 import {
   Button,
   CharacterAvatar,
   Checkbox,
   DataTable,
+  type DataTableColumn,
   EmptyState,
   Field,
   Fields,
@@ -40,9 +42,32 @@ const COMMUNITY_OPS: readonly MockOp[] = [
   },
 ];
 
+const opColumns: DataTableColumn<(typeof COMMUNITY_OPS)[number]>[] = [
+  {
+    id: 'op',
+    header: 'Op',
+    render: (op) => <FleetOpLink op={op} />,
+  },
+  { id: 'start', header: 'Starts', render: (op) => op.startsAt },
+  { id: 'fc', header: 'Creator', phoneHidden: true, render: (op) => op.creator },
+  {
+    id: 'state',
+    header: 'State',
+    cardCorner: true,
+    render: (op) => <StatePill state={op.state} />,
+  },
+  {
+    id: 'pilots',
+    header: 'Pilots',
+    align: 'right',
+    render: (op) => (op.state === 'done' ? `${op.attended} attended` : `${op.signedUp} signed up`),
+  },
+];
+
 export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
   const tabsId = useTabsId();
   const rows = empty ? [] : COMMUNITY_OPS;
+  const columns = usePhoneColumns(opColumns);
   return (
     <div className="mx-auto max-w-page space-y-3 p-4">
       <h1 className="text-lg font-semibold">Night Shift Miners</h1>
@@ -84,27 +109,7 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
                 rowKey={(op) => op.id}
                 onRowClick={() => undefined}
                 stackLayout="dense"
-                columns={[
-                  {
-                    id: 'op',
-                    header: 'Op',
-                    render: (op) => <FleetOpLink op={op} />,
-                  },
-                  { id: 'start', header: 'Starts', render: (op) => op.startsAt },
-                  { id: 'fc', header: 'Creator', render: (op) => op.creator },
-                  {
-                    id: 'state',
-                    header: 'State',
-                    render: (op) => <StatePill state={op.state} />,
-                  },
-                  {
-                    id: 'pilots',
-                    header: 'Pilots',
-                    align: 'right',
-                    render: (op) =>
-                      op.state === 'done' ? `${op.attended} attended` : `${op.signedUp} signed up`,
-                  },
-                ]}
+                columns={columns}
               />
             )}
           </Panel>

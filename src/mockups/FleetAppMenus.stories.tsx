@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { userEvent, within } from 'storybook/test';
 import { CalendarEventFleetOp, CommunityMembersMenu, CorpMembersMenu } from './fleetAppMenusParts';
+import { FLEET_SHELL } from './fleetOpsShell';
 
 const meta = {
   title: 'mockups/FleetAppMenus',
   tags: ['!manifest'],
   parameters: {
     layout: 'fullscreen',
-    shell: { path: '/corp/members' },
+    shell: { path: '/corp/members', scopes: FLEET_SHELL.scopes },
     docs: {
       description: {
         component:
@@ -44,7 +45,7 @@ export const CorpMembersPhone: Story = { ...CorpMembers, ...PHONE };
 
 export const CommunityMembers: Story = {
   parameters: {
-    shell: { path: '/communities' },
+    shell: { path: '/communities', scopes: FLEET_SHELL.scopes },
     docs: { description: { story: '@summary Fleet items in the admin row menu of a Community.' } },
   },
   render: () => <CommunityMembersMenu />,
@@ -54,7 +55,7 @@ export const CommunityMembersPhone: Story = { ...CommunityMembers, ...PHONE };
 
 export const CalendarEventDialog: Story = {
   parameters: {
-    shell: { path: '/calendar' },
+    shell: { path: '/calendar', scopes: FLEET_SHELL.scopes },
     docs: {
       description: {
         story: '@summary The event dialog is where a calendar event becomes a fleet op.',

@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ClaimDetailWithOp, ClaimFileForm, OfficerQueueWithFlag } from './fleetAppSrpParts';
+import { FLEET_SHELL } from './fleetOpsShell';
 
 const meta = {
   title: 'mockups/FleetAppSrp',
   tags: ['!manifest'],
   parameters: {
     layout: 'fullscreen',
-    shell: { path: '/srp' },
+    shell: { path: '/srp', scopes: FLEET_SHELL.scopes },
     docs: {
       description: {
         component:
@@ -20,7 +21,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const PHONE = { globals: { viewport: { value: 'phone390', isRotated: false } } } as const;
-const OFFICER = { parameters: { shell: { path: '/corp/srp/queue' } } };
+const OFFICER = { parameters: { shell: { path: '/corp/srp/queue', scopes: FLEET_SHELL.scopes } } };
 
 export const FileOnOp: Story = {
   parameters: {

@@ -93,6 +93,11 @@ export const Linked: Story = {
   parameters: summary('Fleet payouts and SRP claims attached to the op.'),
 };
 
+export const TrackingOnServer: Story = {
+  render: () => <FleetOpDetail tracking="server" />,
+  parameters: summary('Tracking runs on our server; the tab can be closed.'),
+};
+
 export const TrackingPausedTabClosed: Story = {
   render: () => <FleetOpDetail tracking="paused-tab" />,
   parameters: summary('Tracking paused because the tab was closed.'),

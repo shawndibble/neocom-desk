@@ -32,6 +32,10 @@ export function FleetPermissionRows() {
                 label="Fleet"
                 caption="Who is in your fleet, their ships and systems. Only works while you are fleet boss."
               />
+              <PermissionRow
+                label="Server fleet tracking"
+                caption="Optional. Our server reads your fleet until the op ends, so you can close the app."
+              />
             </ul>
           </NewComponent>
           <section className="space-y-1">
@@ -72,9 +76,7 @@ export function FleetFaqEntry() {
         <NewComponent name="FleetOpStoreGroup">
           <div className="space-y-2 text-xs">
             <h3 className="text-sm font-semibold text-text">Fleet ops</h3>
-            <p className="text-text-dim">
-              Kept on our server, and seen by the audience the creator picked.
-            </p>
+            <p className="text-text-dim">Seen by the audience the creator picked.</p>
             <StoreList>
               <li>Ops you create: title, time, form-up, doctrine and who can see them.</li>
               <li>Your sign-ups: role and ship.</li>
@@ -89,7 +91,10 @@ export function FleetFaqEntry() {
             <h3 className="font-semibold text-text">How long</h3>
             <StoreList>
               <li>
-                Ops and attendance <span className="text-text-dim">90 days after the op ends</span>
+                Attendance{' '}
+                <span className="text-text-dim">
+                  up to 30 days on our server, 1 year on a device that downloaded it
+                </span>
               </li>
               <li>
                 Waitlist fits <span className="text-text-dim">until the op ends</span>
@@ -141,12 +146,12 @@ export function DeleteDataWithAttendance() {
             {option(
               'remove',
               'Remove me from attendance',
-              'Past op reports lose your name, ship and minutes.'
+              'Removed from our server. Copies already downloaded by others stay.'
             )}
             {option(
               'keep',
               'Leave it in the op reports',
-              'Your name and minutes stay until the report is 90 days old.'
+              'They stay up to 30 days on our server and 1 year on devices that have them.'
             )}
           </fieldset>
         </NewComponent>

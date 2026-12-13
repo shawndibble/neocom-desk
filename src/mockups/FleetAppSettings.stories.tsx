@@ -4,13 +4,14 @@ import {
   FleetFaqEntry,
   FleetPermissionRows,
 } from './fleetAppSettingsParts';
+import { FLEET_SHELL } from './fleetOpsShell';
 
 const meta = {
   title: 'mockups/FleetAppSettings',
   tags: ['!manifest'],
   parameters: {
     layout: 'fullscreen',
-    shell: { path: '/settings/permissions' },
+    shell: { path: '/settings/permissions', scopes: FLEET_SHELL.scopes },
     docs: {
       description: {
         component:
@@ -33,7 +34,7 @@ export const PermissionsPhone: Story = { ...Permissions, ...PHONE };
 
 export const Faq: Story = {
   parameters: {
-    shell: { path: '/settings/faq' },
+    shell: { path: '/settings/faq', scopes: FLEET_SHELL.scopes },
     docs: { description: { story: '@summary What fleet ops store, in the FAQ.' } },
   },
   render: () => <FleetFaqEntry />,

@@ -1,3 +1,4 @@
+import { usePhoneColumns } from './fleetPhoneColumns';
 import { Link } from 'react-router-dom';
 import {
   DataTable,
@@ -20,13 +21,20 @@ const regularColumns: DataTableColumn<MockRegular>[] = [
     id: 'ops30',
     header: 'Ops, 30 days',
     align: 'right',
-    render: (r) => r.ops30,
+    cardCorner: true,
+    render: (r) => (
+      <>
+        {r.ops30}
+        <span className="text-xs font-normal text-text-dim sm:hidden"> ops</span>
+      </>
+    ),
     sortValue: (r) => r.ops30,
   },
   {
     id: 'ops90',
     header: 'Ops, 90 days',
     align: 'right',
+    phoneHidden: true,
     render: (r) => r.ops90,
     sortValue: (r) => r.ops90,
   },
@@ -34,11 +42,18 @@ const regularColumns: DataTableColumn<MockRegular>[] = [
     id: 'minutes',
     header: 'Time, 30 days',
     align: 'right',
+    stackAffix: { after: ' in 30 days' },
     render: (r) => `${Math.floor(r.minutes30 / 60)}h ${r.minutes30 % 60}m`,
     sortValue: (r) => r.minutes30,
   },
-  { id: 'last', header: 'Last seen', render: (r) => r.lastSeen },
+  { id: 'last', header: 'Last seen', stackAffix: { before: 'seen ' }, render: (r) => r.lastSeen },
 ];
+
+const quietColumns: DataTableColumn<MockRegular>[] = regularColumns
+  .filter((c) => c.id !== 'ops30' && c.id !== 'minutes')
+  .map((c) =>
+    c.id === 'ops90' ? { ...c, phoneHidden: false, stackAffix: { after: ' ops in 90 days' } } : c
+  );
 
 interface FcRow {
   readonly name: string;
@@ -55,10 +70,39 @@ const FCS: readonly FcRow[] = [
 
 const fcColumns: DataTableColumn<FcRow>[] = [
   { id: 'fc', header: 'FC', primary: true, render: (r) => <PilotName name={r.name} /> },
-  { id: 'ops', header: 'Ops run', align: 'right', render: (r) => r.ops },
-  { id: 'pilots', header: 'Avg pilots', align: 'right', render: (r) => r.pilots },
-  { id: 'show', header: 'Show rate', align: 'right', render: (r) => r.showUp },
-  { id: 'length', header: 'Avg length', align: 'right', render: (r) => r.length },
+  {
+    id: 'ops',
+    header: 'Ops run',
+    align: 'right',
+    cardCorner: true,
+    render: (r) => (
+      <>
+        {r.ops}
+        <span className="text-xs font-normal text-text-dim sm:hidden"> ops</span>
+      </>
+    ),
+  },
+  {
+    id: 'pilots',
+    header: 'Avg pilots',
+    align: 'right',
+    stackAffix: { after: ' pilots on average' },
+    render: (r) => r.pilots,
+  },
+  {
+    id: 'show',
+    header: 'Show rate',
+    align: 'right',
+    stackAffix: { after: ' showed up' },
+    render: (r) => r.showUp,
+  },
+  {
+    id: 'length',
+    header: 'Avg length',
+    align: 'right',
+    stackAffix: { after: ' long' },
+    render: (r) => r.length,
+  },
 ];
 
 const COVERAGE: readonly { role: FleetRole; pilots: number; need: number }[] = [
@@ -75,6 +119,7 @@ function coverageGap(pilots: number, need: number) {
 }
 
 export function FleetOpsStats() {
+  const regulars = usePhoneColumns(regularColumns);
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <Link to="/fleets" className={entityLinkClassName('text-sm')}>
@@ -106,7 +151,8 @@ export function FleetOpsStats() {
       <Panel title="Regulars" padded={false}>
         <DataTable
           label="Regulars"
-          columns={regularColumns}
+          stackLayout="dense"
+          columns={regulars}
           rows={REGULARS.filter((r) => r.ops30 > 0)}
           rowKey={(r) => r.name}
           defaultSort={{ columnId: 'ops30', direction: 'desc' }}
@@ -115,13 +161,20 @@ export function FleetOpsStats() {
       <Panel title="Gone quiet" meta="Not seen in 30 days, sample shown" padded={false}>
         <DataTable
           label="Gone quiet"
-          columns={regularColumns.filter((c) => c.id !== 'ops30' && c.id !== 'minutes')}
+          stackLayout="dense"
+          columns={quietColumns}
           rows={REGULARS.filter((r) => r.ops30 === 0)}
           rowKey={(r) => r.name}
         />
       </Panel>
       <Panel title="FCs" padded={false}>
-        <DataTable label="FC stats" columns={fcColumns} rows={FCS} rowKey={(r) => r.name} />
+        <DataTable
+          label="FC stats"
+          stackLayout="dense"
+          columns={fcColumns}
+          rows={FCS}
+          rowKey={(r) => r.name}
+        />
       </Panel>
       <Panel title="Roles flown" meta="against a usual fleet">
         <NewComponent name="RoleCoverage">

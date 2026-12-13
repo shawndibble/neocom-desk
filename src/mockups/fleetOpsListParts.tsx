@@ -1,3 +1,5 @@
+import { useIsPhone } from '@/lib/useIsPhone';
+import { usePhoneColumns } from './fleetPhoneColumns';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -60,7 +62,7 @@ const COUNT_HEADER: Record<ListTab, string> = {
 
 const countFor = (tab: ListTab, op: MockOp) => (tab === 'upcoming' ? op.signedUp : op.attended);
 
-function columns(tab: ListTab): DataTableColumn<MockOp>[] {
+function columns(tab: ListTab, phone: boolean): DataTableColumn<MockOp>[] {
   return [
     {
       id: 'title',
@@ -79,14 +81,20 @@ function columns(tab: ListTab): DataTableColumn<MockOp>[] {
     {
       id: 'audience',
       header: 'Audience',
-      render: (op) => <Pill>{op.audienceName}</Pill>,
+      render: (op) => (phone ? op.audienceName : <Pill>{op.audienceName}</Pill>),
     },
-    { id: 'fc', header: 'Run by', render: (op) => op.creator },
-    { id: 'doctrine', header: 'Doctrine', render: (op) => op.doctrine ?? 'Any ship' },
+    { id: 'fc', header: 'Run by', phoneHidden: true, render: (op) => op.creator },
+    {
+      id: 'doctrine',
+      header: 'Doctrine',
+      phoneHidden: true,
+      render: (op) => op.doctrine ?? 'Any ship',
+    },
     {
       id: 'count',
       header: COUNT_HEADER[tab],
       align: 'right',
+      stackAffix: { after: tab === 'upcoming' ? ' signed up' : ' in fleet' },
       render: (op) => countFor(tab, op),
       sortValue: (op) => countFor(tab, op),
     },
@@ -96,6 +104,7 @@ function columns(tab: ListTab): DataTableColumn<MockOp>[] {
             id: 'waiting',
             header: 'Waiting',
             align: 'right' as const,
+            stackAffix: { after: ' waiting' },
             render: (op: MockOp) => op.waiting,
           },
         ]
@@ -119,6 +128,8 @@ export function FleetOpsList({
   const inTab = (id: ListTab) =>
     empty ? [] : PAST_OPS.filter((op) => TAB_STATES[id].includes(op.state));
   const rows = inTab(tab).filter((op) => audiences.length === 0 || audiences.includes(op.audience));
+  const phone = useIsPhone();
+  const shownColumns = usePhoneColumns(columns(tab, phone));
   const toggle = (id: OpAudience) =>
     setAudiences((current) =>
       current.includes(id) ? current.filter((a) => a !== id) : [...current, id]
@@ -179,7 +190,8 @@ export function FleetOpsList({
           <Panel padded={false}>
             <DataTable
               label="Fleet ops"
-              columns={columns(tab)}
+              stackLayout="dense"
+              columns={shownColumns}
               rows={rows}
               rowKey={(op) => op.id}
               rowHref={hrefFor}

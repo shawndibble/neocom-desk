@@ -26,7 +26,6 @@ export function FleetOpPublicPage({ signedIn }: { signedIn: boolean }) {
           <ValueRow label="Starts" value={OP.startsAt} />
           <ValueRow label="Form up" value={OP.formUp} />
           <ValueRow label="Doctrine" value={OP.doctrine} />
-          <ValueRow label="Signed up" value={OP.signedUp} />
         </ValueList>
         <p className="mt-3 text-sm">{OP.description}</p>
       </Panel>

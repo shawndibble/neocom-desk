@@ -58,13 +58,26 @@ function FleetOpsTab({ fleets }: { fleets: NonNullable<InfoSubject['fleets']> })
         </StatChips>
         <DataTable
           label="Fleet ops"
+          stackLayout="dense"
           rows={fleets.ops}
           rowKey={(op) => op.id}
           columns={[
             { id: 'op', header: 'Op', render: (op) => <FleetOpLink op={op} />, primary: true },
             { id: 'when', header: 'When', render: (op) => op.when },
-            { id: 'theirs', header: fleets.theirsHeader, render: (op) => op.theirs },
-            { id: 'yours', header: 'Your time', render: (op) => op.yours, align: 'right' },
+            {
+              id: 'theirs',
+              header: fleets.theirsHeader,
+              stackAffix:
+                fleets.theirsHeader === 'Pilots seen' ? { after: ' pilots' } : { before: 'them ' },
+              render: (op) => op.theirs,
+            },
+            {
+              id: 'yours',
+              header: 'Your time',
+              stackAffix: { before: 'you ' },
+              render: (op) => op.yours,
+              align: 'right',
+            },
           ]}
         />
         <p className="text-xs text-text-dim">Only ops you are in the audience of are counted.</p>

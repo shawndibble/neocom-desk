@@ -1,3 +1,4 @@
+import { usePhoneColumns } from './fleetPhoneColumns';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -141,16 +142,29 @@ const signUpColumns: DataTableColumn<MockSignUp>[] = [
         {s.answer === 'coming' ? 'Coming' : 'Maybe'}
       </Pill>
     ),
+    phoneHidden: true,
   },
-  { id: 'when', header: 'Signed up', render: (s) => s.when },
+  { id: 'when', header: 'Signed up', phoneHidden: true, render: (s) => s.when },
 ];
 
 function SignUps() {
+  const columns = usePhoneColumns(signUpColumns);
   return (
     <Panel title="Sign-ups" meta="24 pilots, sample shown" padded={false}>
       <DataTable
         label="Sign-ups"
-        columns={signUpColumns}
+        stackLayout="dense"
+        groupBy={{
+          key: (s) => s.answer,
+          minSize: 1,
+          defaultExpanded: () => true,
+          renderHeader: (rows) => (
+            <span className="text-xs font-semibold uppercase">
+              {rows[0]?.answer === 'coming' ? 'Coming' : 'Maybe'} · {rows.length}
+            </span>
+          ),
+        }}
+        columns={columns}
         rows={SIGN_UPS}
         rowKey={(s) => s.name}
         rowMoreActions
@@ -190,7 +204,7 @@ function Timeline({ name }: { name: string }) {
       <span
         role="img"
         aria-label={`${name}: in fleet ${times}`}
-        className="relative block h-2 w-40 rounded-xs bg-panel-2"
+        className="relative block h-2 w-40 rounded-xs bg-panel-2 max-sm:w-full"
       >
         {intervals.map((i) => (
           <span
@@ -213,12 +227,14 @@ function attendanceColumns(live: boolean): DataTableColumn<MockPilot>[] {
       id: 'minutes',
       header: 'Time',
       align: 'right',
+      cardCorner: true,
       render: (p) => `${p.minutes}m`,
       sortValue: (p) => p.minutes,
     },
     {
       id: 'timeline',
       header: '19:00 to 20:14',
+      stackEdge: 'below',
       render: (p) => <Timeline name={p.name} />,
     },
     {
@@ -226,7 +242,9 @@ function attendanceColumns(live: boolean): DataTableColumn<MockPilot>[] {
       header: 'Doctrine',
       render: (p) =>
         p.doctrine === 'ok' ? (
-          <Pill tone="success">On doctrine</Pill>
+          <span data-dense-omit="">
+            <Pill tone="success">On doctrine</Pill>
+          </span>
         ) : p.doctrine === 'off' ? (
           <Pill tone="warning">Off doctrine</Pill>
         ) : (
@@ -236,6 +254,14 @@ function attendanceColumns(live: boolean): DataTableColumn<MockPilot>[] {
   ];
 }
 
+function ServerCopyNote({ className }: { className: string }) {
+  return (
+    <p className={`${className} text-xs text-text-dim`}>
+      Saved on this device for 1 year. Our server copy is deleted on 11 Jan.
+    </p>
+  );
+}
+
 function Attendance({ live }: { live: boolean }) {
   return (
     <Panel
@@ -243,9 +269,11 @@ function Attendance({ live }: { live: boolean }) {
       meta={live ? '31 pilots, sample shown' : '31 pilots over 1h 14m, sample shown'}
       padded={false}
     >
+      {!live && <ServerCopyNote className="px-3 py-2" />}
       <NewComponent name="AttendanceTimeline">
         <DataTable
           label="Attendance"
+          stackLayout="dense"
           columns={attendanceColumns(live)}
           rows={PILOTS}
           rowKey={(p) => p.id}
@@ -259,7 +287,16 @@ function Attendance({ live }: { live: boolean }) {
 function Report() {
   return (
     <div className="space-y-4">
-      <Panel title="Summary" actions={<Button size="sm">Copy report</Button>}>
+      <Panel
+        title="Summary"
+        actions={
+          <span className="flex gap-2">
+            <Button size="sm">Copy report</Button>
+            <Button size="sm">Download</Button>
+          </span>
+        }
+      >
+        <ServerCopyNote className="mb-2" />
         <StatChips>
           <StatChip label="Pilots" value="31" emphasis />
           <StatChip label="Signed up and came" value="21 of 24" />
@@ -382,12 +419,6 @@ export function FleetOpDetail({
         meta={<StatePill state={op.state} />}
         actions={
           <>
-            {!ended && status === 'running' && <Button>Stop tracking</Button>}
-            {!ended && status !== 'running' && isBoss && !needsRead && (
-              <Button variant="primary">
-                {status === 'off' ? 'Start tracking' : 'Resume tracking'}
-              </Button>
-            )}
             {!ended && <Button>End op</Button>}
             <HeaderMoreMenu>
               <DropdownMenuItem>Edit</DropdownMenuItem>
@@ -403,7 +434,20 @@ export function FleetOpDetail({
           </>
         }
       />
-      {!ended && !notBoss && !needsRead && <TrackingStatusChip status={status} />}
+      {!ended && !notBoss && !needsRead && (
+        <TrackingStatusChip
+          status={status}
+          action={
+            status === 'running' || status === 'server' ? (
+              <Button size="sm">Stop tracking</Button>
+            ) : isBoss ? (
+              <Button size="sm" variant="primary">
+                {status === 'off' ? 'Start tracking' : 'Resume tracking'}
+              </Button>
+            ) : null
+          }
+        />
+      )}
       <p className="text-xs text-text-dim">
         {ended
           ? 'Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk.'
@@ -420,7 +464,7 @@ export function FleetOpDetail({
       {needsRead && (
         <ReauthBanner
           title="Permission needed to read your fleet"
-          hint="Tracking and the waitlist need to see who is in your fleet. We only read it while this tab is tracking."
+          hint="Tracking and the waitlist need to see who is in your fleet. We read it only while you are tracking."
           actionLabel="Grant in EVE"
           onLogin={() => {}}
         />

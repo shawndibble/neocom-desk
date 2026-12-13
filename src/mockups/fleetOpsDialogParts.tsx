@@ -267,3 +267,52 @@ export function XUpDialog({ initialSource = 'saved' }: { initialSource?: 'saved'
     </Modal>
   );
 }
+
+export function TrackDialog({ initialWhere = 'tab' }: { initialWhere?: 'tab' | 'server' }) {
+  const [where, setWhere] = useState<'tab' | 'server'>(initialWhere);
+  const option = (value: 'tab' | 'server', label: string, hint: string) => (
+    <label className={cx('flex items-start gap-2 text-sm', tappableRowClassName)}>
+      <Radio
+        name="track-where"
+        checked={where === value}
+        onChange={() => setWhere(value)}
+        className="mt-0.5"
+      />
+      <span>
+        {label}
+        <span className="block text-xs text-text-dim">{hint}</span>
+      </span>
+    </label>
+  );
+  return (
+    <Modal
+      open
+      onClose={() => {}}
+      title="Start tracking"
+      footer={
+        <DialogFooter>
+          <Button>Cancel</Button>
+          <Button variant="primary">
+            {where === 'tab' ? 'Start tracking' : 'Grant in EVE and start'}
+          </Button>
+        </DialogFooter>
+      }
+    >
+      <NewComponent name="TrackingWhereChoice">
+        <fieldset className="space-y-3 p-4">
+          <legend className="sr-only">Where tracking runs</legend>
+          {option(
+            'tab',
+            'In this tab',
+            'Keep the app open. Attendance can have gaps while the window is hidden or the computer sleeps.'
+          )}
+          {option(
+            'server',
+            'On our server',
+            'Covers the whole op, even with the app closed. Our server holds your fleet-read sign-in until the op ends.'
+          )}
+        </fieldset>
+      </NewComponent>
+    </Modal>
+  );
+}

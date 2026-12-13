@@ -4,13 +4,14 @@ import {
   FleetPayoutFromOpDialog,
   PayoutDetailFromOp,
 } from './fleetAppCommunityParts';
+import { FLEET_SHELL } from './fleetOpsShell';
 
 const meta = {
   title: 'mockups/FleetAppCommunity',
   tags: ['!manifest'],
   parameters: {
     layout: 'fullscreen',
-    shell: { path: '/communities' },
+    shell: { path: '/communities', scopes: FLEET_SHELL.scopes },
     docs: {
       description: {
         component:

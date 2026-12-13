@@ -96,12 +96,18 @@ function columns(variant: WaitlistVariant, canInvite: boolean): DataTableColumn<
       header: 'Fit check',
       render: (w) => <Pill tone={FIT[w.fit].tone}>{FIT[w.fit].label}</Pill>,
     },
-    { id: 'waited', header: 'Waiting', align: 'right', render: (w) => w.waited },
+    {
+      id: 'waited',
+      header: 'Waiting',
+      align: 'right',
+      cardCorner: true,
+      render: (w) => w.waited,
+    },
     {
       id: 'invite',
       header: 'Actions',
       align: 'right',
-      cellClassName: () => 'dt-action-row',
+      stackEdge: 'below',
       render: (w) => (
         <span className="inline-flex flex-wrap items-center gap-2 sm:justify-end">
           <PublicChecks waiter={w} open={variant === 'checks' && w.pilot.flags.length > 0} />
@@ -146,6 +152,7 @@ export function WaitlistBoard({
       <NewComponent name="WaitlistBoard">
         <DataTable
           label="Waitlist"
+          stackLayout="dense"
           columns={columns(variant, canInvite)}
           rows={WAITLIST}
           rowKey={(w) => w.pilot.id}

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { FLEET_SHELL } from './fleetOpsShell';
 import { FleetOpsList } from './fleetOpsListParts';
-import { OpDialog, SignUpDialog, XUpDialog } from './fleetOpsDialogParts';
+import { OpDialog, SignUpDialog, TrackDialog, XUpDialog } from './fleetOpsDialogParts';
 
 const summary = (story: string) => ({ docs: { description: { story } } });
 
@@ -11,7 +11,11 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     shell: FLEET_SHELL,
-    docs: { description: { component: 'New components in this mockup: AudiencePicker.' } },
+    docs: {
+      description: {
+        component: 'New components in this mockup: AudiencePicker, TrackingWhereChoice.',
+      },
+    },
   },
 } satisfies Meta;
 
@@ -75,3 +79,25 @@ export const XUpPaste: Story = {
 };
 
 export const XUpPhone: Story = { ...XUpPaste, ...phone };
+
+export const Track: Story = {
+  render: () => (
+    <>
+      <FleetOpsList initialTab="live" />
+      <TrackDialog />
+    </>
+  ),
+  parameters: summary('Start tracking: in this tab (default) or on our server.'),
+};
+
+export const TrackPhone: Story = { ...Track, ...phone };
+
+export const TrackServer: Story = {
+  render: () => (
+    <>
+      <FleetOpsList initialTab="live" />
+      <TrackDialog initialWhere="server" />
+    </>
+  ),
+  parameters: summary('Server tracking asks for the fleet-read grant.'),
+};
