@@ -18,11 +18,6 @@ import {
   DEFAULT_COURIER_FILTER,
 } from '@/features/contractSearch/courierFilterPref';
 
-const loadCharacterRegionId = vi.fn<(characterId: number) => Promise<number | null>>();
-vi.mock('@/features/contractSearch/characterRegion', () => ({
-  loadCharacterRegionId: (characterId: number) => loadCharacterRegionId(characterId),
-}));
-
 vi.mock('@/features/route/localRoute', () => ({
   localJumpCountsForRoutes: vi.fn(async () => ({ kind: 'unknown' })),
   localJumpDistances: vi.fn(async () => ({ kind: 'unknown' })),
@@ -84,17 +79,7 @@ function renderBoard(characterId = CHARACTER_ID, initialEntries: string[] = ['/'
   );
 }
 
-const myRegionButton = () => screen.getByRole('button', { name: 'From my region' });
-
-async function pressMyRegion(user: ReturnType<typeof userEvent.setup>) {
-  if (!screen.queryByRole('button', { name: 'From my region' })) {
-    await user.click(screen.getByRole('combobox', { name: 'From region' }));
-  }
-  await user.click(myRegionButton());
-}
-
 beforeEach(() => {
-  loadCharacterRegionId.mockReset();
   vi.mocked(localJumpCountsForRoutes).mockResolvedValue({ kind: 'unknown' });
   vi.mocked(localJumpDistances).mockReset();
   vi.mocked(localJumpDistances).mockResolvedValue({ kind: 'unknown' });
@@ -163,148 +148,6 @@ describe('CourierResults destination space key filter', () => {
       expect(screen.queryByRole('group', { name: 'Destination space' })).toBeNull();
       await openFilters(user);
       expect(await screen.findByRole('group', { name: 'Destination space' })).toBeInTheDocument();
-    } finally {
-      restore();
-    }
-  });
-});
-
-describe('CourierResults "From my region" shortcut', () => {
-  it('costs nothing until it is pressed', async () => {
-    loadCharacterRegionId.mockResolvedValue(THE_FORGE);
-    const user = userEvent.setup();
-    renderBoard();
-
-    await openFilters(user);
-    await user.click(screen.getByRole('combobox', { name: 'From region' }));
-
-    expect(myRegionButton()).toBeInTheDocument();
-    expect(loadCharacterRegionId).not.toHaveBeenCalled();
-  });
-
-  it('asks once however fast it is pressed twice', async () => {
-    let release: (regionId: number) => void = () => {};
-    loadCharacterRegionId.mockReturnValue(
-      new Promise<number | null>((resolve) => {
-        release = resolve;
-      })
-    );
-    const user = userEvent.setup();
-    renderBoard();
-    await openFilters(user);
-
-    await pressMyRegion(user);
-    await waitFor(() => expect(myRegionButton()).toBeDisabled());
-    await user.click(myRegionButton());
-    release(THE_FORGE);
-
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'From region' })).toHaveTextContent('The Forge')
-    );
-    expect(loadCharacterRegionId).toHaveBeenCalledTimes(1);
-  });
-
-  it('sets the origin region filter from the character location', async () => {
-    loadCharacterRegionId.mockResolvedValue(THE_FORGE);
-    const user = userEvent.setup();
-    renderBoard();
-    await openFilters(user);
-
-    await pressMyRegion(user);
-
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'From region' })).toHaveTextContent('The Forge')
-    );
-  });
-
-  it('never sets a region the dropdown has no option for, and says why', async () => {
-    loadCharacterRegionId.mockResolvedValue(DOMAIN);
-    const user = userEvent.setup();
-    renderBoard();
-    await openFilters(user);
-
-    await pressMyRegion(user);
-
-    expect(await screen.findByText('No hauls start in your region')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'From my region' })).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: 'From region' })).toHaveTextContent('All regions');
-  });
-
-  it('goes quietly unavailable when the location cannot be resolved', async () => {
-    loadCharacterRegionId.mockResolvedValue(null);
-    const user = userEvent.setup();
-    renderBoard();
-    await openFilters(user);
-
-    await pressMyRegion(user);
-
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'From my region' })).toBeDisabled()
-    );
-    await waitFor(() =>
-      expect(screen.getAllByText('Your current location is unavailable')).toHaveLength(2)
-    );
-    expect(screen.queryByText('No hauls start in your region')).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'From region' })).toHaveTextContent('All regions');
-  });
-
-  it('keeps the answer when the filter bar is collapsed and reopened', async () => {
-    loadCharacterRegionId.mockResolvedValue(THE_FORGE);
-    const user = userEvent.setup();
-    renderBoard();
-    await openFilters(user);
-    await pressMyRegion(user);
-    await waitFor(() => expect(loadCharacterRegionId).toHaveBeenCalledTimes(1));
-
-    await openFilters(user);
-    await openFilters(user);
-    await pressMyRegion(user);
-
-    expect(loadCharacterRegionId).toHaveBeenCalledTimes(1);
-  });
-
-  it('re-resolves when the active character changes', async () => {
-    loadCharacterRegionId.mockResolvedValue(DOMAIN);
-    const user = userEvent.setup();
-    const { rerender } = renderBoard();
-    await openFilters(user);
-    await pressMyRegion(user);
-    await waitFor(() => expect(myRegionButton()).toBeDisabled());
-
-    loadCharacterRegionId.mockResolvedValue(THE_FORGE);
-    rerender(
-      <MemoryRouter>
-        <CourierResults
-          rows={ROWS}
-          regionNames={REGION_NAMES}
-          characterId={CHARACTER_ID + 1}
-          currentSystem={NO_LOCATION}
-        />
-      </MemoryRouter>
-    );
-
-    await waitFor(() => expect(myRegionButton()).toBeEnabled());
-    await pressMyRegion(user);
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'From region' })).toHaveTextContent('The Forge')
-    );
-    expect(loadCharacterRegionId).toHaveBeenLastCalledWith(CHARACTER_ID + 1);
-  });
-
-  it('survives closing the narrow sheet surface', async () => {
-    const restore = stubViewport(NARROW_QUERY);
-    try {
-      loadCharacterRegionId.mockResolvedValue(THE_FORGE);
-      const user = userEvent.setup();
-      renderBoard();
-      await openFilters(user);
-
-      await pressMyRegion(user);
-      await waitFor(() => expect(loadCharacterRegionId).toHaveBeenCalledTimes(1));
-      await user.keyboard('{Escape}');
-
-      await openFilters(user);
-      expect(screen.getByRole('combobox', { name: 'From region' })).toHaveTextContent('The Forge');
     } finally {
       restore();
     }
@@ -754,7 +597,7 @@ describe('CourierResults To pickup column', () => {
     expect(pickupCell(200)).toHaveTextContent('—');
   });
 
-  it('keeps only hauls within the max jumps to pickup', async () => {
+  it('keeps only hauls within the Pickup Range', async () => {
     vi.mocked(localJumpDistances).mockResolvedValue({
       kind: 'known',
       jumps: new Map([
@@ -795,5 +638,49 @@ describe('CourierResults To pickup column', () => {
     await user.click(within(row).getAllByRole('cell')[0]);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/2 hauls run the reverse lane/)).toBeInTheDocument();
+  });
+
+  it('counts the Pickup Range from the From system when one is picked', async () => {
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [AMARR_SYSTEM, 0],
+        [30000142, 9],
+      ]),
+    });
+    renderPickup(IN_GAME, `/?courier.from=${AMARR_SYSTEM}&courier.maxPickup=0`);
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).toBeNull());
+    expect(document.querySelector('tr[data-row-key="200"]')).not.toBeNull();
+    const calls = vi.mocked(localJumpDistances).mock.calls;
+    expect(calls.every(([origin]) => origin === AMARR_SYSTEM)).toBe(true);
+    expect(within(pickupCell(200)).getByRole('link')).toHaveAttribute(
+      'href',
+      expect.stringContaining(String(AMARR_SYSTEM))
+    );
+  });
+
+  it('keeps only hauls arriving in the To system', async () => {
+    renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}`);
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull());
+    expect(document.querySelector('tr[data-row-key="200"]')).toBeNull();
+  });
+
+  it('drops the system filters when searching the reverse lane', async () => {
+    const user = userEvent.setup();
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [30000142, 0],
+        [AMARR_SYSTEM, 9],
+      ]),
+    });
+    renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}&courier.maxPickup=0`);
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull());
+    const row = document.querySelector('tr[data-row-key="100"]') as HTMLElement;
+    await user.click(within(row).getAllByRole('cell')[0]);
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /run the reverse lane/ }));
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="200"]')).not.toBeNull());
+    expect(document.querySelector('tr[data-row-key="100"]')).toBeNull();
   });
 });

@@ -203,11 +203,14 @@ function ClearAllButton<T>({
   const { t } = useTranslation();
   if (clearable.length === 0) return null;
   return (
-    <div className="flex basis-full justify-end">
-      <Button size="sm" variant="ghost" onClick={() => onChange(clearFilters(value, clearable))}>
-        {t('filters.clearAll')}
-      </Button>
-    </div>
+    <Button
+      size="sm"
+      variant="ghost"
+      className="ml-auto self-end"
+      onClick={() => onChange(clearFilters(value, clearable))}
+    >
+      {t('filters.clearAll')}
+    </Button>
   );
 }
 

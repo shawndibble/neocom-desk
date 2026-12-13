@@ -65,6 +65,7 @@ export function resolveCourierRoutes(
 export interface CourierContractFilter {
   originRegionId?: number | null;
   destinationRegionId?: number | null;
+  destinationSystemId?: number | null;
   minReward?: number | null;
   maxCollateral?: number | null;
   maxVolume?: number | null;
@@ -96,6 +97,12 @@ export function filterCourierContracts(
     if (
       filter.destinationRegionId != null &&
       row.destination.regionId !== filter.destinationRegionId
+    ) {
+      return false;
+    }
+    if (
+      filter.destinationSystemId != null &&
+      row.destination.systemId !== filter.destinationSystemId
     ) {
       return false;
     }

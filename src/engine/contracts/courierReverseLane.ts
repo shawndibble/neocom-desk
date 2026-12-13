@@ -25,11 +25,13 @@ export function reverseLaneMatches(
       ...filter,
       originRegionId: from,
       destinationRegionId: to,
+      destinationSystemId: null,
     }).filter(notThisHaul),
     unplaceable: filterCourierContracts(rows, {
       ...filter,
       originRegionId: from,
       destinationRegionId: null,
+      destinationSystemId: null,
       destinationSpace: null,
     })
       .filter(notThisHaul)

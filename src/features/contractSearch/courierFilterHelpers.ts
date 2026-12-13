@@ -6,9 +6,12 @@ import type { OverRateFilter } from '@/features/contractSearch/overRateFilter';
 import type { JumpDistances } from '@/features/route/currentSystem';
 import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact, parseIskAmount } from '@/lib/isk';
+import { endpointSystemName } from '@/features/contractSearch/courierEndpointNames';
 
 export interface CourierUiFilter {
   routeQuery: string;
+  fromSystemId: number | null;
+  toSystemId: number | null;
   originRegionId: number | null;
   destinationRegionId: number | null;
   destinationSpace: readonly SpaceKind[];
@@ -53,55 +56,66 @@ export function regionLabel(
   return regionNames.get(regionId) ?? `#${regionId}`;
 }
 
-export interface RegionOption {
+export interface SystemOption {
   id: number;
   name: string;
 }
 
-export function regionOptionsFor(
-  rows: readonly CourierRouteRow[],
-  end: 'origin' | 'destination',
-  regionNames: ReadonlyMap<number, string>
-): RegionOption[] {
-  const ids = new Set<number>();
-  for (const row of rows) {
-    const regionId = row[end].regionId;
-    if (regionId !== null) ids.add(regionId);
+export function destinationSystemOptions(rows: readonly CourierRouteRow[]): SystemOption[] {
+  const names = new Map<number, string>();
+  for (const { destination } of rows) {
+    if (destination.systemId !== null)
+      names.set(destination.systemId, endpointSystemName(destination));
   }
-  return [...ids].map((id) => ({ id, name: regionNames.get(id) ?? `#${id}` }));
+  return [...names].map(([id, name]) => ({ id, name }));
 }
-
-export type MyRegion =
-  { kind: 'unknown' } | { kind: 'region'; regionId: number } | { kind: 'unavailable' };
-
-export const UNASKED: MyRegion = { kind: 'unknown' };
 
 export function activeCourierFilters(
   filter: CourierUiFilter,
   t: TFunction,
   {
-    originRegions,
-    destinationRegions,
+    fromSystemName,
+    toSystems,
+    regionNames,
     spaceKinds,
   }: {
-    originRegions: readonly RegionOption[];
-    destinationRegions: readonly RegionOption[];
+    fromSystemName: string | null;
+    toSystems: readonly SystemOption[];
+    regionNames: ReadonlyMap<number, string>;
     spaceKinds: readonly SpaceKind[];
   }
 ): ActiveFilter<CourierUiFilter>[] {
-  const regionName = (options: readonly RegionOption[], regionId: number) =>
-    options.find((option) => option.id === regionId)?.name ?? `#${regionId}`;
   const active: ActiveFilter<CourierUiFilter>[] = [];
+  if (filter.fromSystemId !== null)
+    active.push({
+      label: t('contractSearch.fromSystemLabel'),
+      value: fromSystemName ?? `#${filter.fromSystemId}`,
+      clear: (value) => ({ ...value, fromSystemId: null }),
+    });
+  if (filter.toSystemId !== null)
+    active.push({
+      label: t('contractSearch.toSystemLabel'),
+      value:
+        toSystems.find((option) => option.id === filter.toSystemId)?.name ??
+        `#${filter.toSystemId}`,
+      clear: (value) => ({ ...value, toSystemId: null }),
+    });
+  if (filter.maxPickupJumps.trim() !== '')
+    active.push({
+      label: t('contractSearch.pickupRangeLabel'),
+      value: boundText(filter.maxPickupJumps, formatCount),
+      clear: (value) => ({ ...value, maxPickupJumps: '' }),
+    });
   if (filter.originRegionId !== null)
     active.push({
       label: t('contractSearch.originRegionLabel'),
-      value: regionName(originRegions, filter.originRegionId),
+      value: regionLabel(filter.originRegionId, regionNames) ?? '',
       clear: (value) => ({ ...value, originRegionId: null }),
     });
   if (filter.destinationRegionId !== null)
     active.push({
       label: t('contractSearch.destinationRegionLabel'),
-      value: regionName(destinationRegions, filter.destinationRegionId),
+      value: regionLabel(filter.destinationRegionId, regionNames) ?? '',
       clear: (value) => ({ ...value, destinationRegionId: null }),
     });
   if (narrowsSpace(filter.destinationSpace, spaceKinds)) {
@@ -139,12 +153,6 @@ export function activeCourierFilters(
       label: t('contractSearch.minDaysLabel'),
       value: boundText(filter.minDays, formatCount),
       clear: (value) => ({ ...value, minDays: '' }),
-    });
-  if (filter.maxPickupJumps.trim() !== '')
-    active.push({
-      label: t('contractSearch.maxPickupJumpsLabel'),
-      value: boundText(filter.maxPickupJumps, formatCount),
-      clear: (value) => ({ ...value, maxPickupJumps: '' }),
     });
   if (filter.overRate !== 'all')
     active.push({

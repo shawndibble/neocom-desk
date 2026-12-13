@@ -4,13 +4,11 @@ import { HintText } from '@/components/ui/HintText';
 import * as Icon from '@/components/ui/icons';
 import { CourierFilterBar } from '@/features/contractSearch/CourierFilterBar';
 import {
-  UNASKED,
+  destinationSystemOptions,
   narrowsSpace,
   offeredSpaceKinds,
   regionLabel,
-  regionOptionsFor,
   type CourierUiFilter,
-  type MyRegion,
   withinPickupJumps,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { JumpsLink } from '@/features/route/JumpsLink';
@@ -74,7 +72,6 @@ import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { courierContractsCsvColumns } from './courierContractsCsv';
 import { endpointSystemName } from '@/features/contractSearch/courierEndpointNames';
-import { loadCharacterRegionId } from '@/features/contractSearch/characterRegion';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { formatIskAuto, formatIskCompact, parseNumeric } from '@/lib/isk';
 import { formatMagnitude } from '@/lib/magnitude';
@@ -120,6 +117,8 @@ function laneCount(rows: readonly CourierRouteRow[]): number {
 
 const COURIER_FILTER_PARAMS = {
   'courier.q': textParam(),
+  'courier.from': optionalIdParam(),
+  'courier.to': optionalIdParam(),
   'courier.origin': optionalIdParam(),
   'courier.dest': optionalIdParam(),
   'courier.space': enumSetParam(SPACE_KINDS),
@@ -138,6 +137,8 @@ type CourierFilterParams = UrlParamValues<typeof COURIER_FILTER_PARAMS>;
 
 function rememberedParams(stored: StoredCourierFilter): Partial<CourierFilterParams> {
   return {
+    'courier.from': stored.fromSystemId,
+    'courier.to': stored.toSystemId,
     'courier.origin': stored.originRegionId,
     'courier.dest': stored.destinationRegionId,
     'courier.space': new Set(stored.destinationSpace),
@@ -153,6 +154,8 @@ function rememberedParams(stored: StoredCourierFilter): Partial<CourierFilterPar
 
 function storedPatch(patch: Partial<CourierFilterParams>): Partial<StoredCourierFilter> {
   const result: Partial<StoredCourierFilter> = {};
+  if ('courier.from' in patch) result.fromSystemId = patch['courier.from'];
+  if ('courier.to' in patch) result.toSystemId = patch['courier.to'];
   if ('courier.origin' in patch) result.originRegionId = patch['courier.origin'];
   if ('courier.dest' in patch) result.destinationRegionId = patch['courier.dest'];
   if (patch['courier.space'] !== undefined) result.destinationSpace = [...patch['courier.space']];
@@ -321,6 +324,8 @@ export function CourierResults({
   const uiFilter = useMemo<CourierUiFilter>(
     () => ({
       routeQuery: params['courier.q'],
+      fromSystemId: params['courier.from'],
+      toSystemId: params['courier.to'],
       originRegionId: params['courier.origin'],
       destinationRegionId: params['courier.dest'],
       destinationSpace: [...params['courier.space']],
@@ -337,7 +342,12 @@ export function CourierResults({
   const preferenceOverride = params['courier.pref'];
   const routeQuery = useJumpBasis(preferenceOverride);
   const preference = routeQuery.rules.preference;
-  const pickup = useJumpDistances(currentSystem, routeQuery);
+  const fromSystemId = uiFilter.fromSystemId;
+  const pickupOrigin = useMemo(
+    () => (fromSystemId === null ? currentSystem : { systemId: fromSystemId, loaded: true }),
+    [fromSystemId, currentSystem]
+  );
+  const pickup = useJumpDistances(pickupOrigin, routeQuery);
   const pickupJumps = useCallback(
     (row: CourierRouteRow) => jumpsCellAt(pickup, row.origin.systemId),
     [pickup]
@@ -351,37 +361,7 @@ export function CourierResults({
     [clickedRow, rows]
   );
 
-  const [myRegionAnswer, setMyRegionAnswer] = useState<{
-    characterId: number;
-    state: MyRegion;
-  } | null>(null);
-  const [myRegionPendingFor, setMyRegionPendingFor] = useState<number | null>(null);
-  const myRegion =
-    myRegionAnswer && myRegionAnswer.characterId === characterId ? myRegionAnswer.state : UNASKED;
-  const myRegionPending = myRegionPendingFor === characterId;
-
-  const resolveMyRegion = useCallback(async (): Promise<MyRegion> => {
-    setMyRegionPendingFor(characterId);
-    let next: MyRegion;
-    try {
-      const regionId = await loadCharacterRegionId(characterId);
-      next = regionId === null ? { kind: 'unavailable' } : { kind: 'region', regionId };
-    } catch {
-      next = { kind: 'unavailable' };
-    }
-    setMyRegionAnswer({ characterId, state: next });
-    setMyRegionPendingFor((pendingFor) => (pendingFor === characterId ? null : pendingFor));
-    return next;
-  }, [characterId]);
-
-  const originRegions = useMemo(
-    () => regionOptionsFor(rows, 'origin', regionNames),
-    [rows, regionNames]
-  );
-  const destinationRegions = useMemo(
-    () => regionOptionsFor(rows, 'destination', regionNames),
-    [rows, regionNames]
-  );
+  const toSystems = useMemo(() => destinationSystemOptions(rows), [rows]);
   const spaceKinds = useMemo(() => offeredSpaceKinds(rows), [rows]);
 
   const filter = useMemo<CourierContractFilter>(
@@ -389,6 +369,7 @@ export function CourierResults({
       routeQuery: uiFilter.routeQuery,
       originRegionId: uiFilter.originRegionId,
       destinationRegionId: uiFilter.destinationRegionId,
+      destinationSystemId: uiFilter.toSystemId,
       destinationSpace: narrowsSpace(uiFilter.destinationSpace, spaceKinds)
         ? uiFilter.destinationSpace
         : null,
@@ -492,6 +473,8 @@ export function CourierResults({
   function changeFilter(next: CourierUiFilter) {
     setParams({
       'courier.q': next.routeQuery,
+      'courier.from': next.fromSystemId,
+      'courier.to': next.toSystemId,
       'courier.origin': next.originRegionId,
       'courier.dest': next.destinationRegionId,
       'courier.space': new Set(next.destinationSpace),
@@ -513,6 +496,9 @@ export function CourierResults({
     focusAfterCommit(resultsRef);
     changeFilter({
       ...uiFilter,
+      fromSystemId: null,
+      toSystemId: null,
+      maxPickupJumps: '',
       originRegionId: row.destination.regionId,
       destinationRegionId: row.origin.regionId,
     });
@@ -587,9 +573,11 @@ export function CourierResults({
         headerTooltip: t(
           pickup.jumpsStatus === 'no-origin'
             ? 'contractSearch.pickupJumpsNoOriginTooltip'
-            : currentSystem.source === 'picked'
-              ? 'contractSearch.pickupJumpsPickedTooltip'
-              : 'contractSearch.pickupJumpsTooltip'
+            : fromSystemId !== null
+              ? 'contractSearch.pickupJumpsFromTooltip'
+              : currentSystem.source === 'picked'
+                ? 'contractSearch.pickupJumpsPickedTooltip'
+                : 'contractSearch.pickupJumpsTooltip'
         ),
         width: '11ch',
         align: 'right',
@@ -605,7 +593,8 @@ export function CourierResults({
               ? 'contractSearch.pickupJumpsUnplacedHint'
               : 'contractSearch.pickupJumpsUnavailableHint',
             row.origin.systemId,
-            preferenceOverride
+            preferenceOverride,
+            fromSystemId
           ),
       },
       iskPerJump: {
@@ -700,6 +689,7 @@ export function CourierResults({
       pickup.jumpsStatus,
       pickupJumps,
       currentSystem.source,
+      fromSystemId,
     ]
   );
 
@@ -803,11 +793,9 @@ export function CourierResults({
       <CourierFilterBar
         filter={uiFilter}
         onChange={changeFilter}
-        myRegion={myRegion}
-        myRegionPending={myRegionPending}
-        onResolveMyRegion={resolveMyRegion}
-        originRegions={originRegions}
-        destinationRegions={destinationRegions}
+        currentSystemId={currentSystem.systemId}
+        toSystems={toSystems}
+        regionNames={regionNames}
         spaceKinds={spaceKinds}
         resultCount={displayRows.length}
         preference={preference}

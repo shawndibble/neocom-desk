@@ -171,6 +171,10 @@ describe('filterCourierContracts', () => {
     expect(ids({ destinationRegionId: THE_FORGE })).toEqual([2]);
   });
 
+  it('narrows to hauls arriving in one system', () => {
+    expect(ids({ destinationSystemId: JITA_SYSTEM })).toEqual([2]);
+  });
+
   it('excludes a haul whose destination never resolved from a destination-region filter', () => {
     const unresolved = routes([row({ contractId: 3, destinationLocationId: STRUCTURE })]);
 

@@ -14,8 +14,12 @@ import { DEFAULT_COURIER_FILTER } from './courierFilterPref';
 const DEFAULT: CourierUiFilter = { routeQuery: '', ...DEFAULT_COURIER_FILTER };
 const OFFERED: readonly SpaceKind[] = ['highsec', 'lowsec', 'nullsec'];
 const names = {
-  originRegions: [{ id: 10000002, name: 'The Forge' }],
-  destinationRegions: [{ id: 10000043, name: 'Domain' }],
+  fromSystemName: 'Jita',
+  toSystems: [{ id: 30002187, name: 'Amarr' }],
+  regionNames: new Map([
+    [10000002, 'The Forge'],
+    [10000043, 'Domain'],
+  ]),
   spaceKinds: OFFERED,
 };
 
@@ -37,6 +41,8 @@ describe('activeCourierFilters', () => {
   it('names each filter set, in the order a hauler reads a lane', () => {
     expect(
       pills({
+        fromSystemId: 30000142,
+        toSystemId: 30002187,
         originRegionId: 10000002,
         destinationRegionId: 10000043,
         destinationSpace: ['highsec', 'lowsec'],
@@ -49,6 +55,9 @@ describe('activeCourierFilters', () => {
         hideUncompletable: true,
       })
     ).toEqual([
+      ['From system', 'Jita'],
+      ['To system', 'Amarr'],
+      ['Pickup Range', formatCount(6)],
       ['From region', 'The Forge'],
       ['To region', 'Domain'],
       ['Destination space', 'Highsec, Lowsec'],
@@ -56,7 +65,6 @@ describe('activeCourierFilters', () => {
       ['Max collateral', formatIskCompact(1_000_000_000)],
       ['Max volume (m³)', formatCount(12_500)],
       ['Min days', formatCount(3)],
-      ['Max jumps to pickup', formatCount(6)],
       ['Pay vs going rate', 'Hide far above'],
       ['Hide risky routes', undefined],
     ]);
@@ -83,6 +91,8 @@ describe('activeCourierFilters', () => {
   it('each clear restores just its own default', () => {
     const filter: CourierUiFilter = {
       routeQuery: 'jita',
+      fromSystemId: 30000142,
+      toSystemId: 30002187,
       originRegionId: 10000002,
       destinationRegionId: 10000043,
       destinationSpace: ['highsec'],
@@ -95,7 +105,7 @@ describe('activeCourierFilters', () => {
       maxPickupJumps: '4',
     };
     const active = activeCourierFilters(filter, i18n.t, names);
-    expect(active).toHaveLength(10);
+    expect(active).toHaveLength(12);
     for (const pill of active) {
       const cleared = pill.clear(filter);
       expect(cleared.routeQuery).toBe('jita');

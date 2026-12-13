@@ -5,6 +5,8 @@ import { OVER_RATE_FILTERS, type OverRateFilter } from './overRateFilter';
 export const COURIER_FILTER_SETTING_KEY = 'contractSearchCourierFilter';
 
 export interface StoredCourierFilter {
+  fromSystemId: number | null;
+  toSystemId: number | null;
   originRegionId: number | null;
   destinationRegionId: number | null;
   destinationSpace: readonly SpaceKind[];
@@ -18,6 +20,8 @@ export interface StoredCourierFilter {
 }
 
 export const DEFAULT_COURIER_FILTER: StoredCourierFilter = {
+  fromSystemId: null,
+  toSystemId: null,
   originRegionId: null,
   destinationRegionId: null,
   destinationSpace: SPACE_KINDS,
@@ -48,6 +52,8 @@ export function parseStoredCourierFilter(raw: unknown): StoredCourierFilter | nu
   if (typeof r.minDays !== 'string') return null;
   if (r.maxPickupJumps !== undefined && typeof r.maxPickupJumps !== 'string') return null;
   return {
+    fromSystemId: typeof r.fromSystemId === 'number' ? r.fromSystemId : null,
+    toSystemId: typeof r.toSystemId === 'number' ? r.toSystemId : null,
     originRegionId: r.originRegionId as number | null,
     destinationRegionId: r.destinationRegionId as number | null,
     destinationSpace: r.destinationSpace as SpaceKind[],

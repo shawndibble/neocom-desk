@@ -1,13 +1,12 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import {
+  Button,
   FilterBar,
   FilterChip,
   FilterField,
   IskInput,
   SearchSelect,
-  type SearchSelectShortcut,
   Select,
   SelectContent,
   SelectItem,
@@ -20,79 +19,48 @@ import type { SpaceKind } from '@/engine/space';
 import {
   activeCourierFilters,
   type CourierUiFilter,
-  type MyRegion,
-  type RegionOption,
+  type SystemOption,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { OVER_RATE_FILTERS, type OverRateFilter } from '@/features/contractSearch/overRateFilter';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { ROUTE_PREFERENCE_LABEL_KEYS, ROUTE_PREFERENCES } from '@/features/route/routePreferences';
+import { SolarSystemPicker } from '@/features/route/SolarSystemPicker';
+import { useSystemName } from '@/features/route/useSolarSystems';
 
-function RegionFilterField({
-  label,
+function FromSystemField({
   value,
-  options,
+  currentSystemId,
   onChange,
-  shortcut,
 }: {
-  label: string;
   value: number | null;
-  options: RegionOption[];
-  onChange: (regionId: number | null) => void;
-  shortcut?: SearchSelectShortcut;
+  currentSystemId: number | null;
+  onChange: (systemId: number | null) => void;
 }) {
   const { t } = useTranslation();
+  const label = t('contractSearch.fromSystemLabel');
   return (
     <FilterField captionInline label={label}>
-      <SearchSelect
-        options={options}
-        value={value}
+      <SolarSystemPicker
+        value={value ?? currentSystemId}
         onChange={onChange}
-        allLabel={t('contractSearch.allRegions')}
-        searchPlaceholder={t('common.searchRegions')}
-        noResultsLabel={t('common.noRegionMatches')}
-        aria-label={label}
-        className="w-44"
-        shortcut={shortcut}
+        ariaLabel={label}
+        placeholder={t('contractSearch.currentSystem')}
+        footer={(close) =>
+          value !== null && (
+            <Button
+              size="sm"
+              onClick={() => {
+                onChange(null);
+                close();
+              }}
+            >
+              {t('contractSearch.useCurrentSystem')}
+            </Button>
+          )
+        }
       />
     </FilterField>
   );
-}
-
-function myRegionShortcut({
-  t,
-  state,
-  pending,
-  options,
-  onResolve,
-}: {
-  t: TFunction;
-  state: MyRegion;
-  pending: boolean;
-  options: RegionOption[];
-  onResolve: () => Promise<MyRegion>;
-}): SearchSelectShortcut {
-  const offered = (regionId: number) => options.some((option) => option.id === regionId);
-  const eligible = state.kind === 'region' && offered(state.regionId);
-  const disabled =
-    pending || state.kind === 'unavailable' || (state.kind === 'region' && !eligible);
-
-  const note =
-    state.kind === 'unavailable'
-      ? t('contractSearch.fromMyRegionUnavailable')
-      : state.kind === 'region' && !eligible
-        ? t('contractSearch.noHaulsFromMyRegion')
-        : null;
-
-  return {
-    label: t('contractSearch.fromMyRegion'),
-    disabled,
-    note,
-    onSelect: async () => {
-      if (state.kind === 'region') return state.regionId;
-      const resolved = await onResolve();
-      return resolved.kind === 'region' && offered(resolved.regionId) ? resolved.regionId : null;
-    },
-  };
 }
 
 function IskFilterField({
@@ -176,11 +144,9 @@ function RoutePreferenceField({
 interface CourierFilterBarProps {
   filter: CourierUiFilter;
   onChange: (filter: CourierUiFilter) => void;
-  myRegion: MyRegion;
-  myRegionPending: boolean;
-  onResolveMyRegion: () => Promise<MyRegion>;
-  originRegions: RegionOption[];
-  destinationRegions: RegionOption[];
+  currentSystemId: number | null;
+  toSystems: SystemOption[];
+  regionNames: ReadonlyMap<number, string>;
   spaceKinds: readonly SpaceKind[];
   preference: RoutePreferenceKind;
   onPreferenceChange: (preference: RoutePreferenceKind) => void;
@@ -191,11 +157,9 @@ interface CourierFilterBarProps {
 export function CourierFilterBar({
   filter,
   onChange,
-  myRegion,
-  myRegionPending,
-  onResolveMyRegion,
-  originRegions,
-  destinationRegions,
+  currentSystemId,
+  toSystems,
+  regionNames,
   spaceKinds,
   preference,
   onPreferenceChange,
@@ -203,6 +167,8 @@ export function CourierFilterBar({
   resultCount,
 }: CourierFilterBarProps) {
   const { t } = useTranslation();
+  const fromSystemName = useSystemName(filter.fromSystemId);
+  const toSystemLabel = t('contractSearch.toSystemLabel');
   const spaceField = (draft: CourierUiFilter, setDraft: (next: CourierUiFilter) => void) =>
     spaceKinds.length > 0 && (
       <FilterField captionInline label={t('contractSearch.destinationSpaceLabel')} stretch={false}>
@@ -236,8 +202,9 @@ export function CourierFilterBar({
       inline={spaceField}
       onChange={onChange}
       active={activeCourierFilters(filter, t, {
-        originRegions,
-        destinationRegions,
+        fromSystemName,
+        toSystems,
+        regionNames,
         spaceKinds,
       })}
       resultCount={resultCount}
@@ -255,24 +222,28 @@ export function CourierFilterBar({
     >
       {(draft, setDraft, surface) => (
         <>
-          <RegionFilterField
-            label={t('contractSearch.originRegionLabel')}
-            value={draft.originRegionId}
-            options={originRegions}
-            onChange={(originRegionId) => setDraft({ ...draft, originRegionId })}
-            shortcut={myRegionShortcut({
-              t,
-              state: myRegion,
-              pending: myRegionPending,
-              options: originRegions,
-              onResolve: onResolveMyRegion,
-            })}
+          <FromSystemField
+            value={draft.fromSystemId}
+            currentSystemId={currentSystemId}
+            onChange={(fromSystemId) => setDraft({ ...draft, fromSystemId })}
           />
-          <RegionFilterField
-            label={t('contractSearch.destinationRegionLabel')}
-            value={draft.destinationRegionId}
-            options={destinationRegions}
-            onChange={(destinationRegionId) => setDraft({ ...draft, destinationRegionId })}
+          <FilterField captionInline label={toSystemLabel}>
+            <SearchSelect
+              options={toSystems}
+              value={draft.toSystemId}
+              onChange={(toSystemId) => setDraft({ ...draft, toSystemId })}
+              allLabel={t('contractSearch.allSystems')}
+              searchPlaceholder={t('jumpRange.searchPlaceholder')}
+              noResultsLabel={t('jumpRange.noMatch')}
+              aria-label={toSystemLabel}
+              className="w-44"
+            />
+          </FilterField>
+          <NumericFilterField
+            label={t('contractSearch.pickupRangeLabel')}
+            value={draft.maxPickupJumps}
+            width="w-32"
+            onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
           />
           {surface === 'sheet' && spaceField(draft, setDraft)}
           <IskFilterField
@@ -298,12 +269,6 @@ export function CourierFilterBar({
             value={draft.minDays}
             width="w-24"
             onChange={(minDays) => setDraft({ ...draft, minDays })}
-          />
-          <NumericFilterField
-            label={t('contractSearch.maxPickupJumpsLabel')}
-            value={draft.maxPickupJumps}
-            width="w-24"
-            onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
           />
           <RoutePreferenceField value={preference} onChange={onPreferenceChange} />
           <FilterField captionInline label={t('contractSearch.overRateLabel')}>

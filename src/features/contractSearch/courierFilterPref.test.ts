@@ -9,6 +9,8 @@ import {
 } from './courierFilterPref';
 
 const NARROWED: StoredCourierFilter = {
+  fromSystemId: 30000142,
+  toSystemId: 30002187,
   originRegionId: 10000002,
   destinationRegionId: 10000043,
   destinationSpace: ['highsec', 'lowsec'],
@@ -35,6 +37,17 @@ describe('parseStoredCourierFilter', () => {
     const older: Record<string, unknown> = { ...NARROWED };
     delete older.maxPickupJumps;
     expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: '' });
+  });
+
+  it('keeps a record saved before From and To system existed', () => {
+    const older: Record<string, unknown> = { ...NARROWED };
+    delete older.fromSystemId;
+    delete older.toSystemId;
+    expect(parseStoredCourierFilter(older)).toEqual({
+      ...NARROWED,
+      fromSystemId: null,
+      toSystemId: null,
+    });
   });
 
   it('rejects an unknown space kind', () => {
