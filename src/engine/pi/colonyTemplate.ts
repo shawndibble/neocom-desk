@@ -88,5 +88,5 @@ export function colonyTemplate(
 }
 
 export function colonyTemplateJson(template: ColonyTemplate): string {
-  return JSON.stringify(template).replace(/(?<="Diam":)\d+(?=,)/, '$&.0');
+  return JSON.stringify(template).replace(/(?<="(?:Diam|La|Lo)":)\d+(?=[,}])/g, '$&.0');
 }

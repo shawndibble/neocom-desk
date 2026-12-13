@@ -127,4 +127,12 @@ describe('colonyTemplate', () => {
     expect(json).toContain('"Diam":8000.5,');
     expect(JSON.parse(json)).toEqual(template);
   });
+
+  it('writes a whole-number pin position with a decimal point too', () => {
+    const template = colonyTemplate(sampleColony(), pi, meta)!;
+    template.P[0] = { ...template.P[0], La: 2, Lo: 3 };
+    const json = colonyTemplateJson(template);
+    expect(json).toContain('"La":2.0,"Lo":3.0,');
+    expect(JSON.parse(json)).toEqual(template);
+  });
 });
