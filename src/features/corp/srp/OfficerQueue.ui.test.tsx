@@ -17,6 +17,16 @@ vi.mock('@/features/character/typeNames', () => ({
   loadTypeNames: async (ids: number[]) => new Map(ids.map((id) => [id, `Item${id}`])),
 }));
 
+vi.mock('@/esi/endpoints', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/esi/endpoints')>()),
+  getKillmail: vi.fn(),
+}));
+vi.mock('@/sde/loadSde', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sde/loadSde')>()),
+  loadFittingSlots: async () => ({ 519: 'low' }),
+  typeName: async (id: number) => `Hull ${id}`,
+  loadTypes: async () => ({}),
+}));
 vi.mock('@/app/GrantNote', () => ({ GrantNote: ({ title }: { title: string }) => <p>{title}</p> }));
 
 const mailResult = vi.hoisted(() => vi.fn());
@@ -24,7 +34,7 @@ vi.mock('./useSrpResultMail', () => ({ useSrpResultMail: () => mailResult }));
 
 import { OfficerQueue } from './OfficerQueue';
 import { PENDING_DEFAULT_COLUMNS, useVisiblePendingColumns } from './srpPendingColumns';
-import { setSrpMemberBackendOverride, type SrpMemberBackend } from './srpMemberBackend';
+import { getKillmail } from '@/esi/endpoints';
 import type { SrpClaimValues } from '../srpTypes';
 import type { SrpHistoryState, SrpQueueData } from './useSrpQueue';
 
@@ -104,19 +114,21 @@ beforeEach(() => {
 
 describe('OfficerQueue killmail and appraisal', () => {
   const HASH = 'a'.repeat(40);
-  afterEach(() => setSrpMemberBackendOverride(null));
 
   it('compares the lost ship with the doctrine fit in the detail, and opens the killmail over it', async () => {
-    setSrpMemberBackendOverride({
-      killmail: async (killmailId: number) => ({
-        killmail_id: killmailId,
+    vi.mocked(getKillmail).mockResolvedValue({
+      data: {
+        killmail_id: 1,
+        killmail_time: '2026-12-12T20:14:00Z',
+        solar_system_id: 30000142,
         victim: {
           ship_type_id: 10,
+          damage_taken: 5,
           items: [{ item_type_id: 519, flag: 11, quantity_destroyed: 1, singleton: 0 }],
         },
-        attackers: [{ final_blow: true, ship_type_id: 10 }],
-      }),
-    } as unknown as SrpMemberBackend);
+        attackers: [{ final_blow: true, ship_type_id: 10, damage_done: 5 }],
+      },
+    } as unknown as Awaited<ReturnType<typeof getKillmail>>);
     const data = setup([
       claim(1, {
         killmailHash: HASH,
@@ -136,9 +148,9 @@ describe('OfficerQueue killmail and appraisal', () => {
     const detail = await screen.findByRole('dialog');
     expect(await within(detail).findByText('+87.0%')).toBeInTheDocument();
     await userEvent.click(within(detail).getByRole('button', { name: 'Open killmail' }));
-    const modals = await screen.findAllByRole('dialog');
-    const killmail = modals[modals.length - 1]!;
-    expect(await within(killmail).findByRole('img', { name: 'Off doctrine' })).toBeInTheDocument();
+    const killmail = await screen.findByRole('dialog', { name: 'Killmail' });
+    expect(await within(killmail).findByText('Fit and cargo')).toBeInTheDocument();
+    expect(within(killmail).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(within(killmail).queryByRole('button', { name: 'File claim' })).toBeNull();
   });
 

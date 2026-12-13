@@ -23041,7 +23041,6 @@
     }
   },
   "srpKillmail": {
-    "close": "Close",
     "file": "File claim",
     "covered": "Covered",
     "officerWillReview": "An officer will review your claim",
@@ -23051,25 +23050,13 @@
     "offDoctrine_other": "{{count}} modules off doctrine. You can still file; an officer will see this.",
     "offDoctrineMissing": "Your fit is missing doctrine modules. You can still file; an officer will see this.",
     "checkedAgainst": "Fit checked against {{name}}",
-    "system": "System",
-    "lost": "Lost",
+    "claimed": "Claimed",
     "killmailValue": "Killmail value",
     "hullFit": "Hull / fit",
-    "attackers": "Attackers",
-    "attackersFinalBlow": "{{count}} · final blow {{ship}}",
-    "fitFailed": "Couldn't load this fit",
-    "noFit": "Nothing was fitted",
-    "slot": {
-      "high": "High",
-      "medium": "Mid",
-      "low": "Low",
-      "rig": "Rig",
-      "subsystem": "Subsystem",
-      "drone": "Drones"
-    },
     "mark": {
       "doctrine": "Doctrine",
-      "off": "Off doctrine"
+      "off": "Off doctrine",
+      "offSome": "{{off}} of {{quantity}} off doctrine"
     },
     "openKillmail": "Open killmail",
     "appraisal": {

@@ -40,6 +40,7 @@ import { ChangeAmountDialog, RejectClaimDialog } from './OfficerDialogs';
 import { SrpActivityFeed } from './SrpActivityFeed';
 import { SrpBulkBar } from './SrpBulkBar';
 import { SrpExportButton } from './SrpExportControls';
+import { OfficerKillmailModal } from './OfficerKillmailModal';
 import { SrpClaimDetail } from './SrpClaimDetail';
 import { OfficerRowMenu } from './OfficerRowMenu';
 import {
@@ -89,6 +90,7 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   const [selection, setSelection] = useState<number[]>([]);
   const [typed, setTyped] = useState<Record<number, string>>({});
   const [rejecting, setRejecting] = useState<SrpClaim | null>(null);
+  const [killmailId, setKillmailId] = useState<number | null>(null);
   const [changing, setChanging] = useState<SrpClaim | null>(null);
   const [paying, setPaying] = useState<SrpClaim | null>(null);
   const selfCharacterId = useActiveCharacter((s) => s.activeCharacterId);
@@ -112,6 +114,7 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   const ticked = pruneSelection(selection, selectable);
   const owed = sumAmounts(split.owed);
   const open = [...ready.claims, ...closed].find((c) => c.killmailId === openId) ?? null;
+  const killmailClaim = [...ready.claims, ...closed].find((c) => c.killmailId === killmailId);
 
   const loadHistory = data.loadHistory;
   useEffect(() => {
@@ -239,6 +242,7 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
     onType: (id, text) => setTyped((prev) => ({ ...prev, [id]: text })),
     onApprove: approve,
     onReject: setRejecting,
+    onKillmail: (claim) => setKillmailId(claim.killmailId),
     onMarkPaid: setPaying,
     selfCharacterId,
     onCopy: copy,
@@ -442,6 +446,14 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
           loadValues={data.claimValues}
           onClose={() => setOpenId(null)}
           onChangeAmount={setChanging}
+        />
+      )}
+      {killmailClaim?.killmailHash && (
+        <OfficerKillmailModal
+          claim={{ ...killmailClaim, killmailHash: killmailClaim.killmailHash }}
+          ctx={ctx}
+          loadValues={data.claimValues}
+          onClose={() => setKillmailId(null)}
         />
       )}
       {rejecting && (

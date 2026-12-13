@@ -4,7 +4,7 @@ import { Button, LiveNote, Modal, Spinner } from '@/components/ui';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { InlineError } from '@/components/ui/InlineError';
 import type { Fitting } from '@/engine/fittings/types';
-import type { KillItemGroup } from '@/engine/losses/killItems';
+import type { KillItemGroup, KillItemLine } from '@/engine/losses/killItems';
 import { isPodTypeId } from '@/engine/podTypes';
 import { cx } from '@/lib/cx';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
@@ -27,6 +27,9 @@ export interface KillmailDialogProps {
   onBack?: () => void;
   onClose: () => void;
   onOpenFit: (fitting: Fitting) => void;
+  summary?: ReactNode;
+  itemMarks?: (items: readonly KillItemGroup[]) => (line: KillItemLine) => ReactNode;
+  actions?: ReactNode;
 }
 
 export function KillmailDialog({
@@ -40,6 +43,9 @@ export function KillmailDialog({
   onBack,
   onClose,
   onOpenFit,
+  summary,
+  itemMarks,
+  actions,
 }: KillmailDialogProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
@@ -65,26 +71,33 @@ export function KillmailDialog({
       titleActions={titleActions}
       placement={phone ? 'sheet-full' : 'wide'}
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <ExternalLink href={killZkillUrl(killmailId)} className="text-xs">
             {t('travel.killReport.zkill')}
           </ExternalLink>
           {openFailed && <InlineError>{t('travel.pilot.recent.openFailed')}</InlineError>}
-          {fitting !== null && (
-            <Button
-              variant="primary"
-              aria-disabled={stale || undefined}
-              onClick={() => {
-                if (!stale) onOpenFit(fitting);
-              }}
-            >
-              {t('travel.pilot.recent.openInFittings')}
-            </Button>
-          )}
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {fitting !== null && (
+              <Button
+                variant={actions ? 'ghost' : 'primary'}
+                className="whitespace-nowrap"
+                aria-disabled={stale || undefined}
+                onClick={() => {
+                  if (!stale) onOpenFit(fitting);
+                }}
+              >
+                {t('travel.pilot.recent.openInFittings')}
+              </Button>
+            )}
+            {actions}
+          </div>
         </div>
       }
     >
       <div inert={stale} aria-busy={stale} className={cx(stale && 'opacity-50')}>
+        {(read === undefined || !read.ok || typeLabel === null) && summary !== undefined && (
+          <div className="mb-3">{summary}</div>
+        )}
         {read === undefined || typeLabel === null ? (
           <Spinner block="page" label={t('travel.pilot.recent.fitLoading')} />
         ) : !read.ok ? (
@@ -97,6 +110,8 @@ export function KillmailDialog({
             fitPrice={fitPrice}
             zkbValue={zkbValue}
             typeLabel={typeLabel}
+            summary={summary}
+            itemMarks={itemMarks}
           />
         )}
       </div>
@@ -111,7 +126,11 @@ function KillmailReport({
   fitPrice,
   zkbValue,
   typeLabel,
+  summary,
+  itemMarks,
 }: {
+  summary: ReactNode;
+  itemMarks: KillmailDialogProps['itemMarks'];
   detail: KillmailDetail;
   items: readonly KillItemGroup[];
   pricing: LossPricing | undefined;
@@ -123,13 +142,16 @@ function KillmailReport({
   return (
     <div className="space-y-3">
       <KillHero detail={detail} report={report} fitPrice={fitPrice} typeLabel={typeLabel} />
+      {summary}
       <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />
-          <LossSummary detail={detail} zkbValue={zkbValue} pricing={pricing} />
+          {summary === undefined && (
+            <LossSummary detail={detail} zkbValue={zkbValue} pricing={pricing} />
+          )}
         </div>
         <div className="min-w-0">
-          <KillItems groups={items} typeLabel={typeLabel} />
+          <KillItems groups={items} typeLabel={typeLabel} mark={itemMarks?.(items)} />
         </div>
       </div>
     </div>

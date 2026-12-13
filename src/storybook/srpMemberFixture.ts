@@ -199,24 +199,6 @@ export function createSrpMemberFixture(
         },
       };
     },
-    killmail: async (killmailId) => ({
-      killmail_id: killmailId,
-      killmail_time: new Date(now - DAY_MS).toISOString(),
-      solar_system_id: JITA,
-      victim: {
-        ship_type_id: HURRICANE,
-        items: [
-          { item_type_id: 2420, flag: 27, quantity_destroyed: 1, singleton: 0 },
-          { item_type_id: 2420, flag: 28, quantity_dropped: 1, singleton: 0 },
-          { item_type_id: 519, flag: 11, quantity_destroyed: 1, singleton: 0 },
-          { item_type_id: 519, flag: 12, quantity_destroyed: 1, singleton: 0 },
-          { item_type_id: 31055, flag: 92, quantity_destroyed: 1, singleton: 0 },
-          { item_type_id: 2488, flag: 87, quantity_destroyed: 5, singleton: 0 },
-          { item_type_id: 34, flag: 5, quantity_dropped: 1000, singleton: 0 },
-        ],
-      },
-      attackers: [{ final_blow: true, ship_type_id: GILA }, { ship_type_id: CERBERUS }],
-    }),
     status: async () => status,
     claims: async () => claims,
     lostLosses: async () => losses,

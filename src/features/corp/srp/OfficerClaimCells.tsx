@@ -1,10 +1,11 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Button, Checkbox, IskInput, Tooltip } from '@/components/ui';
+import { Button, Checkbox, IskInput, textActionClassName, Tooltip } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { formatIsk } from '@/lib/isk';
+import { killZkillUrl } from '@/lib/zkillboard';
 import type { SrpClaim } from '../srpClaimTypes';
 import {
   approveBlockedReason,
@@ -44,9 +45,19 @@ export function Pilot({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContex
     <span className="block min-w-0">
       <span className="font-semibold wrap-anywhere">{claim.characterName}</span>
       <span className="block text-xs">
-        <ExternalLink href={`https://zkillboard.com/kill/${claim.killmailId}/`}>
-          {ctx.t('srp.officer.killmailLink')}
-        </ExternalLink>
+        {claim.killmailHash ? (
+          <button
+            type="button"
+            className={textActionClassName()}
+            onClick={() => ctx.onKillmail(claim)}
+          >
+            {ctx.t('srp.officer.killmailLink')}
+          </button>
+        ) : (
+          <ExternalLink href={killZkillUrl(claim.killmailId)}>
+            {ctx.t('srp.officer.killmailLink')}
+          </ExternalLink>
+        )}
       </span>
     </span>
   );
