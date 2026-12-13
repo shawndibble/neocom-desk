@@ -47,7 +47,13 @@ function FleetPilotActions() {
   );
 }
 
-function FleetOpsTab({ fleets }: { fleets: NonNullable<InfoSubject['fleets']> }) {
+function FleetOpsTab({
+  fleets,
+  name,
+}: {
+  fleets: NonNullable<InfoSubject['fleets']>;
+  name: string;
+}) {
   return (
     <NewComponent name="FleetOpsInfoTab">
       <div className="space-y-3">
@@ -68,7 +74,9 @@ function FleetOpsTab({ fleets }: { fleets: NonNullable<InfoSubject['fleets']> })
               id: 'theirs',
               header: fleets.theirsHeader,
               stackAffix:
-                fleets.theirsHeader === 'Pilots seen' ? { after: ' pilots' } : { before: 'them ' },
+                fleets.theirsHeader === 'Pilots seen'
+                  ? { after: ' pilots' }
+                  : { before: `${name} ` },
               render: (op) => op.theirs,
             },
             {
@@ -126,7 +134,7 @@ export function FleetShowInfo({
         />
         <TabPanel tabsId={tabsId} tabId={tab}>
           {tab === 'fleets' && subject.fleets ? (
-            <FleetOpsTab fleets={subject.fleets} />
+            <FleetOpsTab fleets={subject.fleets} name={subject.name.split(' ')[0]!} />
           ) : (
             <div className="flex items-center gap-3">
               {subject.characterId !== undefined && (

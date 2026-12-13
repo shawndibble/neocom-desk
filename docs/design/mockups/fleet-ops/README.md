@@ -55,7 +55,7 @@ Full Vetting is not repeated per fleet: it asks for wallet, mail and contracts.
 
 ## Phone cards
 
-On a phone every table becomes a compact card: name on the first line with the one figure that matters on its right, then one line of detail. This uses `DataTable`'s existing `stackLayout="dense"`; no new component. Columns a phone does not need are dropped with `usePhoneColumns`, because `phoneHidden` alone does nothing in card view.
+On a phone every table becomes a compact card: name on the first line with the one figure that matters on its right, then one line of detail. This uses `DataTable`'s existing `stackLayout="dense"`; no new component. Columns a phone does not need are filtered out before the table gets them (`usePhoneColumns`), because `phoneHidden` applies only to the table layout, not to cards.
 
 | Cards | On the card | Pattern taken from |
 |---|---|---|
@@ -147,3 +147,11 @@ Orange dashed boxes mark components that do not exist yet. Portraits show "?" be
 **Alerts:** [feed-phone](screens/mockups-fleetappalerts--feed-phone.png), [feed](screens/mockups-fleetappalerts--feed.png), [settings-phone](screens/mockups-fleetappalerts--settings-phone.png), [settings](screens/mockups-fleetappalerts--settings.png)
 
 **Settings, FAQ, delete data:** [delete-data-phone](screens/mockups-fleetappsettings--delete-data-phone.png), [delete-data](screens/mockups-fleetappsettings--delete-data.png), [faq-phone](screens/mockups-fleetappsettings--faq-phone.png), [faq](screens/mockups-fleetappsettings--faq.png), [permissions-phone](screens/mockups-fleetappsettings--permissions-phone.png), [permissions](screens/mockups-fleetappsettings--permissions.png)
+
+## Today and proposed
+
+| Page | Today | Proposed |
+|---|---|---|
+| Communities | [today](today/pages-communities--list-1440.png) | [Fleet ops tab](screens/mockups-fleetappcommunity--ops-tab.png) |
+| SRP, pilot | [today](today/pages-srp--main-1440.png) | [filing with an op](screens/mockups-fleetappsrp--file-on-op.png) |
+| SRP, officer queue | [today](today/pages-corpsrpofficer--queue-1440.png) | [queue with flag](screens/mockups-fleetappsrp--queue.png) |

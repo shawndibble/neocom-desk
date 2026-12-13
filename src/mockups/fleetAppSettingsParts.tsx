@@ -80,6 +80,7 @@ export function FleetFaqEntry() {
             <StoreList>
               <li>Ops you create: title, time, form-up, doctrine and who can see them.</li>
               <li>Your sign-ups: role and ship.</li>
+              <li>If you choose server tracking: your fleet-read sign-in, until the op ends.</li>
               <li>Waitlist entries, with the fit you chose to share. Removed when the op ends.</li>
               <li>
                 Attendance: when you were in a tracked fleet, your ship and system.{' '}

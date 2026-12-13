@@ -20,7 +20,7 @@ const UPCOMING_TABLE: TableModel = {
   fitWidth: true,
   columns: [
     { key: 'op', label: 'Op', nameFloor: true, grow: true, priority: 0, minWidth: 112 },
-    { key: 'when', label: 'When', priority: 1, minWidth: 96 },
+    { key: 'when', label: 'When (EVE)', priority: 1, minWidth: 104 },
     { key: 'signed', label: 'Signed up', align: 'end', priority: 2 },
   ],
   rows: UPCOMING.map((op) => ({
@@ -34,7 +34,7 @@ const CORP_TABLE: TableModel = {
   fitWidth: true,
   columns: [
     { key: 'op', label: 'Op', nameFloor: true, grow: true, priority: 0, minWidth: 112 },
-    { key: 'when', label: 'When', priority: 1, minWidth: 96 },
+    { key: 'when', label: 'When (EVE)', priority: 1, minWidth: 104 },
     { key: 'fc', label: 'FC', priority: 3 },
     { key: 'signed', label: 'Signed up', align: 'end', priority: 2 },
   ],
