@@ -784,7 +784,8 @@ describe('OrderDetailModal', () => {
 
       expect(screen.getByText('Lower price or wait out other sellers.')).toBeInTheDocument();
       expect(screen.queryByText('Do not chase this one')).not.toBeInTheDocument();
-      expect(screen.getByText('Cheapest here').nextElementSibling).toHaveTextContent('450.00');
+      expect(screen.queryByText('Cheapest here')).not.toBeInTheDocument();
+      expect(screen.getByText(/Station cheapest is 450\.00/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Copy 449.90' })).toBeInTheDocument();
       expect(
         screen.getByText(

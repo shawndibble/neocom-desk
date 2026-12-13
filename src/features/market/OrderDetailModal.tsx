@@ -140,6 +140,11 @@ export function OrderDetailContent({
     }
   })();
 
+  const headerQuotesStation =
+    !advice.verdict &&
+    ((advice.summary?.kind === 'undercut' && advice.summary.scope === 'station') ||
+      (advice.summary?.kind === 'outbid' && row.worstScope === 'station'));
+
   const phoneCopy = isPhone && copyPrice !== null && (
     <CopyPriceButton price={copyPrice} className="w-full" />
   );
@@ -169,14 +174,16 @@ export function OrderDetailContent({
             label={t('market.orders.detail.chipYourPrice')}
             value={formatMarketIsk(row.price)}
           />
-          <StatChip
-            label={t(
-              row.isBuyOrder
-                ? 'market.orders.detail.chipTopBidHere'
-                : 'market.orders.detail.chipCheapestHere'
-            )}
-            value={cheapestHere}
-          />
+          {!headerQuotesStation && (
+            <StatChip
+              label={t(
+                row.isBuyOrder
+                  ? 'market.orders.detail.chipTopBidHere'
+                  : 'market.orders.detail.chipCheapestHere'
+              )}
+              value={cheapestHere}
+            />
+          )}
           {keep !== null && (
             <StatChip
               label={t('market.orders.detail.chipYouKeep')}

@@ -315,7 +315,7 @@ describe('buildOpenOrderRows — worstScope and deep undercut', () => {
     expect(row.worstScope).toBe('station');
   });
 
-  it('wins outright with a deep result even when the deep check found nothing and station.beatsMe is true (the second trap)', () => {
+  it('lets a clean deep result clear a rival the price summary still reports', () => {
     const deepCompetition = new Map([
       [
         1,
@@ -339,10 +339,37 @@ describe('buildOpenOrderRows — worstScope and deep undercut', () => {
         deepCompetition,
       })
     );
-    expect(row.station.beatsMe).toBe(true);
+    expect(row.station).toEqual({ bestPrice: 1000, beatsMe: false, gapIsk: 0, gapPct: 0 });
     expect(row.deepUndercut).not.toBeNull();
     expect(row.deepUndercut?.worst).toBeNull();
     expect(row.worstScope).toBeNull();
+  });
+
+  it('takes the station price from the live book over the older aggregate', () => {
+    const deepCompetition = new Map([
+      [
+        1,
+        deepEntry([
+          {
+            orderId: 2,
+            price: 900,
+            locationId: 60003760,
+            systemId: 30000142,
+            volumeRemain: 5,
+            isBuyOrder: false,
+          },
+        ]),
+      ],
+    ]);
+    const row = firstRow(
+      baseInput({
+        stationPrices: new Map([
+          ['60003760:100', { sellMin: 950, buyMax: null, sellVolume: 5, buyVolume: 0 }],
+        ]),
+        deepCompetition,
+      })
+    );
+    expect(row.station).toEqual({ bestPrice: 900, beatsMe: true, gapIsk: 100, gapPct: 10 });
   });
 
   it('falls back to station when a clean deep result was TRUNCATED and station.beatsMe is true — a partial book is not proof of a clean order', () => {
@@ -404,7 +431,7 @@ describe('buildOpenOrderRows — worstScope and deep undercut', () => {
         deepCompetition,
       })
     );
-    expect(row.station.beatsMe).toBe(true);
+    expect(row.station.beatsMe).toBe(false);
     expect(row.deepUndercut?.worst).toBeNull();
     expect(row.worstScope).toBeNull();
   });
