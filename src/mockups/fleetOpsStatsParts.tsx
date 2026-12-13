@@ -1,3 +1,4 @@
+import { usePhoneSort } from './fleetSort';
 import { usePhoneColumns } from './fleetPhoneColumns';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -177,6 +178,11 @@ export function FleetOpsStats() {
   const [archived, setArchived] = useState<ReadonlySet<string>>(new Set(['Sol Imari']));
   const regulars = usePhoneColumns(regularColumns);
   const quiet = REGULARS.filter((r) => r.ops30 === 0 && !archived.has(r.name));
+  const activeRows = REGULARS.filter((r) => r.ops30 > 0);
+  const regularSort = usePhoneSort(regulars, activeRows, { columnId: 'ops30', direction: 'desc' });
+  const quietShown = quietColumns((name) => setArchived(new Set([...archived, name])));
+  const quietSort = usePhoneSort(quietShown, quiet, { columnId: 'last', direction: 'desc' });
+  const fcSort = usePhoneSort(fcColumns, FCS);
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <Link to="/fleets" className={entityLinkClassName('text-sm')}>
@@ -206,27 +212,31 @@ export function FleetOpsStats() {
           { label: 'Gone quiet', value: String(quiet.length) },
         ]}
       />
-      <Panel title="Regulars" padded={false}>
+      <Panel title="Regulars" actions={regularSort.picker} padded={false}>
         <DataTable
-          mobileSort
+          {...regularSort.table}
           label="Regulars"
           stackLayout="dense"
           columns={regulars}
-          rows={REGULARS.filter((r) => r.ops30 > 0)}
+          rows={activeRows}
           rowKey={(r) => r.name}
-          defaultSort={{ columnId: 'ops30', direction: 'desc' }}
         />
       </Panel>
-      <Panel title="Gone quiet" meta="Seen in the last 90 days, not in the last 30" padded={false}>
+      <Panel
+        title="Gone quiet"
+        meta="Seen in the last 90 days, not in the last 30"
+        metaOwnRow
+        actions={quietSort.picker}
+        padded={false}
+      >
         <NewComponent name="GoneQuietList">
           <DataTable
-            mobileSort
+            {...quietSort.table}
             label="Gone quiet"
             stackLayout="dense"
-            columns={quietColumns((name) => setArchived(new Set([...archived, name])))}
+            columns={quietShown}
             rows={quiet}
             rowKey={(r) => r.name}
-            defaultSort={{ columnId: 'last', direction: 'desc' }}
           />
           {archived.size > 0 && (
             <div className="border-t border-line px-3 py-2">
@@ -237,9 +247,9 @@ export function FleetOpsStats() {
           )}
         </NewComponent>
       </Panel>
-      <Panel title="FCs" padded={false}>
+      <Panel title="FCs" actions={fcSort.picker} padded={false}>
         <DataTable
-          mobileSort
+          {...fcSort.table}
           label="FC stats"
           stackLayout="dense"
           columns={fcColumns}

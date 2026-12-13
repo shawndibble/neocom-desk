@@ -1,3 +1,4 @@
+import { usePhoneSort } from './fleetSort';
 import { usePhoneColumns } from './fleetPhoneColumns';
 import { useState } from 'react';
 import {
@@ -78,6 +79,7 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
   const tabsId = useTabsId();
   const rows = empty ? [] : COMMUNITY_OPS;
   const columns = usePhoneColumns(opColumns);
+  const { table, picker } = usePhoneSort(columns, rows);
   return (
     <div className="mx-auto max-w-page space-y-3 p-4">
       <h1 className="text-lg font-semibold">Night Shift Miners</h1>
@@ -101,9 +103,12 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
           <Panel
             title="Fleet ops"
             actions={
-              <Button size="sm" variant="primary">
-                New op
-              </Button>
+              <>
+                {rows.length > 1 && picker}
+                <Button size="sm" variant="primary">
+                  New op
+                </Button>
+              </>
             }
             padded={rows.length === 0}
           >
@@ -114,7 +119,7 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
               />
             ) : (
               <DataTable
-                mobileSort
+                {...table}
                 label="Fleet ops"
                 rows={rows}
                 rowKey={(op) => op.id}

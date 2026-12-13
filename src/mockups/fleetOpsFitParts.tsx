@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Button,
   buttonClassName,
   Checkbox,
   Field,
   Fields,
   IconButton,
-  NativeSelect,
   plainTextActionClassName,
   Popover,
   PopoverContent,
   PopoverTrigger,
   Radio,
+  SearchSelect,
   SegmentedControl,
   StandingIcon,
   TextArea,
@@ -21,6 +22,7 @@ import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
 import { Well } from '@/components/ui/Well';
 import { cx } from '@/lib/cx';
+import { useIsPhone } from '@/lib/useIsPhone';
 import {
   DOCTRINE_FITS,
   STANDINGS,
@@ -29,6 +31,7 @@ import {
   type SkillResult,
 } from './fleetOpsFixtures';
 import { NewComponent } from './NewComponent';
+import { useFitSearch } from './fleetFitSearch';
 import { ShipName } from './fleetOpsSharedParts';
 
 const MATCH = {
@@ -80,32 +83,89 @@ export function DoctrineMark({ match, ship }: { match: DoctrineMatch; ship: stri
   );
 }
 
+function MissingSkills({
+  skills,
+  canFly = [],
+  short,
+}: {
+  skills: readonly string[];
+  canFly?: readonly string[];
+  short: boolean;
+}) {
+  const phone = useIsPhone();
+  const noun = skills.length === 1 ? 'skill' : 'skills';
+  const label = `${skills.length} ${noun} ${short ? 'short' : 'missing'}`;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        {phone ? (
+          <IconButton
+            size="sm"
+            variant="plain"
+            label={label}
+            icon={<Icon.Skills className="text-warning" />}
+          />
+        ) : (
+          <button type="button" className={plainTextActionClassName('py-1 text-xs text-warning')}>
+            {label}
+          </button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent
+        collisionPadding={8}
+        aria-label="Missing skills"
+        className="w-64 max-w-[calc(100vw-1rem)] space-y-2 p-3 text-sm"
+      >
+        <p className="font-semibold">Skills to train</p>
+        <ul className="space-y-1">
+          {skills.map((skill) => (
+            <li key={skill}>{skill}</li>
+          ))}
+        </ul>
+        {canFly.length > 0 && (
+          <p className="text-xs text-text-dim">Can fly now: {canFly.join(', ')}</p>
+        )}
+        <Button size="sm">Add to skill plan</Button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function CanFlyMark({ label }: { label: string }) {
+  const phone = useIsPhone();
+  if (!phone) return <Pill tone="success">{label}</Pill>;
+  return (
+    <IconButton
+      size="sm"
+      variant="plain"
+      label="Can fly"
+      tooltip="Can fly"
+      openOnTap
+      icon={<Icon.Ships className="text-success" />}
+    />
+  );
+}
+
 export function SkillCheck({ result }: { result: SkillResult }) {
-  if (result.state === 'ok') return <Pill tone="success">Can fly it</Pill>;
-  if (result.state === 'not-shared') return <Pill>Skills not shared</Pill>;
+  const phone = useIsPhone();
+  if (result.state === 'ok') return <CanFlyMark label="Can fly it" />;
+  if (result.state === 'not-shared')
+    return phone ? (
+      <IconButton
+        size="sm"
+        variant="plain"
+        label="Skills not shared"
+        tooltip="Skills not shared"
+        openOnTap
+        icon={<Icon.Skills className="text-text-dim" />}
+      />
+    ) : (
+      <Pill>Skills not shared</Pill>
+    );
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <Popover>
-        <PopoverTrigger asChild>
-          <button type="button" className={plainTextActionClassName('py-1 text-xs text-warning')}>
-            {result.skills.length === 1
-              ? '1 skill missing'
-              : `${result.skills.length} skills missing`}
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          collisionPadding={8}
-          aria-label="Missing skills"
-          className="w-64 p-3 text-sm"
-        >
-          <ul className="space-y-1">
-            {result.skills.map((skill) => (
-              <li key={skill}>{skill}</li>
-            ))}
-          </ul>
-        </PopoverContent>
-      </Popover>
-      {result.canFly.length > 0 && (
+      <MissingSkills skills={result.skills} canFly={result.canFly} short={false} />
+      {!phone && result.canFly.length > 0 && (
         <span className="text-xs text-text-dim">Can fly: {result.canFly.join(', ')}</span>
       )}
     </span>
@@ -129,22 +189,21 @@ export function FitDetail({ fit }: { fit: MockDoctrineFit }) {
       {fit.missingSkills.length > 0 && (
         <p className="text-warning">You are missing: {fit.missingSkills.join(', ')}</p>
       )}
-      <Link to="/fittings" className={buttonClassName({ size: 'sm' })}>
-        Open in Fittings
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link to="/fittings" className={buttonClassName({ size: 'sm' })}>
+          Open in Fittings
+        </Link>
+        {fit.missingSkills.length > 0 && <Button size="sm">Add to skill plan</Button>}
+      </div>
     </div>
   );
 }
 
 export function FlyPill({ fit }: { fit: MockDoctrineFit }) {
   return fit.missingSkills.length === 0 ? (
-    <Pill tone="success">Can fly</Pill>
+    <CanFlyMark label="Can fly" />
   ) : (
-    <Pill tone="warning">
-      {fit.missingSkills.length === 1
-        ? '1 skill short'
-        : `${fit.missingSkills.length} skills short`}
-    </Pill>
+    <MissingSkills skills={fit.missingSkills} short />
   );
 }
 
@@ -156,9 +215,30 @@ Magnetic Field Stabilizer II
 Large Shield Extender II
 250mm Railgun II`;
 
-export function FitPicker({ initialSource = 'doctrine' }: { initialSource?: FitSource }) {
+const SAVED_FITTINGS = [
+  'Ferox: Home defence',
+  'Basilisk: Logi',
+  'Drake: Ratting',
+  'Vexor: Exploration',
+  'Retriever: Belt mining',
+  'Sabre: Bubbles',
+  'Claymore: Shield boosts',
+  'Heron: Probing',
+  'Orca: Fleet support',
+  'Vagabond: Roam',
+].map((name, index) => ({ id: `saved-${index}`, name }));
+
+export function FitPicker({
+  initialSource = 'doctrine',
+  fits = DOCTRINE_FITS,
+}: {
+  initialSource?: FitSource;
+  fits?: readonly MockDoctrineFit[];
+}) {
+  const { shown, search } = useFitSearch(fits);
   const [source, setSource] = useState<FitSource>(initialSource);
   const [picked, setPicked] = useState('basilisk');
+  const [saved, setSaved] = useState<string | null>('saved-0');
   return (
     <NewComponent name="FitPicker">
       <div className="space-y-3">
@@ -176,35 +256,46 @@ export function FitPicker({ initialSource = 'doctrine' }: { initialSource?: FitS
           />
         </fieldset>
         {source === 'doctrine' && (
-          <ul className="divide-y divide-line rounded-xs border border-line">
-            {DOCTRINE_FITS.map((fit) => (
-              <li key={fit.id} className="space-y-2 px-3 py-2">
-                <label className={cx('flex items-center gap-2 text-sm', tappableRowClassName)}>
-                  <Radio
-                    name="doctrine-fit"
-                    checked={picked === fit.id}
-                    onChange={() => setPicked(fit.id)}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <ShipName typeId={fit.typeId} name={fit.hull} />
-                    <span className="block text-xs text-text-dim">
-                      {fit.name} · {fit.role}
-                    </span>
-                  </span>
-                  <FlyPill fit={fit} />
-                </label>
-                {picked === fit.id && <FitDetail fit={fit} />}
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-2">
+            {search}
+            <ul className="max-h-96 divide-y divide-line overflow-y-auto rounded-xs border border-line">
+              {shown.map((fit) => (
+                <li key={fit.id} className="space-y-2 px-3 py-2">
+                  <div className="flex items-center gap-2 text-sm">
+                    <label
+                      className={cx('flex min-w-0 flex-1 items-center gap-2', tappableRowClassName)}
+                    >
+                      <Radio
+                        name="doctrine-fit"
+                        checked={picked === fit.id}
+                        onChange={() => setPicked(fit.id)}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <ShipName typeId={fit.typeId} name={fit.hull} />
+                        <span className="block text-xs text-text-dim">
+                          {fit.name} · {fit.role}
+                        </span>
+                      </span>
+                    </label>
+                    <FlyPill fit={fit} />
+                  </div>
+                  {picked === fit.id && <FitDetail fit={fit} />}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {source === 'saved' && (
           <Fields variant="stacked">
-            <Field label="Fitting" htmlFor="fit-saved">
-              <NativeSelect id="fit-saved" defaultValue="ferox">
-                <option value="ferox">Ferox: Home defence</option>
-                <option value="basi">Basilisk: Logi</option>
-              </NativeSelect>
+            <Field label="Fitting">
+              <SearchSelect
+                aria-label="Fitting"
+                searchPlaceholder="Search your fittings"
+                noResultsLabel="No fitting matches"
+                options={SAVED_FITTINGS}
+                value={saved}
+                onChange={setSaved}
+              />
             </Field>
           </Fields>
         )}

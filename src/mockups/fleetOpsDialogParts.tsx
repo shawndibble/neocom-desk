@@ -20,6 +20,7 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { NewComponent } from './NewComponent';
 import {
   DOCTRINE_FITS,
+  type MockDoctrineFit,
   FLEET_CAP,
   OP_TYPES,
   OPS,
@@ -27,6 +28,7 @@ import {
   type OpType,
 } from './fleetOpsFixtures';
 import { FitPicker, type FitSource } from './fleetOpsFitParts';
+import { useFitSearch } from './fleetFitSearch';
 import { ShipName } from './fleetOpsSharedParts';
 
 const AUDIENCE_CHOICES: readonly { id: OpAudience; label: string; hint: string }[] = [
@@ -142,7 +144,8 @@ function CalendarEventLink({ initial }: { initial: boolean }) {
   );
 }
 
-function DoctrinePicker() {
+function DoctrinePicker({ fits }: { fits: readonly MockDoctrineFit[] }) {
+  const { shown, search } = useFitSearch(fits);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(
     new Set(['ferox', 'basilisk', 'claymore', 'sabre'])
   );
@@ -150,10 +153,11 @@ function DoctrinePicker() {
     <NewComponent name="DoctrineFitPicker">
       <fieldset className="space-y-2">
         <legend className="mb-1 text-xs text-text-dim">
-          Ships allowed (none ticked means any ship)
+          Ships allowed, {chosen.size} ticked (none means any ship)
         </legend>
-        <ul className="divide-y divide-line rounded-xs border border-line">
-          {DOCTRINE_FITS.map((fit) => (
+        {search}
+        <ul className="max-h-96 divide-y divide-line overflow-y-auto rounded-xs border border-line">
+          {shown.map((fit) => (
             <li key={fit.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
               <label className={cx('flex min-w-0 flex-1 items-center gap-2', tappableRowClassName)}>
                 <Checkbox
@@ -196,9 +200,11 @@ function DoctrinePicker() {
 export function OpDialog({
   edit = false,
   type: initialType = 'combat',
+  fits = DOCTRINE_FITS,
 }: {
   edit?: boolean;
   type?: OpType;
+  fits?: readonly MockDoctrineFit[];
 }) {
   const op = edit ? OPS[0]! : null;
   const [type, setType] = useState<OpType>(initialType);
@@ -242,7 +248,7 @@ export function OpDialog({
           <Field label="Briefing" htmlFor="op-brief">
             <TextArea id="op-brief" rows={3} defaultValue={op?.description ?? ''} />
           </Field>
-          <DoctrinePicker />
+          <DoctrinePicker fits={fits} />
         </Fields>
         <div className="space-y-4">
           <AudiencePicker initial={op?.audience ?? 'corp'} />
@@ -266,12 +272,12 @@ export function OpDialog({
             <Field
               label="Pilot limit"
               htmlFor="op-limit"
-              note={`Sign-ups past this join the waitlist. The game caps a fleet at ${FLEET_CAP}.`}
+              note="Sign-ups past this join the waitlist."
             >
               <TextInput
                 id="op-limit"
                 inputMode="numeric"
-                placeholder={String(FLEET_CAP)}
+                defaultValue={String(FLEET_CAP)}
                 className="w-24"
               />
             </Field>
@@ -282,7 +288,13 @@ export function OpDialog({
   );
 }
 
-export function SignUpDialog({ initialSource = 'doctrine' }: { initialSource?: FitSource }) {
+export function SignUpDialog({
+  initialSource = 'doctrine',
+  fits,
+}: {
+  initialSource?: FitSource;
+  fits?: readonly MockDoctrineFit[];
+}) {
   const [answer, setAnswer] = useState<'coming' | 'maybe'>('coming');
   return (
     <Modal
@@ -317,13 +329,19 @@ export function SignUpDialog({ initialSource = 'doctrine' }: { initialSource?: F
             ]}
           />
         </fieldset>
-        <FitPicker initialSource={initialSource} />
+        <FitPicker initialSource={initialSource} fits={fits} />
       </div>
     </Modal>
   );
 }
 
-export function XUpDialog({ initialSource = 'doctrine' }: { initialSource?: FitSource }) {
+export function XUpDialog({
+  initialSource = 'doctrine',
+  fits,
+}: {
+  initialSource?: FitSource;
+  fits?: readonly MockDoctrineFit[];
+}) {
   return (
     <Modal
       open
@@ -337,7 +355,7 @@ export function XUpDialog({ initialSource = 'doctrine' }: { initialSource?: FitS
       }
     >
       <div className="p-4">
-        <FitPicker initialSource={initialSource} />
+        <FitPicker initialSource={initialSource} fits={fits} />
       </div>
     </Modal>
   );

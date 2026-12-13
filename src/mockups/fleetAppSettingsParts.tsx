@@ -101,6 +101,12 @@ export function FleetFaqEntry() {
                   This includes pilots who never signed in to Neocom Desk.
                 </span>
               </li>
+              <li>
+                Delete all data removes the ops you ran for yourself, your alliance or a public
+                link. Corp and Community ops stay with the corp or Community, and your time in
+                fleets other pilots recorded stays in their records.
+              </li>
+              <li>Copies someone already downloaded stay on their device.</li>
             </StoreList>
             <h3 className="font-semibold text-text">How long</h3>
             <StoreList>
@@ -148,12 +154,7 @@ export function DeleteDataWithAttendance() {
         <NewComponent name="FleetOpDeleteNote">
           <div className="space-y-2">
             <h3 className="font-semibold text-text">Your fleet ops</h3>
-            <StoreList>
-              <li>Deleted: ops you ran for yourself, your alliance or a public link.</li>
-              <li>Kept: corp and Community ops. They belong to the corp or the Community.</li>
-              <li>Kept: your time in fleets other pilots recorded.</li>
-              <li>Copies others already downloaded stay on their devices.</li>
-            </StoreList>
+            <p>Deletes the ops you ran for yourself, your alliance or a public link.</p>
           </div>
         </NewComponent>
       </div>

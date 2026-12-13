@@ -1,3 +1,4 @@
+import { MANY_FITS } from './fleetOpsFixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { FLEET_SHELL } from './fleetOpsShell';
 import { FleetOpsList } from './fleetOpsListParts';
@@ -131,4 +132,24 @@ export const TrackUnplanned: Story = {
     </>
   ),
   parameters: summary('Start tracking with nothing planned: a Private op.'),
+};
+
+export const XUpFiftyFits: Story = {
+  render: () => (
+    <>
+      <FleetOpsList />
+      <XUpDialog fits={MANY_FITS} />
+    </>
+  ),
+  parameters: summary('Fifty doctrine fits: search by ship, fit name or role.'),
+};
+
+export const CreateFiftyFits: Story = {
+  render: () => (
+    <>
+      <FleetOpsList />
+      <OpDialog fits={MANY_FITS} />
+    </>
+  ),
+  parameters: summary('Picking from fifty doctrine fits while creating an op.'),
 };

@@ -8,9 +8,14 @@ export interface MockSignUp {
   readonly answer: 'coming' | 'maybe';
   readonly when: string;
   readonly order: number;
+  readonly inFleet: boolean;
 }
 
-export const SIGN_UPS: readonly MockSignUp[] = PILOTS.map((pilot, index) => ({
+export const WALK_INS: ReadonlySet<string> = new Set([PILOTS[4]!.name]);
+
+export const SIGN_UPS: readonly MockSignUp[] = PILOTS.filter(
+  (pilot) => !WALK_INS.has(pilot.name)
+).map((pilot, index) => ({
   name: pilot.name,
   role: pilot.role,
   ship: pilot.ship,
@@ -18,6 +23,7 @@ export const SIGN_UPS: readonly MockSignUp[] = PILOTS.map((pilot, index) => ({
   answer: index === 3 ? 'maybe' : 'coming',
   when: ['2 days ago', '2 days ago', 'Yesterday', '5h ago', '20m ago'][index]!,
   order: index,
+  inFleet: index < 3,
 }));
 
 export interface MockInterval {

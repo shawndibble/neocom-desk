@@ -52,6 +52,7 @@ import {
   NOT_SEEN_PILOTS,
   PAYOUTS,
   SIGN_UPS,
+  WALK_INS,
   SRP_CLAIMS,
   type MockSignUp,
 } from './fleetOpsDetailFixtures';
@@ -65,6 +66,8 @@ import {
 } from './fleetOpsSharedParts';
 import { WaitlistBoard, type WaitlistVariant } from './fleetOpsWaitlistParts';
 import { DoctrineMark, FitDetail, FlyPill, PilotStanding, SkillCheck } from './fleetOpsFitParts';
+import { useFitSearch } from './fleetFitSearch';
+import { usePhoneSort } from './fleetSort';
 
 export type DetailTab = 'overview' | 'signups' | 'attendance' | 'summary';
 
@@ -72,12 +75,14 @@ const LIVE = OPS[0]!;
 const ENDED: MockOp = { ...OPS[0]!, state: 'done' };
 
 function DoctrinePanel() {
+  const { shown, search } = useFitSearch(DOCTRINE_FITS);
   const [open, setOpen] = useState<string | null>(null);
   return (
     <Panel title="Doctrine ships" meta="Ferox Railguns" padded={false}>
       <NewComponent name="DoctrineShipList">
+        {search && <div className="px-3 py-2">{search}</div>}
         <ul className="divide-y divide-line">
-          {DOCTRINE_FITS.map((fit) => (
+          {shown.map((fit) => (
             <li key={fit.id} className="space-y-2 px-3 py-2">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">
@@ -182,9 +187,15 @@ function Overview({ op, canXUp }: { op: MockOp; canXUp: boolean }) {
   );
 }
 
-function signUpColumns(phone: boolean): DataTableColumn<MockSignUp>[] {
+function signUpColumns(
+  phone: boolean,
+  state: 'planned' | 'live' | 'done'
+): DataTableColumn<MockSignUp>[] {
   const mark = (s: MockSignUp) => (
-    <DoctrineMark ship={s.ship} match={fitCheckFor(s.name).doctrine} />
+    <>
+      <DoctrineMark ship={s.ship} match={fitCheckFor(s.name).doctrine} />
+      {phone && <SkillCheck result={fitCheckFor(s.name).skills} />}
+    </>
   );
   return [
     {
@@ -226,9 +237,26 @@ function signUpColumns(phone: boolean): DataTableColumn<MockSignUp>[] {
         </span>
       ),
     },
+    ...(state === 'planned'
+      ? []
+      : [
+          {
+            id: 'present',
+            header: state === 'live' ? 'In fleet' : 'Came',
+            cardCorner: true,
+            sortValue: (s: MockSignUp) => (s.inFleet ? 1 : 0),
+            render: (s: MockSignUp) =>
+              s.inFleet ? (
+                <Pill tone="success">{state === 'live' ? 'In fleet' : 'Came'}</Pill>
+              ) : (
+                <Pill>{state === 'live' ? 'Not yet' : 'No show'}</Pill>
+              ),
+          },
+        ]),
     {
       id: 'fit',
       header: 'Fit check',
+      phoneHidden: true,
       sortValue: (s) => fitCheckFor(s.name).skills.state,
       render: (s) => <SkillCheck result={fitCheckFor(s.name).skills} />,
     },
@@ -272,12 +300,13 @@ function useRosterFilter<T extends { name: string }>(
       row.name.toLowerCase().includes(query.trim().toLowerCase()) &&
       (filter.roles.size === 0 || filter.roles.has(roleOf(row)))
   );
-  const bar = (
+  const bar = (trailing: ReactNode) => (
     <div className="px-3 py-2">
       <FilterBar
         value={filter}
         onChange={setFilter}
         resultCount={shown.length}
+        trailing={trailing}
         search={
           <SearchInput
             aria-label="Search pilots"
@@ -314,21 +343,30 @@ function SignUps({
   waitlist,
   canInvite,
   showWaitlist,
+  state,
 }: {
   total: number;
   waitlist: WaitlistVariant;
   canInvite: boolean;
   showWaitlist: boolean;
+  state: 'planned' | 'live' | 'done';
 }) {
   const phone = useIsPhone();
-  const columns = usePhoneColumns(signUpColumns(phone));
+  const columns = usePhoneColumns(signUpColumns(phone, state));
   const { shown, bar } = useRosterFilter(SIGN_UPS, (s) => s.role);
+  const { table, picker } = usePhoneSort(columns, shown);
+  const present = { planned: '', live: '19 in fleet, ', done: '21 came, ' }[state];
   return (
     <div className="space-y-4">
-      <Panel title="Sign-ups" meta={`${total} pilots, sample shown`} padded={false}>
-        {total > FILTERS_FROM_ROWS && bar}
+      <Panel
+        title="Sign-ups"
+        meta={`${total} pilots, ${present}sample shown`}
+        actions={total > FILTERS_FROM_ROWS ? undefined : picker}
+        padded={false}
+      >
+        {total > FILTERS_FROM_ROWS && bar(picker)}
         <DataTable
-          mobileSort
+          {...table}
           label="Sign-ups"
           stackLayout="dense"
           groupBy={{
@@ -406,7 +444,17 @@ function attendanceColumns(live: boolean): DataTableColumn<MockPilot>[] {
       header: 'Pilot',
       primary: true,
       sortValue: (p) => p.name,
-      render: (p) => <PilotName name={p.name} mark={<PilotStanding name={p.name} />} />,
+      render: (p) => (
+        <PilotName
+          name={p.name}
+          mark={
+            <>
+              <PilotStanding name={p.name} />
+              {WALK_INS.has(p.name) && <Pill>No sign-up</Pill>}
+            </>
+          }
+        />
+      ),
     },
     {
       id: 'ship',
@@ -463,6 +511,11 @@ function ServerCopyNote({ className }: { className: string }) {
 
 function Attendance({ live, member }: { live: boolean; member: boolean }) {
   const { shown, bar } = useRosterFilter(PILOTS, (p) => p.role);
+  const columns = attendanceColumns(live);
+  const { table, picker } = usePhoneSort(columns, shown, {
+    columnId: 'minutes',
+    direction: 'desc',
+  });
   return (
     <Panel
       title={live ? 'In fleet now' : 'Attendance'}
@@ -476,16 +529,15 @@ function Attendance({ live, member }: { live: boolean; member: boolean }) {
       padded={false}
     >
       {!live && <ServerCopyNote className="px-3 py-2" />}
-      {31 > FILTERS_FROM_ROWS && bar}
+      {31 > FILTERS_FROM_ROWS && bar(picker)}
       <NewComponent name="AttendanceTimeline">
         <DataTable
-          mobileSort
+          {...table}
           label="Attendance"
           stackLayout="dense"
-          columns={attendanceColumns(live)}
+          columns={columns}
           rows={shown}
           rowKey={(p) => p.id}
-          defaultSort={{ columnId: 'minutes', direction: 'desc' }}
         />
       </NewComponent>
     </Panel>
@@ -503,11 +555,11 @@ function Summary() {
           { label: 'Length', value: '1h 14m' },
         ]}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <ServerCopyNote className="mr-auto w-full sm:w-auto" />
         <Button variant="primary">Split payout</Button>
-        <Button>Copy report</Button>
-        <Button>Download</Button>
-        <ServerCopyNote className="w-full sm:w-auto" />
+        <IconButton icon={<Icon.CopyToClipboard />} label="Copy report" />
+        <IconButton icon={<Icon.Download />} label="Download" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Fleet payouts">
@@ -622,7 +674,13 @@ export function FleetOpDetail({
   const panels: Record<DetailTab, ReactNode> = {
     overview: <Overview op={{ ...op, boss }} canXUp={notBoss} />,
     signups: (
-      <SignUps total={24} waitlist={waitlist} canInvite={isBoss} showWaitlist={showWaitlist} />
+      <SignUps
+        total={24}
+        waitlist={waitlist}
+        canInvite={isBoss}
+        showWaitlist={showWaitlist}
+        state={ended ? 'done' : 'live'}
+      />
     ),
     attendance: <Attendance live={!ended} member={notBoss} />,
     summary: <Summary />,

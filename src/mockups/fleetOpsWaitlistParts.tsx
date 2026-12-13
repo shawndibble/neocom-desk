@@ -20,6 +20,7 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { NewComponent } from './NewComponent';
 import { fitCheckFor, STANDINGS, WAITLIST, type MockWaiter } from './fleetOpsFixtures';
 import { DoctrineMark, PilotStanding, SkillCheck } from './fleetOpsFitParts';
+import { usePhoneSort } from './fleetSort';
 import { usePhoneColumns } from './fleetPhoneColumns';
 import { PilotName, ShipName } from './fleetOpsSharedParts';
 
@@ -84,7 +85,10 @@ function columns(
   phone: boolean
 ): DataTableColumn<MockWaiter>[] {
   const mark = (w: MockWaiter) => (
-    <DoctrineMark ship={w.pilot.ship} match={fitCheckFor(w.pilot.name).doctrine} />
+    <>
+      <DoctrineMark ship={w.pilot.ship} match={fitCheckFor(w.pilot.name).doctrine} />
+      {phone && <SkillCheck result={fitCheckFor(w.pilot.name).skills} />}
+    </>
   );
   return [
     {
@@ -129,6 +133,7 @@ function columns(
     {
       id: 'fit',
       header: 'Fit check',
+      phoneHidden: true,
       sortValue: (w) => fitCheckFor(w.pilot.name).skills.state,
       render: (w) => <SkillCheck result={fitCheckFor(w.pilot.name).skills} />,
     },
@@ -186,17 +191,20 @@ export function WaitlistBoard({
 }) {
   const phone = useIsPhone();
   const shown = usePhoneColumns(columns(variant, canInvite, phone));
+  const { table, picker } = usePhoneSort(shown, WAITLIST, {
+    columnId: 'waited',
+    direction: 'desc',
+  });
   return (
-    <Panel title="Waitlist" meta="3 waiting, longest 6m" padded={false}>
+    <Panel title="Waitlist" meta="3 waiting, longest 6m" actions={picker} padded={false}>
       <NewComponent name="WaitlistBoard">
         <DataTable
-          mobileSort
+          {...table}
           label="Waitlist"
           stackLayout="dense"
           columns={shown}
           rows={WAITLIST}
           rowKey={(w) => w.pilot.id}
-          defaultSort={{ columnId: 'waited', direction: 'desc' }}
           rowMoreActions
           rowContextMenu={(w, tr) => (
             <RowActionsMenu

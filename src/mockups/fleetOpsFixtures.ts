@@ -317,6 +317,14 @@ export const DOCTRINE_FITS: readonly MockDoctrineFit[] = [
   },
 ];
 
+export const MANY_FITS: readonly MockDoctrineFit[] = Array.from({ length: 50 }, (_, index) => {
+  const base = DOCTRINE_FITS[index % DOCTRINE_FITS.length]!;
+  const round = Math.floor(index / DOCTRINE_FITS.length);
+  return round === 0
+    ? base
+    : { ...base, id: `${base.id}-${round}`, name: `${base.name} mk ${round + 1}` };
+});
+
 export type DoctrineMatch =
   | { readonly state: 'full' }
   | { readonly state: 'partial'; readonly missing: string[]; readonly extra: string[] }

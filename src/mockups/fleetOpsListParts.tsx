@@ -29,6 +29,7 @@ import {
 import { OPS, VIEWER, type MockOp, type OpAudience } from './fleetOpsFixtures';
 import { StatePill } from './fleetOpsSharedParts';
 import { NewComponent } from './NewComponent';
+import { usePhoneSort } from './fleetSort';
 
 export type ListTab = 'upcoming' | 'live' | 'past';
 
@@ -190,6 +191,7 @@ export function FleetOpsList({
   const [scope, setScope] = useState<CharacterScopeChoice>('all');
   const hasPayouts = !empty && PAYOUT_ROWS.length > 0;
   const shownColumns = usePhoneColumns(columns(tab, phone));
+  const { table, picker } = usePhoneSort(shownColumns, rows);
   const toggle = (id: OpAudience) =>
     setAudiences((current) =>
       current.includes(id) ? current.filter((a) => a !== id) : [...current, id]
@@ -264,6 +266,7 @@ export function FleetOpsList({
                 onToggle={() => toggle(id)}
               />
             ))}
+            {rows.length > 1 && picker}
           </div>
         )}
         {rows.length === 0 ? (
@@ -283,7 +286,7 @@ export function FleetOpsList({
         ) : (
           <Panel padded={false}>
             <DataTable
-              mobileSort
+              {...table}
               label="Fleet ops"
               stackLayout="dense"
               columns={shownColumns}
@@ -342,16 +345,25 @@ const payoutColumns: DataTableColumn<PayoutRow>[] = [
 ];
 
 export function FleetPayoutsPage() {
+  const { table, picker } = usePhoneSort(payoutColumns, PAYOUT_ROWS);
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <Link to="/fleets" className={entityLinkClassName('text-sm')}>
         ‹ Fleets
       </Link>
-      <PageHeader title="Fleet payouts" actions={<Button>New payout</Button>} />
+      <PageHeader
+        title="Fleet payouts"
+        actions={
+          <>
+            {picker}
+            <Button>New payout</Button>
+          </>
+        }
+      />
       <Panel padded={false}>
         <NewComponent name="FleetPayoutsPage">
           <DataTable
-            mobileSort
+            {...table}
             label="Fleet payouts"
             stackLayout="dense"
             columns={payoutColumns}
