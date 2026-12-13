@@ -122,3 +122,13 @@ export const TrackServer: Story = {
   ),
   parameters: summary('Server tracking asks for the fleet-read grant.'),
 };
+
+export const TrackUnplanned: Story = {
+  render: () => (
+    <>
+      <FleetOpsList />
+      <TrackDialog unplanned />
+    </>
+  ),
+  parameters: summary('Start tracking with nothing planned: a Private op.'),
+};

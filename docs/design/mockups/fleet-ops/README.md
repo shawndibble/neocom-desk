@@ -5,7 +5,8 @@ Research: [docs/research/fleet-ops.md](../../../research/fleet-ops.md). Status: 
 ## Decided by the owner
 
 - Fleet ops is its own section, shown in other places. It is not part of Communities.
-- Audiences: just me, Community, corp, alliance, public link.
+- Audiences: Private, Community, corp, alliance, public link.
+- Start tracking with nothing planned makes a Private op. Widening it to a corp or Community hands the record to them.
 - Waitlist, op sign-ups and tracked ops are all wanted.
 - Attendance records every pilot in the fleet, app user or not. No opt-in: CCP serves the list to the boss through ESI.
 - Tracking runs in the boss's tab by default. The boss can pick server tracking for an op to cover the whole fleet.
@@ -26,7 +27,7 @@ Research: [docs/research/fleet-ops.md](../../../research/fleet-ops.md). Status: 
 | Fleet Op | One planned or run fleet. State: planned, live, done, or cancelled. |
 | Creator | The Character who made the op and manages it. |
 | Boss | The Character who is fleet boss in game. Only the boss can read membership. |
-| Audience | Who can see the op: just me, a Community, a corp, an alliance, or anyone with the link. |
+| Audience | Who can see the op: Private (only you), a Community, a corp, an alliance, or anyone with the link. |
 | Sign-up | "I plan to come", before the op, Coming or Maybe, with a ship. |
 | Waitlist | Who wants an invite and is not in fleet: x-ups while live, and sign-ups past the pilot limit. |
 | Attendance | Time each pilot was seen in fleet while tracking ran. |

@@ -30,7 +30,7 @@ import { FitPicker, type FitSource } from './fleetOpsFitParts';
 import { ShipName } from './fleetOpsSharedParts';
 
 const AUDIENCE_CHOICES: readonly { id: OpAudience; label: string; hint: string }[] = [
-  { id: 'me', label: 'Just me', hint: 'A private log of your own fleet.' },
+  { id: 'me', label: 'Private', hint: 'Only you can see this op.' },
   { id: 'community', label: 'A Community', hint: 'Members of the Community you pick.' },
   { id: 'corp', label: 'My corp', hint: 'Anyone in Brave Mining Co.' },
   { id: 'alliance', label: 'My alliance', hint: 'Anyone in Northern Accord.' },
@@ -343,7 +343,13 @@ export function XUpDialog({ initialSource = 'doctrine' }: { initialSource?: FitS
   );
 }
 
-export function TrackDialog({ initialWhere = 'tab' }: { initialWhere?: 'tab' | 'server' }) {
+export function TrackDialog({
+  initialWhere = 'tab',
+  unplanned = false,
+}: {
+  initialWhere?: 'tab' | 'server';
+  unplanned?: boolean;
+}) {
   const [where, setWhere] = useState<'tab' | 'server'>(initialWhere);
   const option = (value: 'tab' | 'server', label: string, hint: string) => (
     <label className={cx('flex items-start gap-2 text-sm', tappableRowClassName)}>
@@ -376,6 +382,11 @@ export function TrackDialog({ initialWhere = 'tab' }: { initialWhere?: 'tab' | '
       <NewComponent name="TrackingWhereChoice">
         <fieldset className="space-y-3 p-4">
           <legend className="sr-only">Where tracking runs</legend>
+          {unplanned && (
+            <p className="text-sm">
+              No op is planned, so this starts a Private one. Only you can see it.
+            </p>
+          )}
           {option(
             'tab',
             'In this tab',

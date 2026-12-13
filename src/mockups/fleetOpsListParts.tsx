@@ -6,6 +6,8 @@ import {
   Button,
   buttonClassName,
   DataTable,
+  DropdownMenuItem,
+  HeaderMoreMenu,
   EmptyState,
   entityLinkClassName,
   FilterChip,
@@ -20,6 +22,10 @@ import {
   type DataTableColumn,
 } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
+import {
+  CharacterFilterControl,
+  type CharacterScopeChoice,
+} from '@/features/character/CharacterFilterControl';
 import { OPS, VIEWER, type MockOp, type OpAudience } from './fleetOpsFixtures';
 import { StatePill } from './fleetOpsSharedParts';
 import { NewComponent } from './NewComponent';
@@ -27,7 +33,7 @@ import { NewComponent } from './NewComponent';
 export type ListTab = 'upcoming' | 'live' | 'past';
 
 const AUDIENCES: readonly { id: OpAudience; label: string }[] = [
-  { id: 'me', label: 'Just me' },
+  { id: 'me', label: 'Private' },
   { id: 'community', label: 'Community' },
   { id: 'corp', label: 'Corp' },
   { id: 'alliance', label: 'Alliance' },
@@ -181,6 +187,8 @@ export function FleetOpsList({
   const hasHistory = inTab('past').length > 0;
   const rows = inTab(tab).filter((op) => audiences.length === 0 || audiences.includes(op.audience));
   const phone = useIsPhone();
+  const [scope, setScope] = useState<CharacterScopeChoice>('all');
+  const hasPayouts = !empty && PAYOUT_ROWS.length > 0;
   const shownColumns = usePhoneColumns(columns(tab, phone));
   const toggle = (id: OpAudience) =>
     setAudiences((current) =>
@@ -191,20 +199,49 @@ export function FleetOpsList({
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <PageHeader
         title="Fleets"
+        scope={
+          <CharacterFilterControl
+            activeCharacterId={2112000001}
+            value={scope}
+            onChange={setScope}
+            characterCount={3}
+            corporation
+          />
+        }
         actions={
-          <>
-            {!empty && PAYOUT_ROWS.length > 0 && (
-              <Link to="/fleets/payouts" className={buttonClassName({})}>
-                Payouts
-              </Link>
-            )}
-            {hasHistory && (
-              <Link to="/fleets/stats" className={buttonClassName({})}>
-                Fleet stats
-              </Link>
-            )}
-            <Button variant="primary">New fleet op</Button>
-          </>
+          phone ? (
+            <>
+              <Button size="sm" variant="primary">
+                New
+              </Button>
+              <HeaderMoreMenu>
+                {hasPayouts && (
+                  <DropdownMenuItem onSelect={() => void navigate('/fleets/payouts')}>
+                    Payouts
+                  </DropdownMenuItem>
+                )}
+                {hasHistory && (
+                  <DropdownMenuItem onSelect={() => void navigate('/fleets/stats')}>
+                    Fleet stats
+                  </DropdownMenuItem>
+                )}
+              </HeaderMoreMenu>
+            </>
+          ) : (
+            <>
+              {hasPayouts && (
+                <Link to="/fleets/payouts" className={buttonClassName({})}>
+                  Payouts
+                </Link>
+              )}
+              {hasHistory && (
+                <Link to="/fleets/stats" className={buttonClassName({})}>
+                  Fleet stats
+                </Link>
+              )}
+              <Button variant="primary">New fleet op</Button>
+            </>
+          )
         }
       />
       {tabs.length > 0 && (

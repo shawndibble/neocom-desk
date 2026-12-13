@@ -23,6 +23,17 @@ export const Upcoming: Story = {
 
 export const UpcomingPhone: Story = { ...Upcoming, ...phone };
 
+export const MoreMenuPhone: Story = {
+  ...Upcoming,
+  ...phone,
+  parameters: summary('Payouts and Fleet stats live in the header menu on a phone.'),
+  play: async ({ canvasElement }) => {
+    const header = within(await within(canvasElement).findByRole('banner'));
+    const buttons = header.getAllByRole('button', { name: /more/i });
+    fireEvent.keyDown(buttons[0]!, { key: 'Enter' });
+  },
+};
+
 export const Live: Story = {
   render: () => <FleetOpsList initialTab="live" />,
   parameters: summary('Ops running now.'),

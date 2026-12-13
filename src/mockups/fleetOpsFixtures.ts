@@ -99,7 +99,7 @@ export const OPS: readonly MockOp[] = [
     title: 'Gate camp, Tama',
     state: 'done',
     audience: 'me',
-    audienceName: 'Just me',
+    audienceName: 'Private',
     startsAt: 'Sat 5 Dec 21:00 EVE',
     creator: 'Aria Voss',
     boss: 'Aria Voss',
