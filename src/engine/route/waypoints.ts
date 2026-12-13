@@ -16,7 +16,10 @@ export interface WaypointSequence {
   cutOff: WaypointCutOff | null;
 }
 
-export function waypointSequence(legs: readonly WaypointLeg[]): WaypointSequence {
+export function waypointSequence(
+  legs: readonly WaypointLeg[],
+  { everySystem = false }: { everySystem?: boolean } = {}
+): WaypointSequence {
   const waypoints: number[] = [];
   const add = (system: number) => {
     if (waypoints[waypoints.length - 1] !== system) waypoints.push(system);
@@ -32,6 +35,7 @@ export function waypointSequence(legs: readonly WaypointLeg[]): WaypointSequence
         if (index > 1 || waypoints.length > 0) add(entrance);
         return { waypoints, cutOff: { entrance, exit, kind: entry.kind } };
       }
+      if (everySystem && index < rows.length - 1) add(exit);
     }
     if (rows.length > 1) add(leg.to);
   }
