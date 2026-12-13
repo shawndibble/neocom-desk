@@ -47,11 +47,13 @@ async function openCourier(page: Page): Promise<void> {
   ]);
   await page.reload();
   await page.getByRole('main').getByRole('tab', { name: 'Courier' }).click();
+  await page.getByRole('table', { name: 'Courier Contract Search' }).waitFor();
   await page.getByRole('button', { name: /^Filters/ }).click();
+  await page.getByRole('button', { name: /^From system/ }).waitFor();
 }
 
 async function pickToSystem(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'To system' }).click();
+  await page.getByRole('button', { name: /^To system/ }).click();
   await page.getByRole('dialog', { name: 'To system' }).locator('input').fill('Amarr');
   await page.getByRole('option', { name: 'Amarr', exact: true }).click();
   await page.getByRole('spinbutton', { name: 'Delivery Range' }).fill('3');
