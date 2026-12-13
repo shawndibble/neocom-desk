@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import type { SkillPlanRecord } from '@/db';
 import type { PlanEntry } from '@/engine/types';
+import { cx } from '@/lib/cx';
 import { formatCountdown } from '@/lib/duration';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { planTraining } from './planTraining';
+import { StatNote } from './StatFacts';
 import { useAppliedPlan } from './statsConditions';
 import { usePlannedLevels, useTrainingSchedule } from './useTrainingSchedule';
 
@@ -35,7 +37,7 @@ function Line({
   ).length;
 
   return (
-    <p className="text-xs text-text-dim">
+    <StatNote>
       {training &&
         (training.levels === 0
           ? t('fittings.skillOverrides.planAddsNothing')
@@ -48,9 +50,12 @@ function Line({
         (covered === missing.length
           ? t('fittings.skillOverrides.covers', { count: covered })
           : t('fittings.skillOverrides.coversSome', { covered, count: missing.length }))}{' '}
-      <Link to={`/skills/plans/${plan.id}`} className={inlineLinkClassName}>
+      <Link
+        to={`/skills/plans/${plan.id}`}
+        className={cx(inlineLinkClassName, 'whitespace-nowrap')}
+      >
         {t('fittings.skillOverrides.openPlan')}
       </Link>
-    </p>
+    </StatNote>
   );
 }

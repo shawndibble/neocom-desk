@@ -1371,6 +1371,7 @@
     },
     "whatToTrain": {
       "noCharacter": "Log in a Character to see which skill to train next for this fit.",
+      "planOn": "Choose Own skills to rank what to train.",
       "overridesOn": "Clear the skill overrides to rank skills. Each +1 level is counted from the Character's real skills.",
       "loading": "Working out each skill's next level…",
       "failed": "Couldn't work out which skills affect this fit.",
@@ -2460,7 +2461,8 @@
       "planAddsNothing": "Every level in this plan is already trained.",
       "covers_one": "Covers the missing skill.",
       "covers_other": "Covers all {{count}} missing skills.",
-      "coversSome": "Covers {{covered}} of {{count}} missing skills.",
+      "coversSome_one": "Does not cover the missing skill.",
+      "coversSome_other": "Covers {{covered}} of {{count}} missing skills.",
       "openPlan": "Open plan",
       "customCount_one": "{{count}} level set",
       "customCount_other": "{{count}} levels set",

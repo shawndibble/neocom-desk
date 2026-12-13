@@ -19,6 +19,10 @@ export function hasSkillOverrides(overrides: SkillOverrides): boolean {
   );
 }
 
+export function withoutPlan({ base, levels }: SkillOverrides): SkillOverrides {
+  return { base, levels };
+}
+
 function clampLevel(level: number): number {
   return Math.min(5, Math.max(0, Math.round(level)));
 }

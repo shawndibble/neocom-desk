@@ -20,6 +20,7 @@ import { tappableRowClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import {
   hasSkillOverrides,
+  withoutPlan,
   withSkillLevel,
   type SkillBase,
 } from '@/engine/fittings/skillOverrides';
@@ -187,7 +188,7 @@ function PlanChoices({
       {sorted.map((plan) => (
         <SelectItem key={plan.id} value={`${PLAN_PREFIX}${plan.id}`} textValue={plan.name}>
           <span className="flex items-baseline gap-4">
-            <span>{plan.name}</span>
+            <span className="max-w-40 truncate">{plan.name}</span>
             <span className="text-xs text-text-dim">{detailOf(plan)}</span>
           </span>
         </SelectItem>
@@ -226,12 +227,8 @@ export function SkillOverridesControl() {
         onValueChange={(value) => {
           if (value === CUSTOM_ENTRY) setEditing(true);
           else if (value.startsWith(PLAN_PREFIX))
-            setSkills({
-              base: 'character',
-              levels: skills.levels,
-              planId: value.slice(PLAN_PREFIX.length),
-            });
-          else setSkills({ base: value as SkillBase, levels: skills.levels });
+            setSkills({ ...skills, base: 'character', planId: value.slice(PLAN_PREFIX.length) });
+          else setSkills({ ...withoutPlan(skills), base: value as SkillBase });
         }}
       >
         <SelectTrigger aria-label={label} size="sm" active={overridden} className="min-w-0 flex-1">

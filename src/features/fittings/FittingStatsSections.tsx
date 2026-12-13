@@ -149,14 +149,14 @@ export function FittingStatsSections({
   const pilotValue =
     pilotPlan || pilotWarnings.length > 0 ? (
       <>
+        {pilotWarnings.length > 0 && (
+          <span className="text-warning">{pilotWarnings.join(' · ')}</span>
+        )}
+        {pilotPlan && pilotWarnings.length > 0 && ' · '}
         {pilotPlan && (
           <span className="text-accent">
             {t('fittings.stats.pilot.afterPlan', { plan: pilotPlan.name })}
           </span>
-        )}
-        {pilotPlan && pilotWarnings.length > 0 && ' · '}
-        {pilotWarnings.length > 0 && (
-          <span className="text-warning">{pilotWarnings.join(' · ')}</span>
         )}
       </>
     ) : null;

@@ -5,7 +5,7 @@ export function planTraining(
   plan: SkillPlanRecord,
   scheduleEntriesFor: ScheduleEntries | null
 ): { levels: number; seconds: number } | null {
-  if (!scheduleEntriesFor) return null;
+  if (!scheduleEntriesFor || plan.entries.length === 0) return null;
   try {
     const steps = scheduleEntriesFor(plan.entries);
     return (

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { hideSandboxNoise } from '../kit/recorder';
 import { openWorld } from '../world/world';
@@ -38,6 +38,21 @@ const plan = (
   updatedAt: Date.now(),
 });
 
+async function openFit(page: Page, suffix: 'desktop' | 'mobile') {
+  await page.getByRole('button', { name: 'Import', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Link or text').fill(FIT);
+  await dialog
+    .getByRole('button', { name: /^(Load|Open|Import)/ })
+    .last()
+    .click();
+  if (suffix === 'mobile') await page.getByRole('tab', { name: 'Stats' }).click();
+  const pilot = page.getByRole('button', { name: /^Pilot/ });
+  await pilot.waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(4000);
+  return pilot;
+}
+
 for (const [suffix, size] of [
   ['desktop', { width: 1440, height: 960 }],
   ['mobile', { width: 390, height: 844 }],
@@ -58,17 +73,7 @@ for (const [suffix, size] of [
       ]),
       plan('gunnery', 'Gunnery support', [[3300, 5]]),
     ]);
-    await page.getByRole('button', { name: 'Import', exact: true }).first().click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Link or text').fill(FIT);
-    await dialog
-      .getByRole('button', { name: /^(Load|Open|Import)/ })
-      .last()
-      .click();
-    if (suffix === 'mobile') await page.getByRole('tab', { name: 'Stats' }).click();
-    const pilot = page.getByRole('button', { name: /^Pilot/ });
-    await pilot.waitFor({ timeout: 90_000 });
-    await page.waitForTimeout(4000);
+    const pilot = await openFit(page, suffix);
     await shot('own');
     await pilot.click();
     await page.getByRole('combobox', { name: 'Skills' }).click();
@@ -102,17 +107,7 @@ for (const [suffix, size] of [
         TOBIN.id
       ),
     ]);
-    await page.getByRole('button', { name: 'Import', exact: true }).first().click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Link or text').fill(FIT);
-    await dialog
-      .getByRole('button', { name: /^(Load|Open|Import)/ })
-      .last()
-      .click();
-    if (suffix === 'mobile') await page.getByRole('tab', { name: 'Stats' }).click();
-    const pilot = page.getByRole('button', { name: /^Pilot/ });
-    await pilot.waitFor({ timeout: 90_000 });
-    await page.waitForTimeout(4000);
+    const pilot = await openFit(page, suffix);
     await pilot.click();
     await page.getByRole('combobox', { name: 'Skills' }).click();
     await page.getByRole('option', { name: /Fly the Gila/ }).click();

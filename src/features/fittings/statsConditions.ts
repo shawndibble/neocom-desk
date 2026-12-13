@@ -5,6 +5,7 @@ import {
   NO_SKILL_OVERRIDES,
   applySkillOverrides,
   hasSkillOverrides,
+  withoutPlan,
   type SkillOverrides,
 } from '@/engine/fittings/skillOverrides';
 import { seenBuffs, type SeenBurst } from '@/engine/fittings/commandBursts';
@@ -74,8 +75,8 @@ export const NOTHING_PROJECTED = { sources: [], seen: [], groupId: null, kept: [
 useActiveCharacter.subscribe((state, previous) => {
   if (state.activeCharacterId === previous.activeCharacterId) return;
   useProjectedSources.setState(NOTHING_PROJECTED);
-  const { planId, ...skills } = useSkillOverrides.getState().skills;
-  if (planId !== undefined) useSkillOverrides.setState({ skills });
+  const { skills, setSkills } = useSkillOverrides.getState();
+  if (skills.planId !== undefined) setSkills(withoutPlan(skills));
 });
 
 export function useAppliedPlan(): SkillPlanRecord | null {
@@ -90,7 +91,7 @@ export function useAppliedPlan(): SkillPlanRecord | null {
   useEffect(() => {
     if (!deleted) return;
     const { skills, setSkills } = useSkillOverrides.getState();
-    setSkills({ base: skills.base, levels: skills.levels });
+    setSkills(withoutPlan(skills));
   }, [deleted]);
   return current?.plan ?? null;
 }
@@ -125,6 +126,19 @@ export function useStatsConditions(): StatsConditions {
   }, [weatherTypeId, overheatAll, skills, planEntries, sources, seen]);
 }
 
+const planLevelsCache = new WeakMap<readonly PlanEntry[], Promise<Map<number, number>>>();
+
+function levelsOfPlan(entries: readonly PlanEntry[]): Promise<Map<number, number>> {
+  const cached = planLevelsCache.get(entries);
+  if (cached) return cached;
+  const loading = loadSkillCatalog().then((catalog) =>
+    plannedLevels(entries, catalog.engineSkills, new Map())
+  );
+  planLevelsCache.set(entries, loading);
+  loading.catch(() => planLevelsCache.delete(entries));
+  return loading;
+}
+
 export function pilotUnder(
   profile: PilotProfile,
   conditions: StatsConditions
@@ -135,15 +149,13 @@ export function pilotUnder(
   if (skills.base !== 'allV' && !planEntries) return applySkillOverrides(profile, skills, []);
   return Promise.all([
     skills.base === 'allV' ? loadSkills() : [],
-    planEntries ? loadSkillCatalog() : null,
-  ]).then(([all, catalog]) =>
+    planEntries ? levelsOfPlan(planEntries) : undefined,
+  ]).then(([all, planLevels]) =>
     applySkillOverrides(
       profile,
       skills,
       all.map((skill) => skill.typeID),
-      planEntries && catalog
-        ? plannedLevels(planEntries, catalog.engineSkills, new Map())
-        : undefined
+      planLevels
     )
   );
 }
