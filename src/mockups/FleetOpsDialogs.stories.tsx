@@ -1,0 +1,77 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { FLEET_SHELL } from './fleetOpsShell';
+import { FleetOpsList } from './fleetOpsListParts';
+import { OpDialog, SignUpDialog, XUpDialog } from './fleetOpsDialogParts';
+
+const summary = (story: string) => ({ docs: { description: { story } } });
+
+const meta = {
+  title: 'mockups/FleetOpsDialogs',
+  tags: ['!manifest'],
+  parameters: {
+    layout: 'fullscreen',
+    shell: FLEET_SHELL,
+    docs: { description: { component: 'New components in this mockup: AudiencePicker.' } },
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const phone = { globals: { viewport: { value: 'mobile1', isRotated: false } } } as const;
+
+export const Create: Story = {
+  render: () => (
+    <>
+      <FleetOpsList />
+      <OpDialog />
+    </>
+  ),
+  parameters: summary('New op: audience, doctrine, calendar event, sign-ups and waitlist.'),
+};
+
+export const CreatePhone: Story = { ...Create, ...phone };
+
+export const Edit: Story = {
+  render: () => (
+    <>
+      <FleetOpsList initialTab="live" />
+      <OpDialog edit />
+    </>
+  ),
+  parameters: summary('Editing a live op.'),
+};
+
+export const SignUp: Story = {
+  render: () => (
+    <>
+      <FleetOpsList />
+      <SignUpDialog />
+    </>
+  ),
+  parameters: summary('Pilot signs up before the op.'),
+};
+
+export const SignUpPhone: Story = { ...SignUp, ...phone };
+
+export const XUp: Story = {
+  render: () => (
+    <>
+      <FleetOpsList initialTab="live" />
+      <XUpDialog />
+    </>
+  ),
+  parameters: summary('Joining the waitlist with a saved fitting.'),
+};
+
+export const XUpPaste: Story = {
+  render: () => (
+    <>
+      <FleetOpsList initialTab="live" />
+      <XUpDialog initialSource="paste" />
+    </>
+  ),
+  parameters: summary('Joining the waitlist with a pasted fit.'),
+};
+
+export const XUpPhone: Story = { ...XUpPaste, ...phone };

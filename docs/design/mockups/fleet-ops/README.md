@@ -7,6 +7,7 @@ Research: [docs/research/fleet-ops.md](../../../research/fleet-ops.md). Status: 
 - Fleet ops is its own section, shown in other places. It is not part of Communities.
 - Audiences: just me, Community, corp, alliance, public link.
 - Waitlist, op sign-ups and tracked ops are all wanted.
+- Attendance records every pilot in the fleet, app user or not. No opt-in: CCP serves the list to the boss through ESI.
 
 ## Words
 
@@ -47,33 +48,77 @@ Not used, because the glossary or app already owns them: Fleet board (D-Scan), M
 
 Full Vetting is not repeated per fleet: it asks for wallet, mail and contracts.
 
-## Screens to mock
+## Screens mocked
 
 Fleets section (`/fleets`)
-- [ ] Ops list: Upcoming, Live, Past; audience filter; empty states
-- [ ] Op detail: Overview, Sign-ups, Waitlist, Attendance, Report, Linked tabs
-- [ ] Stats: regulars, gone quiet, FC stats, role coverage
-- [ ] Create and edit op dialog; audience picker
-- [ ] x-up dialog and sign-up dialog
-- [ ] FC waitlist board with invite
-- [ ] Public check popover
-- [ ] Permission prompts; tracking states: running, paused (tab closed, boss changed), not boss
-- [ ] Public link page, signed out and signed in
+- [x] Ops list: Upcoming, Live, Past; audience filter; empty states
+- [x] Op detail: Overview, Sign-ups, Waitlist, Attendance, Report, Linked tabs
+- [x] Stats: regulars, gone quiet, FC stats, role coverage
+- [x] Create and edit op dialog; audience picker
+- [x] x-up dialog and sign-up dialog
+- [x] FC waitlist board with invite
+- [x] Public check popover
+- [x] Permission prompts; tracking states: running, paused (tab closed, boss changed), not boss
+- [x] Public link page, signed out and signed in
 
 Rest of the app
-- [ ] Rail, mobile More sheet
-- [ ] Ctrl+K: pages, ops results, commands
-- [ ] Calendar: Fleet op kind, filter, map, rail, phone ticker, linked in-game event
-- [ ] Overview and Corp Board widgets
-- [ ] Community ops tab; Payouts "From op"
-- [ ] SRP op picker and "Not on a tracked op" flag
-- [ ] Alerts events
-- [ ] Settings permissions, FAQ entry, delete my data
-- [ ] Show Info: ops section on character, corp, alliance
-- [ ] Right-click menus: new and existing rows
+- [x] Rail, mobile More sheet
+- [x] Ctrl+K: pages, ops results, commands
+- [x] Calendar: Fleet op kind, filter, map, rail, phone ticker, linked in-game event
+- [x] Overview and Corp Board widgets
+- [x] Community ops tab; Payouts "From op"
+- [x] SRP op picker and "Not on a tracked op" flag
+- [x] Alerts events
+- [x] Settings permissions, FAQ entry, delete my data
+- [x] Show Info: ops section on character, corp, alliance
+- [x] Right-click menus: new rows, Corp Members, Community Members, Calendar rows. Contacts, Pilot Lookup and the Calendar event dialog get no new menu (§6c forbids a one-action menu); those pilot actions are in Show Info
 
 ## Open questions
 
-1. Where does tracking run: the boss's open tab (no new server token), or a server tracker under a new narrow grant (needs an ADR)? Mockups work for both.
-2. How long is attendance kept for pilots who never signed in, and who sees it?
-3. What does a public-link visitor see: the op only, or also who is coming?
+Build and data
+1. Where does tracking run: the boss's open tab (no new server token), or a server tracker under a new narrow grant (needs an ADR)? Recommended: start with the tab.
+2. How long is attendance kept, and who sees it? The settings mockup says 90 days as a placeholder.
+3. What does a public-link visitor see: the op only, or also who is coming? The mockup shows a count, no names.
+4. A "waitlist invite sent" alert is only useful at once, so it needs a server push while the app is closed.
+
+Screens
+5. Report is hidden while an op is live. Right?
+6. Should the boss land on Waitlist when opening a live op?
+7. Should someone who has lost fleet boss be able to x-up?
+8. Role coverage compares against a "usual fleet". What defines it: the doctrine, or a corp setting?
+9. On a phone the ops widget drops FC and Signed up. Keep signed-up with shorter dates instead?
+10. SRP's "Not on a tracked op" should only show for losses after the corp started tracking, or every old claim gets it.
+
+## Screens
+
+Orange dashed boxes mark components that do not exist yet. Portraits show "?" because the story shell only knows its sample characters. Stories live in `src/mockups/Fleet*.stories.tsx`; re-shoot one with `npm run ui:shot -- <story id>`. No today-versus-proposed pairs: compare changed pages with the running app.
+
+**Fleets: list:** [empty-phone](screens/mockups-fleetopslist--empty-phone.png), [empty](screens/mockups-fleetopslist--empty.png), [filtered-to-nothing](screens/mockups-fleetopslist--filtered-to-nothing.png), [live](screens/mockups-fleetopslist--live.png), [past](screens/mockups-fleetopslist--past.png), [row-menu](screens/mockups-fleetopslist--row-menu.png), [upcoming-phone](screens/mockups-fleetopslist--upcoming-phone.png), [upcoming](screens/mockups-fleetopslist--upcoming.png)
+
+**Fleets: one op:** [attendance-ended](screens/mockups-fleetopsdetail--attendance-ended.png), [attendance-live](screens/mockups-fleetopsdetail--attendance-live.png), [attendance-phone](screens/mockups-fleetopsdetail--attendance-phone.png), [invite-permission](screens/mockups-fleetopsdetail--invite-permission.png), [linked](screens/mockups-fleetopsdetail--linked.png), [not-fleet-boss-phone](screens/mockups-fleetopsdetail--not-fleet-boss-phone.png), [not-fleet-boss](screens/mockups-fleetopsdetail--not-fleet-boss.png), [overview-phone](screens/mockups-fleetopsdetail--overview-phone.png), [overview](screens/mockups-fleetopsdetail--overview.png), [public-check-phone](screens/mockups-fleetopsdetail--public-check-phone.png), [public-check](screens/mockups-fleetopsdetail--public-check.png), [read-permission-phone](screens/mockups-fleetopsdetail--read-permission-phone.png), [read-permission](screens/mockups-fleetopsdetail--read-permission.png), [report-phone](screens/mockups-fleetopsdetail--report-phone.png), [report](screens/mockups-fleetopsdetail--report.png), [roster-menu](screens/mockups-fleetopsdetail--roster-menu.png), [sign-ups-phone](screens/mockups-fleetopsdetail--sign-ups-phone.png), [sign-ups](screens/mockups-fleetopsdetail--sign-ups.png), [tracking-paused-boss-changed](screens/mockups-fleetopsdetail--tracking-paused-boss-changed.png), [tracking-paused-tab-closed](screens/mockups-fleetopsdetail--tracking-paused-tab-closed.png), [waitlist-phone](screens/mockups-fleetopsdetail--waitlist-phone.png), [waitlist](screens/mockups-fleetopsdetail--waitlist.png)
+
+**Fleets: stats:** [stats-phone](screens/mockups-fleetopsstats--stats-phone.png), [stats](screens/mockups-fleetopsstats--stats.png)
+
+**Fleets: dialogs:** [create-phone](screens/mockups-fleetopsdialogs--create-phone.png), [create](screens/mockups-fleetopsdialogs--create.png), [edit](screens/mockups-fleetopsdialogs--edit.png), [sign-up-phone](screens/mockups-fleetopsdialogs--sign-up-phone.png), [sign-up](screens/mockups-fleetopsdialogs--sign-up.png), [x-up-paste](screens/mockups-fleetopsdialogs--x-up-paste.png), [x-up-phone](screens/mockups-fleetopsdialogs--x-up-phone.png), [x-up](screens/mockups-fleetopsdialogs--x-up.png)
+
+**Public link page:** [signed-in-phone](screens/mockups-fleetopspublic--signed-in-phone.png), [signed-in](screens/mockups-fleetopspublic--signed-in.png), [signed-out-phone](screens/mockups-fleetopspublic--signed-out-phone.png), [signed-out](screens/mockups-fleetopspublic--signed-out.png)
+
+**Rail and More sheet:** [more-sheet-phone](screens/mockups-fleetshellnav--more-sheet-phone.png), [rail](screens/mockups-fleetshellnav--rail.png)
+
+**Ctrl+K:** [search-by-title](screens/mockups-fleetshellpalette--search-by-title.png), [search-fleet-phone](screens/mockups-fleetshellpalette--search-fleet-phone.png), [search-fleet](screens/mockups-fleetshellpalette--search-fleet.png)
+
+**Calendar:** [day-ticker-phone](screens/mockups-fleetshellcalendar--day-ticker-phone.png), [kind-filter](screens/mockups-fleetshellcalendar--kind-filter.png), [month](screens/mockups-fleetshellcalendar--month.png)
+
+**Overview and Corp Board:** [corp-board-phone](screens/mockups-fleetshellwidgets--corp-board-phone.png), [corp-board](screens/mockups-fleetshellwidgets--corp-board.png), [overview-empty](screens/mockups-fleetshellwidgets--overview-empty.png), [overview-phone](screens/mockups-fleetshellwidgets--overview-phone.png), [overview](screens/mockups-fleetshellwidgets--overview.png)
+
+**Show Info:** [alliance](screens/mockups-fleetshellshowinfo--alliance.png), [character-phone](screens/mockups-fleetshellshowinfo--character-phone.png), [character](screens/mockups-fleetshellshowinfo--character.png), [corporation](screens/mockups-fleetshellshowinfo--corporation.png), [hidden-from-viewer](screens/mockups-fleetshellshowinfo--hidden-from-viewer.png)
+
+**Right-click menus:** [calendar-event-dialog](screens/mockups-fleetappmenus--calendar-event-dialog.png), [community-members-phone](screens/mockups-fleetappmenus--community-members-phone.png), [community-members](screens/mockups-fleetappmenus--community-members.png), [corp-members-phone](screens/mockups-fleetappmenus--corp-members-phone.png), [corp-members](screens/mockups-fleetappmenus--corp-members.png)
+
+**Community and Payouts:** [ops-tab-empty](screens/mockups-fleetappcommunity--ops-tab-empty.png), [ops-tab-phone](screens/mockups-fleetappcommunity--ops-tab-phone.png), [ops-tab](screens/mockups-fleetappcommunity--ops-tab.png), [payout-detail-phone](screens/mockups-fleetappcommunity--payout-detail-phone.png), [payout-detail](screens/mockups-fleetappcommunity--payout-detail.png), [payout-from-op-phone](screens/mockups-fleetappcommunity--payout-from-op-phone.png), [payout-from-op](screens/mockups-fleetappcommunity--payout-from-op.png), [payout-import-from-fleet](screens/mockups-fleetappcommunity--payout-import-from-fleet.png)
+
+**SRP:** [detail-not-tracked-phone](screens/mockups-fleetappsrp--detail-not-tracked-phone.png), [detail-not-tracked](screens/mockups-fleetappsrp--detail-not-tracked.png), [detail-on-op](screens/mockups-fleetappsrp--detail-on-op.png), [file-not-tracked-phone](screens/mockups-fleetappsrp--file-not-tracked-phone.png), [file-not-tracked](screens/mockups-fleetappsrp--file-not-tracked.png), [file-on-op-phone](screens/mockups-fleetappsrp--file-on-op-phone.png), [file-on-op](screens/mockups-fleetappsrp--file-on-op.png), [queue-phone](screens/mockups-fleetappsrp--queue-phone.png), [queue](screens/mockups-fleetappsrp--queue.png)
+
+**Alerts:** [feed-phone](screens/mockups-fleetappalerts--feed-phone.png), [feed](screens/mockups-fleetappalerts--feed.png), [settings-phone](screens/mockups-fleetappalerts--settings-phone.png), [settings](screens/mockups-fleetappalerts--settings.png)
+
+**Settings, FAQ, delete data:** [delete-data-phone](screens/mockups-fleetappsettings--delete-data-phone.png), [delete-data](screens/mockups-fleetappsettings--delete-data.png), [faq-phone](screens/mockups-fleetappsettings--faq-phone.png), [faq](screens/mockups-fleetappsettings--faq.png), [permissions-phone](screens/mockups-fleetappsettings--permissions-phone.png), [permissions](screens/mockups-fleetappsettings--permissions.png)

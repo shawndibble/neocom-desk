@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Button,
+  buttonClassName,
+  DataTable,
+  EmptyState,
+  entityLinkClassName,
+  FilterChip,
+  MenuItem,
+  MenuSeparator,
+  PageHeader,
+  Panel,
+  RowActionsMenu,
+  Tabs,
+  TabPanel,
+  useTabsId,
+  type DataTableColumn,
+} from '@/components/ui';
+import { Pill } from '@/components/ui/Pill';
+import { OPS, VIEWER, type MockOp, type OpAudience } from './fleetOpsFixtures';
+import { StatePill } from './fleetOpsSharedParts';
+
+export type ListTab = 'upcoming' | 'live' | 'past';
+
+const AUDIENCES: readonly { id: OpAudience; label: string }[] = [
+  { id: 'me', label: 'Just me' },
+  { id: 'community', label: 'Community' },
+  { id: 'corp', label: 'Corp' },
+  { id: 'alliance', label: 'Alliance' },
+  { id: 'link', label: 'Public link' },
+];
+
+const TAB_STATES: Record<ListTab, readonly MockOp['state'][]> = {
+  upcoming: ['planned'],
+  live: ['live'],
+  past: ['done', 'cancelled'],
+};
+
+const PAST_OPS: readonly MockOp[] = [
+  ...OPS,
+  {
+    ...OPS[1]!,
+    id: 'op-6',
+    title: 'Saturday ice belt',
+    state: 'cancelled',
+    startsAt: 'Sat 28 Nov 16:00 EVE',
+    signedUp: 3,
+    attended: 0,
+  },
+];
+
+const hrefFor = (op: MockOp) => `/fleets/${op.id}`;
+
+const COUNT_HEADER: Record<ListTab, string> = {
+  upcoming: 'Signed up',
+  live: 'In fleet',
+  past: 'Attended',
+};
+
+const countFor = (tab: ListTab, op: MockOp) => (tab === 'upcoming' ? op.signedUp : op.attended);
+
+function columns(tab: ListTab): DataTableColumn<MockOp>[] {
+  return [
+    {
+      id: 'title',
+      header: 'Fleet op',
+      primary: true,
+      render: (op) => (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <Link to={hrefFor(op)} className={entityLinkClassName('font-semibold')}>
+            {op.title}
+          </Link>
+          {op.state !== 'planned' && <StatePill state={op.state} />}
+        </span>
+      ),
+    },
+    { id: 'start', header: 'Starts', render: (op) => op.startsAt },
+    {
+      id: 'audience',
+      header: 'Audience',
+      render: (op) => <Pill>{op.audienceName}</Pill>,
+    },
+    { id: 'fc', header: 'Run by', render: (op) => op.creator },
+    { id: 'doctrine', header: 'Doctrine', render: (op) => op.doctrine ?? 'Any ship' },
+    {
+      id: 'count',
+      header: COUNT_HEADER[tab],
+      align: 'right',
+      render: (op) => countFor(tab, op),
+      sortValue: (op) => countFor(tab, op),
+    },
+    ...(tab === 'live'
+      ? [
+          {
+            id: 'waiting',
+            header: 'Waiting',
+            align: 'right' as const,
+            render: (op: MockOp) => op.waiting,
+          },
+        ]
+      : []),
+  ];
+}
+
+export function FleetOpsList({
+  initialTab = 'upcoming',
+  empty = false,
+  initialAudiences = [],
+}: {
+  initialTab?: ListTab;
+  empty?: boolean;
+  initialAudiences?: readonly OpAudience[];
+}) {
+  const tabsId = useTabsId();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<ListTab>(initialTab);
+  const [audiences, setAudiences] = useState<readonly OpAudience[]>(initialAudiences);
+  const inTab = (id: ListTab) =>
+    empty ? [] : PAST_OPS.filter((op) => TAB_STATES[id].includes(op.state));
+  const rows = inTab(tab).filter((op) => audiences.length === 0 || audiences.includes(op.audience));
+  const toggle = (id: OpAudience) =>
+    setAudiences((current) =>
+      current.includes(id) ? current.filter((a) => a !== id) : [...current, id]
+    );
+
+  return (
+    <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
+      <PageHeader
+        title="Fleets"
+        actions={
+          <>
+            <Link to="/fleets/stats" className={buttonClassName({})}>
+              Fleet stats
+            </Link>
+            <Button variant="primary">New fleet op</Button>
+          </>
+        }
+      />
+      <Tabs
+        tabsId={tabsId}
+        label="Fleet ops by time"
+        value={tab}
+        onChange={(id) => setTab(id as ListTab)}
+        tabs={[
+          { id: 'upcoming', label: 'Upcoming', count: inTab('upcoming').length },
+          { id: 'live', label: 'Live', count: inTab('live').length },
+          { id: 'past', label: 'Past' },
+        ]}
+      />
+      <TabPanel tabsId={tabsId} tabId={tab} className="space-y-3">
+        {!empty && (
+          <div role="group" aria-label="Audience" className="flex flex-wrap gap-2">
+            {AUDIENCES.map(({ id, label }) => (
+              <FilterChip
+                key={id}
+                label={label}
+                selected={audiences.includes(id)}
+                onToggle={() => toggle(id)}
+              />
+            ))}
+          </div>
+        )}
+        {rows.length === 0 ? (
+          <Panel>
+            {empty ? (
+              <EmptyState
+                title="No fleet ops yet"
+                hint="Plan one for yourself, your corp, your alliance, a Community or anyone with a link. Ops shared with you show up here too."
+              />
+            ) : (
+              <EmptyState
+                title="Nothing matches this audience"
+                action={<Button onClick={() => setAudiences([])}>Clear filter</Button>}
+              />
+            )}
+          </Panel>
+        ) : (
+          <Panel padded={false}>
+            <DataTable
+              label="Fleet ops"
+              columns={columns(tab)}
+              rows={rows}
+              rowKey={(op) => op.id}
+              rowHref={hrefFor}
+              onRowClick={(op) => void navigate(hrefFor(op))}
+              rowMoreActions
+              rowContextMenu={(op, tr) => (
+                <RowActionsMenu
+                  name={op.title}
+                  modal={false}
+                  items={
+                    <>
+                      {op.creator === VIEWER && <MenuItem>Edit</MenuItem>}
+                      <MenuItem>Duplicate</MenuItem>
+                      <MenuItem>Copy link</MenuItem>
+                      {op.creator === VIEWER && (op.state === 'planned' || op.state === 'live') && (
+                        <>
+                          <MenuSeparator />
+                          <MenuItem className="text-danger">Cancel op</MenuItem>
+                        </>
+                      )}
+                    </>
+                  }
+                >
+                  {tr}
+                </RowActionsMenu>
+              )}
+            />
+          </Panel>
+        )}
+      </TabPanel>
+    </div>
+  );
+}

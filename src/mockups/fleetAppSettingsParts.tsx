@@ -1,0 +1,156 @@
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Modal, Panel, Radio } from '@/components/ui';
+import { DialogFooter } from '@/components/ui/DialogFooter';
+import { PERMISSIONS, WRITE_GROUPS } from '@/esi/registry';
+import { NewComponent } from './NewComponent';
+
+function PermissionRow({ label, caption }: { label: string; caption: string }) {
+  return (
+    <li className="flex items-center justify-between gap-4 border-t border-line py-2">
+      <div className="min-w-0 flex-1">
+        <div className="text-text">{label}</div>
+        <div className="text-text-dim">{caption}</div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="text-text-dim">Not granted</span>
+        <Button size="sm">Grant</Button>
+      </div>
+    </li>
+  );
+}
+
+export function FleetPermissionRows() {
+  const { t } = useTranslation();
+  return (
+    <div className="mx-auto max-w-page p-4">
+      <Panel>
+        <div className="space-y-3 text-xs">
+          <NewComponent name="FleetReadPermissionRow">
+            <ul className="pt-4 sm:pt-0">
+              <PermissionRow
+                label="Fleet"
+                caption="Who is in your fleet, their ships and systems. Only works while you are fleet boss."
+              />
+            </ul>
+          </NewComponent>
+          <section className="space-y-1">
+            <h3 className="text-sm font-semibold text-text">{t('permissions.writeSection')}</h3>
+            <p className="text-text-dim">{t('permissions.writeSectionHint')}</p>
+            <ul>
+              {WRITE_GROUPS.map((group) => (
+                <PermissionRow
+                  key={group}
+                  label={t(PERMISSIONS[group].labelKey)}
+                  caption={t(PERMISSIONS[group].captionKey)}
+                />
+              ))}
+            </ul>
+            <NewComponent name="FleetInvitePermissionRow">
+              <ul className="pt-4 sm:pt-0">
+                <PermissionRow
+                  label="Fleet invites"
+                  caption="Send fleet invites to pilots when you press Invite."
+                />
+              </ul>
+            </NewComponent>
+          </section>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+function StoreList({ children }: { children: ReactNode }) {
+  return <ul className="list-disc space-y-1 pl-5 marker:text-text-faint">{children}</ul>;
+}
+
+export function FleetFaqEntry() {
+  return (
+    <div className="mx-auto max-w-2xl p-4">
+      <Panel title="What we store">
+        <NewComponent name="FleetOpStoreGroup">
+          <div className="space-y-2 text-xs">
+            <h3 className="text-sm font-semibold text-text">Fleet ops</h3>
+            <p className="text-text-dim">
+              Kept on our server, and seen by the audience the creator picked.
+            </p>
+            <StoreList>
+              <li>Ops you create: title, time, form-up, doctrine and who can see them.</li>
+              <li>Your sign-ups: role and ship.</li>
+              <li>Waitlist entries, with the fit you chose to share. Removed when the op ends.</li>
+              <li>
+                Attendance: when you were in a tracked fleet, your ship and system.{' '}
+                <span className="text-text-dim">
+                  This includes pilots who never signed in to Neocom Desk.
+                </span>
+              </li>
+            </StoreList>
+            <h3 className="font-semibold text-text">How long</h3>
+            <StoreList>
+              <li>
+                Ops and attendance <span className="text-text-dim">90 days after the op ends</span>
+              </li>
+              <li>
+                Waitlist fits <span className="text-text-dim">until the op ends</span>
+              </li>
+            </StoreList>
+          </div>
+        </NewComponent>
+      </Panel>
+    </div>
+  );
+}
+
+export function DeleteDataWithAttendance() {
+  const [choice, setChoice] = useState<'remove' | 'keep'>('remove');
+  const option = (value: 'remove' | 'keep', label: string, hint: string) => (
+    <label className="flex cursor-pointer gap-2 py-1.5 touch:min-h-11">
+      <Radio
+        name="attendance"
+        checked={choice === value}
+        onChange={() => setChoice(value)}
+        className="mt-0.5"
+      />
+      <span>
+        <span className="block text-text">{label}</span>
+        <span className="block text-xs text-text-dim">{hint}</span>
+      </span>
+    </label>
+  );
+  return (
+    <Modal
+      open
+      onClose={() => undefined}
+      title="Delete all data"
+      footer={
+        <DialogFooter>
+          <Button variant="ghost">Cancel</Button>
+          <Button variant="danger">Delete all data</Button>
+        </DialogFooter>
+      }
+    >
+      <div className="space-y-3 text-sm">
+        <p>
+          This permanently deletes your characters&apos; synced data from the sync server and erases
+          all app data from this device. The page then reloads.
+        </p>
+        <NewComponent name="AttendanceDeleteChoice">
+          <fieldset>
+            <legend className="font-semibold text-text">Your Fleet Op attendance</legend>
+            {option(
+              'remove',
+              'Remove me from attendance',
+              'Past op reports lose your name, ship and minutes.'
+            )}
+            {option(
+              'keep',
+              'Leave it in the op reports',
+              'Your name and minutes stay until the report is 90 days old.'
+            )}
+          </fieldset>
+        </NewComponent>
+      </div>
+    </Modal>
+  );
+}
