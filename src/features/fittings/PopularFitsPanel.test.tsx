@@ -341,6 +341,39 @@ describe('PopularFitsPanel', () => {
     );
   });
 
+  it('never opens the previous kill while the next one is still loading', async () => {
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: { name: 'Vexor', shipTypeId: 626, modules: [], drones: [], cargo: [] },
+      detail: {
+        time: null,
+        systemId: null,
+        victim: { ship_type_id: 626, items: [] },
+        victimParty: null,
+        finalBlow: null,
+      },
+    });
+    const onOpen = renderPanel({
+      ok: true,
+      fits: [
+        fit('a', 2, {
+          killmails: [
+            { killmailId: 22, hash: 'b', time: null },
+            { killmailId: 11, hash: 'a', time: null },
+          ],
+        }),
+      ],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await dialog.findByRole('button', { name: 'Open in Fittings' });
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Older loss' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Open in Fittings' }));
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('shows no stepper for a single loss', async () => {
     renderPanel({ ok: true, fits: [fit('a', 1)] });
     fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));

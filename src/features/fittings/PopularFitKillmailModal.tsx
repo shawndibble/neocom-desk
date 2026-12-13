@@ -35,8 +35,13 @@ export function PopularFitKillmailModal({
     (): PilotKillmail => ({ killmailId, hash, side: 'loss', value: null, detail: null }),
     [killmailId, hash]
   );
-  const load = useCallback(() => loadKillmailFit(entry), [entry]);
-  const read = useKeptLoad(useKeyedLoad(String(killmailId), load)).data;
+  const load = useCallback(
+    () => loadKillmailFit(entry).then((result) => ({ of: entry.killmailId, result })),
+    [entry]
+  );
+  const shown = useKeptLoad(useKeyedLoad(String(killmailId), load)).data;
+  const read = shown?.result;
+  const stale = shown !== undefined && shown.of !== killmailId;
   const typeLabel = useTypeLabel();
 
   const stepper = killmails.length > 1 && (
@@ -75,14 +80,18 @@ export function PopularFitKillmailModal({
             })}
           </p>
         )}
-        <KillmailBody
-          entry={entry}
-          detail={read?.ok ? read.detail : null}
-          read={read}
-          typeLabel={typeLabel}
-          pricing={pricing}
-          onOpenFit={onOpenFit}
-        />
+        <div inert={stale} aria-busy={stale} className={stale ? 'opacity-50' : undefined}>
+          <KillmailBody
+            entry={entry}
+            detail={read?.ok ? read.detail : null}
+            read={read}
+            typeLabel={typeLabel}
+            pricing={pricing}
+            onOpenFit={(fitting) => {
+              if (!stale) onOpenFit(fitting);
+            }}
+          />
+        </div>
         <p className="text-xs">
           <ExternalLink href={killZkillUrl(killmailId)}>
             {t('fittings.popular.killmail.zkill')}

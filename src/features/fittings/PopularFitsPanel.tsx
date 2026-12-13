@@ -393,6 +393,7 @@ export function PopularFitsPanel({
           pricing={{ hub, percent }}
           onClose={() => setKillmails(null)}
           onOpenFit={(fitting) => {
+            if (busy) return;
             setKillmails(null);
             onOpen({ kind: 'fitting', source: 'text', fitting, unresolved: [] });
           }}
