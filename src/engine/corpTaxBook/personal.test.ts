@@ -1154,36 +1154,36 @@ describe('overlayCorpBooks: the miner side of a refinery book', () => {
     expect(out.rows.every((r) => r.dispute === undefined)).toBe(true);
   });
 
+  const ore = (brimful: number, zeo: number, syl: number) => [
+    { typeId: BRIMFUL, quantity: brimful },
+    { typeId: ZEO, quantity: zeo },
+    { typeId: SYL, quantity: syl },
+  ];
+  const OTHER_SYSTEM = SYSTEM + 1;
+  const day = (solarSystemId: number, oreLines: PersonalEntry['oreLines']) =>
+    entry({ solarSystemId, oreLines, freeOreLines: oreLines });
+  const unplaced = {
+    characterId: ME,
+    recordedCorporationId: CORP,
+    structureId: 1000,
+    date: '2026-10-17',
+    oreLines: ore(19_235, 12_551, 10_427),
+  };
+  const days = [
+    day(OTHER_SYSTEM, ore(47_509, 15_999, 20)),
+    day(SYSTEM, ore(19_235, 12_551, 10_427)),
+  ];
+
   it('matches a refinery of unknown system to the day holding its ore, not the day holding most of it', () => {
-    const OTHER_SYSTEM = SYSTEM + 1;
-    const ore = (zeo: number, syl: number) => [
-      { typeId: ZEO, quantity: zeo },
-      { typeId: SYL, quantity: syl },
-    ];
-    const out = overlay(
-      [
-        entry({
-          solarSystemId: OTHER_SYSTEM,
-          oreLines: ore(90_000, 8_000),
-          freeOreLines: ore(90_000, 8_000),
-        }),
-        entry({ oreLines: ore(40_000, 5_000), freeOreLines: ore(40_000, 5_000) }),
-      ],
-      [
-        book({
-          observed: [
-            {
-              characterId: ME,
-              recordedCorporationId: CORP,
-              structureId: 1000,
-              date: '2026-10-17',
-              oreLines: ore(40_000, 5_000),
-            },
-          ],
-        }),
-      ]
-    );
+    const out = overlay(days, [book({ observed: [unplaced] })]);
     expect(out.rows.map((r) => r.solarSystemId)).toEqual([SYSTEM]);
+  });
+
+  it('takes the known system of a refinery over how the ore compares', () => {
+    const out = overlay(days, [
+      book({ observed: [unplaced], structureSystems: { 1000: OTHER_SYSTEM } }),
+    ]);
+    expect(out.rows.map((r) => r.solarSystemId)).toEqual([OTHER_SYSTEM]);
   });
 
   it('bills nothing for a moon owner row outside its coverage (#4618)', () => {

@@ -35,6 +35,7 @@ import {
   refineryNamedBy,
   refineryYielding,
   yieldsMoonOreOf,
+  placeObserved,
 } from './observed';
 import type { TaxRate, RateScope } from './rates';
 import type { Adjustment } from './adjustments';
@@ -323,36 +324,19 @@ function matchEntry(
     return day.find((e) => e.solarSystemId === observed.solarSystemId);
   }
   if (day.length <= 1) return day[0];
+  const types = new Set(observed.oreLines.map((l) => l.typeId));
   const scored = day
-    .map((e) => ({ e, ...oreFit(observed.oreLines, e.oreLines) }))
-    .sort((a, b) => b.covered - a.covered || a.apart - b.apart);
-  return scored[0].covered > 0 ? scored[0].e : undefined;
-}
-
-function oreFit(wanted: readonly OreLine[], held: readonly OreLine[]) {
-  const have = new Map(addLines([...held]).map((l) => [l.typeId, l.quantity]));
-  let covered = 0;
-  let apart = 0;
-  for (const { typeId, quantity } of addLines([...wanted])) {
-    const own = have.get(typeId) ?? 0;
-    covered += Math.min(quantity, own);
-    apart += Math.abs(own - quantity);
-    have.delete(typeId);
-  }
-  for (const rest of have.values()) apart += rest;
-  return { covered, apart };
+    .map((e) => ({
+      e,
+      covered: quantityOf(intersectLines(addLines(e.oreLines), observed.oreLines)),
+      shared: quantityOfTypes(e.oreLines, types),
+    }))
+    .sort((a, b) => b.covered - a.covered || b.shared - a.shared);
+  return scored[0].shared > 0 ? scored[0].e : undefined;
 }
 
 function placeBook(book: PersonalBook): PersonalBook {
-  const systems = book.structureSystems;
-  if (!systems) return book;
-  return {
-    ...book,
-    observed: book.observed.map((o) => {
-      const solarSystemId = o.solarSystemId ?? systems[o.structureId];
-      return solarSystemId === undefined ? o : { ...o, solarSystemId };
-    }),
-  };
+  return { ...book, observed: placeObserved(book.observed, book.structureSystems) };
 }
 
 interface PreparedCharge {

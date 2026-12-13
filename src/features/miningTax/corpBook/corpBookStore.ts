@@ -47,7 +47,7 @@ import { noticesOfDocs } from '@/engine/corpTaxBook/lateNotices';
 import { NOTICE_ID_FIELD, type LateNotice } from '../../../../functions/src/corpTaxBookLateNotice';
 import type { RunningAccountCheckpoint } from '../../../../functions/src/corpTaxBookCheckpoint';
 import type { ToleranceExemption } from '@/engine/corpTaxBook/toleranceExemptions';
-import { loadStructureName, loadStructureSystemId } from '@/features/character/structures';
+import { loadStructureInfo } from '@/features/character/structures';
 import type { ObservedMiningEntry, ObservedRow } from '@/engine/corpTaxBook/types';
 import { getSyncFirestore } from '@/sync/firebaseApp';
 import { callSignedIn } from '@/sync/signedInCallable';
@@ -120,19 +120,17 @@ async function placesFromEsi(
 ): Promise<{ names: Record<number, string>; systems: Record<number, number> }> {
   const names: Record<number, string> = {};
   const systems: Record<number, number> = {};
-  const asked = new Set<number>();
+  const wanted = new Map<number, number>();
   for (const o of observed) {
-    const named = known[o.structureId] !== undefined;
-    if ((named && o.solarSystemId !== undefined) || asked.has(o.structureId)) continue;
-    asked.add(o.structureId);
-    if (!named) {
-      const name = await loadStructureName(o.characterId, o.structureId).catch(() => null);
-      if (name) names[o.structureId] = name;
+    if (known[o.structureId] === undefined || o.solarSystemId === undefined) {
+      wanted.set(o.structureId, o.characterId);
     }
-    if (o.solarSystemId === undefined) {
-      const system = await loadStructureSystemId(o.characterId, o.structureId).catch(() => null);
-      if (system !== null) systems[o.structureId] = system;
-    }
+  }
+  for (const [structureId, characterId] of wanted) {
+    const structure = await loadStructureInfo(characterId, structureId).catch(() => null);
+    if (!structure) continue;
+    if (known[structureId] === undefined) names[structureId] = structure.name;
+    systems[structureId] = structure.solar_system_id;
   }
   return { names, systems };
 }

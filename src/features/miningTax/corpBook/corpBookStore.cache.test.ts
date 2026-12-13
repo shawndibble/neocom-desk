@@ -58,8 +58,7 @@ vi.mock('@/features/communities/pledgeWrites', () => ({
   underFirebaseSession: <T>(fn: () => Promise<T>) => fn(),
 }));
 vi.mock('@/features/character/structures', () => ({
-  loadStructureName: async () => null,
-  loadStructureSystemId: async () => 30003895,
+  loadStructureInfo: async () => ({ name: 'Refinery', solar_system_id: 30003895 }),
 }));
 
 const { clearBookCache } = await import('@/features/corp/taxBook/bookCache');
