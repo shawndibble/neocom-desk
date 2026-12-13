@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, StatChip, StatChips } from '@/components/ui';
 import { formatMarketIsk } from '@/lib/isk';
+import { formatCount } from '@/lib/formatCount';
 import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useNow } from '@/lib/useNow';
@@ -140,6 +141,11 @@ export function OrderDetailContent({
     }
   })();
 
+  const sellersUnderMe =
+    !row.isBuyOrder && station.kind === 'rival'
+      ? (row.deepUndercut?.byScope.station?.ordersBeatingMe ?? null)
+      : null;
+
   const phoneCopy = isPhone && copyPrice !== null && (
     <CopyPriceButton price={copyPrice} className="w-full" />
   );
@@ -177,6 +183,12 @@ export function OrderDetailContent({
             )}
             value={cheapestHere}
           />
+          {sellersUnderMe !== null && (
+            <StatChip
+              label={t('market.orders.detail.chipSellersUnder')}
+              value={formatCount(sellersUnderMe)}
+            />
+          )}
           {keep !== null && (
             <StatChip
               label={t('market.orders.detail.chipYouKeep')}

@@ -131,8 +131,8 @@ export function orderExits({
     { kind: 'hold', price: row.price, netPerUnit: netPerUnitAt(row.price, row.floor) },
   ];
 
-  const rivalPrice = row.deepUndercut?.byScope.station?.price ?? row.station.bestPrice;
-  if (rivalPrice !== null && rivalPrice !== undefined && row.station.beatsMe) {
+  const rivalPrice = row.station.bestPrice;
+  if (rivalPrice !== null && row.station.beatsMe) {
     const price = undercutPrice(rivalPrice);
     if (price !== null) {
       exits.push({

@@ -785,12 +785,34 @@ describe('OrderDetailModal', () => {
       expect(screen.getByText('Lower price or wait out other sellers.')).toBeInTheDocument();
       expect(screen.queryByText('Do not chase this one')).not.toBeInTheDocument();
       expect(screen.getByText('Cheapest here').nextElementSibling).toHaveTextContent('450.00');
+      expect(screen.queryByText(/Station cheapest is/)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Copy 449.90' })).toBeInTheDocument();
       expect(
         screen.getByText(
           'Link a build, or buy with this character, and we can work out what each way out is worth.'
         )
       ).toBeInTheDocument();
+    });
+
+    it('counts the sellers under you as its own fact, even with no price summary', () => {
+      const rival = {
+        scope: 'station' as const,
+        price: 450,
+        gapIsk: 50,
+        gapPct: 10,
+        volumeRemain: 5,
+        locationId: UNDERCUT_ROW.locationId,
+        systemId: 30000142,
+        ordersBeatingMe: 41,
+        unitsBeatingMe: 200,
+      };
+      renderModal({
+        row: { ...UNDERCUT_ROW, deepUndercut: { worst: rival, byScope: { station: rival } } },
+        stationChecked: false,
+      });
+
+      expect(screen.getByText('Cheapest here').nextElementSibling).toHaveTextContent('450.00');
+      expect(screen.getByText('Sellers under you').nextElementSibling).toHaveTextContent('41');
     });
 
     it('calls it once a floor exists, and prices the exits', () => {
@@ -1248,6 +1270,22 @@ describe('OrderDetailModal — buy order copy (#1733)', () => {
     expect(screen.queryByText('Sells out in')).not.toBeInTheDocument();
     expect(screen.queryByText('If it sells as listed')).not.toBeInTheDocument();
     expect(screen.queryByText(/Who is cheaper/)).not.toBeInTheDocument();
+  });
+
+  it('states the station bid as a labelled fact, not a sentence', () => {
+    renderModal({
+      row: {
+        ...BUY_ROW,
+        problem: 'outbid',
+        problems: ['outbid'],
+        worstScope: 'station',
+        station: { bestPrice: 520, beatsMe: true, gapIsk: 20, gapPct: 4 },
+      },
+      stationChecked: true,
+    });
+
+    expect(screen.getByText('Top bid here').nextElementSibling).toHaveTextContent('520.00');
+    expect(screen.queryByText(/A rival bids/)).not.toBeInTheDocument();
   });
 
   it('renders no cost-basis or better-exit section for a buy order', () => {

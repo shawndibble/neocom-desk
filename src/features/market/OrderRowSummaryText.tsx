@@ -44,7 +44,7 @@ export function OrderRowSummaryText({
 
   switch (summary.kind) {
     case 'undercut': {
-      const parts = [t(SCOPE_KEY[summary.scope], { price: formatIskAuto(summary.rivalPrice) })];
+      const parts = [t(SCOPE_KEY[summary.scope], { price: formatMarketIsk(summary.rivalPrice) })];
       if (summary.sellersUnderMe !== null) {
         parts.push(t('market.orders.rowSummary.sellersUnderMe', { count: summary.sellersUnderMe }));
       }
@@ -69,7 +69,7 @@ export function OrderRowSummaryText({
               {interactive ? (
                 <HintText
                   content={t('market.orders.rowSummary.matchTooltip', {
-                    undercut: formatIskAuto(summary.suggestedPrice ?? summary.rivalPrice),
+                    undercut: formatMarketIsk(summary.suggestedPrice ?? summary.rivalPrice),
                     floor: row.floor ? formatIskAuto(row.floor.relist) : '',
                   })}
                   className={matchTone}
@@ -110,7 +110,7 @@ export function OrderRowSummaryText({
       return (
         <span className="text-xs text-text-dim">
           {t('market.orders.rowSummary.outbid', {
-            price: formatIskAuto(summary.rivalPrice),
+            price: formatMarketIsk(summary.rivalPrice),
             gap: formatIskAuto(summary.gapIsk),
           })}
           {relistNode}
@@ -121,7 +121,7 @@ export function OrderRowSummaryText({
         <span className="text-xs text-text-dim">
           {t('market.orders.rowSummary.ownRival', {
             character: summary.characterName,
-            price: formatIskAuto(summary.price),
+            price: formatMarketIsk(summary.price),
           })}
         </span>
       );

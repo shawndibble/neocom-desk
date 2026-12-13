@@ -41,7 +41,7 @@ export function stationScopeState(
 ): ScopeState {
   if (location === 'unknown') return { kind: 'notChecked' };
   if (location === 'structure') return { kind: 'unavailable' };
-  if (!stationChecked) return { kind: 'notChecked' };
+  if (!stationChecked && !row.station.beatsMe) return { kind: 'notChecked' };
   if (row.station.bestPrice === null) return { kind: 'clear' };
   if (row.station.beatsMe) {
     return {
