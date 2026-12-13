@@ -32,3 +32,4 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [invention-planning](invention-planning/README.md) | Owner request (no issue yet) | Not chosen yet: a single-page Invention Plan (inputs, costs, decryptor ranked for building or selling, who invents, contract asks, Invention Runs log), a "Your Invention Plan" row in the Build Plan's Blueprint picker, a Plan column on Industry Jobs |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
+| [fleet-ops](fleet-ops/README.md) | Owner request (no issue yet) | Not chosen yet: a Fleets section (ops, sign-ups, waitlist, attendance, stats, public link) and how Calendar, Ctrl+K, Show Info, Community, Payouts, SRP, alerts and Settings change |

@@ -40,6 +40,8 @@ Not used, because the glossary or app already owns them: Fleet board (D-Scan), M
 
 ## Background checks
 
+Recommended, awaiting owner.
+
 | Tier | Who | What | Consent |
 |---|---|---|---|
 | Public checks | Creator or FC, on any sign-up or waitlist row | Corp history, kill history, standings against a watchlist | None; public data |
@@ -88,10 +90,11 @@ Screens
 8. Role coverage compares against a "usual fleet". What defines it: the doctrine, or a corp setting?
 9. On a phone the ops widget drops FC and Signed up. Keep signed-up with shorter dates instead?
 10. SRP's "Not on a tracked op" should only show for losses after the corp started tracking, or every old claim gets it.
+11. Background checks: accept the three tiers above?
 
 ## Screens
 
-Orange dashed boxes mark components that do not exist yet. Portraits show "?" because the story shell only knows its sample characters. Stories live in `src/mockups/Fleet*.stories.tsx`; re-shoot one with `npm run ui:shot -- <story id>`. No today-versus-proposed pairs: compare changed pages with the running app.
+Orange dashed boxes mark components that do not exist yet. Portraits show "?" because the story shell only knows its sample characters. Stories live in `src/mockups/Fleet*.stories.tsx`; re-shoot one with `npm run ui:shot -- <story id>`. Today versus proposed is below for Community and SRP; compare other changed pages (Calendar, Show Info, Corp Board, Overview) with the running app.
 
 **Fleets: list:** [empty-phone](screens/mockups-fleetopslist--empty-phone.png), [empty](screens/mockups-fleetopslist--empty.png), [filtered-to-nothing](screens/mockups-fleetopslist--filtered-to-nothing.png), [live](screens/mockups-fleetopslist--live.png), [past](screens/mockups-fleetopslist--past.png), [row-menu](screens/mockups-fleetopslist--row-menu.png), [upcoming-phone](screens/mockups-fleetopslist--upcoming-phone.png), [upcoming](screens/mockups-fleetopslist--upcoming.png)
 
@@ -122,3 +125,11 @@ Orange dashed boxes mark components that do not exist yet. Portraits show "?" be
 **Alerts:** [feed-phone](screens/mockups-fleetappalerts--feed-phone.png), [feed](screens/mockups-fleetappalerts--feed.png), [settings-phone](screens/mockups-fleetappalerts--settings-phone.png), [settings](screens/mockups-fleetappalerts--settings.png)
 
 **Settings, FAQ, delete data:** [delete-data-phone](screens/mockups-fleetappsettings--delete-data-phone.png), [delete-data](screens/mockups-fleetappsettings--delete-data.png), [faq-phone](screens/mockups-fleetappsettings--faq-phone.png), [faq](screens/mockups-fleetappsettings--faq.png), [permissions-phone](screens/mockups-fleetappsettings--permissions-phone.png), [permissions](screens/mockups-fleetappsettings--permissions.png)
+
+## Today and proposed
+
+| Page | Today | Proposed |
+|---|---|---|
+| Communities | [today](today/pages-communities--list-1440.png) | [Fleet ops tab](screens/mockups-fleetappcommunity--ops-tab.png) |
+| SRP, pilot | [today](today/pages-srp--main-1440.png) | [filing with an op](screens/mockups-fleetappsrp--file-on-op.png) |
+| SRP, officer queue | [today](today/pages-corpsrpofficer--queue-1440.png) | [queue with flag](screens/mockups-fleetappsrp--queue.png) |
