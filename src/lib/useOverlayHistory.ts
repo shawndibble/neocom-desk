@@ -5,6 +5,7 @@ const OVERLAY_KEY = '__neocomOverlay';
 let nextId = 0;
 
 const openStack: string[] = [];
+const releasing = new Set<string>();
 
 function routerIndexOf(state: unknown): number | undefined {
   const idx = (state as { idx?: unknown } | null)?.idx;
@@ -92,7 +93,7 @@ export function useOverlayHistory(open: boolean, onClose: () => void, enabled = 
     liveRef.current = true;
     openStack.push(id);
     const owner = ownerOf(window.history.state);
-    if (owner !== id) pushOwnEntry(id, owner !== undefined && !openStack.includes(owner));
+    if (owner !== id) pushOwnEntry(id, owner !== undefined && releasing.has(owner));
     const ownIndex = routerIndexOf(window.history.state);
     const release = trackOverlay();
 
@@ -118,7 +119,9 @@ export function useOverlayHistory(open: boolean, onClose: () => void, enabled = 
       liveRef.current = false;
       const at = openStack.lastIndexOf(id);
       if (at !== -1) openStack.splice(at, 1);
+      releasing.add(id);
       setTimeout(() => {
+        releasing.delete(id);
         if (liveRef.current) return;
         const stale = idRef.current;
         idRef.current = null;
