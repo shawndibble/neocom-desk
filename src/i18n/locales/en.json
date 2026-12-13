@@ -752,7 +752,7 @@
       "losses_one": "{{count}} loss",
       "losses_other": "{{count}} losses",
       "lastSeen": "last seen {{age}}",
-      "price": "~<isk/> ISK",
+      "price": "<isk/> ISK",
       "pricePartial": "≥ <isk/> ISK",
       "unpriced_one": "{{count}} item has no sell order at {{hub}}",
       "unpriced_other": "{{count}} items have no sell order at {{hub}}",

@@ -217,7 +217,7 @@ describe('PopularFitsPanel', () => {
       />
     );
     await screen.findByText('251M');
-    priceBeside(screen, '251M', '~');
+    priceBeside(screen, '251M', '');
     expect(hubPrices).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'amarr' }),
       [100, 500, 626, 900]
@@ -605,8 +605,8 @@ describe('PopularFitsPanel EVE Workbench guides', () => {
     getHubPricesMock.mockResolvedValue(sellPrices({ 626: 200_000_000, 3001: 45_000_000 }));
     openWorkbench({ ok: true, fits: PRICED_FITS });
     await screen.findByText('245M');
-    priceBeside(within(rowOf('Fit a')), '245M', '~');
-    priceBeside(within(rowOf('Fit b')), '200M', '~');
+    priceBeside(within(rowOf('Fit a')), '245M', '');
+    priceBeside(within(rowOf('Fit b')), '200M', '');
     expect(getHubPricesMock).toHaveBeenCalledTimes(1);
     expect(getHubPricesMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'jita' }),
@@ -622,7 +622,7 @@ describe('PopularFitsPanel EVE Workbench guides', () => {
     priceBeside(within(row), '200M', '≥ ');
     expect(within(row).getByText('1 item has no sell order at Jita')).toBeTruthy();
     expect(within(rowOf('Fit b')).getByText(/created 2d ago/)).toBeTruthy();
-    priceBeside(within(rowOf('Fit b')), '200M', '~');
+    priceBeside(within(rowOf('Fit b')), '200M', '');
   });
 
   it('shows no price, and no error, when prices cannot load', async () => {
@@ -671,10 +671,10 @@ describe('PopularFitsPanel EVE Workbench guides', () => {
     );
     openWorkbench({ ok: true, fits: PRICED_FITS });
     await screen.findByText('245M');
-    priceBeside(screen, '245M', '~');
+    priceBeside(screen, '245M', '');
     act(() => useMarketHub.setState({ value: 'amarr' }));
     await within(rowOf('Fit a')).findByText('300M');
-    priceBeside(within(rowOf('Fit a')), '300M', '~');
+    priceBeside(within(rowOf('Fit a')), '300M', '');
     expect(getHubPricesMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'amarr' }),
       [626, 3001]
