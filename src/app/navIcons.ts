@@ -24,6 +24,7 @@ export const NAV_ICONS: Record<NavPagePath, ComponentType<Icon.IconProps>> = {
   '/contracts': Icon.NavContracts,
   '/mail': Icon.NavMail,
   '/calendar': Icon.NavCalendar,
+  '/fleets': Icon.NavFleets,
   '/contacts': Icon.NavContacts,
   '/communities': Icon.NavCommunities,
   '/travel': Icon.NavTravel,

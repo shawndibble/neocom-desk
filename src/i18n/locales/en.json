@@ -105,7 +105,8 @@
     "recent": "Recent",
     "customize": "Customize",
     "communitiesNewRequests_one": "Communities, {{count}} new Request",
-    "communitiesNewRequests_other": "Communities, {{count}} new Requests"
+    "communitiesNewRequests_other": "Communities, {{count}} new Requests",
+    "fleets": "Fleets"
   },
   "offline": {
     "banner": "You're offline — showing data saved on this device. Changes sync when you reconnect."
@@ -1023,7 +1024,11 @@
       "openInAppraisal": "Open in Appraisal",
       "copyMissing": "Copy missing only",
       "ownedLabel": "Owned",
-      "ownedOption": { "spare": "Spare only", "ships": "Include items on ships", "hide": "Hide" },
+      "ownedOption": {
+        "spare": "Spare only",
+        "ships": "Include items on ships",
+        "hide": "Hide"
+      },
       "onShips": "incl. {{qty}} on ships",
       "ownedFailed": "Couldn't read your assets."
     },
@@ -16737,6 +16742,10 @@
       "optionalCount": "Optional · {{count}} of {{total}}",
       "submit": "Log in with selected permissions",
       "loginFailed": "Couldn’t start the login. Your choices are kept; try again."
+    },
+    "fleets": {
+      "label": "Fleet",
+      "caption": "Who is in your fleet, their ships and systems. Only works while you are fleet boss."
     }
   },
   "pageSettings": {
@@ -25039,5 +25048,27 @@
       "menuLabel": "Watch this page's videos",
       "menuTooltip": "Videos for this page"
     }
+  },
+  "fleets": {
+    "op": {
+      "title": "Fleet op"
+    },
+    "stats": {
+      "title": "Fleet stats"
+    },
+    "payouts": {
+      "title": "Fleet payouts"
+    },
+    "list": {},
+    "dialog": {},
+    "signups": {},
+    "waitlist": {},
+    "attendance": {},
+    "summary": {},
+    "fit": {},
+    "share": {},
+    "common": {},
+    "shell": {},
+    "integrations": {}
   }
 }

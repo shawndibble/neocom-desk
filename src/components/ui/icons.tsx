@@ -134,6 +134,7 @@ import type {
   IconProps as PhosphorIconProps,
 } from '@phosphor-icons/react/dist/lib/types';
 import type { ComponentType } from 'react';
+import { FleetGlyph } from './fleetGlyph';
 import { type AllowedIconWeight, ICON_WEIGHT } from './iconWeights';
 
 export type IconProps = Omit<PhosphorIconProps, 'weight'> & { weight?: AllowedIconWeight };
@@ -150,6 +151,15 @@ function withWeight(Glyph: PhosphorIcon): ComponentType<IconProps> {
   }
   Wrapped.displayName = `Icon(${Glyph.displayName ?? 'Glyph'})`;
   return Wrapped;
+}
+
+function withoutWeight(Glyph: ComponentType<IconProps>): ComponentType<IconProps> {
+  return function Unweighted(props: IconProps) {
+    const rest = { ...props };
+    delete rest.weight;
+    delete rest.mirrored;
+    return <Glyph {...rest} />;
+  };
 }
 
 export const External = withWeight(ArrowSquareOut);
@@ -313,6 +323,7 @@ export const NavAssets = withWeight(Package);
 export const NavContracts = withWeight(Handshake);
 export const NavMail = withWeight(EnvelopeSimple);
 export const NavCalendar = withWeight(CalendarBlank);
+export const NavFleets = withoutWeight(FleetGlyph);
 export const NavContacts = withWeight(AddressBook);
 export const NavCommunities = withWeight(UsersFour);
 export const NavTravel = withWeight(MapTrifold);

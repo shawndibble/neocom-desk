@@ -5,6 +5,7 @@ export * from './contacts';
 export * from './contracts';
 export * from './corp';
 export * from './factionWarfare';
+export * from './fleets';
 export * from './fittings';
 export * from './industry';
 export * from './mail';

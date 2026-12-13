@@ -220,6 +220,7 @@ export const NAV_PAGES = [
     gating: 'scope',
     mobileTab: true,
   },
+  { path: '/fleets', labelKey: 'nav.fleets', group: 'social', gating: 'ungated', mobileTab: true },
   {
     path: '/contacts',
     labelKey: 'nav.contacts',

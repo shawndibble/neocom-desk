@@ -1,3 +1,4 @@
+import type { FleetOp } from '@/engine/fleets/types';
 import type { ComposeRecipientType } from '@/engine/mail/mailCompose';
 import type { CachedPage, EsiCacheMetaRecord } from './esiCacheMeta';
 import type { Attributes, Implants, PlanEntry, PlanMilestone } from '@/engine/types';
@@ -499,4 +500,12 @@ export interface ContractItemArchiveRecord {
   characterId: number;
   contract_id: number;
   items: ContractItem[];
+}
+
+export type FleetOpRecord = FleetOp;
+
+export interface FleetPilotRecord {
+  pilotId: number;
+  note: string;
+  quietArchived: boolean;
 }
