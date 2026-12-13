@@ -20,6 +20,7 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 
 | Folder | Issue | Chosen |
 |---|---|---|
+| [fitting-apply-skill-plan](fitting-apply-skill-plan/README.md) | Owner request (no issue yet) | Not chosen yet: Skill Plans listed in the Fitting's Skills menu; stats assume the plan is trained |
 | [wallet-balance-trend](wallet-balance-trend/README.md) | worked example | story `mockups-wallet--proposed`, today vs proposed |
 | [moons-add-my-corps](moons-add-my-corps/README.md) | Grilling session (no issue yet) | Add my other corps: picker, one confirm with How far back, guided sign-in, status list with Yours pills, Hidden corps |
 | [moon-mining-at-scale](moon-mining-at-scale/README.md) | Review request (no issue yet) | Officer pages for one heavy miner across 57 pops: pops folded by month with bill and owed in each header, payments that filter the pops they cleared, per-pop and per-moon tax adjustments, bulk bills and reminders |
