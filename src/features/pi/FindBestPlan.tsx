@@ -22,6 +22,7 @@ import type { GoalPlannerSnapshot } from './goalPlannerSnapshot';
 import { SlotNudge } from './PlanSlotNudge';
 import { usePlanPreference } from './planTicksPref';
 import { planetTypesOf } from './productPlanets';
+import { OwnTemplate } from './OwnTemplate';
 import { ShowMeHow } from './ShowMeHow';
 import { useFinderOrigin } from './usePlanetFinder';
 import { usePlanAdvice } from './usePlanAdvice';
@@ -204,6 +205,9 @@ export function FindBestPlan({ snapshot, characterId }: Props) {
               highsecPick={highsecPick}
               onHighsecPick={setHighsecPick}
               onClose={() => setOpenId(null)}
+              ownTemplate={
+                <OwnTemplate recipe={card.recipe} snapshot={snapshot} characterId={characterId} />
+              }
             />
           )}
         />

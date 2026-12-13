@@ -22,6 +22,18 @@ let mockOrigin: FinderOrigin = {
 };
 let mockFinder: FinderState = { status: 'loading' };
 let finderArgs: { highsecOnly: boolean } | null = null;
+vi.mock('./colonyBudget', async (original) => ({
+  ...(await original<typeof import('./colonyBudget')>()),
+  loadCommandCenterUpgrades: () => Promise.resolve(4),
+}));
+let mockRoster: unknown[] = [];
+vi.mock('./roster', () => ({
+  loadPiRosterSnapshot: () => Promise.resolve({ colonies: mockRoster }),
+}));
+vi.mock('./names', async (original) => ({
+  ...(await original<typeof import('./names')>()),
+  loadPlanetName: (planetId: number) => Promise.resolve(`Alt planet ${planetId}`),
+}));
 vi.mock('./usePlanAdvice', () => ({ usePlanAdvice: () => mockState }));
 vi.mock('./AccountPlanSection', () => ({
   AccountPlanSection: () => <div data-testid="account-plan" />,
@@ -112,6 +124,7 @@ beforeEach(() => {
   mockState = { status: 'ready', advice: advice(), pricesFetchedAt: new Date(), hubName: 'Jita' };
   mockFinder = { status: 'loading' };
   finderArgs = null;
+  mockRoster = [];
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -424,5 +437,72 @@ describe('FindBestPlan', () => {
     renderPlan();
     expect(screen.getAllByText(/your corp buyback rate/).length).toBeGreaterThan(0);
     expect(document.body).not.toHaveTextContent(/Jita/);
+  });
+
+  it('offers the layout of an own colony that already runs the recipe, and names it', async () => {
+    const user = userEvent.setup();
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void written.push(text) },
+    });
+    const base = snapshot(['oceanic']);
+    const pin = { pin_id: 1, type_id: 2490, latitude: 1.5, longitude: 2.5 };
+    const snap = {
+      ...base,
+      colonies: [{ ...base.colonies[0], upgrade_level: 3 }],
+      details: new Map([
+        [
+          1,
+          {
+            pins: [
+              {
+                ...pin,
+                extractor_details: { product_type_id: rawId('Felsic Magma'), heads: [] },
+              },
+              { ...pin, pin_id: 2, schematic_id: fixturePi.schematics[PROTEINS].schematicId },
+            ],
+            links: [],
+            routes: [],
+          },
+        ],
+      ]),
+      planetRadiusKm: new Map([[1, 5_000]]),
+    };
+    renderPlan(snap);
+    await user.click(screen.getAllByRole('button', { name: /^Show me/ })[0]);
+    expect(await screen.findByText('Layout from Hek 1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Copy template' }));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(JSON.parse(written[0])).toMatchObject({ CmdCtrLv: 3, Diam: 10_000 });
+  });
+
+  it('offers an alt colony and names the Character, but not one above the skill', async () => {
+    const user = userEvent.setup();
+    const pin = { pin_id: 1, type_id: 2490, latitude: 1.5, longitude: 2.5 };
+    const alt = (planet_id: number, upgrade_level: number, characterName: string) => ({
+      characterId: 2,
+      characterName,
+      planet: { planet_id, planet_type: 'oceanic', upgrade_level },
+      detail: {
+        pins: [
+          { ...pin, extractor_details: { product_type_id: rawId('Felsic Magma'), heads: [] } },
+          { ...pin, pin_id: 2, schematic_id: fixturePi.schematics[PROTEINS].schematicId },
+        ],
+        links: [],
+        routes: [],
+      },
+    });
+    mockRoster = [alt(7, 5, 'Too High'), alt(8, 4, 'Second Pilot')];
+    renderPlan({
+      ...snapshot(),
+      details: new Map(),
+      planetRadiusKm: new Map([
+        [7, 5_000],
+        [8, 5_000],
+      ]),
+    });
+    await user.click(screen.getAllByRole('button', { name: /^Show me/ })[0]);
+    expect(await screen.findByText('Layout from Alt planet 8 (Second Pilot)')).toBeInTheDocument();
   });
 });

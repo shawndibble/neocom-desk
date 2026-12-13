@@ -9,6 +9,10 @@ import { downloadTextFile } from '@/lib/download';
 import type { PiData } from '@/sde/types';
 import { PLANET_TYPE_ID } from '../planetTypeIcons';
 
+export function downloadColonyTemplate(name: string, json: string) {
+  downloadTextFile(`${slugifyForFilename(name)}.json`, json, 'application/json');
+}
+
 export function useColonyTemplate({
   planet,
   detail,
@@ -55,12 +59,7 @@ export function useColonyTemplate({
       >
         {t('piColonies.template.copy')}
       </MenuItem>
-      <MenuItem
-        aria-describedby={hintId}
-        onSelect={() =>
-          downloadTextFile(`${slugifyForFilename(name)}.json`, json, 'application/json')
-        }
-      >
+      <MenuItem aria-describedby={hintId} onSelect={() => downloadColonyTemplate(name, json)}>
         {t('piColonies.template.download')}
       </MenuItem>
       <MenuHint id={hintId}>{t('piColonies.template.hint')}</MenuHint>
