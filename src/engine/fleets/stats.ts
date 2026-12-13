@@ -34,14 +34,19 @@ export interface FleetStats {
 const average = (values: number[]) =>
   values.length === 0 ? 0 : Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
 
+const countsForStats = (op: FleetOp, now: number) =>
+  opState(op, now) === 'done' && now - op.startedAt! <= QUIET_DAYS * DAY_MS;
+
+export function hasFleetStats(ops: readonly FleetOp[], now: number): boolean {
+  return ops.some((op) => countsForStats(op, now));
+}
+
 export function fleetStats(
   ops: readonly FleetOp[],
   now: number,
   archived: ReadonlySet<number> = new Set()
 ): FleetStats {
-  const done = ops.filter(
-    (op) => opState(op) === 'done' && now - op.startedAt! <= QUIET_DAYS * DAY_MS
-  );
+  const done = ops.filter((op) => countsForStats(op, now));
   const recent = (op: FleetOp) => now - op.startedAt! <= ACTIVE_DAYS * DAY_MS;
 
   const rows = new Map<number, FleetRegular & { signed: number; came: number }>();

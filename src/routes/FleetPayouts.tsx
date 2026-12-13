@@ -47,7 +47,7 @@ function MemberCell({
 }) {
   const { t } = useTranslation();
   const mine = useMyFleetShare(characterId, row.communityId, row.payout.id);
-  if (mine.status === 'loading') return <span className="text-text-dim">…</span>;
+  if (mine.status === 'loading') return <Spinner size="sm" showLabel label={t('common.loading')} />;
   if (mine.status === 'failed' || !mine.share) {
     return <span className="text-danger">{t('communities.payouts.myShareFailed')}</span>;
   }

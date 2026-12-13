@@ -265,7 +265,7 @@ describe('role and hull coverage', () => {
       ],
     });
     expect(
-      roleRows(opFixture({ fits, startedAt: 0, attendance: seen })).map((r) => r.have)
+      roleRows(opFixture({ fits, startedAt: 0, attendance: seen }), 20 * MIN).map((r) => r.have)
     ).toEqual([1, 0]);
     expect(
       roleRows(opFixture({ fits, startedAt: 0, endedAt: 20 * MIN, attendance: seen })).map(

@@ -211,7 +211,7 @@ export function SignUpsTab({
                 modal={false}
                 linksKeepBrowserMenu
                 items={menuItems(s, {
-                  checks: viewer.creator,
+                  checks: viewer.creator || viewer.boss,
                   role: viewer.creator || mine.has(s.characterId) ? s.role : null,
                   extra: (viewer.creator || mine.has(s.characterId)) && (
                     <MenuItem

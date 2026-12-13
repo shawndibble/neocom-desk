@@ -41,6 +41,7 @@
     "functions/src/incursionAlert.ts",
     "functions/src/incursionState.ts",
     "functions/src/srpPricing.ts",
+    "functions/src/fleetModel.ts",
     "functions/src/fleetReimbursement.ts",
     "functions/src/srpDoctrine.ts",
     "functions/src/timeConstants.ts",

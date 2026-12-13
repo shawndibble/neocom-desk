@@ -1,3 +1,4 @@
+import { endedAtOf, inTrackingGap, type Attendance, type FleetClock } from './fleetModel.js';
 import { priceSrpClaim, type SrpHullRule } from './srpPricing.js';
 import { DAY_MS, MINUTE_MS } from './timeConstants.js';
 
@@ -133,13 +134,12 @@ export function suggestLossAmount(
 
 export const CLAIM_SLACK_MS = 5 * MINUTE_MS;
 
-export interface ClaimableOp {
-  startedAt: number | null;
-  endedAt: number | null;
-  attendance: {
-    pilots: readonly { characterId: number; spans: readonly unknown[] }[];
-    gaps: readonly { from: number; to: number }[];
-  } | null;
+export interface ClaimableOp extends FleetClock {
+  attendance:
+    | (Pick<Attendance, 'lastReadAt' | 'gaps'> & {
+        pilots: readonly { characterId: number; spans: readonly unknown[] }[];
+      })
+    | null;
 }
 
 export type ClaimRefusal = 'not-seen' | 'outside-op' | 'outside-window';
@@ -147,13 +147,13 @@ export type ClaimRefusal = 'not-seen' | 'outside-op' | 'outside-window';
 export const pilotSeen = (attendance: ClaimableOp['attendance'], characterId: number): boolean =>
   attendance?.pilots.some((p) => p.characterId === characterId && p.spans.length > 0) ?? false;
 
-export const inTrackingGap = (attendance: ClaimableOp['attendance'], at: number): boolean =>
-  attendance?.gaps.some((gap) => at >= gap.from && at <= gap.to) ?? false;
+const claimEnd = (op: ClaimableOp, now: number) =>
+  endedAtOf(op, op.attendance?.lastReadAt ?? null, now);
 
 export function duringOp(op: ClaimableOp, at: number, now: number): boolean {
   if (op.startedAt === null) return false;
-  if (inTrackingGap(op.attendance, at)) return true;
-  return at >= op.startedAt - CLAIM_SLACK_MS && at <= (op.endedAt ?? now) + CLAIM_SLACK_MS;
+  if (inTrackingGap(op, at, now)) return true;
+  return at >= op.startedAt - CLAIM_SLACK_MS && at <= (claimEnd(op, now) ?? now) + CLAIM_SLACK_MS;
 }
 
 export function claimRefusal(
@@ -162,7 +162,7 @@ export function claimRefusal(
   loss: { characterId: number; killedAt: number },
   now: number
 ): ClaimRefusal | null {
-  if (!pilotSeen(op.attendance, loss.characterId) && !inTrackingGap(op.attendance, loss.killedAt)) {
+  if (!pilotSeen(op.attendance, loss.characterId) && !inTrackingGap(op, loss.killedAt, now)) {
     return 'not-seen';
   }
   if (!duringOp(op, loss.killedAt, now)) return 'outside-op';
@@ -170,7 +170,8 @@ export function claimRefusal(
 }
 
 export function claimWindowClosed(op: ClaimableOp, windowDays: number, now: number): boolean {
-  return op.endedAt !== null && now > op.endedAt + CLAIM_SLACK_MS + windowDays * DAY_MS;
+  const end = claimEnd(op, now);
+  return end !== null && now > end + CLAIM_SLACK_MS + windowDays * DAY_MS;
 }
 
 export function decideLossClaim(

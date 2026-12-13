@@ -16,6 +16,8 @@ import { FieldError } from '@/components/ui/FieldError';
 import type { Fitting } from '@/engine/fittings/types';
 import { defaultRole } from '@/engine/fleets/fits';
 import {
+  FLEET_CAP,
+  FLEET_OP_LIMITS,
   FLEET_ROLES,
   type FleetFit,
   type FleetOpType,
@@ -24,6 +26,7 @@ import {
 import { useCorpDoctrineFittings } from '@/features/fittings/corpDoctrineFittings';
 import { useSavedFittings } from '@/features/fittings/useLibraryFittings';
 import { cx } from '@/lib/cx';
+import { toggleInSet } from '@/lib/sets';
 import { fittingFromCode, type FleetCatalog } from './fleetFits';
 import { SEARCH_FROM_FITS } from './fitSearch';
 import { ShipName } from './op/parts';
@@ -62,7 +65,7 @@ export function DoctrineFitPicker({
     const id = crypto.randomUUID();
     const fit: FleetFit = {
       id,
-      name: fitting.name,
+      name: fitting.name.slice(0, FLEET_OP_LIMITS.fitName),
       shipTypeId: fitting.shipTypeId,
       role: defaultRole(catalog.hullOf(fitting.shipTypeId), type),
       wanted: null,
@@ -82,11 +85,7 @@ export function DoctrineFitPicker({
       fits.map((fit) => (fit.id === id ? { ...fit, ...change } : fit)),
       chosen
     );
-  const toggle = (id: string) => {
-    const next = new Set(chosen);
-    if (!next.delete(id)) next.add(id);
-    onChange([...fits], next);
-  };
+  const toggle = (id: string) => onChange([...fits], toggleInSet(chosen, id));
 
   const needle = query.trim().toLowerCase();
   const shown = fits.filter((fit) =>
@@ -154,7 +153,9 @@ export function DoctrineFitPicker({
                     value={fit.wanted ?? ''}
                     onChange={(event) => {
                       const digits = event.target.value.replace(/\D/g, '');
-                      patch(fit.id, { wanted: digits === '' ? null : Number(digits) });
+                      patch(fit.id, {
+                        wanted: digits === '' ? null : Math.min(Number(digits), FLEET_CAP),
+                      });
                     }}
                     className="w-14 text-right"
                   />
@@ -219,6 +220,7 @@ export function DoctrineFitPicker({
                 id="op-fit-paste"
                 rows={6}
                 mono
+                maxLength={FLEET_OP_LIMITS.eft}
                 value={paste}
                 onChange={(event) => {
                   setPaste(event.target.value);

@@ -1,56 +1,29 @@
-import type { LossClaim, ReimbursementTerms } from '../../../functions/src/fleetReimbursement';
+import type {
+  FleetAudienceKind,
+  FleetOpHeader,
+  FleetSignUp,
+  FleetWaiter,
+} from '../../../functions/src/fleetModel';
+import type { LossClaim } from '../../../functions/src/fleetReimbursement';
 import type { Attendance, FleetReading } from './attendance';
 
-export const FLEET_CAP = 256;
-
-export type FleetAudienceKind = 'private' | 'community' | 'corp' | 'alliance' | 'link';
-export type FleetOpType = 'combat' | 'mining' | 'hauling' | 'other';
-
-export const FLEET_ROLES = {
-  combat: ['dps', 'logistics', 'boosts', 'tackle', 'scout'],
-  mining: ['miner', 'boosts', 'hauler', 'defence'],
-  hauling: ['hauler', 'scout', 'defence'],
-  other: ['dps', 'logistics', 'boosts', 'tackle', 'scout', 'miner', 'hauler', 'defence'],
-} as const satisfies Record<FleetOpType, readonly string[]>;
-
-export type FleetRole = (typeof FLEET_ROLES)[FleetOpType][number];
-
-export interface FleetAudience {
-  kind: FleetAudienceKind;
-  id: string | null;
-  name: string;
-}
-
-export interface FleetFit {
-  id: string;
-  name: string;
-  shipTypeId: number;
-  role: FleetRole;
-  wanted: number | null;
-  eft: string;
-}
-
-export interface FleetSkillReport {
-  missing: { skillTypeId: number; level: number }[];
-  canFlyFitIds: string[];
-}
-
-export interface FleetPilotShip {
-  characterId: number;
-  name: string;
-  role: FleetRole;
-  shipTypeId: number;
-  fitId: string | null;
-  eft: string | null;
-  skills: FleetSkillReport | null;
-  at: number;
-}
-
-export interface FleetSignUp extends FleetPilotShip {
-  answer: 'coming' | 'maybe';
-}
-
-export type FleetWaiter = FleetPilotShip;
+export {
+  FLEET_CAP,
+  FLEET_OP_LIMITS,
+  FLEET_ROLES,
+  ownedByCorpOrCommunity,
+  reimbursesAudience,
+  trackingGapsOf,
+  type FleetAudience,
+  type FleetAudienceKind,
+  type FleetFit,
+  type FleetOpType,
+  type FleetPilotShip,
+  type FleetRole,
+  type FleetSignUp,
+  type FleetSkillReport,
+  type FleetWaiter,
+} from '../../../functions/src/fleetModel';
 
 export type FleetTrackStatus =
   'off' | 'tracking' | 'fleet-gone' | 'not-boss' | 'unreachable' | 'no-access';
@@ -62,33 +35,26 @@ export type FleetOutcome =
   | { kind: 'no-access' }
   | { kind: 'unreachable' };
 
-export interface FleetOp {
+export interface FleetRefusal {
+  of: 'publish' | 'attendance';
+  reason: string;
+  header: FleetOpHeader<FleetAudienceKind>;
+  lastReadAt: number | null;
+}
+
+export interface FleetOp extends FleetOpHeader<FleetAudienceKind> {
   id: string;
   characterId: number;
   creatorName: string;
-  bossId: number;
   bossName: string;
-  name: string;
-  type: FleetOpType;
-  audience: FleetAudience;
-  startsAt: number;
-  formUp: string;
-  briefing: string;
-  calendarEventId: number | null;
-  fits: FleetFit[];
-  takesSignUps: boolean;
-  hasWaitlist: boolean;
-  pilotLimit: number;
-  fleetId: number | null;
-  startedAt: number | null;
-  endedAt: number | null;
   trackStatus: FleetTrackStatus;
   goneReads?: number;
+  reopenedAt?: number;
+  refusal?: FleetRefusal;
   attendance: Attendance;
   signUps: FleetSignUp[];
   waiting: FleetWaiter[];
   payouts?: FleetOpPayout[];
-  reimbursement?: ReimbursementTerms | null;
   claims?: LossClaim[];
 }
 

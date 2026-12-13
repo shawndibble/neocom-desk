@@ -17,12 +17,11 @@ import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { InlineError } from '@/components/ui/InlineError';
 import {
-  DEFAULT_HOLD_BACK_PCT,
   MAX_FLEET_SHARES,
-  MAX_HOLD_BACK_PCT,
   MAX_PAYOUT_ISK,
   MAX_PAYOUT_NAME_LENGTH,
   holdBackIsk,
+  parseHoldBack,
   splitIsk,
   type SplitRule,
 } from '@/engine/communities/fleetPayouts';
@@ -34,6 +33,7 @@ import { createFleetPayout } from '@/features/communities/fleetPayoutStore';
 import { LootPriceFields } from '@/features/communities/LootPriceFields';
 import { useLootPricing } from '@/features/communities/useLootPricing';
 import { formatIsk, parseIskAmount } from '@/lib/isk';
+import { toggleInSet } from '@/lib/sets';
 import { noteFleetPayouts } from './fleetPayoutsSeen';
 import { useSavedPayoutDefaults } from './fleetSettings';
 import { changeOp } from './fleetStore';
@@ -89,10 +89,7 @@ function SplitForm({
   const pilots = payoutPilots(op);
   const names = usePartyNames(pilots.map((p) => p.characterId));
 
-  const holdParsed = holdText.trim() === '' ? NaN : Number(holdText);
-  const holdBackPct = Number.isFinite(holdParsed)
-    ? Math.min(MAX_HOLD_BACK_PCT, Math.max(0, Math.round(holdParsed)))
-    : DEFAULT_HOLD_BACK_PCT;
+  const holdBackPct = parseHoldBack(holdText);
   const pile =
     source === 'items'
       ? pricing.pile
@@ -249,11 +246,7 @@ function SplitForm({
                         aria-label={t('communities.payouts.compose.include', { name: pilotName })}
                         checked={on}
                         onChange={() =>
-                          setUnticked((current) => {
-                            const next = new Set(current);
-                            if (!next.delete(pilot.characterId)) next.add(pilot.characterId);
-                            return next;
-                          })
+                          setUnticked((current) => toggleInSet(current, pilot.characterId))
                         }
                       />
                     </label>

@@ -19,6 +19,7 @@ const shared = (patch: Partial<FleetOpRecord> = {}): FleetOpRecord =>
 
 const baseOf = (op: FleetOpRecord): FleetServerBase => ({
   updatedAt: 5,
+  headerStamp: 4,
   header: headerOf(op),
   signUps: op.signUps,
   waiting: op.waiting,
@@ -37,6 +38,7 @@ const remoteOf = (op: FleetOpRecord, patch: Partial<RemoteFleetOp> = {}): Remote
   creatorName: op.creatorName,
   bossName: op.bossName,
   updatedAt: 9,
+  headerStamp: 8,
   signUps: op.signUps,
   waiting: op.waiting,
   attendance: op.attendance,
@@ -251,5 +253,91 @@ describe('mergeRemote', () => {
     const local = synced({ signUps: [signUpFixture(1), signUpFixture(2)] });
     const merged = mergeRemote(local, remoteOf(local, { signUps: [] }), mine, new Set([1]));
     expect(merged.signUps.map((s) => s.characterId)).toEqual([2]);
+  });
+});
+
+describe('publishing over a newer server copy', () => {
+  it('names the header version it edited, and takes the new one from the answer', () => {
+    const op = { ...synced(), briefing: 'mine' };
+    const [command] = planPush(op, mine);
+    expect(command).toMatchObject({ kind: 'publish', create: false, base: 4 });
+    expect(ackPush(op.server, command!, 11)?.headerStamp).toBe(11);
+  });
+
+  it('keeps only its own edit when it merges the newer copy', () => {
+    const op = { ...synced({ startedAt: 1 }), briefing: 'mine' };
+    const merged = mergeRemote(op, remoteOf(synced({ startedAt: 1 }), { endedAt: 5 }), mine);
+    expect(merged).toMatchObject({ briefing: 'mine', endedAt: 5 });
+    expect(planPush(merged, mine)[0]).toMatchObject({ base: 8 });
+  });
+
+  it('does not repeat a first publish the server called invalid until it changes', () => {
+    const op = shared();
+    const refusal = {
+      of: 'publish' as const,
+      reason: 'invalid-argument',
+      header: headerOf(op),
+      lastReadAt: null,
+    };
+    expect(planPush({ ...op, refusal }, mine)).toEqual([]);
+    expect(planPush({ ...op, refusal, name: 'Shorter' }, mine)).toHaveLength(1);
+  });
+});
+
+describe('a reopen on another device', () => {
+  it('keeps the later reopen time, so the op is not read as left unread', () => {
+    const local = synced({ reopenedAt: 10 });
+    expect(mergeRemote(local, remoteOf(local, { reopenedAt: 20 }), mine).reopenedAt).toBe(20);
+    expect(mergeRemote(local, remoteOf(local), mine).reopenedAt).toBe(10);
+    expect(mergeRemote(undefined, remoteOf(local, { reopenedAt: 20 }), mine).reopenedAt).toBe(20);
+  });
+});
+
+describe('a guest view', () => {
+  const guestView = (op: FleetOpRecord) =>
+    remoteOf(op, {
+      guest: true,
+      bossId: op.characterId,
+      bossName: op.creatorName,
+      fleetId: null,
+      calendarEventId: null,
+      attendance: null,
+      attendanceFull: false,
+    });
+
+  it('keeps the boss, fleet and calendar event this device already knows', () => {
+    const op = synced({
+      audience: { kind: 'link', id: null, name: '' },
+      characterId: 7,
+      bossId: 1,
+      bossName: 'Me',
+      fleetId: 5,
+      calendarEventId: 3,
+      startedAt: 0,
+      trackStatus: 'tracking',
+      signUps: [signUpFixture(1), signUpFixture(2)],
+    });
+    const merged = mergeRemote(op, { ...guestView(op), signUps: [] }, mine, new Set([1]));
+    expect(merged).toMatchObject({ bossId: 1, bossName: 'Me', fleetId: 5, calendarEventId: 3 });
+    expect(merged.server?.header.bossId).toBe(1);
+    expect(merged.server?.signUps.map((s) => s.characterId)).toEqual([2]);
+    expect(merged.server?.updatedAt).toBe(5);
+  });
+
+  it('asks for the full op again when it is all this device has', () => {
+    const op = shared({ characterId: 7, bossId: 1 });
+    const created = mergeRemote(undefined, guestView(op), mine);
+    expect(created.server?.updatedAt).toBe(0);
+    expect(mergeRemote(created, remoteOf(op), mine).bossId).toBe(1);
+  });
+});
+
+describe('an op shared again after this device dropped its server copy', () => {
+  it('takes the server header rather than making it private again', () => {
+    const op = shared();
+    const dropped = { ...op, audience: opFixture().audience };
+    const merged = mergeRemote(dropped, remoteOf(op), mine);
+    expect(merged.audience).toEqual(corp);
+    expect(planPush(merged, mine)).toEqual([]);
   });
 });

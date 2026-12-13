@@ -171,6 +171,25 @@ describe('claimRefusal', () => {
     expect(claimFlags(op, claim({ killedAt }), T0 + DAY_MS)).toEqual(['tracking-gap']);
   });
 
+  it('counts the untracked tail of an op as a gap, bounds included', () => {
+    const op = { ...tracked(), endedAt: T0 + 3 * HOUR_MS };
+    const refusalAt = (killedAt: number) =>
+      claimRefusal(op, terms(), { characterId: 9, killedAt }, T0 + DAY_MS);
+    expect(refusalAt(T0 + HOUR_MS)).toBeNull();
+    expect(refusalAt(T0 + 2 * HOUR_MS)).toBeNull();
+    expect(refusalAt(T0 + 3 * HOUR_MS)).toBeNull();
+  });
+
+  it('judges the hull by what the pilot flew at the time of the loss', () => {
+    const op = tracked();
+    op.attendance.pilots[0]!.spans = [
+      { from: T0, to: T0 + 30 * MINUTE_MS, shipTypeId: 587, systemId: 30000142 },
+      { from: T0 + 40 * MINUTE_MS, to: T0 + HOUR_MS, shipTypeId: 24698, systemId: 30000142 },
+    ];
+    const late = claim({ killedAt: T0 + 50 * MINUTE_MS });
+    expect(claimFlags(op, late, T0 + DAY_MS)).toEqual(['other-hull']);
+  });
+
   it('allows and flags a pilot tracking never saw only for a loss inside a gap', () => {
     const op = tracked();
     const killedAt = T0 + HOUR_MS + 30 * MINUTE_MS;
@@ -187,7 +206,10 @@ describe('claimRefusal', () => {
   it('says when nobody can claim any more', () => {
     expect(claimWindowClosed(tracked(), 7, T0 + 7 * DAY_MS)).toBe(false);
     expect(claimWindowClosed(tracked(), 7, T0 + 9 * DAY_MS)).toBe(true);
-    expect(claimWindowClosed({ ...tracked(), endedAt: null }, 7, T0 + 9 * DAY_MS)).toBe(false);
+    const running = tracked();
+    running.endedAt = null;
+    running.attendance.lastReadAt = T0 + 9 * DAY_MS - MINUTE_MS;
+    expect(claimWindowClosed(running, 7, T0 + 9 * DAY_MS)).toBe(false);
   });
 
   it('flags an op that was never tracked rather than the pilot', () => {

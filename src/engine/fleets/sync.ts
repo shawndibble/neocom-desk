@@ -1,3 +1,4 @@
+import type { FleetAudienceKind, FleetOpView } from '../../../functions/src/fleetModel';
 import { EMPTY_ATTENDANCE, type Attendance } from './attendance';
 import type { LossClaim } from './reimbursement';
 import type { FleetOp, FleetRole, FleetSignUp, FleetWaiter } from './types';
@@ -25,6 +26,7 @@ export type FleetHeader = Pick<FleetOp, (typeof HEADER_KEYS)[number]>;
 
 export interface FleetServerBase {
   updatedAt: number;
+  headerStamp: number;
   header: FleetHeader;
   signUps: FleetSignUp[];
   waiting: FleetWaiter[];
@@ -33,23 +35,12 @@ export interface FleetServerBase {
 
 export type FleetOpRecord = FleetOp & { server?: FleetServerBase };
 
-export interface RemoteFleetOp extends FleetHeader {
-  id: string;
-  creatorId: number;
-  creatorName: string;
-  bossName: string;
-  updatedAt: number;
-  signUps: FleetSignUp[];
-  waiting: FleetWaiter[];
-  attendance: Attendance | null;
-  attendanceFull: boolean;
-  claims?: LossClaim[];
-}
+export type RemoteFleetOp = FleetOpView<FleetAudienceKind, FleetSignUp, FleetWaiter>;
 
 export type FleetList = 'signup' | 'waitlist';
 
 export type FleetCommand =
-  | { kind: 'publish'; as: number; create: boolean; header: FleetHeader }
+  | { kind: 'publish'; as: number; create: boolean; base: number | null; header: FleetHeader }
   | { kind: 'close'; as: number; change: 'end' | 'reopen' | 'delete'; at: number }
   | {
       kind: 'entry';
@@ -151,8 +142,12 @@ export function planPush(op: FleetOpRecord, mine: ReadonlySet<number>): FleetCom
   if (!base && creator === null) return [];
   const commands: FleetCommand[] = [];
   const header = headerOf(op);
+  const { refusal } = op;
+  const invalid = refusal?.reason === 'invalid-argument' ? refusal : undefined;
+  if (!base && invalid?.of === 'publish' && same(header, headerOf(invalid.header))) return [];
   if (creator !== null && (!base || !same(header, base.header))) {
-    commands.push({ kind: 'publish', as: creator, create: !base, header });
+    const stamp = base?.headerStamp ?? null;
+    commands.push({ kind: 'publish', as: creator, create: !base, base: stamp, header });
   } else if (creator === null && boss !== null && base) {
     if (op.endedAt !== null && base.header.endedAt === null) {
       commands.push({ kind: 'close', as: boss, change: 'end', at: op.endedAt });
@@ -167,7 +162,8 @@ export function planPush(op: FleetOpRecord, mine: ReadonlySet<number>): FleetCom
     manager !== null &&
     op.startedAt !== null &&
     lastReadAt !== null &&
-    lastReadAt > (base?.lastReadAt ?? -1)
+    lastReadAt > (base?.lastReadAt ?? -1) &&
+    !(invalid?.of === 'attendance' && invalid.lastReadAt === lastReadAt)
   ) {
     commands.push({
       kind: 'attendance',
@@ -187,11 +183,18 @@ const replace = <T extends { characterId: number }>(
 
 export function ackPush(
   base: FleetServerBase | undefined,
-  command: FleetCommand
+  command: FleetCommand,
+  headerStamp?: number
 ): FleetServerBase | undefined {
   if (command.kind === 'publish') {
-    const held = base ?? { updatedAt: 0, signUps: [], waiting: [], lastReadAt: null };
-    return { ...held, header: command.header };
+    const held = base ?? {
+      updatedAt: 0,
+      headerStamp: 0,
+      signUps: [],
+      waiting: [],
+      lastReadAt: null,
+    };
+    return { ...held, headerStamp: headerStamp ?? held.headerStamp, header: command.header };
   }
   if (!base) return undefined;
   switch (command.kind) {
@@ -261,23 +264,39 @@ function mergeAttendance(local: Attendance, remote: RemoteFleetOp): Attendance {
   };
 }
 
+const guestHeader = (remote: RemoteFleetOp, known: FleetHeader): FleetHeader => ({
+  ...headerOf(remote),
+  bossId: known.bossId,
+  fleetId: known.fleetId,
+  calendarEventId: known.calendarEventId,
+});
+
 export function mergeRemote(
   local: FleetOpRecord | undefined,
   remote: RemoteFleetOp,
   mine: ReadonlySet<number>,
   entriesOf?: ReadonlySet<number>
 ): FleetOpRecord {
-  const header = headerOf(remote);
+  const base = local?.server;
+  const header =
+    remote.guest && local ? guestHeader(remote, base?.header ?? local) : headerOf(remote);
+  const rows = <T extends FleetWaiter>(held: readonly T[], theirs: T[]): T[] =>
+    remote.guest && entriesOf
+      ? [...held.filter((row) => !entriesOf.has(row.characterId)), ...theirs]
+      : theirs;
   const server: FleetServerBase = {
-    updatedAt: remote.updatedAt,
+    updatedAt: remote.guest ? (base?.updatedAt ?? 0) : remote.updatedAt,
+    headerStamp: remote.headerStamp,
     header,
-    signUps: remote.signUps,
-    waiting: remote.waiting,
-    lastReadAt: remote.attendance?.lastReadAt ?? null,
+    signUps: rows(base?.signUps ?? [], remote.signUps),
+    waiting: rows(base?.waiting ?? [], remote.waiting),
+    lastReadAt: remote.attendance?.lastReadAt ?? (remote.guest ? (base?.lastReadAt ?? null) : null),
   };
+  const reopenedAt = Math.max(local?.reopenedAt ?? 0, remote.reopenedAt ?? 0);
   if (!local) {
     return {
       ...header,
+      ...(reopenedAt ? { reopenedAt } : {}),
       id: remote.id,
       characterId: remote.creatorId,
       creatorName: remote.creatorName,
@@ -290,10 +309,11 @@ export function mergeRemote(
       server,
     };
   }
-  const base = local.server;
   const creator = mine.has(local.characterId);
   const own = headerOf(local);
-  const keeps = (key: keyof FleetHeader) => (base ? !same(own[key], base.header[key]) : creator);
+  const neverShared = local.audience.kind === 'private';
+  const keeps = (key: keyof FleetHeader) =>
+    base ? !same(own[key], base.header[key]) : creator && !neverShared;
   const merged = Object.fromEntries(
     HEADER_KEYS.map((key) => [key, keeps(key) ? own[key] : header[key]])
   ) as FleetHeader;
@@ -303,7 +323,8 @@ export function mergeRemote(
   return {
     ...local,
     ...merged,
-    fleetId: merged.fleetId ?? local.fleetId,
+    ...(reopenedAt ? { reopenedAt } : {}),
+    fleetId: remote.attendanceFull ? merged.fleetId : (merged.fleetId ?? local.fleetId),
     creatorName: remote.creatorName,
     bossName: merged.bossId === remote.bossId ? remote.bossName : local.bossName,
     signUps: mergeEntries(local.signUps, base?.signUps ?? [], remote.signUps, takes, manages),

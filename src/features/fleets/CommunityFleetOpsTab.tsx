@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Button, DataTable, type DataTableColumn, EmptyState, Panel } from '@/components/ui';
+import {
+  Button,
+  DataTable,
+  type DataTableColumn,
+  EmptyState,
+  entityLinkClassName,
+  Panel,
+} from '@/components/ui';
 import { opState, opSummary } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -32,7 +39,7 @@ export function CommunityFleetOpsTab({
       primary: true,
       sortValue: (op) => op.name.toLowerCase(),
       render: (op) => (
-        <Link to={`/fleets/${op.id}`} className="text-accent">
+        <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
           {op.name}
         </Link>
       ),

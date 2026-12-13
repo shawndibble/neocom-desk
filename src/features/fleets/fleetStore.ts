@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { EMPTY_ATTENDANCE, expiredOpIds } from '@/engine/fleets/attendance';
+import { settledOp } from '@/engine/fleets/ops';
 import { outcomeChange } from '@/engine/fleets/tracking';
 import {
   FLEET_CAP,
@@ -104,6 +105,8 @@ export function startTracking(id: string, now: number): Promise<void> {
   return changeOp(id, (op) => ({
     startedAt: op.startedAt ?? now,
     endedAt: null,
+    fleetId: null,
+    reopenedAt: now,
     trackStatus: 'tracking',
     goneReads: 0,
   }));
@@ -114,7 +117,13 @@ export function endOp(id: string, now: number): Promise<void> {
 }
 
 export function reopenOp(id: string): Promise<void> {
-  return changeOp(id, () => ({ endedAt: null, trackStatus: 'off', goneReads: 0 }));
+  return changeOp(id, () => ({
+    endedAt: null,
+    fleetId: null,
+    reopenedAt: Date.now(),
+    trackStatus: 'off',
+    goneReads: 0,
+  }));
 }
 
 export function recordOutcome(id: string, outcome: FleetOutcome, now: number): Promise<void> {
@@ -142,8 +151,11 @@ export function leaveWaitlist(id: string, characterId: number): Promise<void> {
   return changeOp(id, (op) => ({ waiting: without(op.waiting, characterId) }));
 }
 
+const settledOps = async (now: number) =>
+  (await db.fleetOps.toArray()).map((op) => settledOp(op, now));
+
 export async function pruneOldOps(now: number): Promise<void> {
-  await db.fleetOps.bulkDelete(expiredOpIds(await db.fleetOps.toArray(), now));
+  await db.fleetOps.bulkDelete(expiredOpIds(await settledOps(now), now));
 }
 
 export function useFleetOps(): FleetOp[] | undefined {
@@ -151,12 +163,15 @@ export function useFleetOps(): FleetOp[] | undefined {
     void pullFleets(PAGE_PULL_MS);
   }, []);
   return useLiveQuery(async () =>
-    (await db.fleetOps.toArray()).sort((a, b) => a.startsAt - b.startsAt)
+    (await settledOps(Date.now())).sort((a, b) => a.startsAt - b.startsAt)
   );
 }
 
 export function useFleetOp(id: string | undefined): FleetOp | null | undefined {
-  const op = useLiveQuery(async () => (id ? ((await db.fleetOps.get(id)) ?? null) : null), [id]);
+  const op = useLiveQuery(async () => {
+    const held = id ? await db.fleetOps.get(id) : undefined;
+    return held ? settledOp(held, Date.now()) : null;
+  }, [id]);
   const elsewhere = op === null || (op?.server !== undefined && op.audience.kind === 'link');
   const fetchOp = useCallback(() => fetchLinkOp(id!), [id]);
   const fetched = useKeyedLoad(

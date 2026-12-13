@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendedBy, claimOp, claimOpFlag, lossOp, pilotOps } from './lossOp';
+import { claimOp, claimOpFlag, lossOp, pilotOps, trackedLoss } from './lossOp';
 import { opFixture, signUpFixture } from './testOps';
 
 const span = { from: 1_000_000, to: 2_000_000, shipTypeId: 587, systemId: 30000142 };
@@ -21,9 +21,17 @@ describe('loss to op', () => {
     expect(lossOp([tracked], 2, 1_500_000)).toBeNull();
   });
 
-  it('counts an op as tracked only once attendance was read', () => {
-    expect(attendedBy([opFixture()])).toBe(false);
-    expect(attendedBy([tracked])).toBe(true);
+  it('judges a loss against tracked corp ops only, from the first of them on', () => {
+    const corp = {
+      ...tracked,
+      startedAt: 1_000_000,
+      audience: { kind: 'corp' as const, id: '9', name: 'Corp' },
+    };
+    expect(trackedLoss([opFixture()], 1, 1_500_000)).toBeNull();
+    expect(trackedLoss([{ ...tracked, startedAt: 1_000_000 }], 2, 1_500_000)).toBeNull();
+    expect(trackedLoss([corp], 1, 1_500_000)).toEqual({ op: corp, span });
+    expect(trackedLoss([corp], 2, 1_500_000)).toBe('untracked');
+    expect(trackedLoss([corp], 2, 999_999)).toBeNull();
   });
 
   it('offers the ops a pilot signed up to or flew in, newest first', () => {
@@ -92,7 +100,18 @@ describe('claim that does not match its op', () => {
     expect(claimOpFlag([], claim, mine)).toBeNull();
     expect(claimOpFlag([opFixture({ id: 'tracked' })], claim, mine)).toBeNull();
     const gap = { from: 4_000_000, to: 9_000_000 };
-    const gapped = { ...tracked, attendance: { ...tracked.attendance, gaps: [gap] } };
+    const gapped = {
+      ...tracked,
+      startedAt: 1_000_000,
+      endedAt: 9_000_000,
+      attendance: { ...tracked.attendance, gaps: [gap] },
+    };
     expect(claimOpFlag([gapped], { ...claim, killedAt: 5_000_000 }, mine)).toBeNull();
+    expect(claimOpFlag([gapped], { ...claim, killedAt: 4_000_000 }, mine)).toBeNull();
+  });
+
+  it('counts the untracked tail of an op as a gap', () => {
+    const tail = { ...tracked, startedAt: 1_000_000, endedAt: 9_000_000 };
+    expect(claimOpFlag([tail], { ...claim, killedAt: 5_000_000 }, mine)).toBeNull();
   });
 });

@@ -309,11 +309,7 @@ import {
   parseReadInput,
   parseSetEntryInput,
 } from './fleetOps.js';
-import {
-  parseAddFleetClaimInput,
-  parseDecideClaimInput,
-  parseFileFleetClaimInput,
-} from './fleetClaims.js';
+import { parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
 import { addFleetClaim, decideFleetClaim, fileFleetClaim } from './fleetClaimsStore.js';
 import { esiCharacterNames, liveOfficerCheck } from './fleetOpsEsi.js';
 import {
@@ -1487,7 +1483,7 @@ fleetAction('fileFleetClaimCallable', (request) =>
 );
 
 fleetAction('addFleetClaimCallable', (request) =>
-  addFleetClaim(fleetClaimDeps(), callerOf(request), parseAddFleetClaimInput(request.data))
+  addFleetClaim(fleetClaimDeps(), callerOf(request), parseFileFleetClaimInput(request.data))
 );
 
 fleetAction('decideFleetClaimCallable', (request) =>
@@ -1528,9 +1524,10 @@ fleetAction('readLinkFleetOpCallable', (request) =>
   )
 );
 
-fleetAction('purgeMyFleetOpsCallable', async (request) => ({
-  removed: await purgeOwnFleetOps(firestore(), callerOf(request).uid, Date.now()),
-}));
+fleetAction('purgeMyFleetOpsCallable', async (request) => {
+  const { uid, ownerHash } = callerOf(request);
+  return { removed: await purgeOwnFleetOps(firestore(), uid, Date.now(), ownerHash) };
+});
 
 export const vettingCall = onCall<unknown>({ maxInstances: 10, timeoutSeconds: 120 }, (request) =>
   vettingActions.route(request)

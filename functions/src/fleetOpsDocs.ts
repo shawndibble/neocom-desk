@@ -1,6 +1,8 @@
-import { FieldValue, type DocumentReference, type Firestore } from 'firebase-admin/firestore';
+import { type DocumentReference, type Firestore } from 'firebase-admin/firestore';
 import { commitInBatches } from './commitInBatches.js';
+import { endedAtOf } from './fleetModel.js';
 import {
+  closeTimes,
   FLEET_ATTENDANCE_COLLECTION,
   FLEET_ATTENDANCE_DOC,
   FLEET_CLAIMS_COLLECTION,
@@ -59,6 +61,30 @@ export async function deleteFleetOpsOfAudience(db: Firestore, audienceKey: strin
   for (const doc of found.docs) await db.recursiveDelete(doc.ref);
 }
 
+export const nextStamp = (now: number, previous: number | undefined) =>
+  Math.max(now, (previous ?? 0) + 1);
+
+function endUnread(db: Firestore, ref: DocumentReference, now: number): Promise<boolean> {
+  return db.runTransaction(async (tx) => {
+    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
+    if (!op || op.deletedAt !== null || op.endedAt !== null) return false;
+    const endedAt = endedAtOf(op, op.lastReadAt, now);
+    if (endedAt === null) {
+      tx.update(ref, closeTimes(op, op.lastReadAt, now));
+      return false;
+    }
+    const stamp = nextStamp(now, op.updatedAt);
+    tx.update(ref, {
+      endedAt,
+      rosterIds: [],
+      ...closeTimes({ ...op, endedAt }, op.lastReadAt, now),
+      updatedAt: stamp,
+      headerStamp: stamp,
+    });
+    return true;
+  });
+}
+
 export async function sweepFleetOps(
   db: Firestore,
   now: number,
@@ -77,22 +103,8 @@ export async function sweepFleetOps(
     try {
       if (op.deletedAt !== null || op.endedAt !== null) {
         await db.recursiveDelete(doc.ref);
-      } else {
-        const signUps = await listCollection(doc.ref, 'signup').listDocuments();
-        await attendanceRef(doc.ref).delete();
-        const claims = await claimsCollection(doc.ref).select('characterId').get();
-        await doc.ref.update({
-          sweepAt: FieldValue.delete(),
-          attendeeIds: [],
-          rosterIds: [],
-          watcherIds: union(
-            [op.creatorId, op.bossId],
-            [
-              ...signUps.map((s) => Number(s.id)),
-              ...claims.docs.map((d) => Number(d.get('characterId'))),
-            ]
-          ),
-        });
+      } else if (await endUnread(db, doc.ref, now)) {
+        await clearList(db, doc.ref, 'waitlist');
       }
       swept += 1;
     } catch {

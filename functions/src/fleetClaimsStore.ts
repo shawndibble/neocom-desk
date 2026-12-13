@@ -1,13 +1,18 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { signedInCharacter, type Caller } from './actorAuth.js';
+import { FLEET_CLAIM_THROTTLE_COLLECTION, creatorRights, type StoredFleetOp } from './fleetOps.js';
+import { attendanceRef, claimsCollection, nextStamp, opRef, union } from './fleetOpsDocs.js';
+import { trackingGapsOf, type Attendance } from './fleetModel.js';
 import {
-  FLEET_CLAIM_THROTTLE_COLLECTION,
-  creatorRights,
-  type SharedAttendance,
-  type StoredFleetOp,
-} from './fleetOps.js';
-import { attendanceRef, claimsCollection, opRef, union } from './fleetOpsDocs.js';
-import { isAudienceMember, nextStamp, type FleetDeps } from './fleetOpsStore.js';
+  characterName,
+  denied,
+  gone,
+  isAudienceMember,
+  liveOp,
+  refused,
+  viewerOfCaller,
+  type FleetDeps,
+} from './fleetOpsStore.js';
 import {
   REIMBURSEMENT_LIMITS,
   claimRefusal,
@@ -25,10 +30,6 @@ import { nextThrottle, type ThrottleState } from './srpThrottle.js';
 export interface FleetClaimDeps extends FleetDeps {
   killmails: SrpKillmailSource;
 }
-
-const gone = () => new HttpsError('not-found', 'Fleet Op not found', { reason: 'no-op' });
-const refused = (message: string, reason: string) =>
-  new HttpsError('failed-precondition', message, { reason });
 
 async function claimableOp(deps: FleetClaimDeps, opId: string): Promise<StoredFleetOp> {
   const op = (await opRef(deps.db, opId).get()).data() as StoredFleetOp | undefined;
@@ -93,11 +94,8 @@ const REFUSALS: Record<ClaimRefusal, [message: string, reason: string]> = {
 
 const refuse = (refusal: ClaimRefusal) => refused(...REFUSALS[refusal]);
 
-async function claimantName(deps: FleetClaimDeps, characterId: number): Promise<string> {
-  const name = (await deps.characterNames([characterId])).get(characterId);
-  if (name === undefined) throw new HttpsError('unavailable', 'ESI sent no Character name');
-  return name;
-}
+const claimantName = async (deps: FleetClaimDeps, characterId: number): Promise<string> =>
+  (await characterName(deps, [characterId]))(characterId);
 
 async function writeClaim(
   deps: FleetClaimDeps,
@@ -109,8 +107,7 @@ async function writeClaim(
   const ref = opRef(deps.db, opId);
   const claimRef = claimsCollection(ref).doc(String(claim.killmailId));
   return deps.db.runTransaction(async (tx) => {
-    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
-    if (!op || op.deletedAt !== null) throw gone();
+    const op = await liveOp(tx, ref);
     const held = await tx.get(claimRef);
     if (held.exists && blocks(held.data() as LossClaim)) throw alreadyClaimed();
     if (!held.exists) {
@@ -165,17 +162,21 @@ export async function fileFleetClaim(
     throw refused('This Fleet Op has not run', 'not-run');
   }
   const attendance =
-    ((await attendanceRef(opRef(deps.db, input.opId)).get()).data() as
-      SharedAttendance | undefined) ?? null;
+    ((await attendanceRef(opRef(deps.db, input.opId)).get()).data() as Attendance | undefined) ??
+    null;
+  const window = {
+    startedAt: before.startedAt,
+    endedAt: before.endedAt,
+    reopenedAt: before.reopenedAt,
+    attendance,
+  };
   if (!pilotSeen(attendance, characterId)) {
-    const viewer = { uid: caller.uid, ownerHash: caller.ownerHash, characterId };
     const linked =
       before.watcherIds.includes(characterId) ||
-      (await isAudienceMember(deps, viewer, before.audience));
-    if (!linked || !attendance?.gaps.length) throw refuse('not-seen');
+      (await isAudienceMember(deps, viewerOfCaller(caller), before.audience));
+    if (!linked || trackingGapsOf(window, deps.now()).length === 0) throw refuse('not-seen');
   }
   const terms = before.reimbursement!;
-  const window = { startedAt: before.startedAt, endedAt: before.endedAt, attendance };
   if (claimWindowClosed(window, terms.windowDays, deps.now())) throw refuse('outside-window');
   const blocks = (held: LossClaim) => held.state !== 'rejected';
   const taken = await heldClaim(deps, input.opId, input.ref.killmailId);
@@ -194,21 +195,16 @@ export async function fileFleetClaim(
   return writeClaim(deps, input.opId, claim, blocks, REIMBURSEMENT_LIMITS.claimsPerPilot);
 }
 
-const notYours = () =>
-  new HttpsError('permission-denied', 'This Fleet Op is not yours to change', {
-    reason: 'not-yours',
-  });
-
 export async function addFleetClaim(
   deps: FleetClaimDeps,
   caller: Caller,
   input: { opId: string; ref: KillmailRef }
 ): Promise<LossClaim> {
-  const characterId = signedInCharacter(caller);
+  const viewer = viewerOfCaller(caller);
+  const { characterId } = viewer;
   const op = await claimableOp(deps, input.opId);
-  const viewer = { uid: caller.uid, ownerHash: caller.ownerHash, characterId };
   const member = await isAudienceMember(deps, viewer, op.audience);
-  if (!creatorRights(op, [caller], member)) throw notYours();
+  if (!creatorRights(op, [caller], member)) throw denied();
   if (await heldClaim(deps, input.opId, input.ref.killmailId)) throw alreadyClaimed();
   await takeSlot(deps, input.opId, characterId);
   const { victimId, loss } = await readLoss(deps, input.ref);
@@ -226,11 +222,7 @@ export async function decideFleetClaim(
   caller: Caller,
   input: { opId: string; killmailId: number; decision: LossDecision }
 ): Promise<LossClaim> {
-  const viewer = {
-    uid: caller.uid,
-    ownerHash: caller.ownerHash,
-    characterId: signedInCharacter(caller),
-  };
+  const viewer = viewerOfCaller(caller);
   const ref = opRef(deps.db, input.opId);
   const before = (await ref.get()).data() as StoredFleetOp | undefined;
   if (!before || before.deletedAt !== null) throw gone();
@@ -238,9 +230,8 @@ export async function decideFleetClaim(
   const claimRef = claimsCollection(ref).doc(String(input.killmailId));
 
   return deps.db.runTransaction(async (tx) => {
-    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
-    if (!op || op.deletedAt !== null) throw gone();
-    if (!creatorRights(op, [caller], member)) throw notYours();
+    const op = await liveOp(tx, ref);
+    if (!creatorRights(op, [caller], member)) throw denied();
     const held = (await tx.get(claimRef)).data() as LossClaim | undefined;
     if (!held) throw new HttpsError('not-found', 'No such claim', { reason: 'no-claim' });
     const next = decideLossClaim(held, input.decision, deps.now());

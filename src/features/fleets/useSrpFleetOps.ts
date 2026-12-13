@@ -2,12 +2,11 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCharacters } from '@/features/character/useCharacters';
 import {
-  attendedBy,
   claimOpFlag,
-  lossOp,
   pilotOps,
+  trackedLoss,
   type ClaimOpFlag,
-  type LossOp,
+  type TrackedLoss,
 } from '@/engine/fleets/lossOp';
 import { DAY_MS } from '@/lib/age';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -32,7 +31,7 @@ export function useSrpOpChoices(characterId: number, windowDays: number): SrpOpC
   }));
 }
 
-export type TrackedLoss = LossOp | 'untracked' | null;
+export type { TrackedLoss };
 
 export function useTrackedLoss(): (claim: {
   characterId: number;
@@ -41,8 +40,7 @@ export function useTrackedLoss(): (claim: {
   const ops = useFleetOps();
   return useCallback(
     (claim) => {
-      if (!ops || !attendedBy(ops)) return null;
-      return lossOp(ops, claim.characterId, claim.killedAt) ?? 'untracked';
+      return ops ? trackedLoss(ops, claim.characterId, claim.killedAt) : null;
     },
     [ops]
   );

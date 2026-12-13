@@ -22,7 +22,6 @@ import {
 } from './corpTaxBookExtractionStamp.js';
 import { backfillObservedUpdatedAt } from './corpTaxBookObservedBackfill.js';
 import { cacheOfficer, readOfficerCache, revokeOfficer } from './officerCache.js';
-import { deleteFleetOpsOfAudience } from './fleetOpsDocs.js';
 import {
   ACCESS_TTL_MS,
   ADJUSTMENTS,
@@ -488,7 +487,6 @@ export async function deleteBook(
     sharedPopSourcesRef(deps.db, call.corporationId).delete(),
   ]);
   await deleteBilledByPointers(deps, call.corporationId);
-  await deleteFleetOpsOfAudience(deps.db, `corp:${call.corporationId}`);
   return { deleted: true };
 }
 

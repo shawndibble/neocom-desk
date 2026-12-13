@@ -3,6 +3,7 @@ import {
   MAX_HOLD_BACK_PCT,
   type SplitRule,
 } from '@/engine/communities/fleetPayouts';
+import { isIntIn, isRecord } from '@/engine/guards';
 import {
   REIMBURSEMENT_LIMITS,
   type DoctrinePolicy,
@@ -34,18 +35,12 @@ export const DEFAULT_PAYOUT_DEFAULTS: PayoutDefaults = {
 
 export const DEFAULT_REIMBURSEMENT_SETTINGS: ReimbursementSettings = { sets: [], lastId: null };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
-const isWhole = (value: unknown, min: number, max: number): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-
 export function parsePayoutDefaults(raw: unknown): PayoutDefaults | null {
   if (!isRecord(raw)) return null;
   const fallback = DEFAULT_PAYOUT_DEFAULTS;
   return {
     rule: raw.rule === 'equal' || raw.rule === 'weighted' ? raw.rule : fallback.rule,
-    holdBackPct: isWhole(raw.holdBackPct, 0, MAX_HOLD_BACK_PCT)
+    holdBackPct: isIntIn(raw.holdBackPct, 0, MAX_HOLD_BACK_PCT)
       ? raw.holdBackPct
       : fallback.holdBackPct,
     hubId: typeof raw.hubId === 'string' ? raw.hubId : fallback.hubId,
@@ -68,8 +63,8 @@ function isRuleSet(raw: unknown): raw is ReimbursementRuleSet {
     (raw.percentage === null || isPercent(raw.percentage)) &&
     (raw.appraisalPct == null || isPercent(raw.appraisalPct)) &&
     (raw.doctrine == null || isDoctrinePolicy(raw.doctrine)) &&
-    (raw.maxIsk === null || isWhole(raw.maxIsk, 1, REIMBURSEMENT_LIMITS.isk)) &&
-    isWhole(raw.windowDays, 1, REIMBURSEMENT_LIMITS.windowDays) &&
+    (raw.maxIsk === null || isIntIn(raw.maxIsk, 1, REIMBURSEMENT_LIMITS.isk)) &&
+    isIntIn(raw.windowDays, 1, REIMBURSEMENT_LIMITS.windowDays) &&
     Array.isArray(raw.overrides)
   );
 }

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   FLEET_OP_LIMITS,
   accessFor,
+  closeAt,
   closeTimes,
   entryForViewer,
-  inFleetNow,
   linkView,
   opAttendanceFor,
   parseAttendanceUpload,
@@ -13,6 +13,7 @@ import {
   parseSetEntryInput,
   type StoredFleetOp,
 } from './fleetOps.js';
+import { inFleetNow } from './fleetModel.js';
 import { DAY_MS } from './timeConstants.js';
 
 const OP_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -319,18 +320,36 @@ describe('redaction', () => {
 
 describe('closeTimes', () => {
   it('keeps an open op visible and unswept', () => {
-    expect(closeTimes({ endedAt: null }, null, NOW)).toEqual({
+    expect(closeTimes({ startedAt: null, endedAt: null }, null, NOW)).toEqual({
       visibleUntil: Number.MAX_SAFE_INTEGER,
       sweepAt: null,
     });
   });
 
-  it('sweeps an op that never ended 30 days after its last reading', () => {
-    expect(closeTimes({ endedAt: null }, NOW, NOW).sweepAt).toBe(NOW + 30 * DAY_MS);
+  const open = { startedAt: NOW, endedAt: null };
+
+  it('looks at a started op again a day after it was last read, started or reopened', () => {
+    expect(closeTimes(open, null, NOW).sweepAt).toBe(NOW + DAY_MS);
+    expect(closeTimes(open, NOW + 500, NOW + 1000).sweepAt).toBe(NOW + 500 + DAY_MS);
+    expect(closeTimes({ ...open, reopenedAt: NOW + 700 }, null, NOW + 1000).sweepAt).toBe(
+      NOW + 700 + DAY_MS
+    );
   });
 
   it('counts 30 days from the end, never from a future end', () => {
-    expect(closeTimes({ endedAt: NOW - DAY_MS }, null, NOW).sweepAt).toBe(NOW + 29 * DAY_MS);
-    expect(closeTimes({ endedAt: NOW + 90 * DAY_MS }, null, NOW).sweepAt).toBe(NOW + 30 * DAY_MS);
+    const ended = (endedAt: number) => closeTimes({ startedAt: null, endedAt }, null, NOW).sweepAt;
+    expect(ended(NOW - DAY_MS)).toBe(NOW + 29 * DAY_MS);
+    expect(ended(NOW + 90 * DAY_MS)).toBe(NOW + 30 * DAY_MS);
+  });
+});
+
+describe('closeAt', () => {
+  it('keeps a close time between the start, or a week ago, and now', () => {
+    expect(closeAt(0, NOW - DAY_MS, NOW)).toBe(NOW - DAY_MS);
+    expect(closeAt(0, null, NOW)).toBe(NOW - 7 * DAY_MS);
+    expect(closeAt(0, 0, NOW)).toBe(NOW - 7 * DAY_MS);
+    expect(closeAt(NOW + DAY_MS, NOW - DAY_MS, NOW)).toBe(NOW);
+    expect(closeAt(NOW - 1000, NOW - DAY_MS, NOW)).toBe(NOW - 1000);
+    expect(closeAt(0, NOW + DAY_MS, NOW)).toBe(NOW);
   });
 });

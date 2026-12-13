@@ -1,10 +1,6 @@
-import {
-  duringOp,
-  inTrackingGap,
-  pilotSeen,
-  type LossClaim,
-} from '../../../functions/src/fleetReimbursement';
+import { duringOp, pilotSeen, type LossClaim } from '../../../functions/src/fleetReimbursement';
 import { DAY_MS } from '@/lib/age';
+import { attendanceFlags } from './lossOp';
 import type { FleetOp } from './types';
 
 export * from '../../../functions/src/fleetReimbursement';
@@ -14,14 +10,14 @@ export type LossClaimFlag =
 
 function pilotFlags(op: FleetOp, claim: LossClaim, now: number): LossClaimFlag[] {
   if (op.startedAt === null) return ['not-tracked'];
-  const flags: LossClaimFlag[] = [];
-  if (!pilotSeen(op.attendance, claim.characterId)) flags.push('not-seen');
-  else {
-    const spans = op.attendance.pilots.find((p) => p.characterId === claim.characterId)!.spans;
-    if (!spans.some((span) => span.shipTypeId === claim.shipTypeId)) flags.push('other-hull');
-  }
-  if (inTrackingGap(op.attendance, claim.killedAt)) flags.push('tracking-gap');
-  if (!duringOp(op, claim.killedAt, now)) flags.push('outside-op');
+  const outside = !duringOp(op, claim.killedAt, now);
+  const redundant = outside && pilotSeen(op.attendance, claim.characterId);
+  const flags: LossClaimFlag[] = attendanceFlags(
+    op,
+    { ...claim, hullTypeId: claim.shipTypeId },
+    now
+  ).filter((flag) => !(redundant && flag === 'not-seen'));
+  if (outside) flags.push('outside-op');
   return flags;
 }
 

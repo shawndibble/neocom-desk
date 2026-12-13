@@ -15,7 +15,7 @@ import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { FieldError } from '@/components/ui/FieldError';
 import { Pill } from '@/components/ui/Pill';
 import type { Fitting } from '@/engine/fittings/types';
-import type { FleetOp, FleetSkillReport } from '@/engine/fleets/types';
+import { FLEET_OP_LIMITS, type FleetOp, type FleetSkillReport } from '@/engine/fleets/types';
 import { useTypeNames } from '@/features/character/useTypeNames';
 import { fittingShareCode } from '@/features/fittings/fittingExportText';
 import { FITTINGS_PATH } from '@/features/fittings/fittingRoutes';
@@ -225,6 +225,7 @@ export function FitPicker({
               id="fit-paste"
               rows={6}
               mono
+              maxLength={FLEET_OP_LIMITS.eft}
               value={choice.paste}
               aria-invalid={unreadable || undefined}
               aria-describedby={unreadable ? 'fit-paste-error' : undefined}

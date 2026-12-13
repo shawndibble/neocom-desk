@@ -12,7 +12,7 @@ import {
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
-import { MAX_HOLD_BACK_PCT } from '@/engine/communities/fleetPayouts';
+import { clampHoldBack } from '@/engine/communities/fleetPayouts';
 import {
   removeRuleSet,
   saveRuleSet,
@@ -36,7 +36,7 @@ function PayoutDefaultsFields() {
   const commitHold = () => {
     const parsed = Number(holdText);
     if (holdText?.trim() && Number.isFinite(parsed)) {
-      change({ holdBackPct: Math.min(MAX_HOLD_BACK_PCT, Math.max(0, Math.round(parsed))) });
+      change({ holdBackPct: clampHoldBack(parsed) });
     }
     setHoldText(null);
   };

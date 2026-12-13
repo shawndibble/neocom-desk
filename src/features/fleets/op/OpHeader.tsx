@@ -20,7 +20,8 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetAudience, FleetOp } from '@/engine/fleets/types';
 import { writeToClipboard } from '@/lib/clipboard';
-import { changeOp, deleteOp, endOp, type FleetOpDraft } from '../fleetStore';
+import { changeOp, deleteOp, endOp } from '../fleetStore';
+import { draftOfOp } from '../opDraft';
 import { FleetOpDialog } from '../FleetOpDialog';
 import { shareLinkFor } from '../opText';
 import { useFleetAudiences } from '../useFleetAudiences';
@@ -85,22 +86,6 @@ function WidenDialog({ op, onClose }: { op: FleetOp; onClose: () => void }) {
   );
 }
 
-function draftOf(op: FleetOp): Partial<FleetOpDraft> {
-  const { name, type, audience, formUp, briefing, fits, takesSignUps, hasWaitlist, pilotLimit } =
-    op;
-  return {
-    name,
-    type,
-    audience,
-    formUp,
-    briefing,
-    fits,
-    takesSignUps,
-    hasWaitlist,
-    pilotLimit,
-  };
-}
-
 export function OpHeader({
   op,
   mine,
@@ -140,30 +125,36 @@ export function OpHeader({
             {viewer.creator && state === 'live' && (
               <Button onClick={() => setAsk('end')}>{t('fleets.op.actions.end')}</Button>
             )}
-            {viewer.creator && (
+            {(viewer.creator || op.audience.kind === 'link') && (
               <HeaderMoreMenu onCloseAutoFocus={afterMenu.onCloseAutoFocus}>
-                {open && (
+                {viewer.creator && open && (
                   <DropdownMenuItem onSelect={choose('edit')}>
                     {t('fleets.op.actions.edit')}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onSelect={choose('duplicate')}>
-                  {t('fleets.op.actions.duplicate')}
-                </DropdownMenuItem>
+                {viewer.creator && (
+                  <DropdownMenuItem onSelect={choose('duplicate')}>
+                    {t('fleets.op.actions.duplicate')}
+                  </DropdownMenuItem>
+                )}
                 {op.audience.kind === 'link' && (
                   <DropdownMenuItem onSelect={copyLink}>
                     {t('fleets.op.actions.copyLink')}
                   </DropdownMenuItem>
                 )}
-                {op.audience.kind === 'private' && (
+                {viewer.creator && op.audience.kind === 'private' && (
                   <DropdownMenuItem onSelect={choose('widen')}>
                     {t('fleets.op.actions.widen')}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-danger" onSelect={choose('delete')}>
-                  {t('fleets.op.actions.delete')}
-                </DropdownMenuItem>
+                {viewer.creator && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-danger" onSelect={choose('delete')}>
+                      {t('fleets.op.actions.delete')}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </HeaderMoreMenu>
             )}
           </>
@@ -200,7 +191,7 @@ export function OpHeader({
       <FleetOpDialog
         open={ask === 'duplicate'}
         onClose={close}
-        initial={draftOf(op)}
+        initial={draftOfOp(op)}
         onSaved={(id) => void navigate(`/fleets/${id}`)}
       />
       {ask === 'widen' && <WidenDialog op={op} onClose={close} />}

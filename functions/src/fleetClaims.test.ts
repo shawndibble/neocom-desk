@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  claimsFor,
-  parseAddFleetClaimInput,
-  parseDecideClaimInput,
-  parseFileFleetClaimInput,
-} from './fleetClaims.js';
+import { claimsFor, parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
 import type { LossClaim } from './fleetReimbursement.js';
 import { parseTerms } from './fleetTerms.js';
 
@@ -87,10 +82,10 @@ describe('claim inputs', () => {
   });
 });
 
-describe('parseAddFleetClaimInput', () => {
+describe('parseFileFleetClaimInput', () => {
   it('reads an op and a killmail link and nothing about the pilot', () => {
     expect(
-      parseAddFleetClaimInput({
+      parseFileFleetClaimInput({
         opId: OP_ID,
         killmail: 'https://zkillboard.com/kill/42/',
         characterId: 7,

@@ -26,6 +26,7 @@ import { PublicCheckCard } from './PublicCheckCard';
 import { usePilotDialogs } from './PilotDialogs';
 import { useHullNames, useStandings } from './useOpData';
 import { usePhoneTable } from './usePhoneTable';
+import { useRosterFilter } from './useRosterFilter';
 
 function ChecksButton({ waiter }: { waiter: FleetWaiter }) {
   const { t } = useTranslation();
@@ -148,7 +149,7 @@ export function Waitlist({
             stackEdge: 'below' as const,
             render: (w: FleetWaiter) => (
               <span className="inline-flex flex-wrap items-center gap-2 sm:justify-end">
-                {viewer.creator && <ChecksButton waiter={w} />}
+                <ChecksButton waiter={w} />
                 <Button
                   size="sm"
                   onClick={() => void writeToClipboard(w.name).catch(() => undefined)}
@@ -161,7 +162,12 @@ export function Waitlist({
         ]
       : []),
   ];
-  const { table, picker } = usePhoneTable(columns, waiting, {
+  const { shown, bar, searchable } = useRosterFilter(
+    waiting,
+    (w) => w.name,
+    (w) => w.role
+  );
+  const { table, picker } = usePhoneTable(columns, shown, {
     columnId: 'waited',
     direction: 'desc',
   });
@@ -170,12 +176,13 @@ export function Waitlist({
     <Panel
       title={t('fleets.waitlist.title')}
       meta={t('fleets.waitlist.meta', { count: waiting.length, longest: waited(oldest) })}
-      actions={picker}
+      actions={searchable ? undefined : picker}
       padded={false}
     >
       {viewer.boss && (
         <p className="px-3 py-2 text-xs text-text-dim">{t('fleets.waitlist.inviteHint')}</p>
       )}
+      {bar(picker)}
       <DataTable
         {...table}
         label={t('fleets.waitlist.title')}
@@ -188,7 +195,7 @@ export function Waitlist({
             modal={false}
             linksKeepBrowserMenu
             items={menuItems(w, {
-              checks: viewer.creator,
+              checks: manages,
               extra: (manages || mine.has(w.characterId)) && (
                 <>
                   {manages && (

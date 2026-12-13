@@ -49,13 +49,14 @@ const viewer = (id: number): FleetViewer => ({ ...caller(id), characterId: id })
 
 const terms = { name: 'Half', percentage: 50, maxIsk: null, windowDays: 7, overrides: [] };
 
-const publish = (reimbursement: unknown = terms) =>
+const publish = async (reimbursement: unknown = terms) =>
   publishFleetOp(
     deps(),
     caller(1),
     parsePublishInput({
       opId: OP,
       create: true,
+      base: null,
       header: {
         name: 'Open roam',
         type: 'combat',
@@ -170,6 +171,12 @@ emulatorSuite('Fleet Op loss claims', () => {
     await signUp(4);
     await seen([2], [{ from: T0 - 1000, to: T0 + 1 }], T0 + 1);
     await expect(file(9)).rejects.toMatchObject({ details: { reason: 'not-on-op' } });
+    expect(await file(4)).toMatchObject({ characterId: 4, state: 'pending' });
+  });
+
+  it('counts the time since tracking stopped as a gap', async () => {
+    await signUp(4);
+    now = T0 + 3_600_000;
     expect(await file(4)).toMatchObject({ characterId: 4, state: 'pending' });
   });
 

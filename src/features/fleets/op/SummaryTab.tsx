@@ -22,7 +22,7 @@ import {
 import { fleetPayoutProgress } from '@/engine/communities/fleetPayouts';
 import { opSummary, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetOp } from '@/engine/fleets/types';
-import { DAY_MS } from '@/lib/age';
+import { DAY_MS, MINUTE_MS } from '@/lib/age';
 import { writeToClipboard } from '@/lib/clipboard';
 import { downloadCsv } from '@/lib/downloadCsv';
 import { formatIsk } from '@/lib/isk';
@@ -145,7 +145,7 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
         },
         {
           header: t('fleets.summary.minutes'),
-          value: (row) => Math.round((row.flown?.ms ?? 0) / 60_000),
+          value: (row) => Math.round((row.flown?.ms ?? 0) / MINUTE_MS),
         },
         {
           header: t('fleets.summary.csv.joined'),

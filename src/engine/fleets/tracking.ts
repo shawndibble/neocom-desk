@@ -5,7 +5,7 @@ import type { FleetOp, FleetOutcome } from './types';
 export const FLEET_GONE_READS = 3;
 
 export function outcomeChange(op: FleetOp, outcome: FleetOutcome, now: number): Partial<FleetOp> {
-  if (opState(op) !== 'live') return {};
+  if (opState(op, now) !== 'live') return {};
   switch (outcome.kind) {
     case 'members':
       return {

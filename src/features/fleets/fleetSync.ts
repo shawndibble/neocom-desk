@@ -6,12 +6,13 @@ import {
   ackPush,
   mergeRemote,
   planPush,
+  headerOf,
   type FleetCommand,
   type FleetOpRecord,
   type RemoteFleetOp,
 } from '@/engine/fleets/sync';
 import { MINUTE_MS } from '@/lib/age';
-import { callableErrorReason } from '@/lib/callableError';
+import { callableErrorCode, callableErrorReason } from '@/lib/callableError';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { isOnline } from '@/stores/network';
 import type { CallableAction } from '../../../functions/src/callableManifest';
@@ -26,6 +27,10 @@ const IDLE_PULL_MS = 30 * MINUTE_MS;
 interface FleetListResult {
   ops: RemoteFleetOp[];
   deleted: string[];
+}
+
+interface PublishResult {
+  headerStamp: number;
 }
 
 interface PendingDelete {
@@ -43,7 +48,11 @@ function enqueue(task: () => Promise<void>): Promise<void> {
   return chain;
 }
 
-async function call<Out>(characterId: number, name: CallableAction, data: unknown): Promise<Out> {
+export async function call<Out>(
+  characterId: number,
+  name: CallableAction,
+  data: unknown
+): Promise<Out> {
   const { callSignedIn } = await import('@/sync/signedInCallable');
   return callSignedIn<unknown, Out>(characterId, name, data);
 }
@@ -55,6 +64,7 @@ function send(opId: string, command: FleetCommand): Promise<unknown> {
       return call(as, 'publishFleetOpCallable', {
         opId,
         create: command.create,
+        base: command.base,
         header: command.header,
       });
     case 'close':
@@ -92,6 +102,7 @@ function changeDeletes(change: (held: PendingDelete[]) => PendingDelete[]): Prom
 }
 
 const isFinal = (error: unknown) => {
+  if (callableErrorCode(error) === 'invalid-argument') return true;
   const reason = callableErrorReason(error);
   return reason !== null && reason !== 'esi-error';
 };
@@ -107,37 +118,75 @@ async function flushDeletes(): Promise<void> {
   }
 }
 
-async function acknowledge(opId: string, command: FleetCommand, refused: boolean) {
-  await db.transaction('rw', db.fleetOps, async () => {
+function change(opId: string, patch: (fresh: FleetOpRecord) => Partial<FleetOpRecord>) {
+  return db.transaction('rw', db.fleetOps, async () => {
     const fresh = await db.fleetOps.get(opId);
-    if (!fresh) return;
-    const server = ackPush(fresh.server, command);
-    await db.fleetOps.put({
-      ...fresh,
-      server: refused && server ? { ...server, updatedAt: 0 } : server,
-    });
+    if (fresh) await db.fleetOps.put({ ...fresh, ...patch(fresh) });
   });
 }
 
-async function pushAll(): Promise<void> {
+const acknowledge = (
+  opId: string,
+  command: FleetCommand,
+  outcome: { headerStamp?: number; refused: boolean }
+) =>
+  change(opId, (fresh) => {
+    const server = ackPush(fresh.server, command, outcome.headerStamp);
+    const settled = !outcome.refused && fresh.refusal?.of === command.kind;
+    return {
+      server: outcome.refused && server ? { ...server, updatedAt: 0 } : server,
+      ...(settled ? { refusal: undefined } : {}),
+    };
+  });
+
+const markStale = (opId: string) =>
+  change(opId, ({ server }) => (server ? { server: { ...server, updatedAt: 0 } } : {}));
+
+async function noteRefusal(opId: string, command: FleetCommand, error: unknown) {
+  if (command.kind !== 'publish' && command.kind !== 'attendance') return;
+  const reason = callableErrorReason(error) ?? 'invalid-argument';
+  const lastReadAt = command.kind === 'attendance' ? command.attendance.lastReadAt : null;
+  await change(opId, (fresh) => ({
+    refusal: { of: command.kind, reason, header: headerOf(fresh), lastReadAt },
+  }));
+}
+
+async function pushAll(): Promise<boolean> {
   await flushDeletes();
   const mine = await myCharacterIds();
+  let stale = false;
   for (const record of await db.fleetOps.toArray()) {
     for (const command of planPush(record, mine)) {
       let refused = false;
+      let headerStamp: number | undefined;
       try {
-        await send(record.id, command);
+        const sent = await send(record.id, command);
+        if (command.kind === 'publish') headerStamp = (sent as PublishResult).headerStamp;
       } catch (error) {
+        if (callableErrorReason(error) === 'stale') {
+          await markStale(record.id);
+          stale = true;
+          break;
+        }
+        const final = isFinal(error);
+        if (final) await noteRefusal(record.id, command, error);
         const creating = command.kind === 'publish' && command.create;
-        refused = !creating && isFinal(error);
+        refused = !creating && final;
         if (!refused) {
           if (command.kind === 'publish') break;
           continue;
         }
       }
-      await acknowledge(record.id, command, refused);
+      await acknowledge(record.id, command, { headerStamp, refused });
     }
   }
+  return stale;
+}
+
+async function pushOverNewer(): Promise<void> {
+  if (!(await pushAll())) return;
+  await pullAll();
+  await pushAll();
 }
 
 async function dropDeleted(opId: string, mine: ReadonlySet<number>): Promise<void> {
@@ -184,14 +233,14 @@ async function pullAll(): Promise<void> {
 }
 
 export function pushFleets(): Promise<void> {
-  return fleetSyncEnabled() ? enqueue(pushAll) : Promise.resolve();
+  return fleetSyncEnabled() ? enqueue(pushOverNewer) : Promise.resolve();
 }
 
 export function pullFleets(minAgeMs: number): Promise<void> {
   if (!fleetSyncEnabled() || Date.now() - lastPull < minAgeMs) return Promise.resolve();
   lastPull = Date.now();
   return enqueue(async () => {
-    await pushAll();
+    await pushOverNewer();
     await pullAll();
   });
 }
@@ -204,7 +253,7 @@ export async function refreshFleets(): Promise<void> {
 }
 
 export async function noteFleetDelete(record: FleetOpRecord | undefined): Promise<void> {
-  if (!record || record.audience.kind === 'private') return;
+  if (!record || (!record.server && record.audience.kind === 'private')) return;
   if (!(await myCharacterIds()).has(record.characterId)) return;
   await changeDeletes((held) => [
     ...held.filter((entry) => entry.opId !== record.id),

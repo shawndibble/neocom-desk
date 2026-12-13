@@ -1,3 +1,4 @@
+import { gapsUntil, type TimeWindow } from '../../../functions/src/fleetModel';
 import { MINUTE_MS } from '../../lib/age';
 import { formatDuration } from '../../lib/duration';
 import type { Translate } from '../../lib/translate';
@@ -32,22 +33,17 @@ export function trackingView(op: FleetOp, now: number, boss = true): TrackingVie
   return now - lastAt > MAX_READ_GAP_MS ? 'paused' : 'running';
 }
 
-export interface TimeWindow {
-  from: number;
-  to: number;
-}
+export type { TimeWindow } from '../../../functions/src/fleetModel';
 
 export function attendanceWindow(op: FleetOp, now: number): TimeWindow {
   const from = op.startedAt ?? now;
   const lastRead = op.attendance.lastReadAt ?? from;
-  const stalled = opState(op) === 'live' && now - lastRead > MAX_READ_GAP_MS;
+  const stalled = opState(op, now) === 'live' && now - lastRead > MAX_READ_GAP_MS;
   return { from, to: op.endedAt ?? (stalled ? now : lastRead) };
 }
 
 export function trackingGaps(op: FleetOp, window: TimeWindow): TimeWindow[] {
-  const lastRead = op.attendance.lastReadAt ?? window.from;
-  const open = window.to - lastRead > MAX_READ_GAP_MS ? [{ from: lastRead, to: window.to }] : [];
-  return [...op.attendance.gaps, ...open];
+  return gapsUntil(window.from, op.attendance, window.to);
 }
 
 export interface TimelineSegment {
@@ -155,8 +151,8 @@ interface Crewed {
   role: FleetRole;
 }
 
-function crew(op: FleetOp): Crewed[] {
-  const state = opState(op);
+function crew(op: FleetOp, now: number): Crewed[] {
+  const state = opState(op, now);
   if (state === 'planned') {
     return op.signUps.filter((s) => s.answer === 'coming');
   }
@@ -180,12 +176,12 @@ export interface Coverage {
 const addWanted = (a: number | null, b: number | null) =>
   a === null && b === null ? null : (a ?? 0) + (b ?? 0);
 
-export function roleRows(op: FleetOp): (Coverage & { role: FleetRole })[] {
+export function roleRows(op: FleetOp, now = Date.now()): (Coverage & { role: FleetRole })[] {
   const wanted = new Map<FleetRole, number | null>();
   for (const fit of op.fits) {
     wanted.set(fit.role, addWanted(wanted.get(fit.role) ?? null, fit.wanted));
   }
-  const crewed = crew(op);
+  const crewed = crew(op, now);
   return [...wanted].map(([role, count]) => ({
     role,
     have: crewed.filter((c) => c.role === role).length,
@@ -193,7 +189,10 @@ export function roleRows(op: FleetOp): (Coverage & { role: FleetRole })[] {
   }));
 }
 
-export function hullRows(op: FleetOp): (Coverage & { shipTypeId: number; role: FleetRole })[] {
+export function hullRows(
+  op: FleetOp,
+  now = Date.now()
+): (Coverage & { shipTypeId: number; role: FleetRole })[] {
   const hulls = new Map<number, { role: FleetRole; wanted: number | null }>();
   for (const fit of op.fits) {
     const hull = hulls.get(fit.shipTypeId);
@@ -202,7 +201,7 @@ export function hullRows(op: FleetOp): (Coverage & { shipTypeId: number; role: F
       wanted: addWanted(hull?.wanted ?? null, fit.wanted),
     });
   }
-  const crewed = crew(op);
+  const crewed = crew(op, now);
   return [...hulls].map(([shipTypeId, { role, wanted }]) => ({
     shipTypeId,
     role,

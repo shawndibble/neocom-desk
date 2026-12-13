@@ -18,7 +18,6 @@ import {
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import {
-  DEFAULT_HOLD_BACK_PCT,
   MAX_FLEET_SHARES,
   MAX_HOLD_BACK_PCT,
   MAX_PAYOUT_NAME_LENGTH,
@@ -26,6 +25,7 @@ import {
   MAX_SHARE_WEIGHT,
   fleetNames,
   holdBackIsk,
+  parseHoldBack,
   splitIsk,
   type SplitRule,
 } from '@/engine/communities/fleetPayouts';
@@ -53,8 +53,6 @@ function parseWeight(text: string | undefined): number | null {
   const value = Number(trimmed);
   return value >= 1 && value <= MAX_SHARE_WEIGHT ? value : null;
 }
-
-const clampHoldBack = (pct: number) => Math.min(MAX_HOLD_BACK_PCT, Math.max(0, Math.round(pct)));
 
 export function ComposeFleetPayoutDialog({
   characterId,
@@ -130,10 +128,7 @@ export function ComposeFleetPayoutDialog({
     return out;
   }, [names.length, overLimit, roster, namesKey]);
 
-  const holdParsed = holdText.trim() === '' ? NaN : Number(holdText);
-  const holdBackPct = Number.isFinite(holdParsed)
-    ? clampHoldBack(holdParsed)
-    : DEFAULT_HOLD_BACK_PCT;
+  const holdBackPct = parseHoldBack(holdText);
 
   const ticked = pilots.filter((p) => !unticked.has(p.key));
   const weightOf = (p: Pilot) => (rule === 'equal' ? 1 : parseWeight(weights[p.key]));

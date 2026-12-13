@@ -332,6 +332,15 @@
         people's ops.
       </p>
       <p>
+        To find the ops shared with you, the app sends the short-lived EVE access token of each
+        signed-in character to the app operator's server (a Google Firebase function), with no
+        switch to turn this off. It does so while the app is open and online: about every minute
+        while a shared op you hold is live, every 5 minutes while you hold any other shared op, and
+        every 30 minutes otherwise. The server verifies each token, may use it to read that
+        character's corporation roles from EVE, and does not store it. Refresh tokens are not sent
+        for this.
+      </p>
+      <p>
         A Community or public-link op that reimburses ship losses also stores its terms and each
         loss claim: the claiming pilot's name and character ID, the killmail link, when and in which
         ship the loss happened, its value, the claim's state, the amount and any reason the op's
@@ -520,9 +529,9 @@
           clean-up above.
         </li>
         <li>
-          Shared fleet ops: 30 days after the op ends or is cancelled. Deleting an op removes its
-          contents at once and leaves an empty marker for 30 days. An op that is never ended is kept
-          until it is deleted, though its attendance is removed 30 days after the last reading.
+          Shared fleet ops: 30 days after the op ends. Deleting an op removes its contents at once
+          and leaves an empty marker for 30 days. A started op that is never ended counts as ended
+          once 24 hours pass with no new attendance reading.
         </li>
         <li>
           Fleet Payouts: 37 days after they are made, or sooner when the Member who runs one deletes

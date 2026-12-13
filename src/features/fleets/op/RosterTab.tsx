@@ -22,9 +22,9 @@ import { attendanceEft, pilotEft } from '@/engine/fleets/pilotFit';
 import type { FleetOp, FleetRole } from '@/engine/fleets/types';
 import { DAY_MS } from '@/lib/age';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { Timeline } from './AttendanceTab';
 import { PilotName, ShipName } from './parts';
 import { usePilotDialogs } from './PilotDialogs';
+import { Timeline } from './Timeline';
 import { useFleetClock } from './useFleetClock';
 import { useHullNames, usePilotNames, useStandings, useSystemNames } from './useOpData';
 import { usePhoneTable } from './usePhoneTable';
@@ -252,7 +252,7 @@ export function RosterTab({
                     ? attendanceEft(op, row.characterId, row.flown.shipTypeId)
                     : row.entry && pilotEft(op, row.entry),
                 },
-                { checks: viewer.creator && !mine.has(row.characterId) }
+                { checks: (viewer.creator || viewer.boss) && !mine.has(row.characterId) }
               )}
             >
               {tr}

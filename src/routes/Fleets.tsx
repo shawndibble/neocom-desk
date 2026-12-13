@@ -38,7 +38,8 @@ import { FleetOpDialog } from '@/features/fleets/FleetOpDialog';
 import { TRACKING_TONE } from '@/features/fleets/trackingTone';
 import { FleetSettingsForm } from '@/features/fleets/reimbursement/FleetSettingsForm';
 import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
-import { useFleetOps, type FleetOpDraft } from '@/features/fleets/fleetStore';
+import { useFleetOps } from '@/features/fleets/fleetStore';
+import { draftOfOp } from '@/features/fleets/opDraft';
 import { StatePill } from '@/features/fleets/op/parts';
 import { usePhoneTable } from '@/features/fleets/op/usePhoneTable';
 import { audienceLabel, formatOpStart, shareLinkFor } from '@/features/fleets/opText';
@@ -49,6 +50,7 @@ import {
 } from '@/features/fleets/useEmptyFleetPaths';
 import { writeToClipboard } from '@/lib/clipboard';
 import { MINUTE_MS } from '@/lib/age';
+import { toggleInSet } from '@/lib/sets';
 import { useTicker } from '@/lib/ticker';
 import { useTimeZone } from '@/lib/timeFormat';
 import { useIsPhone } from '@/lib/useIsPhone';
@@ -73,20 +75,6 @@ const TAB_STATES: Record<ListTab, readonly FleetOpState[]> = {
 const LIST_TABS: readonly ListTab[] = ['upcoming', 'live', 'past'];
 
 const hrefFor = (op: FleetOp) => `/fleets/${op.id}`;
-
-function copyOfDraft(op: FleetOp): Partial<FleetOpDraft> {
-  return {
-    name: op.name,
-    type: op.type,
-    audience: op.audience,
-    formUp: op.formUp,
-    briefing: op.briefing,
-    fits: op.fits,
-    takesSignUps: op.takesSignUps,
-    hasWaitlist: op.hasWaitlist,
-    pilotLimit: op.pilotLimit,
-  };
-}
 
 export function Fleets() {
   const { t } = useTranslation();
@@ -217,12 +205,7 @@ export function Fleets() {
   ];
   const { table, picker } = usePhoneTable(columns, rows);
 
-  const toggle = (kind: FleetAudienceKind) =>
-    setAudiences((current) => {
-      const next = new Set(current);
-      if (!next.delete(kind)) next.add(kind);
-      return next;
-    });
+  const toggle = (kind: FleetAudienceKind) => setAudiences((current) => toggleInSet(current, kind));
 
   const settingsButton = (
     <PageSettingsButton pageName={t('nav.fleets')} section="fleets">
@@ -384,7 +367,7 @@ export function Fleets() {
       <FleetOpDialog
         open={creating || editing !== null || duplicating !== null}
         op={editing ?? undefined}
-        initial={duplicating ? copyOfDraft(duplicating) : undefined}
+        initial={duplicating ? draftOfOp(duplicating) : undefined}
         onClose={() => {
           setCreating(false);
           setEditing(null);

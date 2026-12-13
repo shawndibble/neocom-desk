@@ -5,7 +5,7 @@ import { createFleetOpsProvider } from './fleetOpsProvider';
 const OPS = [
   opFixture({ id: 'later', name: 'Moon mining', startsAt: 200 }),
   opFixture({ id: 'sooner', name: 'Moon roam', startsAt: 100 }),
-  opFixture({ id: 'live', name: 'Moon defence', startsAt: 300, startedAt: 300 }),
+  opFixture({ id: 'live', name: 'Moon defence', startsAt: 300, startedAt: Date.now() }),
   opFixture({ id: 'done', name: 'Moon past', startedAt: 1, endedAt: 2 }),
 ];
 

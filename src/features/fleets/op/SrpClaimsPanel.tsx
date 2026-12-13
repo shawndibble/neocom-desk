@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { entityLinkClassName, Panel, textActionClassName } from '@/components/ui';
 import { RejectionReason, SrpClaimKillmail } from './SrpClaimKillmail';
+import { claimOp } from '@/engine/fleets/lossOp';
 import type { FleetOp } from '@/engine/fleets/types';
 import { useActiveCorporationId } from '@/features/corp/owner';
 import { ClaimStatePill } from '@/features/corp/srp/MemberClaimsList';
@@ -10,12 +11,12 @@ import { srpMemberBackend } from '@/features/corp/srp/srpMemberBackend';
 import { verifySrpOfficer } from '@/features/corp/srpClient';
 import { readAllSrpClaims } from '@/features/corp/srpOfficerClient';
 import { useTypeNames } from '@/features/character/useTypeNames';
-import { useClaimOpFlag } from '@/features/fleets/useSrpFleetOps';
+import { useClaimOpFlag, useTrackedLoss } from '@/features/fleets/useSrpFleetOps';
 import { formatIsk } from '@/lib/isk';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
-async function loadOpClaims(characterId: number, corporationId: number, opId: string) {
+async function loadClaims(characterId: number, corporationId: number) {
   const backend = srpMemberBackend();
   const status = await backend.status(characterId, corporationId);
   if (!status.enabled) return { officer: false, rows: [] };
@@ -26,7 +27,7 @@ async function loadOpClaims(characterId: number, corporationId: number, opId: st
   const claims = officer
     ? await readAllSrpClaims(characterId, corporationId)
     : await backend.claims(characterId, corporationId);
-  return { officer, rows: claims.filter((claim) => claim.fleetOp?.id === opId) };
+  return { officer, rows: claims };
 }
 
 export function SrpClaimsPanel({
@@ -40,20 +41,26 @@ export function SrpClaimsPanel({
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
   const corporationId = useActiveCorporationId();
   const load = useCallback(
-    () => loadOpClaims(characterId!, corporationId!, op.id),
-    [characterId, corporationId, op.id]
+    () => loadClaims(characterId!, corporationId!),
+    [characterId, corporationId]
   );
   const loaded = useKeyedLoad(
-    characterId === null || corporationId === null
-      ? null
-      : `${characterId}:${corporationId}:${op.id}`,
+    characterId === null || corporationId === null ? null : `${characterId}:${corporationId}`,
     load
   ).data;
-  const claims = loaded?.rows;
+  const trackedLoss = useTrackedLoss();
+  const claims = loaded?.rows.filter((claim) => {
+    const pilot = 'characterId' in claim ? claim.characterId : characterId!;
+    const match = claimOp(
+      claim.fleetOp,
+      trackedLoss({ characterId: pilot, killedAt: claim.killedAt })
+    );
+    return match !== null && match !== 'untracked' && match.id === op.id;
+  });
   const hulls = useTypeNames(claims?.map((claim) => claim.hullTypeId) ?? []);
   const opFlag = useClaimOpFlag();
   const [openId, setOpenId] = useState<number | null>(null);
-  if (!claims || claims.length === 0) return null;
+  if (!loaded || !claims || claims.length === 0) return null;
   const page = loaded.officer ? '/corp/srp' : '/srp';
   const hullName = (hullTypeId: number) => hulls.get(hullTypeId) ?? `#${hullTypeId}`;
   const open = claims.find((claim) => claim.killmailId === openId);

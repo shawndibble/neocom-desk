@@ -12,7 +12,7 @@ const corpOp = opFixture({
   signUps: [signUpFixture(1)],
 });
 
-const feeds = (ops = [opFixture({ id: 'live', startedAt: 1 }), corpOp]) =>
+const feeds = (ops = [opFixture({ id: 'live', startedAt: Date.now() }), corpOp]) =>
   ({
     fleetOps: {
       data: { ops, corporationId: 10, hullNames: new Map() },

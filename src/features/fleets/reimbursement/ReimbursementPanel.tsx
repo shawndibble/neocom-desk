@@ -9,7 +9,7 @@ import {
   type LossClaim,
   type LossDecision,
 } from '@/engine/fleets/reimbursement';
-import type { FleetOp } from '@/engine/fleets/types';
+import { reimbursesAudience, trackingGapsOf, type FleetOp } from '@/engine/fleets/types';
 import { useCharacters } from '@/features/character/useCharacters';
 import { useTypeNames } from '@/features/character/useTypeNames';
 import { useOwnWalletJournal } from '@/features/communities/fleetShareWalletLinks';
@@ -21,7 +21,9 @@ import { ClaimRow } from './ClaimRow';
 import { decideClaim } from './claimStore';
 import { TermsList } from './TermsList';
 
-const reimburses = (op: FleetOp) => op.audience.kind === 'community' || op.audience.kind === 'link';
+const mayClaimUnseen = (op: FleetOp, characterId: number) =>
+  op.audience.kind === 'community' ||
+  [...op.signUps, ...op.waiting].some((entry) => entry.characterId === characterId);
 
 export function ReimbursementPanel({ op }: { op: FleetOp }) {
   const { t } = useTranslation();
@@ -62,16 +64,21 @@ export function ReimbursementPanel({ op }: { op: FleetOp }) {
     [owed, now, op.characterId, journal]
   );
   const happened = op.startedAt !== null || op.startsAt <= now;
-  const manages = creator && reimburses(op) && happened;
+  const manages = creator && reimbursesAudience(op.audience) && happened;
   if (!op.reimbursement && claims.length === 0 && !manages) return null;
 
   const terms = op.reimbursement;
   const takesClaims = !creator && !!terms && op.startedAt !== null;
   const closed = takesClaims && claimWindowClosed(op, terms.windowDays, now);
+  const gapped = takesClaims && trackingGapsOf(op, now).length > 0;
   const filers =
     takesClaims && !closed
       ? characters
-          .filter((c) => op.attendance.gaps.length > 0 || pilotSeen(op.attendance, c.characterId))
+          .filter(
+            (c) =>
+              pilotSeen(op.attendance, c.characterId) ||
+              (gapped && mayClaimUnseen(op, c.characterId))
+          )
           .map((c) => ({ id: c.characterId, name: c.name }))
       : [];
   const decide = (claim: LossClaim) => (decision: LossDecision) => {

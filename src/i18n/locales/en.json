@@ -17189,7 +17189,7 @@
           "crashes": "Crash reports: the error, the page it happened on and the addresses of recent requests, which can include EVE character or item IDs. The app doesn't attach your IP address; request and response bodies are never captured; EVE tokens are stripped first. Usage statistics: each page you open, how long you stay and each feature or control you use (adding a widget, sorting or exporting a table, copying, changing a setting, adding a character, turning on an alert or sync grant) is counted in PostHog by its name only, never an ID, a search or a value you chose, and not tied to your character. Turn this off in Settings › App & backup › Analytics.",
           "shareLinks": "Share Links: the appraisal, Fitting, D-Scan or Survey you shared (items, scan text, a Survey's location and notes, and the Character names of whoever started it or pasted a scan), under a random link ID with no account or Character ID. Anyone with the link can read it, and anyone with a Survey link can add scans. It stops working after 7 days and is then deleted automatically, up to a day later. It can't be deleted sooner.",
           "removal": "Removing a character clears it from this device only; adding it back restores its synced copy. That copy is deleted after 90 days with no device syncing it, or right away from Settings › Log out & delete › Delete all data.",
-          "fleetOps": "A fleet op you keep Private stays on this device. One you share with a corporation, alliance, Community or anyone with a link is stored on our server (Google Firebase): the op and its doctrine fits, sign-ups and waitlist (character name and ID, ship, fit, role and, if the pilot shares it, the skill check), and attendance, which holds the character ID of every pilot seen in the fleet, including pilots who never used Neocom Desk, with times, ships and solar systems. An op that reimburses losses also stores its terms and each loss claim: the pilot's name and ID, the killmail link, when and in which ship the loss happened, its value, the claim's state, the amount and any reason the op's creator wrote. The op's creator can also add a claim for any pilot from that pilot's killmail. A claim is seen by the pilot it is for and the op's creator, and is removed with the op.",
+          "fleetOps": "A fleet op you keep Private stays on this device. One you share with a corporation, alliance, Community or anyone with a link is stored on our server (Google Firebase): the op and its doctrine fits, sign-ups and waitlist (character name and ID, ship, fit, role and, if the pilot shares it, the skill check), and attendance, which holds the character ID of every pilot seen in the fleet, including pilots who never used Neocom Desk, with times, ships and solar systems. An op that reimburses losses also stores its terms and each loss claim: the pilot's name and ID, the killmail link, when and in which ship the loss happened, its value, the claim's state, the amount and any reason the op's creator wrote. The op's creator can also add a claim for any pilot from that pilot's killmail. A claim is seen by the pilot it is for and the op's creator, and is removed with the op. To find the ops shared with you, the app sends each signed-in Character's short-lived EVE access token to our server while it is open and online: about every minute while a shared op you hold is live, every 5 minutes while you hold any other shared op, and every 30 minutes otherwise. The server verifies it, may use it to read that Character's corporation roles, and does not store it.",
           "writes": "Writes to EVE, only when you act: opening a mail marks it read in EVE, answering a calendar invite sends your reply, Mail sends what you wrote through your account (so do Community invite mails and Pledge mails, once you press Send, and the result mail an SRP officer's Approve or Reject sends the pilot), saving a Fitting to EVE creates or replaces it there, Route Safety's Set waypoints in game replaces your autopilot waypoints, and Open in EVE opens a window in your client. Nothing else is ever written.",
           "export": "Backups (Settings › App & backup) are password-encrypted files, login tokens included. One is written only when you press the button, and saved only where you put it. We never see it."
         },
@@ -17246,7 +17246,7 @@
           "shareLinks": "Share Links:",
           "shareLinksKept": "7 days, then deleted automatically (up to a day later).",
           "fleetOps": "Shared fleet ops, with sign-ups, attendance and any loss claims:",
-          "fleetOpsKept": "30 days after the op ends. Deleting an op removes its contents at once and leaves an empty marker for 30 days. An op that is never ended stays until deleted, though its attendance goes 30 days after the last reading.",
+          "fleetOpsKept": "30 days after the op ends. Deleting an op removes its contents at once and leaves an empty marker for 30 days. A started op that is never ended counts as ended once 24 hours pass with no new attendance reading.",
           "srp": "SRP Claims:",
           "srpKept": "a Paid or Rejected claim is deleted 365 days after it closes (checked daily), and its lines in the SRP log (the filing and each officer action on it) go with it. A Pending or Approved claim, the SRP settings and the log's other lines have no expiry; Doctrine Fits stay until a Director or the CEO deletes them.",
           "corpTaxBook": "Corp Tax Book:",
@@ -25316,6 +25316,13 @@
         "tracked": "Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.",
         "recorded": "Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk."
       },
+      "refused": {
+        "publish": "The server refused to share this op. Only this device has your latest changes.",
+        "invalid": "The server refused to share this op because a field is not accepted, such as one that is too long. Edit the op to try again.",
+        "tooManyOps": "This op is not shared: you have too many open ops. Delete or end some.",
+        "notInAudience": "This op is not shared: you are not in its audience.",
+        "attendance": "The server refused the attendance for this op. Only this device has all of it."
+      },
       "actions": {
         "end": "End op",
         "edit": "Edit",
@@ -25622,6 +25629,7 @@
         "named": "Anyone in {{name}}.",
         "link": "No login needed to read it."
       },
+      "audienceFixed": "A shared corp or Community op keeps its audience.",
       "community": "Community",
       "takeSignUps": "Take sign-ups",
       "takeSignUpsHint": "Before the op: who plans to come.",

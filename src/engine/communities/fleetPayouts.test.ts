@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_HOLD_BACK_PCT,
+  MAX_HOLD_BACK_PCT,
   fleetNames,
   fleetPayoutProgress,
   holdBackIsk,
   isExpired,
   mySharesOf,
+  parseHoldBack,
   splitIsk,
   type FleetPayout,
 } from './fleetPayouts';
@@ -23,6 +26,20 @@ const payout = (over: Partial<FleetPayout> = {}): FleetPayout => ({
   createdAt: 0,
   expiresAt: 1000,
   ...over,
+});
+
+describe('parseHoldBack', () => {
+  it.each([
+    ['', DEFAULT_HOLD_BACK_PCT],
+    ['   ', DEFAULT_HOLD_BACK_PCT],
+    ['abc', DEFAULT_HOLD_BACK_PCT],
+    ['0', 0],
+    ['12.5', 13],
+    ['-4', 0],
+    ['99', MAX_HOLD_BACK_PCT],
+  ])('reads %j as %d', (text, pct) => {
+    expect(parseHoldBack(text)).toBe(pct);
+  });
 });
 
 describe('fleetNames', () => {

@@ -1,4 +1,4 @@
-import { type Firestore } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { signedInCharacter, type Caller } from './actorAuth.js';
 import { chunk, IN_QUERY_LIMIT } from './chunk.js';
@@ -11,9 +11,11 @@ import {
   clearClaims,
   clearList,
   listCollection,
+  nextStamp,
   opRef,
   union,
 } from './fleetOpsDocs.js';
+import { endedAtOf, inFleetNow } from './fleetModel.js';
 import type { LossClaim } from './fleetReimbursement.js';
 import type { NameLookup } from './fleetOpsEsi.js';
 import {
@@ -23,9 +25,9 @@ import {
   accessFor,
   audienceKeyOf,
   bossRights,
+  closeAt,
   closeTimes,
   creatorRights,
-  inFleetNow,
   linkView,
   opView,
   ownedByCorpOrCommunity,
@@ -73,21 +75,27 @@ const RESPONSE_BUDGET_CHARS = 5_000_000;
 
 const countField = (list: FleetList) => (list === 'signup' ? 'signUpCount' : 'waitingCount');
 
-const gone = () => new HttpsError('not-found', 'Fleet Op not found', { reason: 'no-op' });
-const denied = () =>
+export const gone = () => new HttpsError('not-found', 'Fleet Op not found', { reason: 'no-op' });
+export const denied = () =>
   new HttpsError('permission-denied', 'This Fleet Op is not yours to change', {
     reason: 'not-yours',
   });
-const refused = (message: string, reason: string) =>
+export const refused = (message: string, reason: string) =>
   new HttpsError('failed-precondition', message, { reason });
 const full = (message: string, reason: string) =>
   new HttpsError('resource-exhausted', message, { reason });
 
-const viewerOfCaller = (caller: Caller): FleetViewer => ({
+export const viewerOfCaller = (caller: Caller): FleetViewer => ({
   uid: caller.uid,
   ownerHash: caller.ownerHash,
   characterId: signedInCharacter(caller),
 });
+
+export async function liveOp(tx: Transaction, ref: DocumentReference): Promise<StoredFleetOp> {
+  const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
+  if (!op || op.deletedAt !== null) throw gone();
+  return op;
+}
 
 export async function isAudienceMember(
   deps: FleetDeps,
@@ -101,7 +109,7 @@ export async function isAudienceMember(
   return id !== null && id !== undefined && String(id) === audience.id;
 }
 
-async function characterName(deps: FleetDeps, ids: readonly number[]) {
+export async function characterName(deps: FleetDeps, ids: readonly number[]) {
   const names = await deps.characterNames(ids);
   return (id: number): string => {
     const name = names.get(id);
@@ -109,9 +117,6 @@ async function characterName(deps: FleetDeps, ids: readonly number[]) {
     return name;
   };
 }
-
-export const nextStamp = (now: number, previous: number | undefined) =>
-  Math.max(now, (previous ?? 0) + 1);
 
 async function readOp(deps: FleetDeps, opId: string): Promise<StoredFleetOp> {
   const op = (await opRef(deps.db, opId).get()).data() as StoredFleetOp | undefined;
@@ -138,8 +143,8 @@ async function assertUnderQuota(deps: FleetDeps, uid: string): Promise<void> {
 export async function publishFleetOp(
   deps: FleetDeps,
   caller: Caller,
-  input: { opId: string; create: boolean; header: FleetOpHeader }
-): Promise<{ updatedAt: number }> {
+  input: { opId: string; create: boolean; base: number | null; header: FleetOpHeader }
+): Promise<{ updatedAt: number; headerStamp: number }> {
   const viewer = viewerOfCaller(caller);
   const { opId, header } = input;
   const ref = opRef(deps.db, opId);
@@ -156,10 +161,8 @@ export async function publishFleetOp(
       reason: 'not-in-audience',
     });
   }
-  if (!before) {
-    if (!input.create) throw gone();
-    await assertUnderQuota(deps, caller.uid);
-  }
+  if (!before && !input.create) throw gone();
+  if (!before || before.deletedAt !== null) await assertUnderQuota(deps, caller.uid);
   const names = await characterName(deps, [viewer.characterId, header.bossId]);
 
   const { updatedAt, closed } = await deps.db.runTransaction(async (tx) => {
@@ -169,17 +172,28 @@ export async function publishFleetOp(
       if (held.creatorUid !== caller.uid || held.creatorOwnerHash !== caller.ownerHash) {
         throw denied();
       }
-      if (held.deletedAt !== null) throw refused('This Fleet Op was deleted', 'deleted');
-      if (ownedByCorpOrCommunity(held.audience) && held.audienceKey !== audienceKey) {
-        throw refused('A corporation or Community op keeps its audience', 'audience-fixed');
+      if (held.deletedAt !== null) {
+        if (!input.create) throw refused('This Fleet Op was deleted', 'deleted');
+      } else {
+        if (ownedByCorpOrCommunity(held.audience) && held.audienceKey !== audienceKey) {
+          throw refused('A corporation or Community op keeps its audience', 'audience-fixed');
+        }
+        if (!input.create && input.base !== held.headerStamp) {
+          throw refused('This Fleet Op has changed since you last read it', 'stale');
+        }
       }
     }
+    const live = held?.deletedAt === null ? held : undefined;
     const isClosed = header.endedAt !== null;
     const stamp = nextStamp(deps.now(), held?.updatedAt);
-    const tracked = held !== undefined && held.lastReadAt !== null;
+    const tracked = live !== undefined && live.lastReadAt !== null;
+    const startedAt = header.startedAt ?? (tracked ? live.startedAt : null);
+    const reopened = !isClosed && (live?.endedAt ?? null) !== null;
+    const reopenedAt = reopened ? deps.now() : (live?.reopenedAt ?? null);
     const next: StoredFleetOp = {
       ...header,
-      startedAt: header.startedAt ?? (tracked ? held.startedAt : null),
+      startedAt,
+      reopenedAt,
       id: opId,
       creatorUid: caller.uid,
       creatorOwnerHash: caller.ownerHash,
@@ -188,12 +202,16 @@ export async function publishFleetOp(
       bossName: names(header.bossId),
       audienceKey,
       watcherIds: union(held?.watcherIds ?? [], [viewer.characterId, header.bossId]),
-      attendeeIds: held?.attendeeIds ?? [],
-      rosterIds: isClosed ? [] : (held?.rosterIds ?? []),
-      signUpCount: held?.signUpCount ?? 0,
-      waitingCount: held?.waitingCount ?? 0,
-      lastReadAt: held?.lastReadAt ?? null,
-      ...closeTimes(header, held?.lastReadAt ?? null, deps.now()),
+      attendeeIds: live?.attendeeIds ?? [],
+      rosterIds: isClosed ? [] : (live?.rosterIds ?? []),
+      signUpCount: live?.signUpCount ?? 0,
+      waitingCount: live?.waitingCount ?? 0,
+      lastReadAt: live?.lastReadAt ?? null,
+      ...closeTimes(
+        { startedAt, endedAt: header.endedAt, reopenedAt },
+        live?.lastReadAt ?? null,
+        deps.now()
+      ),
       deletedAt: null,
       updatedAt: stamp,
       headerStamp: stamp,
@@ -202,10 +220,8 @@ export async function publishFleetOp(
     return { updatedAt: stamp, closed: isClosed };
   });
   if (closed) await clearList(deps.db, ref, 'waitlist');
-  return { updatedAt };
+  return { updatedAt, headerStamp: updatedAt };
 }
-
-const isOpen = (op: StoredFleetOp) => op.endedAt === null;
 
 export async function setFleetEntry(
   deps: FleetDeps,
@@ -225,8 +241,7 @@ export async function setFleetEntry(
   const limit = input.list === 'signup' ? FLEET_OP_LIMITS.signUps : FLEET_OP_LIMITS.waiting;
 
   await deps.db.runTransaction(async (tx) => {
-    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
-    if (!op || op.deletedAt !== null) throw gone();
+    const op = await liveOp(tx, ref);
     const existing = await tx.get(entryRef);
     const count = op[countField(input.list)];
     const stamp = nextStamp(deps.now(), op.updatedAt);
@@ -237,7 +252,9 @@ export async function setFleetEntry(
       return;
     }
     if (op.audienceKey !== before.audienceKey) throw gone();
-    if (!isOpen(op)) throw refused('This Fleet Op is over', 'over');
+    if (endedAtOf(op, op.lastReadAt, deps.now()) !== null) {
+      throw refused('This Fleet Op is over', 'over');
+    }
     if (input.list === 'signup' && !op.takesSignUps) {
       throw refused('This Fleet Op takes no sign-ups', 'no-sign-ups');
     }
@@ -271,8 +288,7 @@ export async function manageFleetEntry(
   const member = await isAudienceMember(deps, viewer, before.audience);
   const entryRef = listCollection(ref, input.list).doc(String(input.characterId));
   await deps.db.runTransaction(async (tx) => {
-    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
-    if (!op || op.deletedAt !== null) throw gone();
+    const op = await liveOp(tx, ref);
     const manages = creatorRights(op, [caller], member) || bossRights(op, [viewer.characterId]);
     if (!manages) throw denied();
     const existing = await tx.get(entryRef);
@@ -306,8 +322,7 @@ export async function uploadFleetAttendance(
     throw new HttpsError('invalid-argument', 'The reading is in the future');
   }
   return deps.db.runTransaction(async (tx) => {
-    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
-    if (!op || op.deletedAt !== null) throw gone();
+    const op = await liveOp(tx, ref);
     if (!creatorRights(op, [caller], member) && !bossRights(op, [viewer.characterId])) {
       throw denied();
     }
@@ -334,39 +349,44 @@ export async function uploadFleetAttendance(
       rosterIds: op.endedAt === null ? inFleetNow(attendance) : [],
       attendeeIds: union(op.attendeeIds, seen),
       watcherIds: union(op.watcherIds, seen),
-      ...closeTimes(op, attendance.lastReadAt, deps.now()),
+      ...closeTimes({ ...op, startedAt }, attendance.lastReadAt, deps.now()),
       updatedAt: stamp,
     });
     return { stored: true };
   });
 }
 
-async function tombstone(db: Firestore, op: StoredFleetOp, now: number): Promise<void> {
-  const ref = opRef(db, op.id);
+async function tombstone(db: Firestore, opId: string, now: number): Promise<void> {
+  const ref = opRef(db, opId);
   const until = now + FLEET_SERVER_KEEP_MS;
-  const next: StoredFleetOp = {
-    ...op,
-    name: '',
-    formUp: '',
-    briefing: '',
-    fits: [],
-    reimbursement: null,
-    calendarEventId: null,
-    fleetId: null,
-    creatorName: '',
-    bossName: '',
-    attendeeIds: [],
-    rosterIds: [],
-    signUpCount: 0,
-    waitingCount: 0,
-    lastReadAt: null,
-    visibleUntil: until,
-    sweepAt: until,
-    deletedAt: now,
-    updatedAt: nextStamp(now, op.updatedAt),
-    headerStamp: nextStamp(now, op.updatedAt),
-  };
-  await ref.set(next);
+  await db.runTransaction(async (tx) => {
+    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
+    if (!op || op.deletedAt !== null) return;
+    const stamp = nextStamp(now, op.updatedAt);
+    const next: StoredFleetOp = {
+      ...op,
+      name: '',
+      formUp: '',
+      briefing: '',
+      fits: [],
+      reimbursement: null,
+      calendarEventId: null,
+      fleetId: null,
+      creatorName: '',
+      bossName: '',
+      attendeeIds: [],
+      rosterIds: [],
+      signUpCount: 0,
+      waitingCount: 0,
+      lastReadAt: null,
+      visibleUntil: until,
+      sweepAt: until,
+      deletedAt: now,
+      updatedAt: stamp,
+      headerStamp: stamp,
+    };
+    tx.set(ref, next);
+  });
   await clearList(db, ref, 'signup');
   await clearList(db, ref, 'waitlist');
   await clearClaims(db, ref);
@@ -390,19 +410,21 @@ export async function closeFleetOp(
     bossRights(before, [viewer.characterId]);
   if (!creator && !boss) throw denied();
   if (input.change === 'delete') {
-    await tombstone(deps.db, before, deps.now());
+    await tombstone(deps.db, input.opId, deps.now());
     return;
   }
   await deps.db.runTransaction(async (tx) => {
-    const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
-    if (!op || op.deletedAt !== null) throw gone();
+    const op = await liveOp(tx, ref);
     const reopening = input.change === 'reopen';
-    if (reopening ? isOpen(op) : !isOpen(op)) return;
-    const closing = { endedAt: reopening ? null : input.at };
-    const stamp = nextStamp(deps.now(), op.updatedAt);
+    if (reopening ? op.endedAt === null : op.endedAt !== null) return;
+    const now = deps.now();
+    const closing = reopening
+      ? { endedAt: null, reopenedAt: now, fleetId: null }
+      : { endedAt: closeAt(input.at, op.startedAt, now) };
+    const stamp = nextStamp(now, op.updatedAt);
     tx.update(ref, {
       ...closing,
-      ...closeTimes(closing, op.lastReadAt, deps.now()),
+      ...closeTimes({ ...op, ...closing }, op.lastReadAt, now),
       rosterIds: [],
       updatedAt: stamp,
       headerStamp: stamp,
@@ -591,11 +613,17 @@ export async function readLinkFleetOp(
   );
 }
 
-export async function purgeOwnFleetOps(db: Firestore, uid: string, now: number): Promise<number> {
+export async function purgeOwnFleetOps(
+  db: Firestore,
+  uid: string,
+  now: number,
+  ownerHash?: string
+): Promise<number> {
   const mine = await db.collection(FLEET_OPS_COLLECTION).where('creatorUid', '==', uid).get();
   const own = mine.docs
     .map((doc) => doc.data() as StoredFleetOp)
-    .filter((op) => op.deletedAt === null && !ownedByCorpOrCommunity(op.audience));
-  for (const op of own) await tombstone(db, op, now);
+    .filter((op) => op.deletedAt === null && !ownedByCorpOrCommunity(op.audience))
+    .filter((op) => ownerHash === undefined || op.creatorOwnerHash === ownerHash);
+  for (const op of own) await tombstone(db, op.id, now);
   return own.length;
 }

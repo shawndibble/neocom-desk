@@ -16,6 +16,8 @@ const show = async (patch: Partial<FleetOp>, search = '') => {
   await screen.findByRole('heading', { name: 'Home defence' });
 };
 
+const RECENT = Date.now() - 3_600_000;
+
 const seen = {
   ...EMPTY_ATTENDANCE,
   lastReadAt: 3_600_000,
@@ -42,9 +44,17 @@ describe('FleetOpPage', () => {
     expect(screen.queryByRole('button', { name: 'Start tracking' })).not.toBeInTheDocument();
   });
 
+  it('offers anyone viewing a link op its link, without creator controls', async () => {
+    const user = userEvent.setup();
+    await show({ characterId: 9, bossId: 9, audience: { kind: 'link', id: null, name: '' } });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Copy link' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete op' })).not.toBeInTheDocument();
+  });
+
   it.each([
     ['planned', {}],
-    ['live', { startedAt: 0 }],
+    ['live', { startedAt: RECENT }],
     ['done', { startedAt: 0, endedAt: 3_600_000 }],
   ])('offers the creator of a %s op delete, not cancel', async (_state, patch) => {
     const user = userEvent.setup();
@@ -57,7 +67,7 @@ describe('FleetOpPage', () => {
 
   it('lists the waitlist above sign-ups while live', async () => {
     await show(
-      { startedAt: 0, signUps: [signUpFixture(2)], waiting: [signUpFixture(3)] },
+      { startedAt: RECENT, signUps: [signUpFixture(2)], waiting: [signUpFixture(3)] },
       '?tab=signups'
     );
     const names = screen.getAllByRole('table').map((table) => table.getAttribute('aria-label'));
@@ -65,7 +75,7 @@ describe('FleetOpPage', () => {
   });
 
   it('tells a member who is tracking a live op, without offering to start', async () => {
-    await show({ characterId: 9, bossId: 9, bossName: 'Kade', startedAt: 0 });
+    await show({ characterId: 9, bossId: 9, bossName: 'Kade', startedAt: RECENT });
     expect(screen.getByRole('status')).toHaveTextContent('Kade is fleet boss');
     expect(screen.queryByRole('button', { name: /tracking/i })).not.toBeInTheDocument();
   });
@@ -89,6 +99,14 @@ describe('FleetOpPage', () => {
       expect(table).toHaveTextContent('Not invited');
     }
   );
+
+  it('says that the server refused to share the op', async () => {
+    const op = opFixture();
+    await show({
+      refusal: { of: 'publish', reason: 'too-many-ops', header: op, lastReadAt: null },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('too many open ops');
+  });
 
   it('sums up a finished op', async () => {
     await show({ startedAt: 0, endedAt: 3_600_000, attendance: seen }, '?tab=summary');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ATTENDANCE } from './attendance';
-import { fleetStats } from './stats';
+import { fleetStats, hasFleetStats } from './stats';
 import { opFixture, signUpFixture } from './testOps';
 
 const DAY = 86_400_000;
@@ -59,5 +59,13 @@ describe('fleetStats', () => {
       { showRate: 50, averageLengthMs: 60 * MIN },
     ]);
     expect(fleetStats([done('d', 1, [1])], NOW).bosses).toMatchObject([{ showRate: null }]);
+  });
+});
+
+describe('hasFleetStats', () => {
+  it('is true only with a finished op inside the quiet window', () => {
+    expect(hasFleetStats([done('a', 90, [1])], NOW)).toBe(true);
+    expect(hasFleetStats([done('a', 91, [1])], NOW)).toBe(false);
+    expect(hasFleetStats([opFixture({ startedAt: NOW })], NOW)).toBe(false);
   });
 });

@@ -57,7 +57,7 @@ describe('applyReading', () => {
     expect(inFleetNow(a)).toEqual([1]);
   });
 
-  it('splits a span when the ship or system changes, without losing time', () => {
+  it('splits a span when the ship changes, without losing time', () => {
     let a = applyReading(EMPTY_ATTENDANCE, [member(1)], at(0), START);
     a = applyReading(a, [member(1, { shipTypeId: 11985 })], at(1), START);
     expect(a.pilots[0]!.spans.map((s) => s.shipTypeId)).toEqual([16227, 11985]);
@@ -71,6 +71,22 @@ describe('applyReading', () => {
     expect(a.gaps).toEqual([{ from: at(0), to: later }]);
     expect(pilotMs(a.pilots[0]!)).toBe(0);
     expect(a.pilots[0]!.spans).toHaveLength(2);
+  });
+
+  it('keeps one span across jumps, remembering the latest system', () => {
+    let a = applyReading(EMPTY_ATTENDANCE, [member(1)], at(0), START);
+    a = applyReading(a, [member(1, { systemId: 30000001 })], at(1), START);
+    a = applyReading(a, [member(1, { systemId: 30000002 })], at(2), START);
+    expect(a.pilots[0]!.spans).toEqual([
+      { from: at(0), to: at(2), shipTypeId: 16227, systemId: 30000002 },
+    ]);
+  });
+
+  it('records a gap when the first read comes long after tracking started', () => {
+    const first = START + MAX_READ_GAP_MS + MIN;
+    const a = applyReading(EMPTY_ATTENDANCE, [member(1)], first, START);
+    expect(a.gaps).toEqual([{ from: START, to: first }]);
+    expect(pilotMs(a.pilots[0]!)).toBe(0);
   });
 });
 

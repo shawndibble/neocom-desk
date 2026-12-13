@@ -1,3 +1,4 @@
+import { inTrackingGap } from '../../../functions/src/fleetModel';
 import { MAX_READ_GAP_MS, type AttendanceSpan } from './attendance';
 import type { FleetOp } from './types';
 
@@ -24,8 +25,20 @@ export function lossOp(
   return null;
 }
 
-export function attendedBy(ops: readonly FleetOp[]): boolean {
-  return ops.some((op) => op.attendance.pilots.length > 0);
+export type TrackedLoss = LossOp | 'untracked' | null;
+
+export function trackedLoss(
+  ops: readonly FleetOp[],
+  characterId: number,
+  killedAt: number
+): TrackedLoss {
+  const tracked = ops.filter(
+    (op) => op.audience.kind === 'corp' && op.attendance.pilots.length > 0
+  );
+  const match = lossOp(tracked, characterId, killedAt);
+  if (match) return match;
+  const since = Math.min(...tracked.map((op) => op.startedAt ?? op.startsAt));
+  return killedAt >= since ? 'untracked' : null;
 }
 
 export function pilotOps(
@@ -63,6 +76,26 @@ export function claimOp(
 
 export type ClaimOpFlag = 'not-seen' | 'other-hull' | null;
 
+export type AttendanceFlag = 'not-seen' | 'other-hull' | 'tracking-gap';
+
+export function attendanceFlags(
+  op: FleetOp,
+  loss: { characterId: number; killedAt: number; hullTypeId: number },
+  now: number
+): AttendanceFlag[] {
+  const spans = spansOf(op, loss.characterId);
+  const then = spans.filter((span) => covers(span, loss.killedAt));
+  const gap = inTrackingGap(op, loss.killedAt, now);
+  const flags: AttendanceFlag[] = [];
+  if (then.length === 0) {
+    if (!gap || spans.length === 0) flags.push('not-seen');
+  } else if (!then.some((span) => span.shipTypeId === loss.hullTypeId)) {
+    flags.push('other-hull');
+  }
+  if (gap) flags.push('tracking-gap');
+  return flags;
+}
+
 export function claimOpFlag(
   ops: readonly FleetOp[],
   claim: {
@@ -71,20 +104,15 @@ export function claimOpFlag(
     hullTypeId: number;
     fleetOp?: { id: string };
   },
-  mine: ReadonlySet<number>
+  mine: ReadonlySet<number>,
+  now = Date.now()
 ): ClaimOpFlag {
-  const { characterId, killedAt, hullTypeId, fleetOp } = claim;
+  const { characterId, killedAt, fleetOp } = claim;
   const op = fleetOp
     ? ops.find((entry) => entry.id === fleetOp.id)
     : lossOp(ops, characterId, killedAt)?.op;
   if (!op || op.attendance.pilots.length === 0) return null;
   const readInFull = mine.has(op.characterId) || mine.has(op.bossId) || op.audience.kind === 'corp';
   if (!readInFull) return null;
-  const then = spansOf(op, characterId).filter((span) => covers(span, killedAt));
-  if (then.length === 0) {
-    return op.attendance.gaps.some((gap) => killedAt > gap.from && killedAt < gap.to)
-      ? null
-      : 'not-seen';
-  }
-  return then.some((span) => span.shipTypeId === hullTypeId) ? null : 'other-hull';
+  return attendanceFlags(op, claim, now).find((flag) => flag !== 'tracking-gap') ?? null;
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toggleInSet } from '@/lib/sets';
 import type { HullCatalogState } from './useHullCatalog';
 
 export function useHullRuleListing(hulls: HullCatalogState) {
@@ -10,12 +11,7 @@ export function useHullRuleListing(hulls: HullCatalogState) {
     added,
     keptClasses,
     expanded,
-    onToggle: (classId: number) =>
-      setExpanded((prev) => {
-        const next = new Set(prev);
-        if (!next.delete(classId)) next.add(classId);
-        return next;
-      }),
+    onToggle: (classId: number) => setExpanded((prev) => toggleInSet(prev, classId)),
     onAdd: (hullId: number) => {
       setAdded((prev) => (prev.includes(hullId) ? prev : [...prev, hullId]));
       const classId = hulls.catalog?.hull(hullId)?.classId;

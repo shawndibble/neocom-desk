@@ -18,11 +18,15 @@ import { FieldError } from '@/components/ui/FieldError';
 import { InlineError } from '@/components/ui/InlineError';
 import { fitsNeedingRole } from '@/engine/fleets/fits';
 import { startTooOld } from '@/engine/fleets/startTime';
+import type { FleetOpRecord } from '@/engine/fleets/sync';
 import { useCurrentSystem } from '@/features/route/currentSystem';
 import { useSystemName } from '@/features/route/useSolarSystems';
 import {
   FLEET_CAP,
+  FLEET_OP_LIMITS,
   FLEET_ROLES,
+  ownedByCorpOrCommunity,
+  reimbursesAudience,
   type FleetAudience,
   type FleetAudienceKind,
   type FleetOp,
@@ -86,16 +90,18 @@ function startingDraft(op: FleetOp | undefined, initial: Partial<FleetOpDraft> |
 function AudiencePicker({
   value,
   choices,
+  locked,
   onChange,
 }: {
   value: FleetAudience;
   choices: FleetAudienceChoices | undefined;
+  locked: boolean;
   onChange: (next: FleetAudience) => void;
 }) {
   const { t } = useTranslation();
   const same = (kind: FleetAudienceKind) => (value.kind === kind ? value : null);
   const communities = choices?.communities ?? [];
-  const corp = choices?.corp ?? same('corp');
+  const corp = same('corp') ?? choices?.corp;
   const alliance = choices?.alliance ?? same('alliance');
   const community = same('community') ?? communities[0] ?? null;
   const options: { kind: FleetAudienceKind; audience: FleetAudience; hint: string }[] = [
@@ -146,6 +152,7 @@ function AudiencePicker({
             <Radio
               name="audience"
               checked={value.kind === kind}
+              disabled={locked && value.kind !== kind}
               onChange={() => onChange(audience)}
             />
             <span>
@@ -158,6 +165,7 @@ function AudiencePicker({
               <NativeSelect
                 aria-label={t('fleets.dialog.community')}
                 value={value.id ?? ''}
+                disabled={locked}
                 onChange={(event) => {
                   const next = communities.find((c) => c.id === event.target.value);
                   if (next) onChange(next);
@@ -176,6 +184,7 @@ function AudiencePicker({
           )}
         </div>
       ))}
+      {locked && <p className="text-xs text-text-dim">{t('fleets.dialog.audienceFixed')}</p>}
     </fieldset>
   );
 }
@@ -196,7 +205,9 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
   const catalog = useFleetCatalog();
   const audiences = useFleetAudiences(characterId);
   const reimbursement = useReimbursementChoice(op);
-  const reimburses = draft.audience.kind === 'community' || draft.audience.kind === 'link';
+  const reimburses = reimbursesAudience(draft.audience);
+  const shared = (op as FleetOpRecord | undefined)?.server !== undefined;
+  const audienceLocked = shared && ownedByCorpOrCommunity(op!.audience);
   const set = (change: Partial<FleetOpDraft>) => {
     setDraft((current) => ({ ...current, ...change }));
     setDirty(true);
@@ -346,6 +357,7 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
               <TextInput
                 id="op-formup"
                 value={formUp}
+                maxLength={FLEET_OP_LIMITS.formUp}
                 placeholder={t('fleets.dialog.formUpPlaceholder')}
                 onChange={(event) => {
                   setFormUpEdited(true);
@@ -358,6 +370,7 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
                 id="op-brief"
                 rows={3}
                 value={draft.briefing}
+                maxLength={FLEET_OP_LIMITS.briefing}
                 onChange={(event) => set({ briefing: event.target.value })}
               />
             </Field>
@@ -382,6 +395,7 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
           <AudiencePicker
             value={draft.audience}
             choices={audiences}
+            locked={audienceLocked}
             onChange={(audience) => set({ audience })}
           />
           {reimburses && (

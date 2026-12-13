@@ -1,9 +1,15 @@
+import { endedAtOf } from '../../../functions/src/fleetModel';
 import { inFleetNow } from './attendance';
 import type { FleetOp, FleetOpState, FleetSignUp, FleetWaiter } from './types';
 
-export function opState(op: FleetOp): FleetOpState {
-  if (op.endedAt !== null) return 'done';
+export function opState(op: FleetOp, now = Date.now()): FleetOpState {
+  if (endedAtOf(op, op.attendance.lastReadAt, now) !== null) return 'done';
   return op.startedAt !== null ? 'live' : 'planned';
+}
+
+export function settledOp<Op extends FleetOp>(op: Op, now: number): Op {
+  const endedAt = endedAtOf(op, op.attendance.lastReadAt, now);
+  return endedAt === op.endedAt ? op : { ...op, endedAt };
 }
 
 export function overLimit(signUps: readonly FleetSignUp[], limit: number): FleetSignUp[] {

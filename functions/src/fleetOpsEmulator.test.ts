@@ -66,8 +66,20 @@ const header = (over: Record<string, unknown> = {}) =>
     },
   }).header;
 
-const publish = (by = 1, over: Record<string, unknown> = {}, create = true) =>
-  publishFleetOp(deps(), caller(by), { opId: OP, create, header: header(over) });
+const stored = async () => (await db.doc(`fleetOps/${OP}`).get()).data()!;
+
+const publish = async (
+  by = 1,
+  over: Record<string, unknown> = {},
+  create = true,
+  base?: number | null
+) =>
+  publishFleetOp(deps(), caller(by), {
+    opId: OP,
+    create,
+    base: base === undefined ? (create ? null : (await stored()).headerStamp) : base,
+    header: header(over),
+  });
 
 const ship: SharedShip = {
   role: 'dps',
@@ -187,14 +199,78 @@ emulatorSuite('fleet ops store', () => {
     expect((await db.doc(`fleetOps/${OP}`).get()).exists).toBe(false);
   });
 
-  it('keeps a never-ended op but drops its attendance', async () => {
+  it('ends a started op nobody has read for a day, then deletes it like any other', async () => {
     await publish(1, { startedAt: T0 });
+    now = T0 + 60_000;
     await upload(1, [1, 3]);
-    await sweepFleetOps(db, T0 + 30 * DAY_MS);
-    expect((await db.doc(`fleetOps/${OP}/attendance/record`).get()).exists).toBe(false);
-    const op = await db.doc(`fleetOps/${OP}`).get();
-    expect(op.get('attendeeIds')).toEqual([]);
-    expect(op.get('watcherIds')).toEqual([1]);
+    await sweepFleetOps(db, now + DAY_MS);
+    expect((await stored()).endedAt).toBeNull();
+    await sweepFleetOps(db, now + DAY_MS + 1);
+    const ended = await stored();
+    expect(ended).toMatchObject({ endedAt: T0 + 60_000, rosterIds: [] });
+    expect(ended.headerStamp).toBe(ended.updatedAt);
+    await sweepFleetOps(db, T0 + 31 * DAY_MS);
+    expect((await db.doc(`fleetOps/${OP}`).get()).exists).toBe(false);
+  });
+
+  it('takes no sign-up for an op left unread, before the sweep reaches it', async () => {
+    await publish(1, { startedAt: T0 });
+    now = T0 + DAY_MS + 1;
+    await expect(signUp(2)).rejects.toThrow('over');
+  });
+
+  it('never lets a close time delete the op early', async () => {
+    await publish(1, { startedAt: T0, bossId: 2 });
+    now = T0 + 3_600_000;
+    await closeFleetOp(deps(), caller(2), { opId: OP, change: 'end', at: 0 });
+    expect(await stored()).toMatchObject({ endedAt: T0, sweepAt: T0 + 30 * DAY_MS });
+  });
+
+  it('forgets the fleet when an op is reopened', async () => {
+    await publish(1, { startedAt: T0 });
+    await upload(1, [1]);
+    await closeFleetOp(deps(), caller(1), { opId: OP, change: 'end', at: T0 });
+    now = T0 + 3 * DAY_MS;
+    await closeFleetOp(deps(), caller(1), { opId: OP, change: 'reopen', at: 0 });
+    expect(await stored()).toMatchObject({
+      fleetId: null,
+      endedAt: null,
+      sweepAt: now + DAY_MS,
+    });
+  });
+
+  it('refuses a publish made over a header it never saw', async () => {
+    const first = await publish();
+    expect(first.headerStamp).toBe((await stored()).headerStamp);
+    const second = await publish(1, { briefing: 'new' }, false, first.headerStamp);
+    await expect(publish(1, {}, false, first.headerStamp)).rejects.toMatchObject({
+      details: { reason: 'stale' },
+    });
+    await expect(publish(1, {}, false, second.headerStamp)).resolves.toBeDefined();
+  });
+
+  it('accepts the largest attendance a fleet can upload', async () => {
+    await publish(1, { startedAt: T0 });
+    const spans = Array.from({ length: 48 }, (_, i) => ({
+      from: T0 + i,
+      to: T0 + i,
+      shipTypeId: 587,
+      systemId: 30000142,
+    }));
+    const pilots = Array.from({ length: 250 }, (_, i) => ({
+      characterId: 90_000_000 + i,
+      spans,
+    }));
+    await uploadFleetAttendance(deps(), caller(1), {
+      opId: OP,
+      fleetId: null,
+      attendance: {
+        pilots,
+        lastReadAt: T0,
+        gaps: Array.from({ length: 500 }, () => ({ from: T0, to: T0 })),
+      },
+    });
+    expect((await db.doc(`fleetOps/${OP}/attendance/record`).get()).exists).toBe(true);
   });
 
   it('starts an op from the first reading of a boss on another device', async () => {
@@ -225,16 +301,26 @@ emulatorSuite('fleet ops store', () => {
     expect((await list(2)).deleted).toEqual([OP]);
     expect((await db.doc(`fleetOps/${OP}`).get()).get('briefing')).toBe('');
     expect((await db.collection(`fleetOps/${OP}/signups`).get()).size).toBe(0);
-    await expect(publish(1, {}, true)).rejects.toThrow('deleted');
+    await expect(publish(1, {}, false, 1)).rejects.toThrow('deleted');
   });
 
-  it('removes only own link and alliance ops on delete-all, and corp ops with the corp', async () => {
+  it('lets only the creator share a deleted op again', async () => {
     await publish();
-    expect(await purgeOwnFleetOps(db, 'char:1', now)).toBe(0);
+    await closeFleetOp(deps(), caller(1), { opId: OP, change: 'delete', at: T0 });
+    await expect(publish(2)).rejects.toThrow('not yours');
+    await publish(1, {}, true);
+    expect((await list(2)).ops.map((o) => o.id)).toEqual([OP]);
+    expect((await stored()).deletedAt).toBeNull();
+  });
+
+  it('removes only the current owner’s link and alliance ops on delete-all', async () => {
+    await publish();
+    expect(await purgeOwnFleetOps(db, 'char:1', now, 'h1')).toBe(0);
     await deleteFleetOpsOfAudience(db, `corp:${CORP}`);
     expect((await db.doc(`fleetOps/${OP}`).get()).exists).toBe(false);
     await publish(1, { audience: { kind: 'link', id: null, name: '' } });
-    expect(await purgeOwnFleetOps(db, 'char:1', now)).toBe(1);
+    expect(await purgeOwnFleetOps(db, 'char:1', now, 'sold')).toBe(0);
+    expect(await purgeOwnFleetOps(db, 'char:1', now, 'h1')).toBe(1);
     expect((await list(1)).deleted).toEqual([OP]);
   });
 });

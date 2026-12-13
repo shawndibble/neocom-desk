@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ATTENDANCE } from './attendance';
-import { opInvolves, opState, opSummary, overLimit, waitlistOf, signUpQueue } from './ops';
+import {
+  opInvolves,
+  opState,
+  opSummary,
+  overLimit,
+  settledOp,
+  signUpQueue,
+  waitlistOf,
+} from './ops';
 import { opFixture, signUpFixture } from './testOps';
 
 const MIN = 60_000;
@@ -8,8 +16,23 @@ const MIN = 60_000;
 describe('opState', () => {
   it('reads done, live, then planned', () => {
     expect(opState(opFixture())).toBe('planned');
-    expect(opState(opFixture({ startedAt: 1 }))).toBe('live');
+    expect(opState(opFixture({ startedAt: 1 }), 2)).toBe('live');
     expect(opState(opFixture({ startedAt: 1, endedAt: 2 }))).toBe('done');
+  });
+
+  it('reads a started op nobody has read for a day as done', () => {
+    const attendance = { pilots: [], lastReadAt: 100 * MIN, gaps: [] };
+    const op = opFixture({ startedAt: 1, attendance });
+    expect(opState(op, 100 * MIN + 24 * 60 * MIN)).toBe('live');
+    expect(opState(op, 101 * MIN + 24 * 60 * MIN)).toBe('done');
+    const reopened = { ...op, reopenedAt: 100 * MIN + 48 * 60 * MIN };
+    expect(opState(reopened, 101 * MIN + 48 * 60 * MIN)).toBe('live');
+  });
+
+  it('fills in the end of an op left unread, and leaves a planned one alone', () => {
+    const now = 100 * 24 * 60 * MIN;
+    expect(settledOp(opFixture({ startedAt: 5 * MIN }), now).endedAt).toBe(5 * MIN);
+    expect(settledOp(opFixture(), now).endedAt).toBeNull();
   });
 });
 

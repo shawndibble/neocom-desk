@@ -7,6 +7,8 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { InlineError } from '@/components/ui/InlineError';
 import type { FleetOp, FleetOutcome } from '@/engine/fleets/types';
 import { useCharacters } from '@/features/character/useCharacters';
+import { useCurrentSystem } from '@/features/route/currentSystem';
+import { useSystemName } from '@/features/route/useSolarSystems';
 import type { EsiEndpointId } from '@/esi/registry';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { changeOp, createOp, privateDraft, recordOutcome, startTracking } from './fleetStore';
@@ -30,6 +32,8 @@ function TrackForm({ onClose, op, onStarted }: Omit<TrackFleetDialogProps, 'open
   const active = useActiveCharacter((state) => state.activeCharacterId);
   const boss = useCharacters().find((c) => c.characterId === active);
   const lacks = useCharacterLacksEndpoints(active, FLEET_READ);
+  const current = useCurrentSystem();
+  const here = useSystemName(op ? null : current.systemId);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refusal, setRefusal] = useState<Exclude<FleetOutcome['kind'], 'members'> | null>(null);
@@ -50,7 +54,11 @@ function TrackForm({ onClose, op, onStarted }: Omit<TrackFleetDialogProps, 'open
       const now = Date.now();
       const person = { characterId: boss.characterId, name: boss.name };
       const id =
-        op?.id ?? (await createOp(privateDraft(t('fleets.dialog.unplannedName'), now), person));
+        op?.id ??
+        (await createOp(
+          { ...privateDraft(t('fleets.dialog.unplannedName'), now), formUp: here ?? '' },
+          person
+        ));
       await changeOp(id, () => ({ bossId: boss.characterId, bossName: boss.name }));
       await startTracking(id, now);
       await recordOutcome(id, outcome, Date.now());

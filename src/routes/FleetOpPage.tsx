@@ -20,6 +20,7 @@ import { OverviewTab } from '@/features/fleets/op/OverviewTab';
 import { RosterTab } from '@/features/fleets/op/RosterTab';
 import { SignUpsTab } from '@/features/fleets/op/SignUpsTab';
 import { SummaryTab } from '@/features/fleets/op/SummaryTab';
+import { SyncRefusalNote } from '@/features/fleets/op/SyncRefusalNote';
 import { TrackingStatus } from '@/features/fleets/op/TrackingStatus';
 import { enumParam } from '@/lib/urlState';
 import { useUrlParam } from '@/lib/useUrlState';
@@ -75,6 +76,7 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <OpHeader op={op} mine={mine} viewer={viewer} />
+      <SyncRefusalNote op={op} />
       <TrackingStatus op={op} viewer={viewer} />
       <p className="text-xs text-text-dim">{t(`fleets.op.notice.${notice}`)}</p>
       <Tabs

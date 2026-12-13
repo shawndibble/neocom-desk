@@ -4,12 +4,7 @@ import { mergeClaims } from '@/engine/fleets/sync';
 import { callableErrorReason } from '@/lib/callableError';
 import type { CallableAction } from '../../../../functions/src/callableManifest';
 import { changeOp } from '../fleetStore';
-import { fleetSyncEnabled, pushFleets } from '../fleetSync';
-
-async function call<Out>(characterId: number, name: CallableAction, data: unknown): Promise<Out> {
-  const { callSignedIn } = await import('@/sync/signedInCallable');
-  return callSignedIn<unknown, Out>(characterId, name, data);
-}
+import { call, fleetSyncEnabled, pushFleets } from '../fleetSync';
 
 const keep = (opId: string, claim: LossClaim) =>
   changeOp(opId, (op) => ({ claims: mergeClaims(op.claims ?? [], [claim]) }));

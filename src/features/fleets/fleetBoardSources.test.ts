@@ -18,7 +18,7 @@ describe('toFleetOpSources', () => {
     const [source] = toFleetOpSources(
       [
         opFixture({
-          startedAt: 1,
+          startedAt: Date.now(),
           signUps: [signUpFixture(1, { answer: 'maybe' }), signUpFixture(2)],
         }),
       ],

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
-import { fleetStats } from '@/engine/fleets/stats';
+import { hasFleetStats } from '@/engine/fleets/stats';
 import { FLEET_PAYOUTS_SEEN_KEY } from './fleetPayoutsSeen';
 
 export const FLEET_STATS_PATH = '/fleets/stats';
@@ -15,10 +15,8 @@ export function useEmptyFleetPaths(): readonly string[] {
         db.fleetOps.toArray(),
         db.settings.get(FLEET_PAYOUTS_SEEN_KEY),
       ]);
-      const stats = fleetStats(ops, Date.now());
-      const hasStats = stats.regulars.length + stats.goneQuiet.length + stats.bosses.length > 0;
       return [
-        ...(hasStats ? [] : [FLEET_STATS_PATH]),
+        ...(hasFleetStats(ops, Date.now()) ? [] : [FLEET_STATS_PATH]),
         ...(payouts?.value === true || ops.some((op) => op.payouts?.length)
           ? []
           : [FLEET_PAYOUTS_PATH]),
