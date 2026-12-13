@@ -1251,6 +1251,22 @@ describe('OrderDetailModal — buy order copy (#1733)', () => {
     expect(screen.queryByText(/Who is cheaper/)).not.toBeInTheDocument();
   });
 
+  it('drops the top-bid fact when the headline already quotes the station bid', () => {
+    renderModal({
+      row: {
+        ...BUY_ROW,
+        problem: 'outbid',
+        problems: ['outbid'],
+        worstScope: 'station',
+        station: { bestPrice: 520, beatsMe: true, gapIsk: 20, gapPct: 4 },
+      },
+      stationChecked: true,
+    });
+
+    expect(screen.getByText(/A rival bids 520\.00 ISK/)).toBeInTheDocument();
+    expect(screen.queryByText('Top bid here')).not.toBeInTheDocument();
+  });
+
   it('renders no cost-basis or better-exit section for a buy order', () => {
     renderModal({ row: BUY_ROW });
     expandAll();

@@ -10,6 +10,7 @@ export interface LazyRowCache<K, V> {
   failedKeys: ReadonlySet<K>;
   load: (key: K, fetchValue: () => Promise<V>, options?: LazyRowCacheLoadOptions) => Promise<void>;
   reset: (key: K) => void;
+  clear: () => void;
 }
 
 export function useLazyRowCache<K, V>(): LazyRowCache<K, V> {
@@ -70,5 +71,11 @@ export function useLazyRowCache<K, V>(): LazyRowCache<K, V> {
     });
   }, []);
 
-  return { byKey, loadingKeys, failedKeys, load, reset };
+  const clear = useCallback(() => {
+    attemptedRef.current.clear();
+    setByKey(new Map());
+    setFailedKeys(new Set());
+  }, []);
+
+  return { byKey, loadingKeys, failedKeys, load, reset, clear };
 }

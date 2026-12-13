@@ -69,7 +69,7 @@ export function OrderRowSummaryText({
               {interactive ? (
                 <HintText
                   content={t('market.orders.rowSummary.matchTooltip', {
-                    undercut: formatIskAuto(summary.suggestedPrice ?? summary.rivalPrice),
+                    undercut: formatMarketIsk(summary.suggestedPrice ?? summary.rivalPrice),
                     floor: row.floor ? formatIskAuto(row.floor.relist) : '',
                   })}
                   className={matchTone}
@@ -121,7 +121,7 @@ export function OrderRowSummaryText({
         <span className="text-xs text-text-dim">
           {t('market.orders.rowSummary.ownRival', {
             character: summary.characterName,
-            price: formatIskAuto(summary.price),
+            price: formatMarketIsk(summary.price),
           })}
         </span>
       );

@@ -40,6 +40,7 @@ export type OrderRowSummary =
   | { kind: 'expiring'; daysLeft: number | null; volumeRemain: number }
   | {
       kind: 'outbid';
+      scope: UndercutScope;
       rivalPrice: number;
       gapIsk: number;
       sellersUnderMe: number | null;
@@ -61,11 +62,21 @@ function rivalFor(
   scope: UndercutScope
 ): { price: number; gapIsk: number; sellersUnderMe: number | null } | null {
   const deep = row.deepUndercut?.byScope[scope];
-  if (deep) {
-    return { price: deep.price, gapIsk: deep.gapIsk, sellersUnderMe: deep.ordersBeatingMe };
+  if (scope === 'station' && row.station.beatsMe && row.station.bestPrice !== null) {
+    return {
+      price: row.station.bestPrice,
+      gapIsk: row.station.gapIsk,
+      sellersUnderMe: deep?.ordersBeatingMe ?? null,
+    };
   }
-  if (scope !== 'station' || !row.station.beatsMe || row.station.bestPrice === null) return null;
-  return { price: row.station.bestPrice, gapIsk: row.station.gapIsk, sellersUnderMe: null };
+  if (!deep) return null;
+  return { price: deep.price, gapIsk: deep.gapIsk, sellersUnderMe: deep.ordersBeatingMe };
+}
+
+export function summaryQuotesStationPrice(summary: OrderRowSummary | null): boolean {
+  return (
+    (summary?.kind === 'undercut' || summary?.kind === 'outbid') && summary.scope === 'station'
+  );
 }
 
 export function orderRowSummary(row: OrderAdviceInput): OrderRowSummary | null {
@@ -104,9 +115,10 @@ export function orderRowSummary(row: OrderAdviceInput): OrderRowSummary | null {
     case 'outbid': {
       const scope = row.worstScope;
       const rival = scope ? rivalFor(row, scope) : null;
-      if (!rival) return null;
+      if (!scope || !rival) return null;
       return {
         kind: 'outbid',
+        scope,
         rivalPrice: rival.price,
         gapIsk: rival.gapIsk,
         sellersUnderMe: rival.sellersUnderMe,

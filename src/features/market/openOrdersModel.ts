@@ -152,6 +152,7 @@ function withLiveStationBook(
   truncated: boolean
 ): StationTier {
   if (live) {
+    if (truncated && cached.beatsMe && cached.gapIsk > live.gapIsk) return cached;
     return { bestPrice: live.price, beatsMe: true, gapIsk: live.gapIsk, gapPct: live.gapPct };
   }
   if (live === null && !truncated && cached.beatsMe) {
@@ -296,11 +297,7 @@ function buildRow(
   );
 
   const worstScope: UndercutScope | null =
-    deepUndercut !== null
-      ? (deepUndercut.worst?.scope ?? (deepTruncated && station.beatsMe ? 'station' : null))
-      : station.beatsMe
-        ? 'station'
-        : null;
+    deepUndercut?.worst?.scope ?? (station.beatsMe ? 'station' : null);
 
   const costBasis = costBases.get(order.order_id) ?? null;
   const skills = skillsByCharacter.get(entry.characterId);

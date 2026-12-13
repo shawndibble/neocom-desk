@@ -7,6 +7,7 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { useNow } from '@/lib/useNow';
 import type { OpenOrderRow } from './openOrdersModel';
 import { doThisPrice, rowFixCall } from './orderDoThis';
+import { summaryQuotesStationPrice } from './orderRowSummary';
 import { useOpenOrderDetail, type OrderDetail } from './useOrderDetail';
 import { keepPerUnit, type OrderDetailSnapshot, type OrderDetailView } from './orderDetailView';
 import { CopyPriceButton } from './CopyablePrice';
@@ -140,10 +141,7 @@ export function OrderDetailContent({
     }
   })();
 
-  const headerQuotesStation =
-    !advice.verdict &&
-    ((advice.summary?.kind === 'undercut' && advice.summary.scope === 'station') ||
-      (advice.summary?.kind === 'outbid' && row.worstScope === 'station'));
+  const headerQuotesStation = !advice.verdict && summaryQuotesStationPrice(advice.summary);
 
   const phoneCopy = isPhone && copyPrice !== null && (
     <CopyPriceButton price={copyPrice} className="w-full" />

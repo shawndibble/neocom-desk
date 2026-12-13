@@ -372,6 +372,45 @@ describe('buildOpenOrderRows — worstScope and deep undercut', () => {
     expect(row.station).toEqual({ bestPrice: 900, beatsMe: true, gapIsk: 100, gapPct: 10 });
   });
 
+  it.each([
+    [900, 950, 900],
+    [950, 900, 900],
+  ])(
+    'keeps the better price of a truncated book (%d) and the aggregate (%d)',
+    (bookPrice, aggregatePrice, expected) => {
+      const deepCompetition = new Map([
+        [
+          1,
+          deepEntry(
+            [
+              {
+                orderId: 2,
+                price: bookPrice,
+                locationId: 60003760,
+                systemId: 30000142,
+                volumeRemain: 5,
+                isBuyOrder: false,
+              },
+            ],
+            true
+          ),
+        ],
+      ]);
+      const row = firstRow(
+        baseInput({
+          stationPrices: new Map([
+            [
+              '60003760:100',
+              { sellMin: aggregatePrice, buyMax: null, sellVolume: 5, buyVolume: 0 },
+            ],
+          ]),
+          deepCompetition,
+        })
+      );
+      expect(row.station.bestPrice).toBe(expected);
+    }
+  );
+
   it('falls back to station when a clean deep result was TRUNCATED and station.beatsMe is true — a partial book is not proof of a clean order', () => {
     const deepCompetition = new Map([
       [

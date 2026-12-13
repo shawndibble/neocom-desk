@@ -155,4 +155,22 @@ describe('useLazyRowCache', () => {
     expect(result.current.load).toBe(firstLoad);
     expect(result.current.reset).toBe(firstReset);
   });
+
+  it('forgets every value on clear, so the next load fetches again', async () => {
+    const { result } = renderHook(() => useLazyRowCache<string, number>());
+    const fetchValue = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+
+    await act(async () => {
+      await result.current.load('a', fetchValue);
+    });
+    act(() => {
+      result.current.clear();
+    });
+    expect(result.current.byKey.size).toBe(0);
+
+    await act(async () => {
+      await result.current.load('a', fetchValue);
+    });
+    expect(result.current.byKey.get('a')).toBe(2);
+  });
 });
