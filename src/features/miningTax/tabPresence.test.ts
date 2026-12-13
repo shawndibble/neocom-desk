@@ -60,6 +60,12 @@ describe('loadMiningTabPresence', () => {
     expect((await loadMiningTabPresence()).hasTaxRecords).toBe(true);
   });
 
+  it('does not let one unsynced character hide that there are no tax records', async () => {
+    vi.mocked(loadAllCharacterYields).mockResolvedValue([...yields(1), ...yields(0)]);
+    vi.mocked(collectionsPulled).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect((await loadMiningTabPresence()).hasTaxRecords).toBe(false);
+  });
+
   it.each([
     ['a saved payee', () => db.payees.put({ id: 'p', characterId: 1 } as never)],
     [
@@ -87,12 +93,12 @@ describe('isMiningTabShown', () => {
   const neither = { hasLogs: false, hasTaxRecords: false };
 
   it('leaves only Survey with neither logs nor tax records', () => {
-    expect(isMiningTabShown(neither, 'tax', 'survey')).toBe(false);
-    expect(isMiningTabShown(neither, 'logs', 'survey')).toBe(false);
-    expect(isMiningTabShown(neither, 'survey', 'survey')).toBe(true);
+    expect(isMiningTabShown(neither, 'tax', false)).toBe(false);
+    expect(isMiningTabShown(neither, 'logs', false)).toBe(false);
+    expect(isMiningTabShown(neither, 'survey', false)).toBe(true);
   });
 
-  it('keeps Tax while you are on it', () => {
-    expect(isMiningTabShown(neither, 'tax', 'tax')).toBe(true);
+  it('keeps a Tax tab that has been opened', () => {
+    expect(isMiningTabShown(neither, 'tax', true)).toBe(true);
   });
 });

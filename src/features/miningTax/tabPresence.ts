@@ -1,18 +1,26 @@
+import type { MINING_TABS } from '@/app/pageTabs';
 import { db } from '@/db';
 import { MINING_TAX_ASSIGNMENTS } from '@/sync/syncedCollections';
 import { loadAllCharacterYields, type CharacterMiningYield } from './ledger';
 import { loadBilledElsewhere, loadBookOwned } from './paymentLinkStore';
 import { collectionsPulled } from './syncReadiness';
 
-export type MiningTabId = 'tax' | 'logs' | 'survey';
+export type MiningTabId = (typeof MINING_TABS.tabs)[number]['id'];
 
 export interface MiningTabPresence {
   hasLogs: boolean;
   hasTaxRecords: boolean;
 }
 
-async function hasTaxRecords(characterIds: readonly number[]): Promise<boolean> {
-  if (!(await collectionsPulled(characterIds, [MINING_TAX_ASSIGNMENTS.remoteName]))) return true;
+async function hasSyncedNothingYet(characterIds: readonly number[]): Promise<boolean> {
+  const pulled = await Promise.all(
+    characterIds.map((id) => collectionsPulled([id], [MINING_TAX_ASSIGNMENTS.remoteName]))
+  );
+  return pulled.length > 0 && !pulled.includes(true);
+}
+
+async function hasStoredTaxRecords(characterIds: readonly number[]): Promise<boolean> {
+  if (await hasSyncedNothingYet(characterIds)) return true;
   const [assignments, billedElsewhere, bookOwned] = await Promise.all([
     db.miningTaxAssignments.count(),
     loadBilledElsewhere(),
@@ -32,7 +40,7 @@ async function mightOwe(yields: readonly CharacterMiningYield[]): Promise<boolea
 export async function loadMiningTabPresence(): Promise<MiningTabPresence> {
   const yields = await loadAllCharacterYields();
   const hasLogs = yields.some((character) => character.entries.length > 0);
-  const recorded = await hasTaxRecords(yields.map((character) => character.characterId));
+  const recorded = await hasStoredTaxRecords(yields.map((character) => character.characterId));
   return { hasLogs, hasTaxRecords: recorded || (!hasLogs && (await mightOwe(yields))) };
 }
 
@@ -44,9 +52,9 @@ export function miningLandingTab({ hasLogs, hasTaxRecords }: MiningTabPresence):
 export function isMiningTabShown(
   presence: MiningTabPresence | null,
   id: MiningTabId,
-  current: MiningTabId
+  keepTax: boolean
 ): boolean {
   if (presence === null || id === 'survey') return true;
   if (id === 'logs') return presence.hasLogs;
-  return presence.hasLogs || presence.hasTaxRecords || current === 'tax';
+  return keepTax || presence.hasLogs || presence.hasTaxRecords;
 }

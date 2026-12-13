@@ -1,4 +1,4 @@
-import { lazy, Suspense, startTransition } from 'react';
+import { lazy, Suspense, startTransition, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Spinner, Tabs, useTabsId } from '@/components/ui';
@@ -35,9 +35,13 @@ export function MoonMiningTax() {
     cacheKey: 'miningTabPresence',
   });
   const choosingDefaultTab = useDataDrivenDefaultTab(MINING_TABS, {
-    ready: presence !== null || !loading,
+    ready: !loading,
     tab: presence ? miningLandingTab(presence) : MINING_TABS.defaultTab,
   });
+
+  const [openedTax, setOpenedTax] = useState(false);
+  if (tab === 'tax' && !openedTax && !choosingDefaultTab) setOpenedTax(true);
+  const keepTax = openedTax || tab === 'tax';
 
   if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
@@ -46,7 +50,7 @@ export function MoonMiningTax() {
   if (choosingDefaultTab) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (presence && !loading && !isMiningTabShown(presence, tab, tab)) {
+  if (!loading && tab === 'logs' && presence && !presence.hasLogs) {
     const pathname = tabPath(MINING_TABS, miningLandingTab(presence));
     return <Navigate to={{ pathname, search, hash }} replace />;
   }
@@ -59,7 +63,7 @@ export function MoonMiningTax() {
       onChange={(id) => startTransition(() => setTab(id as typeof tab))}
       onPreload={preloadTab}
       tabs={MINING_TABS.tabs
-        .filter((item) => isMiningTabShown(presence, item.id, tab))
+        .filter((item) => isMiningTabShown(presence, item.id, keepTax))
         .map((item) => ({ id: item.id, label: t(item.labelKey) }))}
     />
   );

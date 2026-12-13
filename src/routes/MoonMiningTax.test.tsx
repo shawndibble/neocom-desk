@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
@@ -76,5 +77,13 @@ describe('MoonMiningTax tabs', () => {
     renderAt('/mining/tax');
     expect(await screen.findByRole('tab', { name: 'Tax' })).toBeInTheDocument();
     expect(where()).toHaveTextContent('/mining/tax');
+  });
+
+  it('keeps an opened Tax tab after moving to Survey', async () => {
+    vi.mocked(loadMiningTabPresence).mockResolvedValue({ hasLogs: false, hasTaxRecords: false });
+    renderAt('/mining/tax');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Survey' }));
+    await waitFor(() => expect(where()).toHaveTextContent('/mining/survey'));
+    expect(screen.getByRole('tab', { name: 'Tax' })).toBeInTheDocument();
   });
 });
