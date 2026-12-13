@@ -18956,7 +18956,10 @@
       "fitPrice": "Fit price",
       "damage": "Damage",
       "damageTaken": "{{amount}} damage taken",
-      "dropped": "Dropped",
+      "items": "Fit and cargo",
+      "other": "Other",
+      "droppedKey": "Highlighted = dropped",
+      "droppedCount": "{{quantity}} dropped",
       "attackers": "Attackers"
     },
     "sovRaids": {

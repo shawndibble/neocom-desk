@@ -257,6 +257,7 @@ describe('PopularFitsPanel', () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
       fitting: null,
+      items: [],
       detail: {
         time: null,
         systemId: null,
@@ -381,6 +382,7 @@ describe('PopularFitsPanel', () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
       fitting: { ...fitting, drones: [{ typeId: 500, quantity: 1, state: 'online' }] },
+      items: [],
       detail: {
         time: null,
         systemId: null,
@@ -408,14 +410,12 @@ describe('PopularFitsPanel', () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
       fitting: null,
+      items: [{ key: 'cargo', lines: [{ typeId: 626, quantity: 5, dropped: 3 }] }],
       detail: {
         time: '2026-10-01T10:30:00Z',
         systemId: 30000142,
         damageTaken: 900,
-        victim: {
-          ship_type_id: 626,
-          items: [{ item_type_id: 626, flag: 5, quantity_dropped: 3 }],
-        },
+        victim: { ship_type_id: 626 },
         victimParty: { characterId: 1, corporationId: 2, allianceId: 3, shipTypeId: 626 },
         finalBlow: null,
         attackers: [
@@ -440,13 +440,14 @@ describe('PopularFitsPanel', () => {
     expect(attackers[0].textContent).toContain('67%');
     expect(attackers[1].textContent).toContain('Second Sam');
     expect(dialog.getByText('· The Forge')).toBeTruthy();
-    expect(dialog.getByRole('list', { name: 'Dropped' }).textContent).toContain('x3');
+    expect(dialog.getByRole('group', { name: 'Cargo' }).textContent).toContain('x5 · 3 dropped');
   });
 
   it('never opens the previous kill while the next one is still loading', async () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
       fitting: { name: 'Vexor', shipTypeId: 626, modules: [], drones: [], cargo: [] },
+      items: [],
       detail: {
         time: null,
         systemId: null,

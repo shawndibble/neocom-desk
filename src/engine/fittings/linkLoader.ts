@@ -178,10 +178,10 @@ const SLOT_FLAG_BASES: readonly { rack: FittingSlotKind; base: number }[] = [
   { rack: 'rig', base: 92 },
   { rack: 'subsystem', base: 125 },
 ];
-const DRONE_BAY_FLAG = 87;
-const CARGO_FLAG = 5;
+export const DRONE_BAY_FLAG = 87;
+export const CARGO_FLAG = 5;
 
-function slotFromFlag(flag: number): { rack: FittingSlotKind; slotIndex: number } | null {
+export function slotFromFlag(flag: number): { rack: FittingSlotKind; slotIndex: number } | null {
   for (const { rack, base } of SLOT_FLAG_BASES) {
     const slotIndex = flag - base;
     if (slotIndex >= 0 && slotIndex < MAX_SLOTS_PER_CATEGORY) return { rack, slotIndex };

@@ -5,11 +5,11 @@ import { ExternalLink } from '@/components/ui/ExternalLink';
 import * as Icon from '@/components/ui/icons';
 import type { KillmailRef } from '@/engine/fittings/popularFits';
 import type { Fitting } from '@/engine/fittings/types';
-import { FittingModuleList } from './FittingModuleList';
 import type { TypeLabel } from '@/features/travel/KillmailBody';
 import { LossBreakdown } from '@/features/travel/LossSummary';
 import { useNetLoss, type LossPricing } from '@/features/travel/useNetLoss';
-import { KillAttackers, KillDrops, KillHero } from '@/features/travel/KillReport';
+import { KillAttackers, KillHero, KillItems } from '@/features/travel/KillReport';
+import type { KillItemGroup } from '@/engine/losses/killItems';
 import { useKillReport } from '@/features/travel/useKillReport';
 import { loadKillmailFit } from '@/features/travel/pilotKillmailFit';
 import { useTypeLabel } from '@/features/travel/useTypeLabel';
@@ -106,7 +106,7 @@ export function PopularFitKillmailModal({
         ) : (
           <KillmailReport
             detail={read.detail}
-            fitting={read.fitting}
+            items={read.items}
             pricing={pricing}
             fitPrice={fitPrice}
             typeLabel={typeLabel}
@@ -119,18 +119,17 @@ export function PopularFitKillmailModal({
 
 function KillmailReport({
   detail,
-  fitting,
+  items,
   pricing,
   fitPrice,
   typeLabel,
 }: {
   detail: KillmailDetail;
-  fitting: Fitting | null;
+  items: readonly KillItemGroup[];
   pricing: LossPricing;
   fitPrice: ReactNode;
   typeLabel: TypeLabel;
 }) {
-  const { t } = useTranslation();
   const report = useKillReport(detail);
   const cost = useNetLoss(detail, null, pricing);
   return (
@@ -140,14 +139,9 @@ function KillmailReport({
         <div className="min-w-0 space-y-4">
           <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />
           <LossBreakdown state={cost} />
-          <KillDrops detail={detail} typeLabel={typeLabel} />
         </div>
         <div className="min-w-0">
-          {fitting === null ? (
-            <p className="text-xs text-text-dim">{t('travel.pilot.recent.noFit')}</p>
-          ) : (
-            <FittingModuleList fitting={fitting} typeName={typeLabel} linkNames stacked />
-          )}
+          <KillItems groups={items} typeLabel={typeLabel} />
         </div>
       </div>
     </div>

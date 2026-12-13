@@ -21,6 +21,18 @@ const rack = (typeId: number, first: number, count: number) =>
   Array.from({ length: count }, (_, i) => item(typeId, first + i));
 
 const shield = [item(3841, 19), item(3841, 20), item(2281, 21)];
+const ammo = Array.from({ length: 6 }, (_, i) => ({
+  item_type_id: 209,
+  flag: 27 + i,
+  [i === 0 ? 'quantity_dropped' : 'quantity_destroyed']: 30,
+  singleton: 0,
+}));
+const dropped = (items: ReturnType<typeof rack>, ...flags: number[]) =>
+  items.map(({ quantity_destroyed, ...rest }) => ({
+    ...rest,
+    [flags.includes(rest.flag) ? 'quantity_dropped' : 'quantity_destroyed']: quantity_destroyed,
+  }));
+
 const FITS = [
   [...rack(2410, 27, 6), ...shield, ...rack(22291, 11, 3), item(2456, 87, 5)],
   [...rack(2410, 27, 6), ...shield, item(2048, 11), ...rack(22291, 12, 2), item(2456, 87, 5)],
@@ -70,7 +82,13 @@ const LOSSES = [0, 0, 0, 1].map((fit, index) => ({
     corporation_id: 98000001,
     alliance_id: 99000001,
     damage_taken: 48210,
-    items: [...FITS[fit], { item_type_id: 2410, flag: 5, quantity_dropped: 2, singleton: 0 }],
+    items: [
+      ...dropped(FITS[fit], 29, 31, 20),
+      ...ammo,
+      { item_type_id: 209, flag: 5, quantity_dropped: 400, singleton: 0 },
+      { item_type_id: 209, flag: 5, quantity_destroyed: 600, singleton: 0 },
+      { item_type_id: 2410, flag: 5, quantity_dropped: 2, singleton: 0 },
+    ],
   },
   attackers: ATTACKERS,
   zkb: { hash: `hash${index}` },

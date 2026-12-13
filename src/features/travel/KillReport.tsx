@@ -5,6 +5,7 @@ import { TypeIconLabel } from '@/components/TypeIconLabel';
 import { CharacterAvatar, ProgressBar, TypeIcon } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
+import type { ItemCount, KillItemGroup } from '@/engine/losses/killItems';
 import type { RecentKillAttacker } from '@/engine/route/recentKills';
 import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
@@ -12,6 +13,7 @@ import { typeRenderUrl } from '@/lib/eveImages';
 import { formatCount } from '@/lib/formatCount';
 import { shareText } from '@/lib/share';
 import { useTimeZone } from '@/lib/timeFormat';
+import { cx } from '@/lib/cx';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useNow } from '@/lib/useNow';
 import type { KillmailDetail } from '@/lib/zkillboard';
@@ -233,30 +235,63 @@ export function KillAttackers({
   );
 }
 
-export function KillDrops({ detail, typeLabel }: { detail: KillmailDetail; typeLabel: TypeLabel }) {
+export function KillItems({
+  groups,
+  typeLabel,
+}: {
+  groups: readonly KillItemGroup[];
+  typeLabel: TypeLabel;
+}) {
   const { t } = useTranslation();
-  const dropped = new Map<number, number>();
-  for (const item of detail.victim.items ?? []) {
-    const quantity = item.quantity_dropped ?? 0;
-    if (quantity > 0) {
-      dropped.set(item.item_type_id, (dropped.get(item.item_type_id) ?? 0) + quantity);
-    }
-  }
-  if (dropped.size === 0) return null;
-  const heading = t('travel.killReport.dropped');
+  if (groups.length === 0) return null;
+  const heading = (key: KillItemGroup['key']) => {
+    if (key === 'drones') return t('fittings.list.drones');
+    if (key === 'cargo') return t('fittings.list.cargo');
+    if (key === 'other') return t('travel.killReport.other');
+    return t(`fittings.list.rack.${key}`);
+  };
+  const entry = ({ typeId, quantity, dropped }: ItemCount, nested = false) => (
+    <div
+      className={cx(
+        '-mx-1 rounded-xs px-1 py-0.5',
+        nested && 'pl-6',
+        dropped > 0 && 'bg-success/10'
+      )}
+    >
+      <TypeIconLabel typeId={typeId}>
+        <ItemInfoLink typeId={typeId}>{typeLabel(typeId)}</ItemInfoLink>
+      </TypeIconLabel>
+      {quantity > 1 && <span className="text-text-dim"> x{formatCount(quantity)}</span>}
+      {dropped > 0 && (
+        <span className="text-success">
+          {' '}
+          · {t('travel.killReport.droppedCount', { quantity: formatCount(dropped) })}
+        </span>
+      )}
+    </div>
+  );
+  const anyDropped = groups.some(({ lines }) =>
+    lines.some((line) => line.dropped > 0 || (line.charge?.dropped ?? 0) > 0)
+  );
   return (
-    <section className="text-xs">
-      <h4 className={eyebrowClassName}>{heading}</h4>
-      <ul aria-label={heading}>
-        {[...dropped].map(([typeId, quantity]) => (
-          <li key={typeId}>
-            <TypeIconLabel typeId={typeId}>
-              <ItemInfoLink typeId={typeId}>{typeLabel(typeId)}</ItemInfoLink>
-            </TypeIconLabel>
-            <span className="text-success"> x{formatCount(quantity)}</span>
-          </li>
-        ))}
-      </ul>
+    <section className="space-y-3 text-xs">
+      <div className="flex items-baseline justify-between gap-2">
+        <h4 className={eyebrowClassName}>{t('travel.killReport.items')}</h4>
+        {anyDropped && <span className="text-success">{t('travel.killReport.droppedKey')}</span>}
+      </div>
+      {groups.map(({ key, lines }) => (
+        <div key={key} role="group" aria-label={heading(key)}>
+          <p className={eyebrowClassName}>{heading(key)}</p>
+          <ul>
+            {lines.map((line, index) => (
+              <li key={index}>
+                {entry(line)}
+                {line.charge && entry(line.charge, true)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
