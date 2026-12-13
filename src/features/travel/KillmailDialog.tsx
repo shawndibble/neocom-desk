@@ -14,7 +14,15 @@ import { KillAttackers, KillHero, KillItems } from './KillReport';
 import { LossSummary, type LossPricing } from './LossSummary';
 import { loadKillmailFit, type KillmailRequest } from './pilotKillmailFit';
 import { useKillReport } from './useKillReport';
-import { useTypeLabel, type TypeLabel } from './useTypeLabel';
+import { useTypeLabel } from './useTypeLabel';
+
+const NO_DETAIL: KillmailDetail = {
+  time: '',
+  systemId: null,
+  victim: { ship_type_id: 0 },
+  victimParty: { characterId: null, corporationId: null, shipTypeId: 0 },
+  finalBlow: null,
+};
 
 export interface KillmailDialogProps {
   request: KillmailRequest;
@@ -61,6 +69,8 @@ export function KillmailDialog({
   const read = shown?.result;
   const stale = shown !== undefined && shown.of !== killmailId;
   const typeLabel = useTypeLabel();
+  const report = useKillReport(read?.ok ? read.detail : NO_DETAIL);
+  const loaded = read?.ok && typeLabel !== null ? { ...read, typeLabel } : null;
   const fitting = read?.ok && !isPodTypeId(read.detail.victim.ship_type_id) ? read.fitting : null;
 
   return (
@@ -104,65 +114,45 @@ export function KillmailDialog({
       }
     >
       <div inert={stale} aria-busy={stale} className={cx(stale && 'opacity-50')}>
-        {(read === undefined || !read.ok || typeLabel === null) && summary !== undefined && (
-          <div className="mb-3">{summary}</div>
-        )}
-        {read === undefined || typeLabel === null ? (
-          <Spinner block="page" label={t('travel.pilot.recent.fitLoading')} />
-        ) : !read.ok ? (
-          <LiveNote className="text-xs text-warning">{t('travel.pilot.recent.fitFailed')}</LiveNote>
-        ) : (
-          <KillmailReport
-            detail={read.detail}
-            items={read.items}
-            pricing={pricing}
-            fitPrice={fitPrice}
-            zkbValue={zkbValue}
-            typeLabel={typeLabel}
-            summary={summary}
-            itemMarks={itemMarks}
-          />
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-function KillmailReport({
-  detail,
-  items,
-  pricing,
-  fitPrice,
-  zkbValue,
-  typeLabel,
-  summary,
-  itemMarks,
-}: {
-  summary: ReactNode;
-  itemMarks: KillmailDialogProps['itemMarks'];
-  detail: KillmailDetail;
-  items: readonly KillItemGroup[];
-  pricing: LossPricing | undefined;
-  fitPrice: ReactNode;
-  zkbValue: number | null;
-  typeLabel: TypeLabel;
-}) {
-  const report = useKillReport(detail);
-  return (
-    <div className="space-y-3">
-      <KillHero detail={detail} report={report} fitPrice={fitPrice} typeLabel={typeLabel} />
-      {summary}
-      <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
-        <div className="min-w-0 space-y-4">
-          <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />
-          {summary === undefined && (
-            <LossSummary detail={detail} zkbValue={zkbValue} pricing={pricing} />
+        <div className="space-y-3">
+          {loaded && (
+            <KillHero
+              detail={loaded.detail}
+              report={report}
+              fitPrice={fitPrice}
+              typeLabel={loaded.typeLabel}
+            />
+          )}
+          {summary}
+          {loaded ? (
+            <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+              <div className="min-w-0 space-y-4">
+                <KillAttackers
+                  detail={loaded.detail}
+                  report={report}
+                  typeLabel={loaded.typeLabel}
+                />
+                {summary === undefined && (
+                  <LossSummary detail={loaded.detail} zkbValue={zkbValue} pricing={pricing} />
+                )}
+              </div>
+              <div className={cx('min-w-0', summary !== undefined && 'max-md:order-first')}>
+                <KillItems
+                  groups={loaded.items}
+                  typeLabel={loaded.typeLabel}
+                  mark={itemMarks?.(loaded.items)}
+                />
+              </div>
+            </div>
+          ) : read === undefined || typeLabel === null ? (
+            <Spinner block="page" label={t('travel.pilot.recent.fitLoading')} />
+          ) : (
+            <LiveNote className="text-xs text-warning">
+              {t('travel.pilot.recent.fitFailed')}
+            </LiveNote>
           )}
         </div>
-        <div className="min-w-0">
-          <KillItems groups={items} typeLabel={typeLabel} mark={itemMarks?.(items)} />
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

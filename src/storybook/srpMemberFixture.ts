@@ -56,7 +56,6 @@ function sampleKillmail(url: URL) {
         item(2420, 28),
         item(519, 11),
         item(519, 12),
-        item(31055, 92),
         item(2488, 87, 5),
         { item_type_id: 34, flag: 5, quantity_dropped: 1000, singleton: 0 },
       ],

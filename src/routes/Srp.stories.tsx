@@ -178,3 +178,14 @@ export const Killmail: Story = {
   },
 };
 export const KillmailPhone: Story = { ...Killmail, globals: phone };
+
+export const FiledClaimKillmail: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByText('Gila'));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('button', { name: 'View killmail' }));
+    await body.findByText('Fit and cargo', undefined, { timeout: 10000 });
+  },
+};
+export const FiledClaimKillmailPhone: Story = { ...FiledClaimKillmail, globals: phone };

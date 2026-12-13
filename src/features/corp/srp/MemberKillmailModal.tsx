@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Spinner } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
+import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { repaymentHidden, shipFitValue } from '@/engine/srpAppraisal';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { formatIsk } from '@/lib/isk';
@@ -10,7 +11,8 @@ import { basisText } from './srpClaimText';
 import { esiKillmailLink, isUsablePreview, type MemberClaim } from './srpMemberModel';
 import { ClaimStatePill } from './MemberClaimsList';
 import { SrpKillmailDialog } from './SrpKillmailDialog';
-import { HullFitRow, OffDoctrineLine, Row, type Read } from './srpKillmailParts';
+import { HullFitRows, Row, type Read } from './srpKillmailParts';
+import { DoctrineCheckView } from './DoctrineCheckView';
 
 export interface KillmailSubject {
   killmailId: number;
@@ -52,7 +54,7 @@ function LossValueRows({ preview }: { preview: Read<DoctrinePreview> }) {
       {killmailValue !== null && (
         <Row label={t('srpKillmail.killmailValue')}>{formatIsk(killmailValue)}</Row>
       )}
-      <HullFitRow hullValue={hullValue} fitValue={fitValue} />
+      <HullFitRows hullValue={hullValue} fitValue={fitValue} />
     </dl>
   );
 }
@@ -75,8 +77,11 @@ function Payout({ preview }: { preview: Read<DoctrinePreview> }) {
   }
   return (
     <>
+      <p className={eyebrowClassName}>{t('srpKillmail.pays')}</p>
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-semibold tabular-nums">{formatIsk(quote.isk)}</span>
+        <span className="text-3xl font-semibold tabular-nums">
+          {t('srp.officer.iskAmount', { isk: formatIsk(quote.isk) })}
+        </span>
         <Pill tone="success">{t('srpKillmail.covered')}</Pill>
       </div>
       <p className="mt-1 text-xs text-text-dim">{basisText(t, quote.basis)}</p>
@@ -111,11 +116,13 @@ export function MemberKillmailModal({
         )
       }
       summary={
-        <>
-          <Payout preview={preview} />
-          <LossValueRows preview={preview} />
-          <OffDoctrineLine check={ready?.check} />
-        </>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <Payout preview={preview} />
+            <LossValueRows preview={preview} />
+          </div>
+          <DoctrineCheckView check={ready?.check} audience="pilot" />
+        </div>
       }
     />
   );

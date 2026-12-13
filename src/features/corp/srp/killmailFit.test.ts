@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KillItemGroup, KillItemLine } from '@/engine/losses/killItems';
 import type { DoctrineCheckRecord } from '../srpTypes';
-import { doctrineMarks, offDoctrineCount } from './killmailFit';
+import { doctrineMarks } from './killmailFit';
 
 const line = (typeId: number, quantity = 1, charge?: KillItemLine): KillItemLine => ({
   typeId,
@@ -56,12 +56,5 @@ describe('doctrineMarks', () => {
     expect(marks.get(spare)).toBe(1);
     expect(marks.get(rig)).toBe(1);
     expect(doctrineMarks(GROUPS, off([1])).get(spare)).toBe(0);
-  });
-});
-
-describe('offDoctrineCount', () => {
-  it('counts extra modules and rigs', () => {
-    expect(offDoctrineCount(off([1, 2], [3]))).toBe(3);
-    expect(offDoctrineCount({ status: 'not-checked' })).toBe(0);
   });
 });

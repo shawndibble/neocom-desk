@@ -5,7 +5,7 @@ import type { ClaimColumnsContext } from './claimColumnsContext';
 import { DoctrineCheckView } from './DoctrineCheckView';
 import { PendingDecisionButtons, TypeAmountField } from './OfficerClaimCells';
 import { SrpKillmailDialog } from './SrpKillmailDialog';
-import { AppraisalComparison, HullFitRow } from './srpKillmailParts';
+import { AppraisalComparison, HullFitRows } from './srpKillmailParts';
 import { useClaimValues } from './useClaimValues';
 
 export function OfficerKillmailModal({
@@ -39,7 +39,7 @@ export function OfficerKillmailModal({
             <AppraisalComparison values={values} />
             {typeof values === 'object' && (
               <dl>
-                <HullFitRow hullValue={values.hullValue} fitValue={values.fitValue} />
+                <HullFitRows hullValue={values.hullValue} fitValue={values.fitValue} />
               </dl>
             )}
             {claim.state === 'pending' && claim.amount === null ? (

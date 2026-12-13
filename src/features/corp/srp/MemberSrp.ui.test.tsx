@@ -150,14 +150,14 @@ describe('MemberSrp', () => {
     it('marks doctrine and off-doctrine modules with accessible names, and warns once', async () => {
       setup({ doctrine: true });
       const modal = await open();
-      expect(await within(modal).findByText('Off doctrine')).toBeTruthy();
+      expect(await within(modal).findAllByText('Off doctrine')).not.toHaveLength(0);
       expect(within(modal).getAllByRole('img', { name: 'Doctrine' }).length).toBeGreaterThan(0);
-      expect(within(modal).getByText(/Fit checked against Hurricane - artillery/)).toBeTruthy();
       expect(
         within(modal).getByText(
-          '2 modules off doctrine. You can still file; an officer will see this.'
+          'Your fit differs from Hurricane - artillery, the nearest Doctrine Fit.'
         )
       ).toBeTruthy();
+      expect(within(modal).getByText('Missing modules')).toBeTruthy();
     });
 
     it('shows no marks and no off-doctrine line when the hull is not checked', async () => {
@@ -166,7 +166,7 @@ describe('MemberSrp', () => {
       await within(modal).findByText('Covered');
       expect(within(modal).queryByText('Off doctrine')).toBeNull();
       expect(within(modal).queryByRole('img', { name: 'Doctrine' })).toBeNull();
-      expect(within(modal).queryByText(/off doctrine\./)).toBeNull();
+      expect(within(modal).queryByText('Missing modules')).toBeNull();
     });
 
     it.each([

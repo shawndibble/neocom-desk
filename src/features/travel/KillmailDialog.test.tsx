@@ -73,4 +73,23 @@ describe('KillmailDialog', () => {
     expect(await screen.findByText('Payout')).toBeInTheDocument();
     expect(screen.queryByText('Victim')).not.toBeInTheDocument();
   });
+
+  it('keeps the summary mounted, and focused, when the killmail arrives', async () => {
+    let arrive!: (result: unknown) => void;
+    mocks.loadKillmailFit.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    render(
+      <KillmailDialog
+        request={{ killmailId: 7 }}
+        summary={<input aria-label="Amount" />}
+        onClose={vi.fn()}
+        onOpenFit={vi.fn()}
+      />
+    );
+    const input = screen.getByRole('textbox', { name: 'Amount' });
+    input.focus();
+    arrive({ ok: true, detail: { victim: { ship_type_id: 626 } }, fitting: null, items: [] });
+    expect(await screen.findByText('Victim')).toBeInTheDocument();
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toBe(input);
+  });
 });

@@ -28,8 +28,3 @@ export function doctrineMarks(
   }
   return marks;
 }
-
-export function offDoctrineCount(check: DoctrineCheckRecord | undefined): number {
-  if (check?.status !== 'off-doctrine' || !check.diff) return 0;
-  return check.diff.extraModules.length + check.diff.extraRigs.length;
-}
