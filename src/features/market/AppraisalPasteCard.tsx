@@ -219,6 +219,16 @@ export function AppraisalPasteCard({
                 ))}
               </SelectContent>
             </Select>
+            <label className={`flex items-center gap-2 text-xs ${tappableRowClassName}`}>
+              <Checkbox
+                checked={ownedPref.includeShips}
+                disabled={!minusOwned}
+                onChange={(event) =>
+                  void setOwnedPref({ ...ownedPref, includeShips: event.target.checked })
+                }
+              />
+              {t('market.appraisal.minusOwnedIncludeShips')}
+            </label>
           </div>
           {needsCharacter && (
             <p id={ownedReasonId} className="text-[0.6875rem] text-text-dim">

@@ -148,12 +148,13 @@ export function AppraisalPanel({
   const [turnInOpen, setTurnInOpen] = useState(false);
 
   const lacksAssets = useCharacterLacksEndpoints(characterId, ASSETS_ENDPOINTS);
-  const minusOwned = ownedPref.enabled && !lacksAssets && characterId !== null;
+  const minusOwned = ownedPref.enabled === true && !lacksAssets && characterId !== null;
   const ownedStationId = ownedPref.stationId ?? hub.stationId;
-  const { owned, places, placeNames } = useOwnedAtStation(
+  const { owned, ownedWithShips, places, placeNames } = useOwnedAtStation(
     minusOwned,
     ownedPref.everywhere ? OWNED_EVERYWHERE : ownedStationId
   );
+  const ownedCounts = ownedPref.includeShips ? ownedWithShips : owned;
   const placeLabel = (id: number) =>
     TRADE_HUBS.find((h) => h.stationId === id)?.systemName ??
     placeNames.get(id) ??
@@ -187,7 +188,7 @@ export function AppraisalPanel({
   } = useAppraisalColumns({
     controller,
     hub,
-    owned,
+    owned: ownedCounts,
     standing,
     onOpenRefine: (typeId) => setRefineModal({ typeId }),
     refineBasis,
@@ -216,7 +217,7 @@ export function AppraisalPanel({
   );
   const { copied, pending, copyLists, handleCopy } = useAppraisalCopyLists({
     result,
-    owned,
+    owned: ownedCounts,
     settleLive: controller.settleLive,
     refineBasis,
     standing,

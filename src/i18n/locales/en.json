@@ -1011,7 +1011,19 @@
       "ownedScope": "Owned counted at: {{scope}}. Change it on the Appraisal page.",
       "ownedLoading": "Loading what you own.",
       "ownedUnavailable": "Owned stock needs a logged-in character with the Assets permission.",
-      "copyMultibuy": "Copy to multibuy"
+      "copyMultibuy": "Copy multibuy",
+      "copyMore": "More copy options",
+      "openInAppraisal": "Open in Appraisal",
+      "copyMissing": "Copy missing only",
+      "ownedMenu": "Owned: {{mode}}",
+      "ownedMode": { "spare": "Spare only", "ships": "Include ships", "hide": "Hidden" },
+      "ownedChoice": {
+        "spare": "Spare only",
+        "ships": "Include items on ships",
+        "hide": "Hide owned"
+      },
+      "onShips": "{{qty}} on ships",
+      "ownedFailed": "Couldn't read your assets."
     },
     "export": {
       "button": "Export",
@@ -15604,6 +15616,7 @@
       "ownedBeneath": "{{qty}} owned",
       "minusOwned": "Minus what I own at",
       "minusOwnedStation": "Station for owned stock",
+      "minusOwnedIncludeShips": "Include ships",
       "minusOwnedChip": "Minus owned · {{station}}",
       "minusOwnedGrantTitle": "Owned stock needs the Assets permission",
       "recentPlaceholder": "Load a recent list",

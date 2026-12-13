@@ -2,13 +2,15 @@ import type { EsiEndpointId } from '@/esi/registry';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 
 export interface AppraisalOwnedPref {
-  enabled: boolean;
+  enabled: boolean | null;
+  includeShips: boolean;
   stationId: number | null;
   everywhere: boolean;
 }
 
 export const DEFAULT_APPRAISAL_OWNED_PREF: AppraisalOwnedPref = {
-  enabled: false,
+  enabled: null,
+  includeShips: false,
   stationId: null,
   everywhere: false,
 };
@@ -18,10 +20,11 @@ export const useAppraisalOwnedPref = createLocalSetting<AppraisalOwnedPref>({
   defaultValue: DEFAULT_APPRAISAL_OWNED_PREF,
   parse: (raw) => {
     if (raw === null || typeof raw !== 'object') return null;
-    const { enabled, stationId, everywhere } = raw as Record<string, unknown>;
-    if (typeof enabled !== 'boolean') return null;
+    const { enabled, includeShips, stationId, everywhere } = raw as Record<string, unknown>;
+    if (typeof enabled !== 'boolean' && enabled !== null) return null;
     return {
       enabled,
+      includeShips: includeShips === true,
       stationId: typeof stationId === 'number' && Number.isFinite(stationId) ? stationId : null,
       everywhere: everywhere === true,
     };

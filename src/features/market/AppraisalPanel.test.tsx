@@ -1723,6 +1723,50 @@ describe('AppraisalPanel — shopping list (#2868)', () => {
     );
   });
 
+  it('counts what ships hold once Include ships is ticked', async () => {
+    await seedAssetsGrant();
+    useAppraisalOwnedPref.setState({
+      value: { ...DEFAULT_APPRAISAL_OWNED_PREF, enabled: true },
+      hydrated: true,
+    });
+    const hangar = {
+      location_id: TRADE_HUBS[0].stationId,
+      location_type: 'station',
+      location_flag: 'Hangar',
+    };
+    loadAllCharactersAssets.mockResolvedValue({
+      entries: [
+        {
+          characterId: 1,
+          name: 'A',
+          truncated: false,
+          assets: [
+            { item_id: 1, type_id: 587, quantity: 1, ...hangar },
+            {
+              item_id: 2,
+              type_id: 2048,
+              quantity: 3,
+              location_id: 1,
+              location_type: 'item',
+              location_flag: 'Cargo',
+            },
+          ],
+        },
+      ],
+      skipped: [],
+    });
+    const written: string[] = [];
+    configureClipboard(async (text) => {
+      written.push(text);
+    });
+    renderPanel({ controller: controller({ result: LIST_OUTCOME }) });
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Include ships' }));
+    expect(await screen.findByText('3 owned')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Appraisal/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Multibuy/ }));
+    expect(written).toEqual(['Civilian Gatling Railgun\t4']);
+  });
+
   it('disables Minus owned with a grant note without the assets permission', async () => {
     useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
     await seedGrant(1, []);
@@ -1739,7 +1783,7 @@ describe('AppraisalPanel — shopping list (#2868)', () => {
   it('shows Need with owned beneath, dims covered lines, and copies net quantities', async () => {
     await seedAssetsGrant();
     useAppraisalOwnedPref.setState({
-      value: { enabled: true, stationId: null, everywhere: false },
+      value: { ...DEFAULT_APPRAISAL_OWNED_PREF, enabled: true, everywhere: false },
       hydrated: true,
     });
     loadAllCharactersAssets.mockResolvedValue({
@@ -1788,7 +1832,7 @@ describe('AppraisalPanel — shopping list (#2868)', () => {
   it('counts stock held anywhere, containers included, under All locations', async () => {
     await seedAssetsGrant();
     useAppraisalOwnedPref.setState({
-      value: { enabled: true, stationId: null, everywhere: true },
+      value: { ...DEFAULT_APPRAISAL_OWNED_PREF, enabled: true, everywhere: true },
       hydrated: true,
     });
     loadAllCharactersAssets.mockResolvedValue({

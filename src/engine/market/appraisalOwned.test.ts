@@ -186,3 +186,33 @@ describe('subtractOwnedNeedFirst', () => {
     ]);
   });
 });
+
+describe('counting what ships hold', () => {
+  const lists = [
+    [
+      asset(587, 1, 1, 'station', 'Hangar', 20),
+      asset(2889, 2, 20, 'item', 'HiSlot0'),
+      asset(215, 400, 20, 'item', 'Cargo'),
+      asset(2456, 5, 20, 'item', 'DroneBay'),
+    ],
+  ];
+
+  it('adds fitted modules, cargo and drones when asked', () => {
+    for (const owned of [
+      ownedAtPlace(lists, 1, { includeShips: true }),
+      ownedAnywhere(lists, { includeShips: true }),
+    ]) {
+      expect([...owned]).toEqual([
+        [587, 1],
+        [2889, 2],
+        [215, 400],
+        [2456, 5],
+      ]);
+    }
+  });
+
+  it('leaves them out otherwise, keeping the hull', () => {
+    expect([...ownedAtPlace(lists, 1)]).toEqual([[587, 1]]);
+    expect([...ownedAnywhere(lists)]).toEqual([[587, 1]]);
+  });
+});

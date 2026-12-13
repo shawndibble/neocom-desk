@@ -64,7 +64,11 @@ export function useFittingExport(fitting: Fitting, cloneImplants: readonly numbe
       const ownedPref = useAppraisalOwnedPref.getState();
       const [, appraisalHubId] = await Promise.all([ownedPref.hydrate(), loadHubFor('appraisal')]);
       const appraisalHubStation = getTradeHub(appraisalHubId)?.stationId;
-      const { stationId: prefStation, everywhere } = useAppraisalOwnedPref.getState().value;
+      const {
+        stationId: prefStation,
+        everywhere,
+        includeShips,
+      } = useAppraisalOwnedPref.getState().value;
       const stationId = prefStation ?? appraisalHubStation;
       if (stationId === undefined) {
         setNotice(t('fittings.export.copyFailed'));
@@ -72,7 +76,9 @@ export function useFittingExport(fitting: Fitting, cloneImplants: readonly numbe
       }
       const { entries } = await loadAllCharactersAssets();
       const lists = entries.map((entry) => entry.assets);
-      const owned = everywhere ? ownedAnywhere(lists) : ownedAtPlace(lists, stationId);
+      const owned = everywhere
+        ? ownedAnywhere(lists, { includeShips })
+        : ownedAtPlace(lists, stationId, { includeShips });
       const hub = TRADE_HUBS.find((h) => h.stationId === stationId);
       const isStructure = lists.some((assets) =>
         assets.some((a) => a.location_type === 'other' && a.location_id === stationId)
