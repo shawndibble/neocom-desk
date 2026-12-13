@@ -110,6 +110,19 @@ describe('Quickbar (issue #7)', () => {
     expect(await screen.findByText(/No items yet/)).toBeInTheDocument();
   });
 
+  it('searches every Character’s assets for the item from the header ⋮', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderMarketRoute();
+    await user.type(await screen.findByRole('searchbox'), 'rift');
+    await user.click(await screen.findByText('Rifter'));
+
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Search assets' }));
+
+    await waitFor(() => expect(window.location.pathname).toBe('/assets/items'));
+    expect(window.location.search).toBe('?q=Rifter&cat=all&bp=any&chars=all');
+  });
+
   it('opens a ⋮ menu on a Quickbar row with Show info and Remove', async () => {
     const user = userEvent.setup({ delay: null });
     renderMarketRoute();
