@@ -41,14 +41,15 @@ function sampleKillmail(url: URL) {
     quantity_destroyed,
     singleton: 0,
   });
+  const killmailId = Number(/killmails\/(\d+)/.exec(url.pathname)?.[1]);
   return {
-    killmail_id: Number(/killmails\/(\d+)/.exec(url.pathname)?.[1]),
+    killmail_id: killmailId,
     killmail_time: '2026-12-12T20:14:00Z',
     solar_system_id: 30000142,
     victim: {
       character_id: SAMPLE_CHARACTERS[0]!.characterId,
       corporation_id: SRP_FIXTURE_CORPORATION_ID,
-      ship_type_id: 24702,
+      ship_type_id: killmailId === 131204551 ? 17715 : 24702,
       damage_taken: 48210,
       items: [
         item(2420, 27),

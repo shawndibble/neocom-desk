@@ -78,21 +78,28 @@ export function KillmailDialog({
             {t('travel.killReport.zkill')}
           </ExternalLink>
           {openFailed && <InlineError>{t('travel.pilot.recent.openFailed')}</InlineError>}
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            {fitting !== null && (
-              <Button
-                variant={actions ? 'ghost' : 'primary'}
-                className="whitespace-nowrap"
-                aria-disabled={stale || undefined}
-                onClick={() => {
-                  if (!stale) onOpenFit(fitting);
-                }}
-              >
-                {t('travel.pilot.recent.openInFittings')}
-              </Button>
-            )}
-            {actions}
-          </div>
+          {fitting !== null && (
+            <Button
+              variant={actions ? 'ghost' : 'primary'}
+              className="ml-auto whitespace-nowrap"
+              aria-disabled={stale || undefined}
+              onClick={() => {
+                if (!stale) onOpenFit(fitting);
+              }}
+            >
+              {t('travel.pilot.recent.openInFittings')}
+            </Button>
+          )}
+          {actions && (
+            <div
+              className={cx(
+                'flex justify-end gap-2 max-sm:w-full max-sm:[&>*]:flex-1',
+                fitting === null && 'ml-auto'
+              )}
+            >
+              {actions}
+            </div>
+          )}
         </div>
       }
     >

@@ -144,6 +144,7 @@ export const Killmail: Story = {
     await openClaim('Varro Kestane')(ctx);
     const body = within(ctx.canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByRole('button', { name: 'Open killmail' }));
+    await body.findByText('Fit and cargo', undefined, { timeout: 10000 });
   },
 };
 
