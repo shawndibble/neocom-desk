@@ -13,6 +13,7 @@ export interface ShipsAndPods {
 
 export interface RecentShipLoss {
   killmailId: number;
+  hash: string | undefined;
   time: number;
   shipTypeId: number | null;
   value: number | null;
@@ -47,6 +48,7 @@ export function summarizeSystemKills(
     .slice(0, rows)
     .map((kill) => ({
       killmailId: kill.killmailId,
+      hash: kill.hash,
       time: kill.time,
       shipTypeId: kill.victim?.shipTypeId ?? null,
       value: kill.value ?? null,

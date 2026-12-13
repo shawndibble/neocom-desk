@@ -20,7 +20,7 @@ import { useSrpOpChoices } from '@/features/fleets/useSrpFleetOps';
 import { OffDoctrineFileDialog } from './OffDoctrineFileDialog';
 import { MemberFileForm, type FileFormErrors } from './MemberFileForm';
 import { LostShipsList } from './LostShipsList';
-import { MemberKillmailModal } from './MemberKillmailModal';
+import { ClaimKillmailModal, MemberKillmailModal } from './MemberKillmailModal';
 import { useDoctrinePreview } from './useDoctrinePreview';
 import {
   esiKillmailLink,
@@ -117,6 +117,7 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
   } | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [killmailRow, setKillmailRow] = useState<LostRow | null>(null);
+  const [viewing, setViewing] = useState<MemberClaim | null>(null);
   const [refiling, setRefiling] = useState<{ claim: MemberClaim; error?: string } | null>(null);
   const [refileBusy, setRefileBusy] = useState(false);
   const fleetRef = useRef<HTMLInputElement>(null);
@@ -336,10 +337,18 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
           hullName={data.names.hull(detail.hullTypeId)}
           systemName={data.names.system(detail.solarSystemId)}
           onClose={() => setDetailId(null)}
+          onKillmail={() => setViewing(detail)}
           onRefile={() => {
             setRefiling({ claim: detail });
             setDetailId(null);
           }}
+        />
+      ) : null}
+      {viewing ? (
+        <ClaimKillmailModal
+          claim={viewing}
+          hullName={data.names.hull(viewing.hullTypeId)}
+          onClose={() => setViewing(null)}
         />
       ) : null}
       {killmailRow ? (

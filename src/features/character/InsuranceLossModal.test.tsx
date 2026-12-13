@@ -6,15 +6,15 @@ import { InsuranceLossModal } from './InsuranceLossModal';
 import type { PilotKillmail } from '@/lib/zkillboard';
 
 const history = vi.hoisted(() => vi.fn());
-const fit = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/zkillboard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/zkillboard')>()),
   fetchPilotKillmailHistory: history,
 }));
-vi.mock('@/features/travel/pilotKillmailFit', () => ({ loadKillmailFit: fit }));
-vi.mock('@/features/travel/KillmailBody', () => ({
-  KillmailBody: ({ entry }: { entry: PilotKillmail }) => <p>body {entry.killmailId}</p>,
+vi.mock('@/features/travel/KillmailDialog', () => ({
+  KillmailDialog: ({ request }: { request: { killmailId: number } }) => (
+    <p>killmail {request.killmailId}</p>
+  ),
 }));
 vi.mock('@/sde/loadSde', () => ({ loadTypes: vi.fn(async () => ({})) }));
 
@@ -44,8 +44,6 @@ function renderModal(payoutDate = '2026-10-01T10:31:00Z') {
 
 beforeEach(() => {
   history.mockReset();
-  fit.mockReset();
-  fit.mockResolvedValue({ ok: false });
 });
 
 describe('InsuranceLossModal', () => {
@@ -56,7 +54,7 @@ describe('InsuranceLossModal', () => {
       reachesBackTo: null,
     });
     renderModal();
-    expect(await screen.findByText('body 2')).toBeTruthy();
+    expect(await screen.findByText('killmail 2')).toBeTruthy();
   });
 
   it('says so when no loss is near the payout', async () => {

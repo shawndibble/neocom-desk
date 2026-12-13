@@ -19,7 +19,24 @@ function messageOf(err: unknown): string | null {
   return err instanceof EsiError && err.message !== '' ? err.message : null;
 }
 
-export async function setWaypointsInGame(
+const queues = new Map<number, Promise<unknown>>();
+
+export function setWaypointsInGame(
+  characterId: number,
+  waypoints: readonly number[],
+  options: { clearOthers?: boolean } = {}
+): Promise<SetWaypointsResult> {
+  const run = (queues.get(characterId) ?? Promise.resolve()).then(() =>
+    sendInOrder(characterId, waypoints, options)
+  );
+  queues.set(
+    characterId,
+    run.catch(() => undefined)
+  );
+  return run;
+}
+
+async function sendInOrder(
   characterId: number,
   waypoints: readonly number[],
   { clearOthers = true }: { clearOthers?: boolean } = {}

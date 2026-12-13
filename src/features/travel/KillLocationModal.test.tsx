@@ -1,8 +1,9 @@
 import '@/i18n';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecentKillLocation, RecentKillView } from '@/engine/route/recentKills';
+import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 import { KillLocationModal } from './KillLocationModal';
 
 const { resolveNames, loadGroupNames } = vi.hoisted(() => ({
@@ -15,6 +16,7 @@ vi.mock('@/sde/loadSde', () => ({
   loadTypes: () =>
     Promise.resolve({
       '648': { name: 'Badger' },
+      '670': { name: 'Capsule' },
       '4306': { name: 'Tornado' },
       '22456': { name: 'Sabre' },
       '2921': { name: '800mm Repeating Cannon' },
@@ -56,15 +58,20 @@ function location(
   };
 }
 
-const crowd = Array.from({ length: 20 }, (_, i) => ({
-  shipTypeId: 4306,
-  weaponTypeId: 2921,
-  characterId: 1000 + i,
-  ...(i === 17 ? { finalBlow: true } : {}),
-}));
+const openInfo = vi.fn();
+let release = () => {};
 
 describe('KillLocationModal', () => {
+  afterEach(() => release());
+
   beforeEach(() => {
+    openInfo.mockReset();
+    release = registerEntityInfoNavigator({
+      open: openInfo,
+      close: vi.fn(),
+      back: vi.fn(),
+      setTab: vi.fn(),
+    });
     vi.useRealTimers();
     resolveNames.mockReset();
     loadGroupNames.mockReset();
@@ -98,7 +105,7 @@ describe('KillLocationModal', () => {
     expect(screen.getAllByText('Interdictor or HIC on the mail')).toHaveLength(2);
     expect(screen.getAllByText('Smartbombs involved')).toHaveLength(2);
     expect(resolveNames).toHaveBeenCalledTimes(1);
-    const rows = screen.getAllByRole('button', { expanded: false });
+    const rows = screen.getAllByRole('button', { name: /Name 10/ });
     expect(rows[0]).toHaveAccessibleName(/Name 101/);
   });
 
@@ -139,7 +146,7 @@ describe('KillLocationModal', () => {
     expect(screen.getByText('3 kills at 2 places')).toBeInTheDocument();
   });
 
-  it('expands a kill to its attackers, capped, with the final blow kept in view', async () => {
+  it('opens a kill on its killmail', async () => {
     const user = userEvent.setup({ delay: null });
     render(
       <KillLocationModal
@@ -147,18 +154,17 @@ describe('KillLocationModal', () => {
         onClose={() => undefined}
         title="Stargate (X) · Tama"
         zkillSystemId={1}
-        hulls={[{ groupId: 1201, kills: 1 }]}
-        locations={[location('Stargate (X)', [kill(1, 4, { attackers: crowd })])]}
+        hulls={[]}
+        locations={[location('Stargate (X)', [kill(1, 4)])]}
       />
     );
     await user.click(await screen.findByRole('button', { name: /Name 101/ }));
-    expect(await screen.findByText(/and 5 more/)).toBeInTheDocument();
-    expect(screen.getByText('Final blow')).toBeInTheDocument();
-    expect(screen.getByText('Name 1017')).toBeInTheDocument();
-    expect(screen.queryByText('Name 1019')).not.toBeInTheDocument();
+    expect(openInfo).toHaveBeenCalledWith({ kind: 'killmail', id: 1, hash: undefined });
   });
 
-  it("groups a pilot's ship and the pod after it on one row with the value summed", async () => {
+  it("lists a pilot's pod under the ship, each opening its own killmail", async () => {
+    const user = userEvent.setup({ delay: null });
+    const victim = { characterId: 101, corporationId: 200, allianceId: null };
     render(
       <KillLocationModal
         open
@@ -168,22 +174,20 @@ describe('KillLocationModal', () => {
         hulls={[]}
         locations={[
           location('Stargate (X)', [
-            kill(2, 7, {
-              victim: { characterId: 101, corporationId: 200, allianceId: null, shipTypeId: 4306 },
-              value: 10_000,
-            }),
-            kill(1, 8, {
-              victim: { characterId: 101, corporationId: 200, allianceId: null, shipTypeId: 648 },
-              value: 3_000_000,
-            }),
+            kill(2, 7, { victim: { ...victim, shipTypeId: 670 }, value: 10_000 }),
+            kill(1, 13, { victim: { ...victim, shipTypeId: 648 }, value: 3_000_000 }),
           ]),
         ]}
       />
     );
-    const row = await screen.findByRole('button', { name: /Name 101/ });
-    expect(row).toHaveTextContent('Badger + Tornado');
-    expect(row).toHaveTextContent('3M ISK');
-    expect(screen.getAllByRole('button', { expanded: false })).toHaveLength(1);
+    const ship = await screen.findByRole('button', { name: /Name 101/ });
+    const pod = screen.getByRole('button', { name: /Capsule/ });
+    expect(ship).toHaveTextContent('Badger');
+    expect(ship).toHaveTextContent('3M ISK');
+    expect(ship.parentElement).toContainElement(pod);
+    expect(pod).toHaveTextContent('10K ISK');
+    await user.click(pod);
+    expect(openInfo).toHaveBeenCalledWith({ kind: 'killmail', id: 2, hash: undefined });
   });
 
   it('leaves out a name that never resolved and invents nothing', async () => {

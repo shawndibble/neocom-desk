@@ -33,6 +33,7 @@ export function killInteractions(
           : t('interactions.kill.value', { value: formatIskCompact(k.value) }),
       characterId,
       to: killZkillUrl(k.killmailId),
+      killmailId: k.killmailId,
     });
   };
 

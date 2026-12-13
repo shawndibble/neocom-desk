@@ -24,6 +24,7 @@ const base = (killmailId: number, over: Partial<SrpClaim>): SrpClaim => ({
   killedAt: at(22, 21, 14),
   filedAt: at(22, 22, 2),
   state: 'pending',
+  killmailHash: 'c'.repeat(40),
   amount: 250_000_000,
   basis: { step: 'hull-fixed' },
   suggested: null,

@@ -164,6 +164,7 @@ import { seedCharacter } from '@/test/seed';
 import { useTimeFormat } from '@/lib/timeFormat';
 import { usePlayHours } from './systemInfo/playHours';
 import { PlaceInfoDialog } from './PlaceInfoDialog';
+import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 
 function renderPlace(id: number, onBack?: () => void) {
   return render(
@@ -272,10 +273,16 @@ describe('PlaceInfoDialog', () => {
     expect(await screen.findByText('412')).toBeInTheDocument();
     expect(screen.getByText('120')).toBeInTheDocument();
     expect(await screen.findAllByText('24h: 1')).toHaveLength(2);
-    expect(await screen.findByRole('link', { name: /Merlin/ })).toHaveAttribute(
-      'href',
-      'https://zkillboard.com/kill/11/'
-    );
+    const open = vi.fn();
+    const unregister = registerEntityInfoNavigator({
+      open,
+      close: vi.fn(),
+      back: vi.fn(),
+      setTab: vi.fn(),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: /Merlin/ }));
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ kind: 'killmail', id: 11 }));
+    unregister();
     expect(
       screen.getByRole('img', { name: /1 ship destroyed in the last 24 hours/ })
     ).toBeInTheDocument();

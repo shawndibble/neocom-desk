@@ -1,15 +1,19 @@
 import { ExternalLink } from '@/components/ui/ExternalLink';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Caret, LiveNote, TypeIcon, Spinner } from '@/components/ui';
+import { Button, LiveNote, TypeIcon, Spinner } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
+import { parseInstant } from '@/engine/esiInstant';
+import { groupVictimKills } from '@/engine/route/recentKills';
 import { resolveNames } from '@/features/character/names';
 import { cx } from '@/lib/cx';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHighlightParam } from '@/lib/useHighlightParam';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useScrollToRowKey } from '@/lib/useScrollToRowKey';
 import { formatIskCompact } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
+import { openKillmail } from '@/stores/entityInfoNavigator';
 import { formatTimestamp } from '@/lib/timestamp';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import {
@@ -21,9 +25,9 @@ import {
   type PilotKillmail,
   type PilotKillmailsResult,
 } from '@/lib/zkillboard';
-import { KillmailBody, type Expanded, type TypeLabel } from './KillmailBody';
-import { loadKillmailFit } from './pilotKillmailFit';
-import { useTypeLabel } from './useTypeLabel';
+import { useTypeLabel, type TypeLabel } from './useTypeLabel';
+
+const NO_NAMES: ReadonlyMap<number, string> = new Map();
 
 function nameIds(detail: KillmailDetail | null): number[] {
   const ids: number[] = [];
@@ -36,6 +40,18 @@ function nameIds(detail: KillmailDetail | null): number[] {
   return ids;
 }
 
+function groupPods(entries: readonly PilotKillmail[]): [PilotKillmail, ...PilotKillmail[]][] {
+  const losses = entries.map((entry) => ({
+    entry,
+    time: parseInstant(entry.detail?.time ?? undefined) ?? Number.NaN,
+    victim: entry.detail?.victimParty ?? undefined,
+  }));
+  return groupVictimKills(losses).map(([head, ...pods]) => [
+    head.entry,
+    ...pods.map((pod) => pod.entry),
+  ]);
+}
+
 export function PilotKillmailsSection({
   characterId,
   unknown = false,
@@ -44,67 +60,21 @@ export function PilotKillmailsSection({
   unknown?: boolean;
 }) {
   const { t } = useTranslation();
-  const [result, setResult] = useState<PilotKillmailsResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState<ReadonlyMap<number, Expanded>>(new Map());
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
-  const [names, setNames] = useState<ReadonlyMap<number, string>>(new Map());
+  const loadKillmails = useCallback(() => fetchPilotKillmails(characterId), [characterId]);
+  const result: PilotKillmailsResult | null =
+    useKeyedLoad(`${characterId}:${attempt}`, loadKillmails).data ?? null;
   const typeLabel = useTypeLabel();
-  const reading = useRef(new Set<number>());
   const headingId = useId();
   const highlightId = useHighlightParam();
   const listRef = useRef<HTMLUListElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchPilotKillmails(characterId).then((loaded) => {
-      if (!cancelled) setResult(loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [characterId, attempt]);
-
   const entries = result?.ok ? result.entries : [];
-  const detailOf = (entry: PilotKillmail): KillmailDetail | null => {
-    const read = expanded.get(entry.killmailId);
-    return (
-      entry.detail ?? (read !== undefined && read !== 'loading' && read.ok ? read.detail : null)
-    );
-  };
   useScrollToRowKey(listRef, highlightId, entries);
-  const idKey = [...new Set(entries.flatMap((entry) => nameIds(detailOf(entry))))].join(',');
+  const idKey = [...new Set(entries.flatMap((entry) => nameIds(entry.detail)))].join(',');
 
-  useEffect(() => {
-    if (idKey === '') return;
-    let cancelled = false;
-    void resolveNames(idKey.split(',').map(Number))
-      .then((resolved) => {
-        if (!cancelled) setNames(resolved);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [idKey]);
-
-  function toggle(entry: PilotKillmail) {
-    const id = entry.killmailId;
-    const opening = !open.has(id);
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (!opening || reading.current.has(id)) return;
-    reading.current.add(id);
-    setExpanded((current) => new Map(current).set(id, 'loading'));
-    void loadKillmailFit(entry).then((read) => {
-      if (!read.ok) reading.current.delete(id);
-      setExpanded((current) => new Map(current).set(id, read));
-    });
-  }
+  const loadNames = useCallback(() => resolveNames(idKey.split(',').map(Number)), [idKey]);
+  const names = useKeyedLoad(idKey === '' ? null : idKey, loadNames).data ?? NO_NAMES;
 
   const [resultRef, , holdFocus] = useRetryFocus<HTMLElement>(
     result === null ? 'busy' : result.ok ? 'ok' : 'failed',
@@ -142,7 +112,6 @@ export function PilotKillmailsSection({
             size="sm"
             onClick={() => {
               holdFocus();
-              setResult(null);
               setAttempt((n) => n + 1);
             }}
           >
@@ -157,18 +126,19 @@ export function PilotKillmailsSection({
           aria-labelledby={headingId}
           className="divide-y divide-line border border-line"
         >
-          {entries.map((entry) => (
-            <KillmailRow
-              key={entry.killmailId}
-              entry={entry}
-              detail={detailOf(entry)}
-              names={names}
-              typeLabel={typeLabel}
-              highlighted={entry.killmailId === highlightId}
-              isOpen={open.has(entry.killmailId)}
-              read={expanded.get(entry.killmailId)}
-              onToggle={() => toggle(entry)}
-            />
+          {groupPods(entries).map(([ship, ...pods]) => (
+            <li key={ship.killmailId}>
+              {[ship, ...pods].map((entry) => (
+                <KillmailRow
+                  key={entry.killmailId}
+                  entry={entry}
+                  names={names}
+                  typeLabel={typeLabel}
+                  highlighted={entry.killmailId === highlightId}
+                  nested={entry !== ship}
+                />
+              ))}
+            </li>
           ))}
         </ul>
       )}
@@ -183,28 +153,16 @@ export function PilotKillmailsSection({
 
 interface KillmailRowProps {
   entry: PilotKillmail;
-  detail: KillmailDetail | null;
   names: ReadonlyMap<number, string>;
   typeLabel: TypeLabel | null;
   highlighted: boolean;
-  isOpen: boolean;
-  read: Expanded | undefined;
-  onToggle: () => void;
+  nested: boolean;
 }
 
-function KillmailRow({
-  entry,
-  detail,
-  names,
-  typeLabel,
-  highlighted,
-  isOpen,
-  read,
-  onToggle,
-}: KillmailRowProps) {
+function KillmailRow({ entry, names, typeLabel, highlighted, nested }: KillmailRowProps) {
+  const { detail } = entry;
   const { t } = useTranslation();
   const timeZone = useTimeZone();
-  const panelId = useId();
   const dash = '—';
 
   function partyName(party: KillmailParty | null): string {
@@ -221,63 +179,73 @@ function KillmailRow({
   const other =
     detail === null ? null : entry.side === 'kill' ? detail.victimParty : detail.finalBlow;
   const time = detail?.time ? new Date(detail.time) : null;
+  const timestamp =
+    time === null || Number.isNaN(time.getTime()) ? dash : formatTimestamp(time, timeZone);
 
   return (
-    <li data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
+    <div data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
       <button
         type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        onClick={onToggle}
+        onClick={() => openKillmail(entry.killmailId, entry)}
         className={cx(
-          'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5 text-left text-sm md:min-h-0',
+          'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-2.5 text-left text-sm md:min-h-0',
+          nested ? 'pl-15.5' : 'pl-2.5',
           rowInteractiveClassName,
           focusRingInsetClassName
         )}
       >
-        <Caret expanded={isOpen} />
-        <span
-          className={cx(
-            'w-10 text-xs font-semibold uppercase',
-            entry.side === 'kill' ? 'text-success' : 'text-danger'
-          )}
-        >
-          {t(entry.side === 'kill' ? 'travel.pilot.recent.kill' : 'travel.pilot.recent.loss')}
-        </span>
-        <span className="text-xs text-text-dim tabular-nums">
-          {time === null || Number.isNaN(time.getTime()) ? dash : formatTimestamp(time, timeZone)}
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5">
+        {!nested && (
+          <>
+            <span
+              className={cx(
+                'w-10 text-xs font-semibold uppercase',
+                entry.side === 'kill' ? 'text-success' : 'text-danger'
+              )}
+            >
+              {t(entry.side === 'kill' ? 'travel.pilot.recent.kill' : 'travel.pilot.recent.loss')}
+            </span>
+            <span className="text-xs text-text-dim tabular-nums">{timestamp}</span>
+          </>
+        )}
+        <span className="flex min-w-0 items-center gap-1.5 max-sm:order-2">
           {shipTypeId !== null && <TypeIcon typeId={shipTypeId} size={32} width={20} height={20} />}
-          <span className="text-text">
+          <span className="text-accent">
             {shipTypeId === null || typeLabel === null ? dash : typeLabel(shipTypeId)}
           </span>
         </span>
-        <span className="text-text-dim">
-          {detail?.systemId == null ? dash : (names.get(detail.systemId) ?? `#${detail.systemId}`)}
-        </span>
-        <span className="min-w-0 flex-1 truncate max-sm:order-last max-sm:basis-full">
-          <span className="text-text-dim">
-            {t(
-              entry.side === 'kill' ? 'travel.pilot.recent.victim' : 'travel.pilot.recent.finalBlow'
-            )}{' '}
-          </span>
-          <span className="text-text">{partyName(other)}</span>
-        </span>
-        <span className="text-text tabular-nums">
+        {nested ? (
+          <span className="text-xs text-text-dim tabular-nums max-sm:order-2">{timestamp}</span>
+        ) : (
+          <>
+            <span className="text-text-dim max-sm:order-2">
+              {detail?.systemId == null
+                ? dash
+                : (names.get(detail.systemId) ?? `#${detail.systemId}`)}
+            </span>
+            <span className="min-w-0 flex-1 truncate max-sm:order-last max-sm:basis-full">
+              <span className="text-text-dim">
+                {t(
+                  entry.side === 'kill'
+                    ? 'travel.pilot.recent.victim'
+                    : 'travel.pilot.recent.finalBlow'
+                )}{' '}
+              </span>
+              <span className="text-text">{partyName(other)}</span>
+            </span>
+          </>
+        )}
+        <span
+          className={cx(
+            'ml-auto text-text tabular-nums',
+            nested ? 'max-sm:order-2' : 'max-sm:order-1'
+          )}
+        >
           {entry.value === null ? dash : formatIskCompact(entry.value)}
         </span>
+        {!nested && (
+          <span aria-hidden className="hidden max-sm:order-1 max-sm:block max-sm:basis-full" />
+        )}
       </button>
-      {isOpen && (
-        <KillmailBody
-          id={panelId}
-          className="border-t border-line bg-panel-2 px-3 py-2"
-          entry={entry}
-          detail={detail}
-          read={read}
-          typeLabel={typeLabel}
-        />
-      )}
-    </li>
+    </div>
   );
 }

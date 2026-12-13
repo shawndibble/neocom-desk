@@ -665,6 +665,7 @@ function parseRecentKill(entry: unknown): RecentKill | null {
   const position = parsePosition(isRecord(entry.victim) ? entry.victim.position : undefined);
   return {
     killmailId: entry.killmail_id,
+    ...(typeof zkb.hash === 'string' ? { hash: zkb.hash } : {}),
     time,
     locationId: finiteOrNull(zkb.locationID),
     attackers: Array.isArray(entry.attackers)

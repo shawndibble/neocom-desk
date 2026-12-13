@@ -1,15 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, TypeIcon } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { formatDuration } from '@/lib/duration';
-import { Caret } from '@/components/ui/Disclosure';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
 import {
-  ATTACKER_CAP,
-  capAttackers,
   groupVictimKills,
   type HullKillCount,
   minutesBefore,
@@ -18,47 +15,23 @@ import {
 } from '@/engine/route/recentKills';
 import { resolveNames } from '@/features/character/names';
 import { loadGroupNames } from '@/features/market/groupNames';
+import { NO_NAMES } from '@/lib/emptyCollections';
+import { idSetKey } from '@/lib/idSetKey';
 import { formatIskCompact } from '@/lib/isk';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { killZkillUrl, systemZkillUrl } from '@/lib/zkillboard';
-import { useTypeLabel } from './useTypeLabel';
+import { systemZkillUrl } from '@/lib/zkillboard';
+import { openKillmail } from '@/stores/entityInfoNavigator';
+import { useTypeLabel, type TypeLabel } from './useTypeLabel';
 
 const HULL_CHIPS = 4;
 
 function victimIds(kills: readonly RecentKillView[]): number[] {
-  return kills.flatMap((kill) => [
-    ...(kill.victim?.characterId != null ? [kill.victim.characterId] : []),
-    ...(kill.victim?.corporationId != null ? [kill.victim.corporationId] : []),
-    ...(kill.victim?.allianceId != null ? [kill.victim.allianceId] : []),
-  ]);
-}
-
-function attackerIds(kill: RecentKillView): number[] {
-  const { shown } = capAttackers(kill.attackers, ATTACKER_CAP);
-  return shown.flatMap((attacker) => [
-    ...(attacker.characterId !== undefined ? [attacker.characterId] : []),
-    ...(attacker.corporationId !== undefined ? [attacker.corporationId] : []),
-    ...(attacker.allianceId !== undefined ? [attacker.allianceId] : []),
-  ]);
-}
-
-function useNames(ids: readonly number[], enabled: boolean): ReadonlyMap<number, string> {
-  const [names, setNames] = useState<ReadonlyMap<number, string>>(new Map());
-  const key = [...new Set(ids)].sort((a, b) => a - b).join(',');
-  useEffect(() => {
-    if (!enabled || key === '') return;
-    let cancelled = false;
-    void resolveNames(key.split(',').map(Number))
-      .then((resolved) => {
-        if (cancelled) return;
-        setNames((previous) => new Map([...previous, ...resolved]));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [key, enabled]);
-  return names;
+  return kills.flatMap((kill) =>
+    [kill.victim?.characterId, kill.victim?.corporationId, kill.victim?.allianceId].filter(
+      (id): id is number => id != null
+    )
+  );
 }
 
 function Org({
@@ -87,126 +60,72 @@ function Tags({ kill }: { kill: RecentKillView }) {
   );
 }
 
-function AttackerList({
-  kill,
-  names,
-  typeLabel,
-}: {
-  kill: RecentKillView;
-  names: ReadonlyMap<number, string>;
-  typeLabel: (typeId: number) => string;
-}) {
+function useKillFacts(kill: RecentKillView, now: number): string {
   const { t } = useTranslation();
-  const { shown: capped, more } = capAttackers(kill.attackers, ATTACKER_CAP);
-  const shown = capped.filter(
-    (attacker) =>
-      attacker.shipTypeId !== undefined ||
-      attacker.weaponTypeId !== undefined ||
-      (attacker.characterId !== undefined && names.has(attacker.characterId))
-  );
-  const footnote =
-    more > 0
-      ? t('travel.kills.modal.attackersMore', { count: more })
-      : shown.length < kill.attackers.length
-        ? t('travel.kills.modal.attackersShown', {
-            shown: shown.length,
-            total: kill.attackers.length,
-          })
-        : null;
-  return (
-    <div className="bg-panel-2 px-3 pb-2 pt-1 pl-14 text-sm">
-      <ul className="space-y-2 sm:space-y-1">
-        {shown.map((attacker, index) => {
-          const pilot =
-            attacker.characterId === undefined ? undefined : names.get(attacker.characterId);
-          return (
-            <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-              {pilot !== undefined && (
-                <span className="font-medium text-text sm:w-44">{pilot}</span>
-              )}
-              {attacker.shipTypeId !== undefined && (
-                <span className="inline-flex items-center gap-1.5 text-text sm:w-40">
-                  <TypeIcon typeId={attacker.shipTypeId} size={32} className="size-5 rounded-xs" />
-                  {typeLabel(attacker.shipTypeId)}
-                </span>
-              )}
-              {attacker.weaponTypeId !== undefined && (
-                <span className="basis-full text-text-dim sm:basis-auto">
-                  {typeLabel(attacker.weaponTypeId)}
-                </span>
-              )}
-              {attacker.finalBlow && <Pill tone="accent">{t('travel.kills.modal.finalBlow')}</Pill>}
-              <span className="basis-full text-xs text-text-dim empty:hidden">
-                <Org
-                  corporationId={attacker.corporationId}
-                  allianceId={attacker.allianceId}
-                  names={names}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-1 text-xs text-text-dim">
-        {footnote !== null && <>{footnote} · </>}
-        <ExternalLink href={killZkillUrl(kill.killmailId)}>
-          {t('travel.kills.modal.killmail')}
-        </ExternalLink>
-      </p>
-    </div>
-  );
+  const time = formatDuration(minutesBefore(now, kill.time) * 60);
+  return `${t('travel.kills.modal.minutesAgo', { time })} · ${t('travel.kills.modal.attackers', {
+    count: kill.attackers.length,
+  })}`;
 }
 
-function attackerCount(group: readonly RecentKillView[]): number {
-  const everyone = group.flatMap((kill) => kill.attackers);
-  if (everyone.every((attacker) => attacker.characterId !== undefined)) {
-    return new Set(everyone.map((attacker) => attacker.characterId)).size;
-  }
-  return everyone.length;
+const killButtonClassName = cx(
+  'flex w-full flex-wrap gap-x-3 gap-y-1 pr-3 text-left',
+  rowInteractiveClassName,
+  focusRingInsetClassName
+);
+
+function PodRow({
+  kill,
+  typeLabel,
+  now,
+}: {
+  kill: RecentKillView;
+  typeLabel: TypeLabel;
+  now: number;
+}) {
+  const facts = useKillFacts(kill, now);
+  const shipTypeId = kill.victim?.shipTypeId;
+  return (
+    <button
+      type="button"
+      onClick={() => openKillmail(kill.killmailId, kill)}
+      className={cx(killButtonClassName, 'min-h-9 items-center py-1 pl-15 text-xs md:min-h-0')}
+    >
+      {shipTypeId != null && (
+        <TypeIcon typeId={shipTypeId} size={32} className="size-5 rounded-xs" />
+      )}
+      {shipTypeId != null && <span className="text-accent">{typeLabel(shipTypeId)}</span>}
+      <span className="ml-auto text-right tabular-nums text-text-dim">
+        {kill.value != null && (
+          <span className="text-text">{formatIskCompact(kill.value)} ISK · </span>
+        )}
+        {facts}
+      </span>
+    </button>
+  );
 }
 
 function KillRow({
   group,
-  victimNames,
+  names,
   typeLabel,
   now,
 }: {
-  group: readonly RecentKillView[];
-  victimNames: ReadonlyMap<number, string>;
-  typeLabel: (typeId: number) => string;
+  group: readonly [RecentKillView, ...RecentKillView[]];
+  names: ReadonlyMap<number, string>;
+  typeLabel: TypeLabel;
   now: number;
 }) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  const attackerNames = useNames(group.flatMap(attackerIds), expanded);
-  const names = useMemo(
-    () => new Map([...victimNames, ...attackerNames]),
-    [victimNames, attackerNames]
-  );
-  const first = group[0];
-  if (first === undefined) return null;
+  const [first, ...pods] = group;
+  const facts = useKillFacts(first, now);
   const shipTypeId = first.victim?.shipTypeId ?? null;
   const pilot = first.victim?.characterId == null ? undefined : names.get(first.victim.characterId);
-  const shipLine = group
-    .flatMap((kill) => (kill.victim?.shipTypeId == null ? [] : [typeLabel(kill.victim.shipTypeId)]))
-    .join(' + ');
-  const values = group.flatMap((kill) => (kill.value == null ? [] : [kill.value]));
-  const value =
-    values.length === 0 || values.length < group.length
-      ? null
-      : values.reduce((sum, v) => sum + v, 0);
-  const minutes = minutesBefore(now, Math.max(...group.map((kill) => kill.time)));
   return (
     <li className="border-b border-line last:border-b-0">
       <button
         type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-        className={cx(
-          'flex w-full flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2 text-left',
-          rowInteractiveClassName,
-          focusRingInsetClassName
-        )}
+        onClick={() => openKillmail(first.killmailId)}
+        className={cx(killButtonClassName, 'items-start py-2 pl-3')}
       >
         {shipTypeId !== null ? (
           <TypeIcon typeId={shipTypeId} size={64} className="mt-0.5 size-9 shrink-0 rounded-xs" />
@@ -214,25 +133,23 @@ function KillRow({
           <span className="size-9 shrink-0" aria-hidden />
         )}
         <span className="min-w-0 flex-1">
-          {pilot !== undefined && <span className="block font-semibold text-text">{pilot}</span>}
-          {shipLine !== '' && (
+          {pilot !== undefined && <span className="block font-semibold text-accent">{pilot}</span>}
+          {shipTypeId !== null && (
             <span
               className={
-                pilot === undefined ? 'block font-semibold text-text' : 'block text-text-dim'
+                pilot === undefined ? 'block font-semibold text-accent' : 'block text-text-dim'
               }
             >
-              {shipLine}
+              {typeLabel(shipTypeId)}
             </span>
           )}
         </span>
         <span className="shrink-0 text-right text-xs tabular-nums text-text-dim">
-          {value !== null && (
-            <span className="block font-medium text-text">{formatIskCompact(value)} ISK</span>
+          {first.value != null && (
+            <span className="block font-medium text-text">{formatIskCompact(first.value)} ISK</span>
           )}
-          {t('travel.kills.modal.minutesAgo', { time: formatDuration(minutes * 60) })} ·{' '}
-          {t('travel.kills.modal.attackers', { count: attackerCount(group) })}
+          {facts}
         </span>
-        <Caret expanded={expanded} />
         <span className="flex basis-full flex-wrap items-center gap-x-2 gap-y-1 pl-12 empty:hidden">
           <span className="text-xs text-text-dim empty:hidden">
             <Org
@@ -250,17 +167,9 @@ function KillRow({
           />
         </span>
       </button>
-      {expanded &&
-        group.map((kill) => (
-          <div key={kill.killmailId}>
-            {group.length > 1 && kill.victim?.shipTypeId != null && (
-              <p className="bg-panel-2 px-3 pt-2 pl-14 text-xs font-semibold uppercase tracking-widest text-text-dim">
-                {typeLabel(kill.victim.shipTypeId)}
-              </p>
-            )}
-            <AttackerList kill={kill} names={names} typeLabel={typeLabel} />
-          </div>
-        ))}
+      {pods.map((pod) => (
+        <PodRow key={pod.killmailId} kill={pod} typeLabel={typeLabel} now={now} />
+      ))}
     </li>
   );
 }
@@ -292,21 +201,14 @@ export function KillLocationModal({
     [locations]
   );
   const allKills = useMemo(() => ordered.flatMap((location) => location.kills), [ordered]);
-  const names = useNames(victimIds(allKills), open);
-  const hullGroups = useMemo(() => hulls.map((hull) => hull.groupId), [hulls]);
-  const [groupNames, setGroupNames] = useState<ReadonlyMap<number, string>>(new Map());
-  useEffect(() => {
-    if (!open || hullGroups.length === 0) return;
-    let cancelled = false;
-    void loadGroupNames(hullGroups)
-      .then((resolved) => {
-        if (!cancelled) setGroupNames(resolved);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [open, hullGroups]);
+  const namesKey = idSetKey(victimIds(allKills));
+  const loadNames = useCallback(() => resolveNames(namesKey.split(',').map(Number)), [namesKey]);
+  const names: ReadonlyMap<number, string> =
+    useKeyedLoad(open && namesKey !== '' ? namesKey : null, loadNames).data ?? NO_NAMES;
+  const groupKey = idSetKey(hulls.map((hull) => hull.groupId));
+  const loadGroups = useCallback(() => loadGroupNames(groupKey.split(',').map(Number)), [groupKey]);
+  const groupNames: ReadonlyMap<number, string> =
+    useKeyedLoad(open && groupKey !== '' ? groupKey : null, loadGroups).data ?? NO_NAMES;
 
   const total = t('travel.kills.modal.summary', { count: allKills.length });
   const chips = [
@@ -363,9 +265,9 @@ export function KillLocationModal({
             <ul>
               {groupVictimKills(location.kills).map((group) => (
                 <KillRow
-                  key={group[0]?.killmailId}
+                  key={group[0].killmailId}
                   group={group}
-                  victimNames={names}
+                  names={names}
                   typeLabel={typeLabel ?? ((id) => `#${id}`)}
                   now={now}
                 />

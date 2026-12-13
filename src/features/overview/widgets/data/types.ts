@@ -135,6 +135,7 @@ export interface TableRowModel {
   to?: string;
   detail?: RowDetailModel;
   info?: { typeId: number };
+  killmail?: { killmailId: number };
   badge?: string;
   turnIn?: TurnInRowModel;
 }

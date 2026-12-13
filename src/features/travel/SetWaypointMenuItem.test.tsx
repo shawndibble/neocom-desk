@@ -11,6 +11,12 @@ import { useWaypointDestination } from '@/stores/waypointDestination';
 const postAutopilotWaypointMock = vi.hoisted(() => vi.fn());
 vi.mock('@/esi/endpoints', () => ({ postAutopilotWaypoint: postAutopilotWaypointMock }));
 
+const planMock = vi.hoisted(() => vi.fn());
+vi.mock('./everyStep', () => ({
+  LOCATION_ENDPOINTS: ['getCharacterLocation'],
+  planEveryStep: planMock,
+}));
+
 import { SetWaypointMenuItem } from './SetWaypointMenuItem';
 
 const ONE = 91;
@@ -49,6 +55,11 @@ function openMenu(locationId = JITA_4_4) {
   fireEvent.contextMenu(screen.getByText('row'));
 }
 
+async function chooseDestinationOnly() {
+  await userEvent.click(screen.getByRole('menuitem', { name: /Set waypoint in game|Replace/ }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Destination only' }));
+}
+
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'onLine');
 });
@@ -69,11 +80,26 @@ describe('SetWaypointMenuItem', () => {
 
     const item = await screen.findByRole('menuitem', { name: 'Set waypoint in game' });
     await waitFor(() => expect(item).not.toHaveAttribute('aria-disabled'));
-    await userEvent.click(item);
+    await chooseDestinationOnly();
 
     expect(await screen.findByRole('status')).toHaveTextContent(`Destination set to ${PLACE}`);
     expect(postAutopilotWaypointMock.mock.calls).toEqual([
       [ONE, JITA_4_4, { clearOtherWaypoints: true }],
+    ]);
+  });
+
+  it('sends the route system by system from the submenu', async () => {
+    await seed([WAYPOINT_SCOPE, 'esi-location.read_location.v1']);
+    planMock.mockResolvedValue({ kind: 'route', waypoints: [30000144, JITA_4_4], cutOff: null });
+    openMenu();
+
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set waypoint in game' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Every waypoint' }));
+
+    await waitFor(() => expect(postAutopilotWaypointMock).toHaveBeenCalledTimes(2));
+    expect(postAutopilotWaypointMock.mock.calls.map((call) => call[1])).toEqual([
+      30000144,
+      JITA_4_4,
     ]);
   });
 
@@ -99,7 +125,7 @@ describe('SetWaypointMenuItem', () => {
     expect(await screen.findByRole('menuitem', { name: 'Set waypoint in game' })).toBeVisible();
     expect(screen.queryByRole('menuitem', { name: 'Add waypoint in game' })).toBeNull();
 
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Set waypoint in game' }));
+    await chooseDestinationOnly();
     expect(await screen.findByRole('menuitem', { name: 'Add waypoint in game' })).toBeVisible();
   });
 
@@ -157,7 +183,7 @@ describe('SetWaypointMenuItem', () => {
 
     const item = await screen.findByRole('menuitem', { name: 'Set waypoint in game' });
     await waitFor(() => expect(item).not.toHaveAttribute('aria-disabled'));
-    await userEvent.click(item);
+    await chooseDestinationOnly();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Waypoints not set: Character is not online'
@@ -168,7 +194,8 @@ describe('SetWaypointMenuItem', () => {
     await seed([WAYPOINT_SCOPE]);
     postAutopilotWaypointMock.mockRejectedValue(new TypeError('Failed to fetch'));
     openMenu();
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set waypoint in game' }));
+    await screen.findByRole('menuitem', { name: 'Set waypoint in game' });
+    await chooseDestinationOnly();
 
     expect(await screen.findByRole('alert')).toHaveTextContent("You're offline");
   });
@@ -182,7 +209,8 @@ describe('SetWaypointMenuItem', () => {
       })
     );
     openMenu();
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set waypoint in game' }));
+    await screen.findByRole('menuitem', { name: 'Set waypoint in game' });
+    await chooseDestinationOnly();
     expect(await screen.findByText('Setting waypoint…')).toBeInTheDocument();
 
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });

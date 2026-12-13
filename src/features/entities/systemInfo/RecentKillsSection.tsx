@@ -2,7 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { IskAmount } from '@/components/ui';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { formatAge } from '@/lib/age';
-import { killZkillUrl, systemZkillUrl } from '@/lib/zkillboard';
+import { systemZkillUrl } from '@/lib/zkillboard';
+import { openKillmail } from '@/stores/entityInfoNavigator';
+import { inlineLinkClassName } from '@/components/ui/controlStyles';
+import { cx } from '@/lib/cx';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
 import { loadTypes } from '@/sde/loadSde';
@@ -27,14 +30,14 @@ export function RecentKillsSection({ systemId }: { systemId: number }) {
                 key={row.killmailId}
                 className="flex items-baseline gap-3 border-t border-line py-1.5 text-sm first:border-t-0"
               >
-                <ExternalLink
-                  variant="inline"
-                  href={killZkillUrl(row.killmailId)}
-                  className="min-w-0 flex-1 truncate"
+                <button
+                  type="button"
+                  onClick={() => openKillmail(row.killmailId, row)}
+                  className={cx(inlineLinkClassName, 'min-w-0 flex-1 truncate text-left')}
                 >
                   {(row.shipTypeId !== null && types?.[String(row.shipTypeId)]?.name) ||
                     t('placeInfo.system.unknownShip')}
-                </ExternalLink>
+                </button>
                 {row.value !== null && (
                   <span className="tabular-nums">
                     <IskAmount value={row.value} decimals={0} />

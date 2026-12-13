@@ -7,6 +7,7 @@ import { createSrpMemberFixture } from '@/storybook/srpMemberFixture';
 import { MemberSrp } from './MemberSrp';
 import { setSrpMemberBackendOverride, type SrpMemberBackend } from './srpMemberBackend';
 import { esiKillmailLink } from './srpMemberModel';
+import { getKillmail } from '@/esi/endpoints';
 
 const granted = vi.hoisted(() => ({ value: true as boolean | undefined }));
 vi.mock('@/app/useGrantedScopes', () => ({ useEndpointsGranted: () => granted.value }));
@@ -22,11 +23,28 @@ vi.mock('@/features/character/typeNames', () => ({
       ])
     ),
 }));
+vi.mock('@/sde/loadSde', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sde/loadSde')>()),
+  loadFittingSlots: async () => ({ 2420: 'high', 519: 'low' }),
+  typeName: async (id: number) => `Hull ${id}`,
+  loadTypes: async () => ({}),
+}));
 vi.mock('@/sde/solarSystems', () => ({
   loadSolarSystemsById: async () => new Map([[30000142, { id: 30000142, name: 'Jita' }]]),
 }));
 
+vi.mock('@/esi/endpoints', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/esi/endpoints')>()),
+  getKillmail: vi.fn(),
+}));
+
 const HASH = 'c'.repeat(40);
+const item = (item_type_id: number, flag: number) => ({
+  item_type_id,
+  flag,
+  quantity_destroyed: 1,
+  singleton: 0,
+});
 let backend: SrpMemberBackend;
 let file: ReturnType<typeof vi.spyOn>;
 
@@ -42,6 +60,22 @@ function setup(options: Parameters<typeof createSrpMemberFixture>[1] = {}) {
 }
 
 beforeEach(() => {
+  vi.mocked(getKillmail).mockImplementation(
+    async (killmailId) =>
+      ({
+        data: {
+          killmail_id: killmailId,
+          killmail_time: '2026-12-12T20:14:00Z',
+          solar_system_id: 30000142,
+          victim: {
+            ship_type_id: 24702,
+            damage_taken: 100,
+            items: [item(2420, 27), item(2420, 28), item(519, 11), item(519, 12)],
+          },
+          attackers: [{ final_blow: true, ship_type_id: 17715, damage_done: 100 }],
+        },
+      }) as unknown as Awaited<ReturnType<typeof getKillmail>>
+  );
   granted.value = true;
   gate.value = { status: 'denied', reason: 'capability' };
 });
@@ -109,30 +143,30 @@ describe('MemberSrp', () => {
       const modal = await open();
       expect(await within(modal).findByText('Covered')).toBeTruthy();
       expect(within(modal).getByText('Killmail value')).toBeTruthy();
-      expect(await within(modal).findByText('2 · final blow Hull 17715')).toBeTruthy();
+      expect(await within(modal).findByText('Fit and cargo')).toBeTruthy();
       expect(file).not.toHaveBeenCalled();
     });
 
     it('marks doctrine and off-doctrine modules with accessible names, and warns once', async () => {
       setup({ doctrine: true });
       const modal = await open();
-      expect(await within(modal).findAllByRole('img', { name: 'Off doctrine' })).toHaveLength(1);
+      expect(await within(modal).findAllByText('Off doctrine')).not.toHaveLength(0);
       expect(within(modal).getAllByRole('img', { name: 'Doctrine' }).length).toBeGreaterThan(0);
-      expect(within(modal).getByText(/Fit checked against Hurricane - artillery/)).toBeTruthy();
       expect(
         within(modal).getByText(
-          '2 modules off doctrine. You can still file; an officer will see this.'
+          'Your fit differs from Hurricane - artillery, the nearest Doctrine Fit.'
         )
       ).toBeTruthy();
+      expect(within(modal).getByText('Missing modules')).toBeTruthy();
     });
 
     it('shows no marks and no off-doctrine line when the hull is not checked', async () => {
       setup();
       const modal = await open('Ferox');
       await within(modal).findByText('Covered');
-      expect(within(modal).queryByRole('img', { name: 'Off doctrine' })).toBeNull();
+      expect(within(modal).queryByText('Off doctrine')).toBeNull();
       expect(within(modal).queryByRole('img', { name: 'Doctrine' })).toBeNull();
-      expect(within(modal).queryByText(/off doctrine\./)).toBeNull();
+      expect(within(modal).queryByText('Missing modules')).toBeNull();
     });
 
     it.each([
@@ -301,7 +335,11 @@ describe('MemberSrp', () => {
     const claims = await screen.findByRole('table', { name: 'My SRP claims' });
     await userEvent.click(await within(claims).findByText('Cerberus'));
     expect(await screen.findByText('Waiting for an officer')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /View killmail/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'View killmail' }));
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
+    expect(await within(killmail).findByText('Fit and cargo')).toBeTruthy();
+    expect(within(killmail).getByText('Pending')).toBeTruthy();
+    await userEvent.click(within(killmail).getByRole('button', { name: 'Close' }));
     const dialog = screen.getByRole('dialog');
     expect(
       within(dialog)

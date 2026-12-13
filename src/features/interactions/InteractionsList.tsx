@@ -1,3 +1,4 @@
+import { openKillmail } from '@/stores/entityInfoNavigator';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from '@/components/ui/ExternalLink';
@@ -64,6 +65,20 @@ function RowBody({ row }: { row: Interaction }) {
 }
 
 function InteractionRow({ row }: { row: Interaction }) {
+  const { killmailId } = row;
+  if (killmailId !== undefined) {
+    return (
+      <li>
+        <button
+          type="button"
+          onClick={() => openKillmail(killmailId)}
+          className={cx(rowClassName, 'w-full text-left')}
+        >
+          <RowBody row={row} />
+        </button>
+      </li>
+    );
+  }
   if (/^https:\/\//.test(row.to)) {
     return (
       <li>

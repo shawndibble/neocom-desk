@@ -160,5 +160,6 @@ export function corpKillInteractions(kills: readonly CorpKill[], t: Translate): 
         : t('interactions.kill.value', { value: formatIskCompact(k.value) }),
     ...(k.srpPaid ? { state: 'interactions.state.srpPaid', stateTone: 'success' as const } : {}),
     to: killZkillUrl(k.killmailId),
+    killmailId: k.killmailId,
   }));
 }

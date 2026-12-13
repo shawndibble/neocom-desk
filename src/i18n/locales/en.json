@@ -760,8 +760,7 @@
         "title": "Killmail",
         "position": "{{n}} of {{count}}",
         "newer": "Newer loss",
-        "older": "Older loss",
-        "zkill": "View on zKillboard"
+        "older": "Older loss"
       },
       "price": "<isk/> ISK",
       "pricePartial": "≥ <isk/> ISK",
@@ -6601,10 +6600,6 @@
         "side": {
           "kill": "Kill",
           "loss": "Loss"
-        },
-        "detail": {
-          "when": "When",
-          "killmail": "Killmail"
         },
         "ships": {
           "col": {
@@ -19039,6 +19034,8 @@
   },
   "travel": {
     "killReport": {
+      "title": "Killmail",
+      "zkill": "View on zKillboard",
       "fitPrice": "Fit price",
       "damage": "Damage",
       "damageTaken": "{{amount}} damage taken",
@@ -19925,8 +19922,8 @@
           "insuranceEstimate": "Insurance (estimate)",
           "net": "Net loss",
           "dropped": "Of which {{value}} dropped as loot.",
-          "unpriced_one": "{{count}} item has no buy-now price here and counts as zero.",
-          "unpriced_other": "{{count}} items have no buy-now price here and count as zero.",
+          "unpriced_one": "{{names}} has no buy-now price here and counts as zero.",
+          "unpriced_other": "{{names}} have no buy-now price here and count as zero.",
           "abyssal_one": "{{count}} abyssal module isn't priced. Its value depends on its rolls, and a killmail doesn't record them. It's left out of the loss.",
           "abyssal_other": "{{count}} abyssal modules aren't priced. Their value depends on their rolls, and a killmail doesn't record them. They're left out of the loss.",
           "zkb": "zKillboard valued it at {{value}} when it died."
@@ -20169,11 +20166,9 @@
         "minutesAgo": "{{time}} ago",
         "attackers_one": "{{count}} attacker",
         "attackers_other": "{{count}} attackers",
-        "attackersShown": "{{shown}} of {{total}} attackers",
         "attackersMore_one": "and {{count}} more",
         "attackersMore_other": "and {{count}} more",
         "finalBlow": "Final blow",
-        "killmail": "Killmail on zKillboard",
         "systemOnZkill": "System on zKillboard"
       }
     },
@@ -20354,11 +20349,26 @@
       "dismissAction": "Dismiss",
       "dismissHint": "Hide this. You can grant it later in Settings → Permissions.",
       "done": "Waypoints set. Your client plans the path between them with its own settings.",
+      "everyAction": "Set every waypoint",
+      "everyOptions": "More waypoint options",
+      "everyOptionsForLeg": "More waypoint options for leg {{n}}",
+      "everyItem": "Every waypoint",
+      "destinationItem": "Destination only",
+      "everyDone": "Every waypoint set, so your client follows this route.",
+      "everyPartSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so set every waypoint again at {{system}} for the next part.",
+      "noLocation": "No waypoints set: EVE did not say which system the character is in.",
+      "noRouteData": "No waypoints set: the route data did not load. Try again.",
+      "noRoute": "No waypoints set: your route rules find no route there from the character's system.",
       "partSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so press again at {{system}} for the next part.",
       "cutOff": {
         "jump": "Waypoints set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "hole": "Waypoints set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "bridge": "Waypoints set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings."
+      },
+      "everyCutOff": {
+        "jump": "Every waypoint set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}.",
+        "hole": "Every waypoint set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}.",
+        "bridge": "Every waypoint set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}."
       },
       "nothing": {
         "jump": "No waypoints set: the trip leaves {{entrance}} by jump drive. Jump to {{exit}}, then set the rest from there.",
@@ -23117,35 +23127,21 @@
     }
   },
   "srpKillmail": {
-    "close": "Close",
     "file": "File claim",
     "covered": "Covered",
     "officerWillReview": "An officer will review your claim",
     "previewFailed": "Couldn't check this loss. You can still file it.",
     "openFailed": "Couldn't open this killmail. Close this and try again.",
-    "offDoctrine_one": "{{count}} module off doctrine. You can still file; an officer will see this.",
-    "offDoctrine_other": "{{count}} modules off doctrine. You can still file; an officer will see this.",
-    "offDoctrineMissing": "Your fit is missing doctrine modules. You can still file; an officer will see this.",
-    "checkedAgainst": "Fit checked against {{name}}",
-    "system": "System",
-    "lost": "Lost",
+    "claimed": "Payout",
+    "pays": "SRP pays",
+    "title": "Killmail · {{hull}}",
     "killmailValue": "Killmail value",
-    "hullFit": "Hull / fit",
-    "attackers": "Attackers",
-    "attackersFinalBlow": "{{count}} · final blow {{ship}}",
-    "fitFailed": "Couldn't load this fit",
-    "noFit": "Nothing was fitted",
-    "slot": {
-      "high": "High",
-      "medium": "Mid",
-      "low": "Low",
-      "rig": "Rig",
-      "subsystem": "Subsystem",
-      "drone": "Drones"
-    },
+    "hull": "Hull",
+    "fit": "Fit",
     "mark": {
       "doctrine": "Doctrine",
-      "off": "Off doctrine"
+      "off": "Off doctrine",
+      "offSome": "{{off}} of {{quantity}} off doctrine"
     },
     "openKillmail": "Open killmail",
     "appraisal": {

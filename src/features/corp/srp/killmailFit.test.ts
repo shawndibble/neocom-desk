@@ -1,74 +1,60 @@
 import { describe, expect, it } from 'vitest';
+import type { KillItemGroup, KillItemLine } from '@/engine/losses/killItems';
 import type { DoctrineCheckRecord } from '../srpTypes';
-import { fitGroups, offDoctrineCount, type FitItem } from './killmailFit';
+import { doctrineMarks } from './killmailFit';
 
-const item = (type: number, flag: number, qty = 1): FitItem => ({
-  item_type_id: type,
-  flag,
-  quantity_destroyed: qty,
+const line = (typeId: number, quantity = 1, charge?: KillItemLine): KillItemLine => ({
+  typeId,
+  quantity,
+  dropped: 0,
+  ...(charge && { charge }),
 });
-
-const ITEMS: FitItem[] = [
-  item(1, 27, 1),
-  item(1, 28, 1),
-  item(2, 19),
-  item(3, 11),
-  item(4, 92),
-  item(9, 87, 5),
-  item(8, 5, 100),
-  item(7, 27, 0),
-];
 
 const off = (extraModules: number[], extraRigs: number[] = []): DoctrineCheckRecord => ({
   status: 'off-doctrine',
   diff: { missingModules: [], extraModules, missingRigs: [], extraRigs },
 });
 
-describe('fitGroups', () => {
-  it('groups by slot, merges same types, and leaves cargo out', () => {
-    const groups = fitGroups(ITEMS, undefined);
-    expect(groups.map((g) => g.slot)).toEqual(['high', 'medium', 'low', 'rig', 'drone']);
-    expect(groups[0]!.lines).toEqual([{ typeId: 1, count: 2, mark: null }]);
-    expect(groups[4]!.lines).toEqual([{ typeId: 9, count: 5, mark: null }]);
+const launcher = line(1, 3, line(100, 3));
+const spare = line(1, 1);
+const rig = line(4, 2);
+const drone = line(9, 5);
+const cargo = line(8, 100);
+const GROUPS: KillItemGroup[] = [
+  { key: 'high', lines: [launcher, spare] },
+  { key: 'rig', lines: [rig] },
+  { key: 'drones', lines: [drone] },
+  { key: 'cargo', lines: [cargo] },
+];
+
+describe('doctrineMarks', () => {
+  it('marks nothing without a doctrine check', () => {
+    expect(doctrineMarks(GROUPS, undefined).size).toBe(0);
+    expect(doctrineMarks(GROUPS, { status: 'not-checked' }).size).toBe(0);
   });
 
-  it('marks no module when the hull is not checked', () => {
-    const groups = fitGroups(ITEMS, { status: 'not-checked' });
-    expect(groups.flatMap((g) => g.lines).every((l) => l.mark === null)).toBe(true);
-  });
-
-  it('marks a matched fit as doctrine, and never a drone', () => {
-    const groups = fitGroups(ITEMS, { status: 'matched', doctrineId: 'd' });
-    expect(groups[1]!.lines[0]!.mark).toBe('doctrine');
-    expect(groups[3]!.lines[0]!.mark).toBe('doctrine');
-    expect(groups[4]!.lines[0]!.mark).toBeNull();
-  });
-
-  it('marks the modules the diff calls extra as off doctrine, one by one', () => {
-    const groups = fitGroups(ITEMS, off([1, 3], [4]));
-    expect(groups[0]!.lines).toEqual([
-      { typeId: 1, count: 1, mark: 'off' },
-      { typeId: 1, count: 1, mark: 'doctrine' },
+  it('marks fitted modules and rigs only, never charges, drones or cargo', () => {
+    const marks = doctrineMarks(GROUPS, { status: 'matched' } as DoctrineCheckRecord);
+    expect([...marks]).toEqual([
+      [launcher, 0],
+      [spare, 0],
+      [rig, 0],
     ]);
-    expect(groups[1]!.lines[0]!.mark).toBe('doctrine');
-    expect(groups[2]!.lines[0]!.mark).toBe('off');
-    expect(groups[3]!.lines[0]!.mark).toBe('off');
   });
-});
 
-describe('fitGroups with a rack lookup', () => {
-  it('leaves out a loaded charge sitting in a slot flag, and keeps drones', () => {
-    const rackOf = (id: number) => ({ 1: 'high', 2: 'medium', 3: 'low', 4: 'rig' })[id];
-    const groups = fitGroups([...ITEMS, item(99, 27, 400)], undefined, rackOf);
-    expect(groups[0]!.lines).toEqual([{ typeId: 1, count: 2, mark: null }]);
-    expect(groups.at(-1)!.slot).toBe('drone');
+  it('never marks a charge listed on its own line', () => {
+    const loose: KillItemLine = { ...line(100, 20), isCharge: true };
+    const marks = doctrineMarks([{ key: 'high', lines: [loose] }], {
+      status: 'matched',
+    } as DoctrineCheckRecord);
+    expect(marks.has(loose)).toBe(false);
   });
-});
 
-describe('offDoctrineCount', () => {
-  it('counts extra modules and rigs', () => {
-    expect(offDoctrineCount(off([1, 3], [4]))).toBe(3);
-    expect(offDoctrineCount({ status: 'matched' })).toBe(0);
-    expect(offDoctrineCount(undefined)).toBe(0);
+  it('spends each extra module once, across lines of the same type', () => {
+    const marks = doctrineMarks(GROUPS, off([1, 1, 1, 1], [4]));
+    expect(marks.get(launcher)).toBe(3);
+    expect(marks.get(spare)).toBe(1);
+    expect(marks.get(rig)).toBe(1);
+    expect(doctrineMarks(GROUPS, off([1])).get(spare)).toBe(0);
   });
 });

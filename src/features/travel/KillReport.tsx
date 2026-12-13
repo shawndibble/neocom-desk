@@ -5,7 +5,7 @@ import { TypeIconLabel } from '@/components/TypeIconLabel';
 import { CharacterAvatar, ProgressBar, TypeIcon } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import type { ItemCount, KillItemGroup } from '@/engine/losses/killItems';
+import type { ItemCount, KillItemGroup, KillItemLine } from '@/engine/losses/killItems';
 import type { RecentKillAttacker } from '@/engine/route/recentKills';
 import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
@@ -17,9 +17,9 @@ import { cx } from '@/lib/cx';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useNow } from '@/lib/useNow';
 import type { KillmailDetail } from '@/lib/zkillboard';
-import type { TypeLabel } from './KillmailBody';
 import { PilotAffiliation } from './PilotAffiliation';
 import type { KillReportData } from './useKillReport';
+import type { TypeLabel } from './useTypeLabel';
 
 type Names = ReadonlyMap<number, string>;
 
@@ -98,7 +98,12 @@ export function KillHero({
             <span className="block text-xl font-semibold text-text tabular-nums">{fitPrice}</span>
           </p>
         )}
-        <div className="text-right text-sm tabular-nums">
+        <div
+          className={cx(
+            'text-sm tabular-nums',
+            fitPrice === undefined ? 'md:ml-auto md:text-right' : 'ml-auto text-right'
+          )}
+        >
           {systemName !== undefined && (
             <p>
               <SystemLink systemId={detail.systemId!}>{systemName}</SystemLink>{' '}
@@ -241,9 +246,11 @@ export function KillAttackers({
 export function KillItems({
   groups,
   typeLabel,
+  mark,
 }: {
   groups: readonly KillItemGroup[];
   typeLabel: TypeLabel;
+  mark?: (line: KillItemLine) => ReactNode;
 }) {
   const { t } = useTranslation();
   if (groups.length === 0) return null;
@@ -253,24 +260,29 @@ export function KillItems({
     if (key === 'other') return t('travel.killReport.other');
     return t(`fittings.list.rack.${key}`);
   };
-  const entry = ({ typeId, quantity, dropped }: ItemCount, nested = false) => (
+  const entry = (
+    { typeId, quantity, dropped }: ItemCount,
+    { nested = false, marked = null }: { nested?: boolean; marked?: ReactNode } = {}
+  ) => (
     <div
       className={cx(
         '-mx-1 rounded-xs px-1 py-0.5',
+        Boolean(marked) && 'flex items-center gap-2',
         nested && 'pl-6',
         dropped > 0 && 'bg-success/10'
       )}
     >
       <TypeIconLabel typeId={typeId}>
         <ItemInfoLink typeId={typeId}>{typeLabel(typeId)}</ItemInfoLink>
+        {quantity > 1 && <span className="text-text-dim"> x{formatCount(quantity)}</span>}
+        {dropped > 0 && (
+          <span className="text-success">
+            {' '}
+            · {t('travel.killReport.droppedCount', { quantity: formatCount(dropped) })}
+          </span>
+        )}
       </TypeIconLabel>
-      {quantity > 1 && <span className="text-text-dim"> x{formatCount(quantity)}</span>}
-      {dropped > 0 && (
-        <span className="text-success">
-          {' '}
-          · {t('travel.killReport.droppedCount', { quantity: formatCount(dropped) })}
-        </span>
-      )}
+      {marked}
     </div>
   );
   const anyDropped = groups.some(({ lines }) =>
@@ -288,8 +300,8 @@ export function KillItems({
           <ul>
             {lines.map((line, index) => (
               <li key={index}>
-                {entry(line)}
-                {line.charge && entry(line.charge, true)}
+                {entry(line, { marked: mark?.(line) })}
+                {line.charge && entry(line.charge, { nested: true })}
               </li>
             ))}
           </ul>

@@ -1,21 +1,11 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton, LiveNote, Modal, Spinner } from '@/components/ui';
-import { ExternalLink } from '@/components/ui/ExternalLink';
+import { IconButton } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { KillmailRef } from '@/engine/fittings/popularFits';
 import type { Fitting } from '@/engine/fittings/types';
-import type { TypeLabel } from '@/features/travel/KillmailBody';
-import { LossSummary, type LossPricing } from '@/features/travel/LossSummary';
-import { KillAttackers, KillHero, KillItems } from '@/features/travel/KillReport';
-import type { KillItemGroup } from '@/engine/losses/killItems';
-import { useKillReport } from '@/features/travel/useKillReport';
-import { loadKillmailFit } from '@/features/travel/pilotKillmailFit';
-import { useTypeLabel } from '@/features/travel/useTypeLabel';
-import { killZkillUrl, type KillmailDetail, type PilotKillmail } from '@/lib/zkillboard';
-import { useIsPhone } from '@/lib/useIsPhone';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
-import { cx } from '@/lib/cx';
+import { KillmailDialog } from '@/features/travel/KillmailDialog';
+import type { LossPricing } from '@/features/travel/LossSummary';
 
 interface PopularFitKillmailModalProps {
   killmails: readonly KillmailRef[];
@@ -33,23 +23,8 @@ export function PopularFitKillmailModal({
   onOpenFit,
 }: PopularFitKillmailModalProps) {
   const { t } = useTranslation();
-  const phone = useIsPhone();
   const [index, setIndex] = useState(0);
   const { killmailId, hash } = killmails[index];
-  const entry = useMemo(
-    (): PilotKillmail => ({ killmailId, hash, side: 'loss', value: null, detail: null }),
-    [killmailId, hash]
-  );
-  const load = useCallback(
-    () => loadKillmailFit(entry).then((result) => ({ of: entry.killmailId, result })),
-    [entry]
-  );
-  const shown = useKeptLoad(useKeyedLoad(String(killmailId), load)).data;
-  const read = shown?.result;
-  const stale = shown !== undefined && shown.of !== killmailId;
-  const typeLabel = useTypeLabel();
-
-  const fitting = read?.ok ? read.fitting : null;
 
   const stepper = killmails.length > 1 && (
     <div className="flex items-center gap-1">
@@ -72,76 +47,13 @@ export function PopularFitKillmailModal({
   );
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title={t('fittings.popular.killmail.title')}
+    <KillmailDialog
+      request={{ killmailId, hash }}
+      pricing={pricing}
+      fitPrice={fitPrice}
       titleActions={stepper || undefined}
-      placement={phone ? 'sheet-full' : 'wide'}
-      footer={
-        <div className="flex w-full items-center justify-between gap-3">
-          <ExternalLink href={killZkillUrl(killmailId)} className="text-xs">
-            {t('fittings.popular.killmail.zkill')}
-          </ExternalLink>
-          {fitting !== null && (
-            <Button
-              variant="primary"
-              aria-disabled={stale || undefined}
-              onClick={() => {
-                if (!stale) onOpenFit(fitting);
-              }}
-            >
-              {t('travel.pilot.recent.openInFittings')}
-            </Button>
-          )}
-        </div>
-      }
-    >
-      <div inert={stale} aria-busy={stale} className={cx(stale && 'opacity-50')}>
-        {read === undefined || typeLabel === null ? (
-          <Spinner block="page" label={t('travel.pilot.recent.fitLoading')} />
-        ) : !read.ok ? (
-          <LiveNote className="text-xs text-warning">{t('travel.pilot.recent.fitFailed')}</LiveNote>
-        ) : (
-          <KillmailReport
-            detail={read.detail}
-            items={read.items}
-            pricing={pricing}
-            fitPrice={fitPrice}
-            typeLabel={typeLabel}
-          />
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-function KillmailReport({
-  detail,
-  items,
-  pricing,
-  fitPrice,
-  typeLabel,
-}: {
-  detail: KillmailDetail;
-  items: readonly KillItemGroup[];
-  pricing: LossPricing;
-  fitPrice: ReactNode;
-  typeLabel: TypeLabel;
-}) {
-  const report = useKillReport(detail);
-  return (
-    <div className="space-y-3">
-      <KillHero detail={detail} report={report} fitPrice={fitPrice} typeLabel={typeLabel} />
-      <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
-        <div className="min-w-0 space-y-4">
-          <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />
-          <LossSummary detail={detail} zkbValue={null} pricing={pricing} />
-        </div>
-        <div className="min-w-0">
-          <KillItems groups={items} typeLabel={typeLabel} />
-        </div>
-      </div>
-    </div>
+      onClose={onClose}
+      onOpenFit={onOpenFit}
+    />
   );
 }

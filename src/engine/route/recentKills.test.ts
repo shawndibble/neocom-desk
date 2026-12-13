@@ -345,26 +345,48 @@ describe('summarizeRecentKills kill lists', () => {
 });
 
 describe('groupVictimKills', () => {
-  const victim = (id: number) => ({
-    characterId: id,
-    corporationId: null,
-    allianceId: null,
-    shipTypeId: null,
-  });
-  const view = (id: number, time: string, pilot: number | null) => ({
+  const view = (id: number, time: string, pilot: number | null, shipTypeId = HURRICANE) => ({
     ...kill(id, time, null),
-    victim: pilot === null ? undefined : victim(pilot),
+    victim:
+      pilot === null
+        ? undefined
+        : { characterId: pilot, corporationId: null, allianceId: null, shipTypeId },
     bubble: false,
     smartbomb: false,
   });
 
   it("puts a pilot's ship and the pod that followed it in one group, ship first", () => {
     const groups = groupVictimKills([
-      view(2, '2026-09-30T05:20:30Z', 7),
+      view(2, '2026-09-30T05:26:00Z', 7, CAPSULE),
       view(1, '2026-09-30T05:20:00Z', 7),
       view(3, '2026-09-30T05:10:00Z', 8),
     ]);
     expect(groups.map((group) => group.map((k) => k.killmailId))).toEqual([[1, 2], [3]]);
+  });
+
+  it('gives a pod to the ship lost just before it, never to a later one', () => {
+    const groups = groupVictimKills([
+      view(3, '2026-09-30T05:22:00Z', 7),
+      view(2, '2026-09-30T05:20:30Z', 7, CAPSULE),
+      view(1, '2026-09-30T05:20:00Z', 7),
+    ]);
+    expect(groups.map((group) => group.map((k) => k.killmailId))).toEqual([[3], [1, 2]]);
+  });
+
+  it('never merges two ship losses, however close', () => {
+    const groups = groupVictimKills([
+      view(2, '2026-09-30T05:20:30Z', 7),
+      view(1, '2026-09-30T05:20:00Z', 7),
+    ]);
+    expect(groups).toHaveLength(2);
+  });
+
+  it('leaves a pod with no ship loss in reach on its own', () => {
+    const groups = groupVictimKills([
+      view(2, '2026-09-30T05:40:00Z', 7, CAPSULE),
+      view(1, '2026-09-30T05:20:00Z', 7),
+    ]);
+    expect(groups).toHaveLength(2);
   });
 
   it('keeps the same pilot dying again much later as a separate group', () => {

@@ -15,6 +15,7 @@ export interface ClaimColumnsContext {
   onType: (killmailId: number, text: string) => void;
   onApprove: (claim: SrpClaim) => void;
   onReject: (claim: SrpClaim) => void;
+  onKillmail: (claim: SrpClaim) => void;
   onMarkPaid: (claim: SrpClaim) => void;
   onCopy: (claim: SrpClaim) => void;
   copiedId: number | null;
