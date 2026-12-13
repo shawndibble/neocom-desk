@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MenuGroup, MenuHint, MenuItem, Toast } from '@/components/ui';
-import { colonyTemplate } from '@/engine/pi/colonyTemplate';
+import { colonyTemplate, colonyTemplateJson } from '@/engine/pi/colonyTemplate';
 import type { CharacterPlanet, CharacterPlanetDetail } from '@/esi/endpoints';
 import { writeToClipboard } from '@/lib/clipboard';
 import { slugifyForFilename } from '@/lib/csv';
@@ -38,7 +38,7 @@ export function useColonyTemplate({
           planetTypeId: PLANET_TYPE_ID[planet.planet_type],
         })
       : null;
-  const json = template && JSON.stringify(template);
+  const json = template && colonyTemplateJson(template);
   const report = (failed: boolean) =>
     setCopy((prev) => ({ failed, count: (prev?.count ?? 0) + 1 }));
 

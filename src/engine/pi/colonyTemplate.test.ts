@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterPlanetDetail, PlanetPin } from '@/esi/endpoints';
 import { piFixture } from '@/sde/__fixtures__/pi';
 import sample from './__fixtures__/minerBiofuelsTemplate.json';
-import { colonyTemplate, type ColonyTemplateMeta } from './colonyTemplate';
+import { colonyTemplate, colonyTemplateJson, type ColonyTemplateMeta } from './colonyTemplate';
 
 const BIOFUELS = 2396;
 const BIOFUELS_SCHEMATIC = 134;
@@ -108,5 +108,23 @@ describe('colonyTemplate', () => {
   it('gives no template when the planet radius or a schematic is unknown', () => {
     expect(colonyTemplate(sampleColony(), pi, { ...meta, radiusKm: null })).toBeNull();
     expect(colonyTemplate(sampleColony(), piFixture({ schematics: {} }), meta)).toBeNull();
+  });
+
+  it('writes a whole-number diameter with a decimal point, as the client requires', () => {
+    const template = colonyTemplate(sampleColony(), pi, meta)!;
+    const json = colonyTemplateJson(template);
+    expect(json).toContain('"Diam":8160.0,');
+    expect(JSON.parse(json)).toEqual(template);
+  });
+
+  it('leaves a fractional diameter as it is, and the comment untouched', () => {
+    const template = colonyTemplate(sampleColony(), pi, {
+      ...meta,
+      comment: '"Diam":1',
+      radiusKm: 4000.25,
+    })!;
+    const json = colonyTemplateJson(template);
+    expect(json).toContain('"Diam":8000.5,');
+    expect(JSON.parse(json)).toEqual(template);
   });
 });
