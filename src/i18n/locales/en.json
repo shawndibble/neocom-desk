@@ -755,7 +755,6 @@
       "killmail": {
         "title": "Killmail",
         "position": "{{n}} of {{count}}",
-        "lost": "Lost {{age}}",
         "newer": "Newer loss",
         "older": "Older loss",
         "zkill": "View on zKillboard"
@@ -8599,7 +8598,7 @@
       "mail": "Couldn't load your mail",
       "assets": "Couldn't load your assets",
       "tax": "Couldn't load the tax ledger",
-      "overview": "Couldn't load the mining overview",
+      "overview": "Couldn't load your mining logs",
       "corpAssets": "Couldn't load the Corporation's assets",
       "corpJournal": "Couldn't load the Corporation's wallet journal",
       "corpDivisions": "Couldn't load the Corporation's wallet balances",
@@ -9473,7 +9472,7 @@
     "title": "Mining",
     "taxTab": "Tax",
     "surveyTab": "Survey",
-    "overviewTab": "Overview",
+    "logsTab": "Logs",
     "refresh": "Refresh",
     "reauthTitle": "Some characters need to log in again",
     "reauthAction": "Log in again with EVE Online",
@@ -18953,6 +18952,16 @@
     "unconfirmed": "The connection timed out. Check your EVE client to see if it opened."
   },
   "travel": {
+    "killReport": {
+      "fitPrice": "Fit price",
+      "damage": "Damage",
+      "damageTaken": "{{amount}} damage taken",
+      "items": "Fit and cargo",
+      "other": "Other",
+      "droppedKey": "Highlighted = dropped",
+      "droppedCount": "{{quantity}} dropped",
+      "attackers": "Attackers"
+    },
     "sovRaids": {
       "noAlliance": "This Character is in no alliance, so it has no space to defend.",
       "noSov": "Your alliance holds no sovereignty, so it has no skyhooks to defend.",
@@ -23192,6 +23201,7 @@
       "starMap": "Star Map"
     },
     "rules": {
+      "markedLine": "A tinted line with words: this one had the outcome",
       "planIt": "Plan it on a Blueprint picker Invent row",
       "accentText": "Accent text: clickable (entity links)",
       "inlineLink": "Solid underline at rest: link inside a sentence",
@@ -23280,6 +23290,9 @@
       "cardChevron": "A table's leading caret is hidden on a card, since the card is the tap target; this chevron stands in for it. A card that cannot open has none. Tap the sample."
     },
     "samples": {
+      "markedLine": "Heavy Missile Launcher II x6",
+      "markedOutcome": "2 dropped",
+      "plainLine": "Ballistic Control System II x3",
       "planItRow": "Invent · Parity Decryptor · 2 copies × 4 runs",
       "altActionRow": "Jita IV - Moon 4",
       "altActionButton": "Set waypoint",

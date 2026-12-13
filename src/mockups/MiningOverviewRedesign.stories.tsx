@@ -6,7 +6,7 @@ import { ROWS } from './miningOverviewRedesignFixtures';
 const meta = {
   title: 'mockups/MiningOverviewRedesign',
   tags: ['!manifest'],
-  parameters: { layout: 'fullscreen', shell: { path: '/mining/overview' } },
+  parameters: { layout: 'fullscreen', shell: { path: '/mining/logs' } },
 } satisfies Meta;
 
 export default meta;

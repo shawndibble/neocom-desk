@@ -36,7 +36,7 @@ function Board(): ReactNode {
   const cards: [WidgetModel, KindView][] = [
     [
       tile('yield', 'miningYield'),
-      emptyView('/mining', t('overview.widgets.miningYield.emptyLink')),
+      emptyView('/mining/logs', t('overview.widgets.miningYield.emptyLink')),
     ],
     [tile('survey', 'survey'), emptyView('/mining/survey', t('overview.widgets.survey.emptyLink'))],
     [

@@ -65,6 +65,26 @@ const { loadKillmailFitMock } = vi.hoisted(() => ({
   loadKillmailFitMock: vi.fn((): Promise<unknown> => new Promise(() => {})),
 }));
 vi.mock('@/market/prices', () => ({ getHubPrices: () => Promise.resolve(new Map()) }));
+vi.mock('@/features/character/names', () => ({
+  resolveNames: () =>
+    Promise.resolve(
+      new Map([
+        [1, 'Victim Vera'],
+        [2, 'Vera Corp'],
+        [3, 'Vera Alliance'],
+        [4, 'Second Sam'],
+        [5, 'Top Tara'],
+        [30000142, 'Jita'],
+      ])
+    ),
+}));
+vi.mock('@/sde/solarSystems', () => ({
+  lookupSolarSystem: () => Promise.resolve({ name: 'Jita', security: 0.9, regionId: 10000002 }),
+}));
+vi.mock('@/sde/loadMarketSde', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sde/loadMarketSde')>()),
+  loadMarketRegions: () => Promise.resolve([{ id: 10000002, name: 'The Forge' }]),
+}));
 vi.mock('@/features/abyssal/mutaplasmidData', () => ({ useMutaplasmidLookup: () => null }));
 vi.mock('@/features/travel/pilotKillmailFit', () => ({ loadKillmailFit: loadKillmailFitMock }));
 
@@ -141,7 +161,7 @@ function fit(key: string, count: number, extra: Partial<PopularFit> = {}): Popul
     key,
     count,
     lastSeen: null,
-    killmails: [{ killmailId: 1, hash: 'h1', time: null }],
+    killmails: [{ killmailId: 1, hash: 'h1' }],
     parts: {
       hullTypeId: 626,
       modules: [{ slot: 'high', slotIndex: 0, typeId: 100, state: 'active', chargeTypeId: 900 }],
@@ -233,6 +253,51 @@ describe('PopularFitsPanel', () => {
     );
   });
 
+  it('heads the killmail with the row price, not the loss total that counts cargo', async () => {
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: null,
+      items: [],
+      detail: {
+        time: null,
+        systemId: null,
+        victim: {
+          ship_type_id: 626,
+          items: [{ item_type_id: 900, flag: 5, quantity_destroyed: 500 }],
+        },
+        victimParty: { characterId: null, corporationId: null, shipTypeId: null },
+        finalBlow: null,
+      },
+    });
+    const hubPrices = vi.fn<PopularFitsSources['hubPrices']>().mockResolvedValue(
+      new Map([
+        [626, { sellMin: 200_000_000, buyMax: null }],
+        [100, { sellMin: 40_000_000, buyMax: null }],
+        [900, { sellMin: 1_000_000, buyMax: null }],
+        [500, { sellMin: 2_000_000, buyMax: null }],
+      ])
+    );
+    render(
+      <MemoryRouter>
+        <PopularFitsPanel
+          shipTypeId={626}
+          hullName="Vexor"
+          onOpen={vi.fn()}
+          sources={sources({
+            popularFits: () => Promise.resolve({ ok: true, fits: [fit('a', 1)] }),
+            hubPrices,
+          })}
+        />
+      </MemoryRouter>
+    );
+    await screen.findByText('251M');
+    fireEvent.click(screen.getByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect((await dialog.findByText('Fit price')).parentElement?.textContent).toMatch(
+      /^Fit price251M /
+    );
+  });
+
   it('sorts loss fits by hub price under Cheapest, a partial total last', async () => {
     const user = userEvent.setup();
     const hubPrices: PopularFitsSources['hubPrices'] = () =>
@@ -287,8 +352,8 @@ describe('PopularFitsPanel', () => {
       fits: [
         fit('a', 2, {
           killmails: [
-            { killmailId: 22, hash: 'b', time: new Date(Date.now() - 2.5 * DAY_MS).toISOString() },
-            { killmailId: 11, hash: 'a', time: null },
+            { killmailId: 22, hash: 'b' },
+            { killmailId: 11, hash: 'a' },
           ],
         }),
       ],
@@ -297,7 +362,6 @@ describe('PopularFitsPanel', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(onOpen).not.toHaveBeenCalled();
     expect(dialog.getByText('1 of 2')).toBeTruthy();
-    expect(dialog.getByText('Lost 2d ago')).toBeTruthy();
     const zkill = () => dialog.getByRole('link', { name: /zKillboard/ }).getAttribute('href');
     expect(zkill()).toBe('https://zkillboard.com/kill/22/');
     expect(loadKillmailFitMock).toHaveBeenLastCalledWith(
@@ -318,11 +382,12 @@ describe('PopularFitsPanel', () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
       fitting: { ...fitting, drones: [{ typeId: 500, quantity: 1, state: 'online' }] },
+      items: [],
       detail: {
         time: null,
         systemId: null,
         victim: { ship_type_id: 626, items: [] },
-        victimParty: null,
+        victimParty: { characterId: null, corporationId: null, shipTypeId: null },
         finalBlow: null,
       },
     });
@@ -341,15 +406,53 @@ describe('PopularFitsPanel', () => {
     );
   });
 
+  it('says who lost it, where, when and who did it, top damage first', async () => {
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: null,
+      items: [{ key: 'cargo', lines: [{ typeId: 626, quantity: 5, dropped: 3 }] }],
+      detail: {
+        time: '2026-10-01T10:30:00Z',
+        systemId: 30000142,
+        damageTaken: 900,
+        victim: { ship_type_id: 626 },
+        victimParty: { characterId: 1, corporationId: 2, allianceId: 3, shipTypeId: 626 },
+        finalBlow: null,
+        attackers: [
+          { characterId: 4, shipTypeId: 626, damage: 300 },
+          { characterId: 5, shipTypeId: 626, damage: 600, finalBlow: true },
+        ],
+      },
+    });
+    renderPanel({ ok: true, fits: [fit('a', 1)] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(await dialog.findByRole('link', { name: 'Victim Vera' })).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Vera Corp' })).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Vera Alliance' })).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Jita' })).toBeTruthy();
+    expect(dialog.getByText('900 damage taken')).toBeTruthy();
+    const attackers = within(dialog.getByRole('list', { name: 'Attackers' })).getAllByRole(
+      'listitem'
+    );
+    expect(attackers[0].textContent).toContain('Top Tara');
+    expect(attackers[0].textContent).toContain('Final blow');
+    expect(attackers[0].textContent).toContain('67%');
+    expect(attackers[1].textContent).toContain('Second Sam');
+    expect(dialog.getByText('· The Forge')).toBeTruthy();
+    expect(dialog.getByRole('group', { name: 'Cargo' }).textContent).toContain('x5 · 3 dropped');
+  });
+
   it('never opens the previous kill while the next one is still loading', async () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
       fitting: { name: 'Vexor', shipTypeId: 626, modules: [], drones: [], cargo: [] },
+      items: [],
       detail: {
         time: null,
         systemId: null,
         victim: { ship_type_id: 626, items: [] },
-        victimParty: null,
+        victimParty: { characterId: null, corporationId: null, shipTypeId: null },
         finalBlow: null,
       },
     });
@@ -358,8 +461,8 @@ describe('PopularFitsPanel', () => {
       fits: [
         fit('a', 2, {
           killmails: [
-            { killmailId: 22, hash: 'b', time: null },
-            { killmailId: 11, hash: 'a', time: null },
+            { killmailId: 22, hash: 'b' },
+            { killmailId: 11, hash: 'a' },
           ],
         }),
       ],

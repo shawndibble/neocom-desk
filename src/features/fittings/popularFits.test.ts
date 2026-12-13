@@ -38,7 +38,7 @@ describe('loadPopularFits', () => {
       ],
     });
     getKillmailMock.mockResolvedValue({
-      data: { killmail_id: 1, killmail_time: '2026-09-01T00:00:00Z', victim: VICTIM },
+      data: { killmail_id: 1, killmail_time: '2026-09-03T00:00:00Z', victim: VICTIM },
     });
 
     const result = await loadPopularFits(626, 0);
@@ -49,10 +49,10 @@ describe('loadPopularFits', () => {
       fits: [
         {
           count: 2,
-          lastSeen: '2026-09-02T00:00:00Z',
+          lastSeen: '2026-09-03T00:00:00Z',
           killmails: [
-            { killmailId: 2, hash: 'b', time: '2026-09-02T00:00:00Z' },
-            { killmailId: 1, hash: 'a', time: '2026-09-01T00:00:00Z' },
+            { killmailId: 1, hash: 'a' },
+            { killmailId: 2, hash: 'b' },
           ],
         },
       ],

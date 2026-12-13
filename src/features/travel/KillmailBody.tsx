@@ -10,7 +10,7 @@ import { FittingModuleList } from '@/features/fittings/FittingModuleList';
 import { fittingEditLocation } from '@/features/fittings/fittingRoutes';
 import { cx } from '@/lib/cx';
 import type { KillmailDetail, PilotKillmail } from '@/lib/zkillboard';
-import { LossSummary, type LossPricing } from './LossSummary';
+import { LossSummary } from './LossSummary';
 import type { KillmailFitResult } from './pilotKillmailFit';
 
 export type TypeLabel = (typeId: number) => string;
@@ -23,30 +23,19 @@ interface KillmailBodyProps {
   typeLabel: TypeLabel | null;
   className?: string;
   id?: string;
-  pricing?: LossPricing;
-  onOpenFit?: (fitting: Fitting) => void;
 }
 
-export function KillmailBody({
-  entry,
-  detail,
-  read,
-  typeLabel,
-  className,
-  id,
-  pricing,
-  onOpenFit,
-}: KillmailBodyProps) {
+export function KillmailBody({ entry, detail, read, typeLabel, className, id }: KillmailBodyProps) {
   const showLossSummary = entry.side === 'loss' && detail !== null;
   return (
     <div
       id={id}
       className={cx(className, showLossSummary && 'grid gap-x-4 gap-y-2 md:grid-cols-2')}
     >
-      <KillmailFit read={read} typeLabel={typeLabel} onOpenFit={onOpenFit} />
+      <KillmailFit read={read} typeLabel={typeLabel} />
       {showLossSummary && (
         <div className="min-w-0 border-t border-line pt-2 md:border-t-0 md:pt-0">
-          <LossSummary detail={detail} zkbValue={entry.value} pricing={pricing} />
+          <LossSummary detail={detail} zkbValue={entry.value} />
         </div>
       )}
     </div>
@@ -56,11 +45,9 @@ export function KillmailBody({
 function KillmailFit({
   read,
   typeLabel,
-  onOpenFit,
 }: {
   read: Expanded | undefined;
   typeLabel: TypeLabel | null;
-  onOpenFit?: (fitting: Fitting) => void;
 }) {
   const { t } = useTranslation();
   if (read === undefined || read === 'loading' || typeLabel === null) {
@@ -74,25 +61,16 @@ function KillmailFit({
   if (read.fitting === null) {
     return <p className="text-xs text-text-dim">{t('travel.pilot.recent.noFit')}</p>;
   }
-  return <FitView fitting={read.fitting} typeLabel={typeLabel} onOpenFit={onOpenFit} />;
+  return <FitView fitting={read.fitting} typeLabel={typeLabel} />;
 }
 
-function FitView({
-  fitting,
-  typeLabel,
-  onOpenFit,
-}: {
-  fitting: Fitting;
-  typeLabel: TypeLabel;
-  onOpenFit?: (fitting: Fitting) => void;
-}) {
+function FitView({ fitting, typeLabel }: { fitting: Fitting; typeLabel: TypeLabel }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
   async function openInFittings() {
-    if (onOpenFit) return onOpenFit(fitting);
     setBusy(true);
     setFailed(false);
     try {
