@@ -65,8 +65,8 @@ export const PI_TABS = definePageTabs('/planetary-industry', [
 ]);
 
 export const MINING_TABS = definePageTabs('/mining', [
-  { id: 'overview', labelKey: 'miningTax.overviewTab' },
   { id: 'tax', labelKey: 'miningTax.taxTab' },
+  { id: 'logs', labelKey: 'miningTax.logsTab' },
   { id: 'survey', labelKey: 'miningTax.surveyTab' },
 ]);
 
@@ -131,6 +131,7 @@ export const PAGE_LEGACY_LOCATIONS: Partial<
   '/corp/members': legacyCorpMembersLocation,
   '/corp/moons': legacyMoonsLocation,
   '/market': legacyMarketLocation,
+  '/mining': legacyMiningLocation,
   '/travel': legacyTravelLocation,
   '/industry': legacyIndustryLocation,
 };
@@ -159,6 +160,15 @@ function legacyIndustryLocation(
 ): { pathname: string; search: string } | null {
   return pathname === '/industry/records' || pathname === '/industry/records/'
     ? { pathname: tabPath(INDUSTRY_TABS, 'logs'), search }
+    : null;
+}
+
+function legacyMiningLocation(
+  pathname: string,
+  search: string
+): { pathname: string; search: string } | null {
+  return pathname.replace(/\/$/, '') === '/mining/overview'
+    ? { pathname: tabPath(MINING_TABS, 'logs'), search }
     : null;
 }
 

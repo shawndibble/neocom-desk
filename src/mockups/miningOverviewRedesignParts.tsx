@@ -391,7 +391,7 @@ export function ProposedMiningOverview({
   ];
 
   const tableExport = useTableExport({
-    surface: 'mining-overview',
+    surface: 'mining-logs',
     rows,
     columns: [
       { header: 'Date', value: (row: MockRow) => row.date },

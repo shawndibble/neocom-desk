@@ -19,7 +19,7 @@ const ORE_LINES = [
 ];
 
 const ORE_TABLE = 'Ore mined';
-const OVERVIEW_TABLE = 'Overview';
+const OVERVIEW_TABLE = 'Logs';
 
 const JITA_STATION_ID = 60003760;
 
@@ -88,7 +88,7 @@ async function seedMiningDay(page: Page): Promise<void> {
 }
 
 async function openYieldDetail(page: Page): Promise<void> {
-  await page.goto('./mining/overview');
+  await page.goto('./mining/logs');
 
   const day = page.locator(
     `table[aria-label="${OVERVIEW_TABLE}"] ` +

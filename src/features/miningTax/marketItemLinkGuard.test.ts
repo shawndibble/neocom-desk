@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 const ALLOWED = new Set<string>([
-  'src/features/miningTax/OverviewTab.tsx',
+  'src/features/miningTax/LogsTab.tsx',
   'src/features/miningTax/TaxTab.tsx',
   'src/features/miningTax/useTaxAttentionItems.tsx',
   'src/features/miningTax/useTaxColumns.tsx',

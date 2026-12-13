@@ -66,7 +66,7 @@ Everything around the feature pages: router and route table, the signed-in `Layo
 
 ### Legacy redirects (`src/app/legacyPaths.ts:8`)
 
-Prefix moves, carrying suffix, query (less dropped params) and hash, via history `replace`: `/wallet/loyalty` -> `/market/lp-store`; `/pilot-lookup` -> `/travel/pilot` (Pilot Lookup is a Travel tab again, `20261009-163837-pinned-rail-alerts-bell-pilot-lookup-back-under`); `/settings/shortcuts|faq|help` -> `/help/shortcuts|faq|support`; `/planetary-industry/advisor` -> `/planetary-industry/colonies` dropping `?system`. Elsewhere in `App.tsx`: `/skills` -> `/skills/plans`; `/bpc-contracts` -> Industry sourcing tab; a tabbed page's bare path or unknown segment -> default tab with `replace` and `tabRouteDefaulted` state (`src/app/TabRoute.tsx`). Mobile-tab values `/moon-mining` and `/fittings` stored by older builds are remapped (`src/lib/mobileTabs.ts:63`).
+Prefix moves, carrying suffix, query (less dropped params) and hash, via history `replace`: `/wallet/loyalty` -> `/market/lp-store`; `/pilot-lookup` -> `/travel/pilot` (Pilot Lookup is a Travel tab again, `20261009-163837-pinned-rail-alerts-bell-pilot-lookup-back-under`); `/settings/shortcuts|faq|help` -> `/help/shortcuts|faq|support`; `/planetary-industry/advisor` -> `/planetary-industry/colonies` dropping `?system`. Elsewhere in `App.tsx`: `/skills` -> `/skills/plans`; `/bpc-contracts` -> Industry sourcing tab; `/mining/overview` -> `/mining/logs`; a tabbed page's bare path or unknown segment -> default tab with `replace` and `tabRouteDefaulted` state (`src/app/TabRoute.tsx`). Mobile-tab values `/moon-mining` and `/fittings` stored by older builds are remapped (`src/lib/mobileTabs.ts:63`).
 
 ## Nav model (`src/app/navDestinations.ts`)
 
