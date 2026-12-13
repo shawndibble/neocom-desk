@@ -799,7 +799,7 @@ describe('miningYield (world)', () => {
     });
     const view = buildView('miningYield', { miningYield: empty }, ctx({ range: 7 }));
     expect(view.status.isEmpty).toBe(true);
-    expect(view.to).toBe('/mining');
+    expect(view.to).toBe('/mining/logs');
     expect(view.emptyLinkLabel).toBe('overview.widgets.miningYield.emptyLink');
   });
 });

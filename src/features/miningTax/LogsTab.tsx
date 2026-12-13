@@ -124,12 +124,12 @@ function dateRangeLabel(dates: readonly string[]): string {
   return first === last ? first : `${first} – ${last}`;
 }
 
-interface OverviewTabProps {
+interface LogsTabProps {
   tabBar: ReactNode;
   tabsId: string;
 }
 
-export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
+export function LogsTab({ tabBar, tabsId }: LogsTabProps) {
   const { t } = useTranslation();
   const showRefining = useMiningShowRefining((state) => state.value);
   const setShowRefining = useMiningShowRefining((state) => state.setValue);
@@ -403,7 +403,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
     [t, refining, sideWord, data]
   );
   const overviewExport = useTableExport({
-    surface: 'mining-overview',
+    surface: 'mining-logs',
     rows: visibleRows,
     columns: csvColumns,
   });
@@ -684,7 +684,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
                         resetLabel={t('miningTax.overview.resetColumnsAction')}
                       />
                       <TableActionsMenu
-                        name={t('miningTax.overviewTab')}
+                        name={t('miningTax.logsTab')}
                         tableExport={overviewExport}
                       />
                     </>
@@ -697,7 +697,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
                       rows={visibleRows}
                       rowKey={rowKey}
                       virtualize="auto"
-                      label={t('miningTax.overviewTab')}
+                      label={t('miningTax.logsTab')}
                       stackLayout="dense"
                       {...overviewSort}
                       onRowClick={(row) => setDetailKey(rowKey(row))}

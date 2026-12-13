@@ -635,7 +635,7 @@ nightly when both sources move to a newer build and opens an auto-merging PR.
   earlier, the Overview's 7-day pops window, ore lines per Miner and
   moon, the place line, the merged Payments and Activity ledgers) is
   `src/engine/corpTaxBook/bookSections.ts`.
-  The Overview tab is `OverviewTab.tsx` (totals chips, `NeedsYouQueue`, the
+  The Overview tab is `LogsTab.tsx` (totals chips, `NeedsYouQueue`, the
   moon schedule); a Miners table row opens that Miner's page; `OreLinesTable` is the ore
   make-up table the Miner and moon pages share. `corpBookFixture.ts` builds a
   whole book for the section pages' stories.

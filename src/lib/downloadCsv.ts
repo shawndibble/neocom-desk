@@ -55,7 +55,7 @@ export type CsvSurface =
   | 'production-log-items'
   | 'production-log-runs'
   | 'use-or-sell'
-  | 'mining-overview'
+  | 'mining-logs'
   | 'mining-tax'
   | 'mining-yield-ores'
   | 'mining-yield-refines'

@@ -307,7 +307,7 @@ describe('FaqPanel: New to EVE?', () => {
     const hrefOf = (name: string) =>
       screen.getByRole('link', { name: new RegExp(`^${name}$`) }).getAttribute('href');
     expect(hrefOf('Wallet › LP Store')).toBe('/wallet/lp-store');
-    expect(hrefOf('Mining')).toBe('/mining/overview');
+    expect(hrefOf('Mining')).toBe('/mining/logs');
     expect(hrefOf('Market › Appraisal')).toBe('/market/appraisal');
     expect(hrefOf('Contracts › Courier')).toBe('/contracts/search/courier');
     expect(hrefOf('Ships › Tree')).toBe('/ships/tree');

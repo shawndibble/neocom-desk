@@ -241,8 +241,8 @@ export async function openPersonalTax(
   const selected = (name: string) => page.getByRole('tab', { name, selected: true });
   await selected('Tax').waitFor();
   await seedPersonal(page, data);
-  await page.getByRole('tab', { name: 'Overview' }).click();
-  await selected('Overview').waitFor();
+  await page.getByRole('tab', { name: 'Survey' }).click();
+  await selected('Survey').waitFor();
   await page.getByRole('tab', { name: 'Tax' }).click();
   await selected('Tax').waitFor();
 }
