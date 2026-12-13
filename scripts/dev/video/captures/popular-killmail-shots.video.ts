@@ -70,7 +70,7 @@ const LOSSES = [0, 0, 0, 1].map((fit, index) => ({
     corporation_id: 98000001,
     alliance_id: 99000001,
     damage_taken: 48210,
-    items: FITS[fit],
+    items: [...FITS[fit], { item_type_id: 2410, flag: 5, quantity_dropped: 2, singleton: 0 }],
   },
   attackers: ATTACKERS,
   zkb: { hash: `hash${index}` },

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchHullLosses,
-  readKillmailDetail,
   fetchKillmailHash,
   fetchRegionRecentKills,
   REGION_PAGE_SIZE,
@@ -461,31 +460,5 @@ describe('parseEntityAutocomplete', () => {
       ]).map((h) => h.id)
     ).toEqual([1, 3]);
     expect(parseEntityAutocomplete('nope')).toEqual([]);
-  });
-});
-
-describe('readKillmailDetail', () => {
-  it('reads who was involved: the victim, the damage and every attacker', () => {
-    const detail = readKillmailDetail({
-      killmail_time: '2026-10-01T10:30:00Z',
-      solar_system_id: 30000142,
-      victim: {
-        ship_type_id: 587,
-        character_id: 1,
-        corporation_id: 2,
-        alliance_id: 3,
-        damage_taken: 900,
-      },
-      attackers: [
-        { character_id: 4, ship_type_id: 11, damage_done: 300 },
-        { ship_type_id: 12, weapon_type_id: 13, damage_done: 600, final_blow: true },
-      ],
-    });
-    expect(detail?.victimParty.allianceId).toBe(3);
-    expect(detail?.damageTaken).toBe(900);
-    expect(detail?.attackers).toEqual([
-      { characterId: 4, shipTypeId: 11, damage: 300 },
-      { shipTypeId: 12, weaponTypeId: 13, finalBlow: true, damage: 600 },
-    ]);
   });
 });

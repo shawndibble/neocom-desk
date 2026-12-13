@@ -1,57 +1,58 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
-import { CharacterAvatar, TypeIcon } from '@/components/ui';
+import { TypeIconLabel } from '@/components/TypeIconLabel';
+import { CharacterAvatar, ProgressBar, TypeIcon } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { capAttackers } from '@/engine/route/recentKills';
-import { AllianceLink, CharacterLink, CorporationLink, SystemLink } from '@/features/entities';
+import type { RecentKillAttacker } from '@/engine/route/recentKills';
+import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
+import { typeRenderUrl } from '@/lib/eveImages';
 import { formatCount } from '@/lib/formatCount';
+import { formatIskCompact } from '@/lib/isk';
+import { shareText } from '@/lib/share';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useNow } from '@/lib/useNow';
-import type { KillmailAttacker, KillmailDetail } from '@/lib/zkillboard';
+import type { KillmailDetail } from '@/lib/zkillboard';
 import type { TypeLabel } from './KillmailBody';
-import { ATTACKER_CAP, rankedAttackers, type KillReportData } from './useKillReport';
+import type { NetLossState } from './useNetLoss';
+import { PilotAffiliation } from './PilotAffiliation';
+import type { KillReportData } from './useKillReport';
 
 type Names = ReadonlyMap<number, string>;
 
-interface Affiliation {
-  corporationId?: number | null;
-  allianceId?: number | null;
-}
-
-function Organisations({ of, names }: { of: Affiliation; names: Names }) {
-  const corporation = of.corporationId == null ? undefined : names.get(of.corporationId);
-  const alliance = of.allianceId == null ? undefined : names.get(of.allianceId);
+function Affiliation({
+  of,
+  names,
+}: {
+  of: { corporationId?: number | null; allianceId?: number | null };
+  names: Names;
+}) {
+  const corporationId = of.corporationId ?? null;
+  const allianceId = of.allianceId ?? null;
   return (
-    <span className="block text-xs text-text-dim empty:hidden">
-      {corporation !== undefined && (
-        <CorporationLink id={of.corporationId!}>{corporation}</CorporationLink>
-      )}
-      {corporation !== undefined && alliance !== undefined && ' · '}
-      {alliance !== undefined && <AllianceLink id={of.allianceId!}>{alliance}</AllianceLink>}
-    </span>
+    <PilotAffiliation
+      className="text-xs text-text-dim [&>div]:flex-wrap"
+      row={{
+        corporationId,
+        corporationName: corporationId === null ? null : (names.get(corporationId) ?? null),
+        allianceId,
+        allianceName: allianceId === null ? null : (names.get(allianceId) ?? null),
+      }}
+    />
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className={eyebrowClassName}>{label}</dt>
-      <dd className="text-sm text-text tabular-nums">{children}</dd>
-    </div>
-  );
-}
-
-export function KillSummary({
+export function KillHero({
   detail,
   report: { names, place },
+  cost,
   typeLabel,
 }: {
   detail: KillmailDetail;
   report: KillReportData;
+  cost: NetLossState;
   typeLabel: TypeLabel;
 }) {
   const { t } = useTranslation();
@@ -61,54 +62,55 @@ export function KillSummary({
   const hullId = shipTypeId ?? detail.victim.ship_type_id;
   const pilot = characterId === null ? undefined : names.get(characterId);
   const time = detail.time === null ? null : new Date(detail.time);
-  const system = detail.systemId === null ? undefined : names.get(detail.systemId);
 
   return (
-    <div className="space-y-3 border-b border-line pb-3">
-      <div className="flex items-center gap-3">
-        <TypeIcon typeId={hullId} size={64} width={64} height={64} className="rounded-xs" />
-        {characterId !== null && <CharacterAvatar characterId={characterId} size="lg" />}
-        <div className="min-w-0">
-          {pilot !== undefined && (
-            <CharacterLink id={characterId!} className="block truncate font-semibold">
-              {pilot}
-            </CharacterLink>
+    <div className="-mx-3 -mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-panel-2 p-3">
+      <div className="flex shrink-0 gap-1.5">
+        <img
+          src={typeRenderUrl(hullId, 256)}
+          alt=""
+          crossOrigin="anonymous"
+          width={64}
+          height={64}
+          className="size-16 rounded-xs border border-line md:size-24"
+        />
+        {characterId !== null && (
+          <CharacterAvatar characterId={characterId} size="lg" className="md:size-24" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1 space-y-0.5">
+        {pilot !== undefined && (
+          <CharacterLink id={characterId!} className="block truncate text-base font-semibold">
+            {pilot}
+          </CharacterLink>
+        )}
+        <ItemInfoLink typeId={hullId}>{typeLabel(hullId)}</ItemInfoLink>
+        <Affiliation of={detail.victimParty} names={names} />
+      </div>
+      <div className="flex w-full items-end justify-between gap-4 md:w-auto md:flex-col md:items-end md:gap-2">
+        {cost.loss !== null && (
+          <p className="md:text-right">
+            <span className={eyebrowClassName}>{t('travel.killReport.lost')}</span>
+            <span className="block text-xl font-semibold text-danger tabular-nums">
+              {formatIskCompact(cost.loss.lost)} ISK
+            </span>
+          </p>
+        )}
+        <div className="text-right text-sm tabular-nums">
+          {detail.systemId !== null && place !== null && (
+            <p>
+              <SystemLink systemId={detail.systemId}>{place.name}</SystemLink>{' '}
+              <SecurityStatus security={place.security} />
+              {place.region && <span className="text-text-dim"> · {place.region}</span>}
+            </p>
           )}
-          <span className="block truncate text-sm text-text">{typeLabel(hullId)}</span>
-          <Organisations of={detail.victimParty} names={names} />
+          {time !== null && (
+            <p className="text-xs text-text-dim">
+              {formatTimestamp(time, zone)} · {formatAge(Math.max(0, now - time.getTime()), t)}
+            </p>
+          )}
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[2fr_2fr_1fr_1fr]">
-        <Fact label={t('travel.killReport.where')}>
-          {detail.systemId === null || system === undefined ? (
-            '—'
-          ) : (
-            <>
-              <SystemLink systemId={detail.systemId}>{system}</SystemLink>{' '}
-              {place && <SecurityStatus security={place.security} />}
-              <span className="block truncate text-xs text-text-dim">{place?.region}</span>
-            </>
-          )}
-        </Fact>
-        <Fact label={t('travel.killReport.when')}>
-          {time === null ? (
-            '—'
-          ) : (
-            <>
-              {formatTimestamp(time, zone)}
-              <span className="block text-xs text-text-dim">
-                {formatAge(Math.max(0, now - time.getTime()), t)}
-              </span>
-            </>
-          )}
-        </Fact>
-        <Fact label={t('travel.killReport.damageTaken')}>
-          {detail.damageTaken === undefined ? '—' : formatCount(detail.damageTaken)}
-        </Fact>
-        <Fact label={t('travel.killReport.attackers')}>
-          {formatCount(detail.attackers?.length ?? 0)}
-        </Fact>
-      </dl>
     </div>
   );
 }
@@ -119,58 +121,79 @@ function AttackerRow({
   typeLabel,
   damageTaken,
 }: {
-  attacker: KillmailAttacker;
+  attacker: RecentKillAttacker;
   names: Names;
   typeLabel: TypeLabel;
-  damageTaken: number | undefined;
+  damageTaken: number;
 }) {
   const { t } = useTranslation();
   const { characterId, shipTypeId, weaponTypeId, damage } = attacker;
   const pilot = characterId === undefined ? undefined : names.get(characterId);
-  const ship = shipTypeId === undefined ? undefined : typeLabel(shipTypeId);
-  const weapon =
-    weaponTypeId === undefined || weaponTypeId === shipTypeId ? undefined : typeLabel(weaponTypeId);
+  const item = (typeId: number) => <ItemInfoLink typeId={typeId}>{typeLabel(typeId)}</ItemInfoLink>;
+  const hasWeapon = weaponTypeId !== undefined && weaponTypeId !== shipTypeId;
   return (
-    <li className="flex items-center gap-2 border-b border-line/50 py-1.5 last:border-b-0">
-      {characterId === undefined ? (
-        <span className="size-8 shrink-0" aria-hidden="true" />
-      ) : (
-        <CharacterAvatar characterId={characterId} size="md" loading="lazy" />
-      )}
-      {shipTypeId !== undefined && (
-        <TypeIcon typeId={shipTypeId} size={32} width={32} height={32} className="rounded-xs" />
-      )}
-      <div className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-2 text-sm">
-          {pilot === undefined ? (
-            <span className="text-text">{ship ?? '—'}</span>
-          ) : (
-            <CharacterLink id={characterId!}>{pilot}</CharacterLink>
-          )}
-          {attacker.finalBlow && <Pill tone="accent">{t('travel.kills.modal.finalBlow')}</Pill>}
-        </span>
-        <span className="block text-xs text-text-dim">
-          {[pilot === undefined ? undefined : ship, weapon].filter(Boolean).join(' · ')}
-        </span>
-        <Organisations of={attacker} names={names} />
+    <li className="flex items-start gap-2.5 py-2">
+      <div className="relative mr-1 size-8 shrink-0">
+        {characterId !== undefined ? (
+          <CharacterAvatar characterId={characterId} size="md" loading="lazy" />
+        ) : (
+          shipTypeId !== undefined && (
+            <TypeIcon typeId={shipTypeId} size={64} width={32} height={32} />
+          )
+        )}
+        {characterId !== undefined && shipTypeId !== undefined && (
+          <TypeIcon
+            typeId={shipTypeId}
+            size={32}
+            width={18}
+            height={18}
+            className="absolute -right-1.5 -bottom-1.5 rounded-xs border border-line bg-panel"
+          />
+        )}
       </div>
-      {damage !== undefined && (
-        <div className="shrink-0 text-right text-sm text-text tabular-nums">
-          {formatCount(damage)}
-          {damageTaken !== undefined && damageTaken > 0 && (
-            <span className="block text-xs text-text-dim">
-              {Math.round((damage / damageTaken) * 100)}%
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-2">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
+            {pilot !== undefined && <CharacterLink id={characterId!}>{pilot}</CharacterLink>}
+            {attacker.finalBlow && <Pill tone="accent">{t('travel.kills.modal.finalBlow')}</Pill>}
+          </span>
+          {damage !== undefined && (
+            <span className="shrink-0 text-sm text-text tabular-nums">
+              {formatCount(damage)}
+              {damageTaken > 0 && (
+                <span className="ml-2 inline-block w-9 text-right text-xs text-text-dim">
+                  {shareText(damage, damageTaken)}
+                </span>
+              )}
             </span>
           )}
         </div>
-      )}
+        <div className="text-xs text-text-dim">
+          {shipTypeId !== undefined && item(shipTypeId)}
+          {shipTypeId !== undefined && hasWeapon && ' · '}
+          {hasWeapon && item(weaponTypeId)}
+        </div>
+        <Affiliation of={attacker} names={names} />
+        {damage !== undefined && damageTaken > 0 && (
+          <ProgressBar
+            decorative
+            label={t('travel.killReport.damage')}
+            value={damage}
+            max={damageTaken}
+            tone="danger"
+            size="xs"
+            surface="panel-2"
+            className="mt-1"
+          />
+        )}
+      </div>
     </li>
   );
 }
 
 export function KillAttackers({
   detail,
-  report: { names },
+  report: { shown, more, total, names },
   typeLabel,
 }: {
   detail: KillmailDetail;
@@ -178,21 +201,29 @@ export function KillAttackers({
   typeLabel: TypeLabel;
 }) {
   const { t } = useTranslation();
-  const ranked = rankedAttackers(detail);
-  if (ranked.length === 0) return null;
-  const { shown, more } = capAttackers(ranked, ATTACKER_CAP);
+  if (total === 0) return null;
+  const damageTaken = detail.damageTaken ?? 0;
   const heading = t('travel.killReport.attackers');
   return (
-    <section className="border-t border-line pt-3">
-      <h4 className={eyebrowClassName}>{heading}</h4>
-      <ul aria-label={heading}>
+    <section>
+      <div className="flex items-baseline justify-between gap-2">
+        <h4 className={eyebrowClassName}>
+          {heading} ({formatCount(total)})
+        </h4>
+        {damageTaken > 0 && (
+          <span className="text-xs text-text-dim tabular-nums">
+            {t('travel.killReport.damageTaken', { amount: formatCount(damageTaken) })}
+          </span>
+        )}
+      </div>
+      <ul aria-label={heading} className="divide-y divide-line">
         {shown.map((attacker, index) => (
           <AttackerRow
             key={index}
             attacker={attacker}
             names={names}
             typeLabel={typeLabel}
-            damageTaken={detail.damageTaken}
+            damageTaken={damageTaken}
           />
         ))}
       </ul>
@@ -201,6 +232,34 @@ export function KillAttackers({
           {t('travel.kills.modal.attackersMore', { count: more })}
         </p>
       )}
+    </section>
+  );
+}
+
+export function KillDrops({ detail, typeLabel }: { detail: KillmailDetail; typeLabel: TypeLabel }) {
+  const { t } = useTranslation();
+  const dropped = new Map<number, number>();
+  for (const item of detail.victim.items ?? []) {
+    const quantity = item.quantity_dropped ?? 0;
+    if (quantity > 0) {
+      dropped.set(item.item_type_id, (dropped.get(item.item_type_id) ?? 0) + quantity);
+    }
+  }
+  if (dropped.size === 0) return null;
+  const heading = t('travel.killReport.dropped');
+  return (
+    <section className="text-xs">
+      <h4 className={eyebrowClassName}>{heading}</h4>
+      <ul aria-label={heading}>
+        {[...dropped].map(([typeId, quantity]) => (
+          <li key={typeId}>
+            <TypeIconLabel typeId={typeId}>
+              <ItemInfoLink typeId={typeId}>{typeLabel(typeId)}</ItemInfoLink>
+            </TypeIconLabel>
+            <span className="text-success"> x{formatCount(quantity)}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

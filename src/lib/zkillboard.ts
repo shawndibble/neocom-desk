@@ -282,11 +282,9 @@ export interface KillmailParty {
   allianceId?: number | null;
 }
 
-export type KillmailAttacker = RecentKillAttacker & { damage?: number };
-
 export interface KillmailDetail {
   damageTaken?: number;
-  attackers?: KillmailAttacker[];
+  attackers?: RecentKillAttacker[];
   time: string | null;
   systemId: number | null;
   victim: KillmailVictim;
@@ -315,11 +313,6 @@ function readParty(value: Record<string, unknown>): KillmailParty {
   };
 }
 
-function readAttacker(value: Record<string, unknown>): KillmailAttacker {
-  const damage = finiteOrNull(value.damage_done);
-  return { ...parseAttacker(value), ...(damage === null ? {} : { damage }) };
-}
-
 export function readKillmailDetail(body: unknown): KillmailDetail | null {
   if (!isRecord(body) || !isRecord(body.victim)) return null;
   const victim = parseVictim(body.victim);
@@ -334,7 +327,9 @@ export function readKillmailDetail(body: unknown): KillmailDetail | null {
     victimParty: readParty(body.victim),
     finalBlow: finalBlow === undefined ? null : readParty(finalBlow),
     ...(damageTaken === null ? {} : { damageTaken }),
-    ...(attackers.length === 0 ? {} : { attackers: attackers.map(readAttacker) }),
+    ...(attackers.length === 0
+      ? {}
+      : { attackers: attackers.flatMap((attacker) => parseAttacker(attacker) ?? []) }),
   };
 }
 
@@ -644,6 +639,8 @@ function parseAttacker(value: unknown): RecentKillAttacker | null {
   if (corporationId !== null) attacker.corporationId = corporationId;
   if (allianceId !== null) attacker.allianceId = allianceId;
   if (value.final_blow === true) attacker.finalBlow = true;
+  const damage = finiteOrNull(value.damage_done);
+  if (damage !== null) attacker.damage = damage;
   return attacker;
 }
 

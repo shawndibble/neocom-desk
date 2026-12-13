@@ -18953,9 +18953,10 @@
   },
   "travel": {
     "killReport": {
-      "where": "Where",
-      "when": "When",
-      "damageTaken": "Damage taken",
+      "lost": "Lost",
+      "damage": "Damage",
+      "damageTaken": "{{amount}} damage taken",
+      "dropped": "Dropped",
       "attackers": "Attackers"
     },
     "sovRaids": {
