@@ -8,6 +8,7 @@ import { Caret } from '@/components/ui/Disclosure';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
 import {
+  ATTACKER_CAP,
   capAttackers,
   groupVictimKills,
   type HullKillCount,
@@ -22,7 +23,6 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { killZkillUrl, systemZkillUrl } from '@/lib/zkillboard';
 import { useTypeLabel } from './useTypeLabel';
 
-export const ATTACKER_CAP = 15;
 const HULL_CHIPS = 4;
 
 function victimIds(kills: readonly RecentKillView[]): number[] {

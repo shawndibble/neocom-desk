@@ -59,7 +59,7 @@ describe('groupPopularFits', () => {
       [3, [4, 3, 1]],
       [1, [2]],
     ]);
-    expect(fits[1].killmails).toEqual([{ killmailId: 2, hash: 'h2', time: null }]);
+    expect(fits[1].killmails).toEqual([{ killmailId: 2, hash: 'h2' }]);
   });
 
   it('ignores charges, cargo and the drone bay, and which slot a module sat in', () => {

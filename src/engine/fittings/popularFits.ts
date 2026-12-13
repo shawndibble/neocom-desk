@@ -14,7 +14,7 @@ export interface HullLoss {
 
 type ResolvedParts = Extract<LoadParts, { hullTypeId: number }>;
 
-export type KillmailRef = Pick<HullLoss, 'killmailId' | 'hash' | 'time'>;
+export type KillmailRef = Pick<HullLoss, 'killmailId' | 'hash'>;
 
 export interface PopularFit {
   key: string;
@@ -57,7 +57,7 @@ export function groupPopularFits(
     key,
     count: group.losses.length,
     lastSeen: group.losses.find((loss) => loss.time !== null)?.time ?? null,
-    killmails: group.losses.map(({ killmailId, hash, time }) => ({ killmailId, hash, time })),
+    killmails: group.losses.map(({ killmailId, hash }) => ({ killmailId, hash })),
     parts: group.parts,
   }));
   return fits.sort((a, b) => b.count - a.count);

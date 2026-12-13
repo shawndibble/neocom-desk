@@ -279,9 +279,12 @@ export interface KillmailParty {
   characterId: number | null;
   corporationId: number | null;
   shipTypeId: number | null;
+  allianceId?: number | null;
 }
 
 export interface KillmailDetail {
+  damageTaken?: number;
+  attackers?: RecentKillAttacker[];
   time: string | null;
   systemId: number | null;
   victim: KillmailVictim;
@@ -301,10 +304,12 @@ export type PilotKillmailsResult =
   { ok: true; entries: PilotKillmail[] } | { ok: false; reason: ZkillFailureReason };
 
 function readParty(value: Record<string, unknown>): KillmailParty {
+  const allianceId = finiteOrNull(value.alliance_id);
   return {
     characterId: finiteOrNull(value.character_id),
     corporationId: finiteOrNull(value.corporation_id),
     shipTypeId: finiteOrNull(value.ship_type_id),
+    ...(allianceId === null ? {} : { allianceId }),
   };
 }
 
@@ -314,12 +319,17 @@ export function readKillmailDetail(body: unknown): KillmailDetail | null {
   if (victim === null) return null;
   const attackers = Array.isArray(body.attackers) ? body.attackers.filter(isRecord) : [];
   const finalBlow = attackers.find((attacker) => attacker.final_blow === true) ?? attackers[0];
+  const damageTaken = finiteOrNull(body.victim.damage_taken);
   return {
     time: typeof body.killmail_time === 'string' ? body.killmail_time : null,
     systemId: finiteOrNull(body.solar_system_id),
     victim,
     victimParty: readParty(body.victim),
     finalBlow: finalBlow === undefined ? null : readParty(finalBlow),
+    ...(damageTaken === null ? {} : { damageTaken }),
+    ...(attackers.length === 0
+      ? {}
+      : { attackers: attackers.flatMap((attacker) => parseAttacker(attacker) ?? []) }),
   };
 }
 
@@ -629,6 +639,8 @@ function parseAttacker(value: unknown): RecentKillAttacker | null {
   if (corporationId !== null) attacker.corporationId = corporationId;
   if (allianceId !== null) attacker.allianceId = allianceId;
   if (value.final_blow === true) attacker.finalBlow = true;
+  const damage = finiteOrNull(value.damage_done);
+  if (damage !== null) attacker.damage = damage;
   return attacker;
 }
 
