@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { boundText, summarizeFilterValues, type ActiveFilter } from '@/components/ui';
 import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
+import type { JumpRange } from '@/engine/route/jumpRange';
 import { SPACE_KINDS, type SpaceKind } from '@/engine/space';
 import {
   DEFAULT_COURIER_FILTER,
@@ -90,23 +91,25 @@ export function activeCourierFilters(
       value: fromSystemName ?? `#${filter.fromSystemId}`,
       clear: (value) => ({ ...value, fromSystemId: null }),
     });
-  if (filter.maxPickupJumps.trim() !== '')
+  const rangeText = (range: JumpRange) =>
+    range === 'system' ? t('contractSearch.thisSystemOnly') : t(`jumpRange.option.${range}`);
+  if (filter.maxPickupJumps !== 'any')
     active.push({
       label: t('contractSearch.pickupRangeLabel'),
-      value: boundText(filter.maxPickupJumps, formatCount),
-      clear: (value) => ({ ...value, maxPickupJumps: '' }),
+      value: rangeText(filter.maxPickupJumps),
+      clear: (value) => ({ ...value, maxPickupJumps: 'any' }),
     });
   if (filter.toSystemId !== null)
     active.push({
       label: t('contractSearch.toSystemLabel'),
       value: toSystemName ?? `#${filter.toSystemId}`,
-      clear: (value) => ({ ...value, toSystemId: null, maxDeliveryJumps: '' }),
+      clear: (value) => ({ ...value, toSystemId: null, maxDeliveryJumps: 'system' }),
     });
-  if (filter.toSystemId !== null && filter.maxDeliveryJumps.trim() !== '')
+  if (filter.toSystemId !== null && filter.maxDeliveryJumps !== 'system')
     active.push({
       label: t('contractSearch.deliveryRangeLabel'),
-      value: boundText(filter.maxDeliveryJumps, formatCount),
-      clear: (value) => ({ ...value, maxDeliveryJumps: '' }),
+      value: rangeText(filter.maxDeliveryJumps),
+      clear: (value) => ({ ...value, maxDeliveryJumps: 'system' }),
     });
   if (filter.originRegionId !== null)
     active.push({

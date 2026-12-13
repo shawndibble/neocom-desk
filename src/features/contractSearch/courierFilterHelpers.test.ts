@@ -50,20 +50,20 @@ describe('activeCourierFilters', () => {
         maxCollateral: '1000000000',
         maxVolume: '12500',
         minDays: '3',
-        maxPickupJumps: '6',
+        maxPickupJumps: '5',
         overRate: 'hide',
         hideUncompletable: true,
       })
     ).toEqual([
       ['From system', 'Jita'],
-      ['Pickup Range', formatCount(6)],
+      ['Pickup Range', 'Within 5 jumps'],
       ['To system', 'Amarr'],
       ['From region', 'The Forge'],
       ['To region', 'Domain'],
       ['Destination space', 'Highsec, Lowsec'],
       ['Min reward', formatIskCompact(5_000_000)],
       ['Max collateral', formatIskCompact(1_000_000_000)],
-      ['Max volume (m³)', formatCount(12_500)],
+      ['Max m³', formatCount(12_500)],
       ['Min days', formatCount(3)],
       ['Pay vs going rate', 'Hide far above'],
       ['Hide risky routes', undefined],
@@ -86,6 +86,7 @@ describe('activeCourierFilters', () => {
 
   it('shows the Delivery Range only alongside a To system', () => {
     expect(pills({ maxDeliveryJumps: '3' })).toEqual([]);
+    expect(pills({ toSystemId: 30002187, maxDeliveryJumps: 'system' })).toHaveLength(1);
     expect(pills({ toSystemId: 30002187, maxDeliveryJumps: '3' }).map(([label]) => label)).toEqual([
       'To system',
       'Delivery Range',
@@ -110,8 +111,8 @@ describe('activeCourierFilters', () => {
       maxCollateral: '1',
       maxVolume: '2',
       minDays: '3',
-      maxPickupJumps: '4',
-      maxDeliveryJumps: '6',
+      maxPickupJumps: '3',
+      maxDeliveryJumps: '10',
     };
     const active = activeCourierFilters(filter, i18n.t, names);
     expect(active).toHaveLength(13);

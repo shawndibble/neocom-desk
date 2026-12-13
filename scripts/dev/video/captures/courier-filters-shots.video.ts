@@ -52,12 +52,17 @@ async function openCourier(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^From system/ }).waitFor();
 }
 
+async function pickRange(page: Page, label: string, option: string): Promise<void> {
+  await page.getByRole('combobox', { name: label }).click();
+  await page.getByRole('option', { name: option }).click();
+}
+
 async function pickToSystem(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^To system/ }).click();
   await page.getByRole('dialog', { name: 'To system' }).locator('input').fill('Amarr');
   await page.getByRole('option', { name: 'Amarr', exact: true }).click();
-  await page.getByRole('spinbutton', { name: 'Delivery Range' }).fill('3');
-  await page.getByRole('spinbutton', { name: 'Pickup Range' }).fill('5');
+  await pickRange(page, 'Delivery Range', 'Within 3 jumps');
+  await pickRange(page, 'Pickup Range', 'Within 5 jumps');
 }
 
 for (const [suffix, width, height] of [

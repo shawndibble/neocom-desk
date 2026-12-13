@@ -35,13 +35,24 @@ describe('parseStoredCourierFilter', () => {
   it('keeps a record saved before the max jumps to pickup existed, with no limit', () => {
     const older: Record<string, unknown> = { ...NARROWED };
     delete older.maxPickupJumps;
-    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: '' });
+    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: 'any' });
   });
 
   it('keeps a record saved before the Delivery Range existed, with no range', () => {
     const older: Record<string, unknown> = { ...NARROWED };
     delete older.maxDeliveryJumps;
-    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxDeliveryJumps: '' });
+    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxDeliveryJumps: 'system' });
+  });
+
+  it.each([
+    ['7', '10'],
+    ['0', 'system'],
+    ['', 'any'],
+  ])('moves a typed Pickup Range of %j to %s without losing the record', (typed, range) => {
+    expect(parseStoredCourierFilter({ ...NARROWED, maxPickupJumps: typed })).toEqual({
+      ...NARROWED,
+      maxPickupJumps: range,
+    });
   });
 
   it('keeps a record saved before From and To system existed', () => {

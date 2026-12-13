@@ -18,6 +18,9 @@ import {
   activeCourierFilters,
   type CourierUiFilter,
 } from '@/features/contractSearch/courierFilterHelpers';
+import { DELIVERY_RANGES, type DeliveryRange } from '@/features/contractSearch/courierFilterPref';
+import type { JumpRange } from '@/engine/route/jumpRange';
+import { JumpRangeSelect } from '@/features/route/JumpRangeControls';
 import { OVER_RATE_FILTERS, type OverRateFilter } from '@/features/contractSearch/overRateFilter';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { ROUTE_PREFERENCE_LABEL_KEYS, ROUTE_PREFERENCES } from '@/features/route/routePreferences';
@@ -59,6 +62,34 @@ function SystemField({
             />
           )
         }
+      />
+    </FilterField>
+  );
+}
+
+function RangeField({
+  label,
+  value,
+  defaultValue,
+  ranges,
+  onChange,
+}: {
+  label: string;
+  value: JumpRange;
+  defaultValue: JumpRange;
+  ranges?: readonly JumpRange[];
+  onChange: (range: JumpRange) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <FilterField captionInline label={label}>
+      <JumpRangeSelect
+        label={label}
+        value={value}
+        ranges={ranges}
+        systemLabel={t('contractSearch.thisSystemOnly')}
+        active={value !== defaultValue}
+        onChange={onChange}
       />
     </FilterField>
   );
@@ -229,10 +260,10 @@ export function CourierFilterBar({
             clearLabel={t('contractSearch.useCurrentSystem')}
             onChange={(fromSystemId) => setDraft({ ...draft, fromSystemId })}
           />
-          <NumericFilterField
+          <RangeField
             label={t('contractSearch.pickupRangeLabel')}
             value={draft.maxPickupJumps}
-            width="w-32"
+            defaultValue="any"
             onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
           />
           <SystemField
@@ -245,16 +276,17 @@ export function CourierFilterBar({
               setDraft({
                 ...draft,
                 toSystemId,
-                maxDeliveryJumps: toSystemId === null ? '' : draft.maxDeliveryJumps,
+                maxDeliveryJumps: toSystemId === null ? 'system' : draft.maxDeliveryJumps,
               })
             }
           />
           {draft.toSystemId !== null && (
-            <NumericFilterField
+            <RangeField
               label={t('contractSearch.deliveryRangeLabel')}
               value={draft.maxDeliveryJumps}
-              width="w-32"
-              onChange={(maxDeliveryJumps) => setDraft({ ...draft, maxDeliveryJumps })}
+              defaultValue="system"
+              ranges={DELIVERY_RANGES}
+              onChange={(range) => setDraft({ ...draft, maxDeliveryJumps: range as DeliveryRange })}
             />
           )}
           {surface === 'sheet' && spaceField(draft, setDraft)}

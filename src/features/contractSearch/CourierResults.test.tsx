@@ -648,7 +648,7 @@ describe('CourierResults To pickup column', () => {
         [30000142, 9],
       ]),
     });
-    renderPickup(IN_GAME, `/?courier.from=${AMARR_SYSTEM}&courier.maxPickup=0`);
+    renderPickup(IN_GAME, `/?courier.from=${AMARR_SYSTEM}&courier.maxPickup=system`);
     await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).toBeNull());
     expect(document.querySelector('tr[data-row-key="200"]')).not.toBeNull();
     const calls = vi.mocked(localJumpDistances).mock.calls;
@@ -684,20 +684,26 @@ describe('CourierResults To pickup column', () => {
     const user = userEvent.setup();
     renderBoard();
     await openFilters(user);
-    expect(await screen.findByRole('spinbutton', { name: 'Pickup Range' })).toBeInTheDocument();
-    expect(screen.queryByRole('spinbutton', { name: 'Delivery Range' })).toBeNull();
+    expect(await screen.findByRole('combobox', { name: 'Pickup Range' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Delivery Range' })).toBeNull();
   });
 
   it('shows the Delivery Range when a To system is set', async () => {
     const user = userEvent.setup();
     renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}`);
     await openFilters(user);
-    expect(await screen.findByRole('spinbutton', { name: 'Delivery Range' })).toBeEnabled();
+    await user.click(await screen.findByRole('combobox', { name: 'Delivery Range' }));
+    expect(screen.getByRole('option', { name: 'This system only' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Any distance' })).toBeNull();
   });
 
   it('keeps the saved system filters after following a reverse lane', async () => {
     const user = userEvent.setup();
-    const saved = { ...DEFAULT_COURIER_FILTER, toSystemId: AMARR_SYSTEM, maxPickupJumps: '0' };
+    const saved = {
+      ...DEFAULT_COURIER_FILTER,
+      toSystemId: AMARR_SYSTEM,
+      maxPickupJumps: 'system' as const,
+    };
     useCourierFilterPref.setState({ value: saved, hydrated: true });
     vi.mocked(localJumpDistances).mockResolvedValue({
       kind: 'known',
@@ -733,7 +739,7 @@ describe('CourierResults To pickup column', () => {
         [AMARR_SYSTEM, 9],
       ]),
     });
-    renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}&courier.maxPickup=0`);
+    renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}&courier.maxPickup=system`);
     await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull());
     const row = document.querySelector('tr[data-row-key="100"]') as HTMLElement;
     await user.click(within(row).getAllByRole('cell')[0]);

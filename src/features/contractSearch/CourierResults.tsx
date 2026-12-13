@@ -1,3 +1,9 @@
+import {
+  DEFAULT_JUMP_RANGE,
+  jumpRangeLimit,
+  snapJumpRange,
+  type JumpRange,
+} from '@/engine/route/jumpRange';
 import { useLocation } from 'react-router-dom';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
@@ -92,10 +98,12 @@ import {
   optionalEnumParam,
   optionalIdParam,
   textParam,
+  type UrlParamCodec,
 } from '@/lib/urlState';
 import {
   useCourierFilterPref,
   type StoredCourierFilter,
+  DELIVERY_RANGES,
 } from '@/features/contractSearch/courierFilterPref';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
@@ -121,6 +129,13 @@ function laneCount(rows: readonly CourierRouteRow[]): number {
   return keys.size + ungrouped;
 }
 
+function pickupRangeParam(): UrlParamCodec<JumpRange> {
+  return {
+    parse: (raw) => (raw === null ? DEFAULT_JUMP_RANGE : snapJumpRange(raw)),
+    serialize: (value) => (value === DEFAULT_JUMP_RANGE ? null : value),
+  };
+}
+
 const COURIER_FILTER_PARAMS = {
   'courier.q': textParam(),
   'courier.from': optionalIdParam(),
@@ -134,8 +149,8 @@ const COURIER_FILTER_PARAMS = {
   'courier.maxCollateral': textParam(),
   'courier.maxVolume': textParam(),
   'courier.minDays': textParam(),
-  'courier.maxPickup': textParam(),
-  'courier.maxDelivery': textParam(),
+  'courier.maxPickup': pickupRangeParam(),
+  'courier.maxDelivery': enumParam(DELIVERY_RANGES, 'system'),
   'courier.pref': optionalEnumParam(ROUTE_PREFERENCES),
 };
 const COURIER_SORT = { columnId: 'iskPerJump', direction: 'desc' } as const;
@@ -386,8 +401,8 @@ export function CourierResults({
   );
 
   const toSystemId = uiFilter.toSystemId;
-  const maxDeliveryJumps = parseNumeric(uiFilter.maxDeliveryJumps);
-  const deliveryOriginId = maxDeliveryJumps !== null && maxDeliveryJumps > 0 ? toSystemId : null;
+  const maxDeliveryJumps = jumpRangeLimit(uiFilter.maxDeliveryJumps);
+  const deliveryOriginId = uiFilter.maxDeliveryJumps === 'system' ? null : toSystemId;
   const deliveryOrigin = useMemo(
     () => ({ systemId: deliveryOriginId, loaded: true }),
     [deliveryOriginId]
@@ -411,7 +426,7 @@ export function CourierResults({
     [uiFilter, spaceKinds]
   );
 
-  const maxPickupJumps = parseNumeric(uiFilter.maxPickupJumps);
+  const maxPickupJumps = jumpRangeLimit(uiFilter.maxPickupJumps);
   const narrowToCompletable = useCallback(
     (candidates: readonly CourierRouteRow[]) =>
       uiFilter.hideUncompletable ? completableCourierRoutes(candidates) : [...candidates],
@@ -543,8 +558,8 @@ export function CourierResults({
     setUrlOnly({
       'courier.from': null,
       'courier.to': null,
-      'courier.maxPickup': '',
-      'courier.maxDelivery': '',
+      'courier.maxPickup': 'any',
+      'courier.maxDelivery': 'system',
       'courier.origin': row.destination.regionId,
       'courier.dest': row.origin.regionId,
     });

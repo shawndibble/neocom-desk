@@ -1,8 +1,20 @@
+import { JUMP_RANGES, snapJumpRange, type JumpRange } from '@/engine/route/jumpRange';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { SPACE_KINDS, isSpaceKind, type SpaceKind } from '@/engine/space';
 import { OVER_RATE_FILTERS, type OverRateFilter } from './overRateFilter';
 
 export const COURIER_FILTER_SETTING_KEY = 'contractSearchCourierFilter';
+
+export type DeliveryRange = Exclude<JumpRange, 'any'>;
+
+export const DELIVERY_RANGES: readonly DeliveryRange[] = JUMP_RANGES.filter(
+  (range) => range !== 'any'
+);
+
+function toDeliveryRange(raw: string): DeliveryRange {
+  const range = snapJumpRange(raw);
+  return range === 'any' ? 'system' : range;
+}
 
 export interface StoredCourierFilter {
   fromSystemId: number | null;
@@ -14,8 +26,8 @@ export interface StoredCourierFilter {
   maxCollateral: string;
   maxVolume: string;
   minDays: string;
-  maxPickupJumps: string;
-  maxDeliveryJumps: string;
+  maxPickupJumps: JumpRange;
+  maxDeliveryJumps: DeliveryRange;
 }
 
 export const DEFAULT_COURIER_FILTER: StoredCourierFilter = {
@@ -28,8 +40,8 @@ export const DEFAULT_COURIER_FILTER: StoredCourierFilter = {
   maxCollateral: '',
   maxVolume: '',
   minDays: '',
-  maxPickupJumps: '',
-  maxDeliveryJumps: '',
+  maxPickupJumps: 'any',
+  maxDeliveryJumps: 'system',
 };
 
 function isOverRateFilter(raw: unknown): raw is OverRateFilter {
@@ -58,8 +70,8 @@ export function parseStoredCourierFilter(raw: unknown): StoredCourierFilter | nu
     maxCollateral: r.maxCollateral,
     maxVolume: r.maxVolume,
     minDays: r.minDays,
-    maxPickupJumps: typeof r.maxPickupJumps === 'string' ? r.maxPickupJumps : '',
-    maxDeliveryJumps: typeof r.maxDeliveryJumps === 'string' ? r.maxDeliveryJumps : '',
+    maxPickupJumps: snapJumpRange(r.maxPickupJumps ?? ''),
+    maxDeliveryJumps: toDeliveryRange(r.maxDeliveryJumps ?? ''),
   };
 }
 
