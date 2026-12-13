@@ -162,7 +162,7 @@ describe('ItemDetailModal', () => {
         </MemoryRouter>
       );
       const link = await screen.findByRole('link', { name: 'Find in Assets' });
-      expect(link).toHaveAttribute('href', '/assets/items?chars=all&q=Rifter');
+      expect(link).toHaveAttribute('href', '/assets/items?q=Rifter&cat=all&bp=any&chars=all');
     } finally {
       await db.characters.clear();
     }

@@ -78,7 +78,7 @@ import { recordAttributes } from '@/features/abyssal/dynamicItems';
 import type { DynamicItemRecord } from '@/db';
 import { formatIsk, formatIskCompact, marketIskDecimals } from '@/lib/isk';
 import { formatCount } from '@/lib/formatCount';
-import { assetHref } from '@/features/assets/assetBrowseModel';
+import { assetsSearchHref } from '@/features/assets/assetsSearchHref';
 import { useOwnedAssetIndex } from '@/features/assets/useOwnedAssetIndex';
 import { useIsPhone } from '@/lib/useIsPhone';
 
@@ -562,7 +562,7 @@ function FindInAssetsLink({
   return (
     <p>
       <Link
-        to={assetHref(null, [], `?chars=all&q=${encodeURIComponent(itemName)}`)}
+        to={assetsSearchHref(itemName, true)}
         replace={replace}
         onClick={onNavigate}
         className={inlineLinkClassName}

@@ -117,7 +117,7 @@ describe('Quickbar (issue #7)', () => {
     await user.click(await screen.findByText('Rifter'));
 
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Search assets' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Find in Assets' }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/assets/items'));
     expect(window.location.search).toBe('?q=Rifter&cat=all&bp=any&chars=all');

@@ -811,7 +811,7 @@ export function Market() {
                             <DropdownMenuItem
                               onSelect={() => navigate(assetsSearchHref(selectedItem.name, true))}
                             >
-                              {t('market.contextMenu.searchAssets')}
+                              {t('market.itemDetail.findInAssets')}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
