@@ -36,6 +36,10 @@ describe('readKillmailDetail', () => {
       victim: { ship_type_id: 626, items: INLINE.victim.items },
       victimParty: { characterId: 900, corporationId: 901, shipTypeId: 626 },
       finalBlow: { characterId: 43, corporationId: 201, shipTypeId: 12 },
+      attackers: [
+        { characterId: 42, corporationId: 200, shipTypeId: 11 },
+        { characterId: 43, corporationId: 201, shipTypeId: 12, finalBlow: true },
+      ],
     });
   });
 

@@ -7,12 +7,13 @@ import type { KillmailRef } from '@/engine/fittings/popularFits';
 import type { Fitting } from '@/engine/fittings/types';
 import { KillmailBody } from '@/features/travel/KillmailBody';
 import type { LossPricing } from '@/features/travel/LossSummary';
+import { KillAttackers, KillSummary } from '@/features/travel/KillReport';
+import { useKillReport } from '@/features/travel/useKillReport';
 import { loadKillmailFit } from '@/features/travel/pilotKillmailFit';
 import { useTypeLabel } from '@/features/travel/useTypeLabel';
 import { killZkillUrl, type PilotKillmail } from '@/lib/zkillboard';
-import { formatAge } from '@/lib/age';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
-import { useNow } from '@/lib/useNow';
+import { cx } from '@/lib/cx';
 
 interface PopularFitKillmailModalProps {
   killmails: readonly KillmailRef[];
@@ -29,8 +30,7 @@ export function PopularFitKillmailModal({
 }: PopularFitKillmailModalProps) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
-  const { killmailId, hash, time } = killmails[index];
-  const now = useNow();
+  const { killmailId, hash } = killmails[index];
   const entry = useMemo(
     (): PilotKillmail => ({ killmailId, hash, side: 'loss', value: null, detail: null }),
     [killmailId, hash]
@@ -43,6 +43,9 @@ export function PopularFitKillmailModal({
   const read = shown?.result;
   const stale = shown !== undefined && shown.of !== killmailId;
   const typeLabel = useTypeLabel();
+
+  const detail = read?.ok ? read.detail : null;
+  const report = useKillReport(detail);
 
   const stepper = killmails.length > 1 && (
     <div className="flex items-center gap-1">
@@ -73,17 +76,13 @@ export function PopularFitKillmailModal({
       placement="medium"
     >
       <div className="space-y-3">
-        {time !== null && (
-          <p className="text-xs text-text-dim">
-            {t('fittings.popular.killmail.lost', {
-              age: formatAge(Math.max(0, now - Date.parse(time)), t),
-            })}
-          </p>
-        )}
-        <div inert={stale} aria-busy={stale} className={stale ? 'opacity-50' : undefined}>
+        <div inert={stale} aria-busy={stale} className={cx('space-y-3', stale && 'opacity-50')}>
+          {detail !== null && typeLabel !== null && (
+            <KillSummary detail={detail} report={report} typeLabel={typeLabel} />
+          )}
           <KillmailBody
             entry={entry}
-            detail={read?.ok ? read.detail : null}
+            detail={detail}
             read={read}
             typeLabel={typeLabel}
             pricing={pricing}
@@ -91,6 +90,9 @@ export function PopularFitKillmailModal({
               if (!stale) onOpenFit(fitting);
             }}
           />
+          {detail !== null && typeLabel !== null && (
+            <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />
+          )}
         </div>
         <p className="text-xs">
           <ExternalLink href={killZkillUrl(killmailId)}>

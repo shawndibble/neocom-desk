@@ -65,6 +65,26 @@ const { loadKillmailFitMock } = vi.hoisted(() => ({
   loadKillmailFitMock: vi.fn((): Promise<unknown> => new Promise(() => {})),
 }));
 vi.mock('@/market/prices', () => ({ getHubPrices: () => Promise.resolve(new Map()) }));
+vi.mock('@/features/character/names', () => ({
+  resolveNames: () =>
+    Promise.resolve(
+      new Map([
+        [1, 'Victim Vera'],
+        [2, 'Vera Corp'],
+        [3, 'Vera Alliance'],
+        [4, 'Second Sam'],
+        [5, 'Top Tara'],
+        [30000142, 'Jita'],
+      ])
+    ),
+}));
+vi.mock('@/features/travel/starMap/useStarMapModel', () => ({
+  loadStarMapModel: () =>
+    Promise.resolve({
+      byId: new Map([[30000142, { security: 0.9, regionId: 10000002 }]]),
+      regionName: () => 'The Forge',
+    }),
+}));
 vi.mock('@/features/abyssal/mutaplasmidData', () => ({ useMutaplasmidLookup: () => null }));
 vi.mock('@/features/travel/pilotKillmailFit', () => ({ loadKillmailFit: loadKillmailFitMock }));
 
@@ -297,7 +317,6 @@ describe('PopularFitsPanel', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(onOpen).not.toHaveBeenCalled();
     expect(dialog.getByText('1 of 2')).toBeTruthy();
-    expect(dialog.getByText('Lost 2d ago')).toBeTruthy();
     const zkill = () => dialog.getByRole('link', { name: /zKillboard/ }).getAttribute('href');
     expect(zkill()).toBe('https://zkillboard.com/kill/22/');
     expect(loadKillmailFitMock).toHaveBeenLastCalledWith(
@@ -322,7 +341,7 @@ describe('PopularFitsPanel', () => {
         time: null,
         systemId: null,
         victim: { ship_type_id: 626, items: [] },
-        victimParty: null,
+        victimParty: { characterId: null, corporationId: null, shipTypeId: null },
         finalBlow: null,
       },
     });
@@ -341,6 +360,40 @@ describe('PopularFitsPanel', () => {
     );
   });
 
+  it('says who lost it, where, when and who did it, top damage first', async () => {
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: null,
+      detail: {
+        time: '2026-10-01T10:30:00Z',
+        systemId: 30000142,
+        damageTaken: 900,
+        victim: { ship_type_id: 626, items: [] },
+        victimParty: { characterId: 1, corporationId: 2, allianceId: 3, shipTypeId: 626 },
+        finalBlow: null,
+        attackers: [
+          { characterId: 4, shipTypeId: 626, damage: 300 },
+          { characterId: 5, shipTypeId: 626, damage: 600, finalBlow: true },
+        ],
+      },
+    });
+    renderPanel({ ok: true, fits: [fit('a', 1)] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(await dialog.findByRole('link', { name: 'Victim Vera' })).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Vera Corp' })).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Vera Alliance' })).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Jita' })).toBeTruthy();
+    expect(dialog.getByText('900')).toBeTruthy();
+    const attackers = within(dialog.getByRole('list', { name: 'Attackers' })).getAllByRole(
+      'listitem'
+    );
+    expect(attackers[0].textContent).toContain('Top Tara');
+    expect(attackers[0].textContent).toContain('Final blow');
+    expect(attackers[0].textContent).toContain('67%');
+    expect(attackers[1].textContent).toContain('Second Sam');
+  });
+
   it('never opens the previous kill while the next one is still loading', async () => {
     loadKillmailFitMock.mockResolvedValueOnce({
       ok: true,
@@ -349,7 +402,7 @@ describe('PopularFitsPanel', () => {
         time: null,
         systemId: null,
         victim: { ship_type_id: 626, items: [] },
-        victimParty: null,
+        victimParty: { characterId: null, corporationId: null, shipTypeId: null },
         finalBlow: null,
       },
     });

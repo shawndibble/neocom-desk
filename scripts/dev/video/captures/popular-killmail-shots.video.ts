@@ -26,16 +26,66 @@ const FITS = [
   [...rack(2410, 27, 6), ...shield, item(2048, 11), ...rack(22291, 12, 2), item(2456, 87, 5)],
 ];
 
+const attacker = (
+  character_id: number,
+  ship_type_id: number,
+  weapon_type_id: number,
+  damage_done: number,
+  final_blow = false
+) => ({
+  character_id,
+  corporation_id: 98000002,
+  alliance_id: 99000002,
+  ship_type_id,
+  weapon_type_id,
+  damage_done,
+  final_blow,
+});
+
+const ATTACKERS = [
+  attacker(95000002, 621, 2410, 21400),
+  attacker(95000003, 587, 2456, 17950, true),
+  attacker(95000004, 626, 2456, 8860),
+];
+
+const NAMES: Record<number, string> = {
+  95000001: 'Arden Kessil',
+  95000002: 'Mira Talvos',
+  95000003: 'Koro Vance',
+  95000004: 'Sel Harrane',
+  98000001: 'Brave Little Miners',
+  98000002: 'Outer Ring Wardens',
+  99000001: 'Forge Cooperative',
+  99000002: 'Night Watch Coalition',
+  30000142: 'Jita',
+};
+
 const LOSSES = [0, 0, 0, 1].map((fit, index) => ({
   killmail_id: 1000 - index,
   killmail_time: new Date(Date.now() - (index * 26 + 6) * 3_600_000).toISOString(),
   solar_system_id: 30000142,
-  victim: { ship_type_id: DRAKE, character_id: 95000001, items: FITS[fit] },
-  attackers: [{ final_blow: true, damage_done: 12000, ship_type_id: 587 }],
+  victim: {
+    ship_type_id: DRAKE,
+    character_id: 95000001,
+    corporation_id: 98000001,
+    alliance_id: 99000001,
+    damage_taken: 48210,
+    items: FITS[fit],
+  },
+  attackers: ATTACKERS,
   zkb: { hash: `hash${index}` },
 }));
 
 async function installLosses(page: Page) {
+  await page.route(/\/universe\/names/, (route) =>
+    route.fulfill({
+      json: (route.request().postDataJSON() as number[]).map((id) => ({
+        id,
+        name: NAMES[id] ?? `Entity ${id}`,
+        category: id === 30000142 ? 'solar_system' : 'character',
+      })),
+    })
+  );
   await page.route('https://zkillboard.com/api/losses/**', (route) =>
     route.fulfill({ json: LOSSES })
   );
