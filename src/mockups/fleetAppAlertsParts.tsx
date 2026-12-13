@@ -1,3 +1,4 @@
+import { toggleInSet } from '@/lib/sets';
 import { useState } from 'react';
 import { Panel, TabPanel, Tabs, useTabsId } from '@/components/ui';
 import type { NotificationFeedRecord } from '@/db';
@@ -25,12 +26,7 @@ export function FleetAlertSettings() {
   const isPhone = useIsPhone();
   const [off, setOff] = useState<ReadonlySet<string>>(new Set(['posted:browser']));
   const characters = SAMPLE_CHARACTERS.map(({ characterId, name }) => ({ characterId, name }));
-  const toggle = (key: string) =>
-    setOff((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+  const toggle = (key: string) => setOff((current) => toggleInSet(current, key));
   return (
     <div className="mx-auto max-w-page space-y-2 p-4">
       <Tabs

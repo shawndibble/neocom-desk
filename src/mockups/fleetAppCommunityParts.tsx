@@ -172,7 +172,7 @@ export function SplitPayoutDialog() {
             </Field>
           </Fields>
           <p className="text-xs text-text-dim">
-            {OPS[0]!.title} · 31 pilots, split by minutes · {HOLD_BACK}% held back (
+            {OPS[0]!.title} · 31 pilots, sample split of 5 shown · {HOLD_BACK}% held back (
             {formatIsk(holdBackIsk(pile, HOLD_BACK))} ISK)
           </p>
           <ul aria-label="Shares" className="divide-y divide-line rounded-xs border border-line">

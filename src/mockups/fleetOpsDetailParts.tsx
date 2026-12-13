@@ -685,7 +685,6 @@ export function FleetOpDetail({
     attendance: <Attendance live={!ended} member={notBoss} />,
     summary: <Summary />,
   };
-  const status: Tracking = notBoss || needsRead ? 'off' : tracking;
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <Link to="/fleets" className={entityLinkClassName('text-sm')}>
@@ -714,7 +713,7 @@ export function FleetOpDetail({
       {notBoss && !ended && <TrackingStatusChip status="other" boss={boss} />}
       {!ended && !notBoss && !needsRead && (
         <TrackingStatusChip
-          status={status}
+          status={tracking}
           action={
             status === 'running' || status === 'server' ? (
               <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">

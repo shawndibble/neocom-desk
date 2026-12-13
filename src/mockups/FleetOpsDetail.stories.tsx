@@ -3,7 +3,7 @@ import { FLEET_SHELL } from './fleetOpsShell';
 import { fireEvent, within } from 'storybook/test';
 import { FleetOpDetail } from './fleetOpsDetailParts';
 
-const summary = (story: string) => ({ docs: { description: { story } } });
+const summary = (story: string) => ({ docs: { description: { story: `@summary ${story}` } } });
 
 const meta = {
   title: 'mockups/FleetOpsDetail',

@@ -19,7 +19,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Stats: Story = {
   render: () => <FleetOpsStats />,
-  parameters: { docs: { description: { story: 'Regulars, gone quiet with Archive, and FCs.' } } },
+  parameters: {
+    docs: { description: { story: '@summary Regulars, gone quiet with Archive, and FCs.' } },
+  },
 };
 
 export const StatsPhone: Story = {

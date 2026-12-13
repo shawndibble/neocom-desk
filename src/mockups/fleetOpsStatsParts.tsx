@@ -1,3 +1,4 @@
+import { formatDuration } from '@/lib/duration';
 import { usePhoneSort } from './fleetSort';
 import { usePhoneColumns } from './fleetPhoneColumns';
 import { useState } from 'react';
@@ -68,7 +69,7 @@ const regularColumns: DataTableColumn<MockRegular>[] = [
     header: 'Time, 30 days',
     align: 'right',
     stackAffix: { after: ' in 30 days' },
-    render: (r) => `${Math.floor(r.minutes30 / 60)}h ${r.minutes30 % 60}m`,
+    render: (r) => formatDuration(r.minutes30 * 60),
     sortValue: (r) => r.minutes30,
   },
   rateColumn,

@@ -81,7 +81,7 @@ const PAYOUT_ROWS: readonly PayoutRow[] = [
   {
     id: 'pay-2',
     name: 'Ice belt ore',
-    op: PAST_OPS[5]!,
+    op: PAST_OPS.find((op) => op.state === 'done')!,
     share: 'Your share 38.2M ISK',
     status: 'You are paid',
     paid: true,

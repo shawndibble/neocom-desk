@@ -1,3 +1,4 @@
+import { toggleInSet } from '@/lib/sets';
 import { useState } from 'react';
 import {
   Button,
@@ -162,13 +163,7 @@ function DoctrinePicker({ fits }: { fits: readonly MockDoctrineFit[] }) {
               <label className={cx('flex min-w-0 flex-1 items-center gap-2', tappableRowClassName)}>
                 <Checkbox
                   checked={chosen.has(fit.id)}
-                  onChange={() =>
-                    setChosen((current) => {
-                      const next = new Set(current);
-                      if (!next.delete(fit.id)) next.add(fit.id);
-                      return next;
-                    })
-                  }
+                  onChange={() => setChosen((current) => toggleInSet(current, fit.id))}
                 />
                 <span className="min-w-0">
                   <ShipName typeId={fit.typeId} name={fit.hull} />

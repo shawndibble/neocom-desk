@@ -323,7 +323,8 @@ export function FitPicker({
             <span>
               Share my skill check with the FC
               <span className="block text-xs text-text-dim">
-                Whether you can fly it, what is missing, and which doctrine ships you can fly.
+                Whether you can fly it (skills and implants), what is missing, and which doctrine
+                ships you can fly.
               </span>
             </span>
           </label>

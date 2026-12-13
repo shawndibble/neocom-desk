@@ -130,13 +130,30 @@ Rest of the app
 - Corp and alliance Show Info no longer list fleet ops.
 - The payout split no longer offers "read the current fleet"; an op supplies the pilots.
 
-## Proposed, not yet approved
+## Also decided
 
 - Community Payouts moves to Fleets: Split payout on a finished op, and one Payouts list, with the Community tab as a filtered view of it. New payout stays for loot with no op.
-- The Linked tab is gone; payouts and SRP claims are on the Summary.
+- Payouts and SRP claims for an op are on its Summary.
 - Gone quiet: seen in the last 90 days, not in the last 30. So a name drops off by itself after 90 days; Archive removes it sooner.
+- A pilot chooses whether to share a skill check, when signing up or at x-up.
+- Payouts and Stats, in the rail and Ctrl+K too, appear only once there is something in them.
+
+## Not mocked
+
+Design these when their slice is built.
+
+- The op as an ordinary member sees it (not the creator): no End op, Edit, Cancel or Public checks.
+- A planned op and a cancelled op.
+- Widening a Private op to a corp or Community, with its warning.
+- Attendance showing a tracking gap apart from a pilot leaving.
+- Deleting a corp book or a Community that has ops.
+- A visitor's existing sign-up on the public link, Coming or Maybe, and the waitlist there.
+- The "attendance is tracked" notice in the sign-up and x-up dialogs.
+- Where pilot notes are stored, and their line in What we store.
 
 ## Server tracking
+
+The settings mockup's standing Grant button is wrong for this: the sign-in is asked for per op.
 
 The option for a fleet where gaps matter. A server job reads the boss's fleet once a minute until the op ends.
 

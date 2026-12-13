@@ -4,7 +4,7 @@ import { FLEET_SHELL } from './fleetOpsShell';
 import { FleetOpsList } from './fleetOpsListParts';
 import { OpDialog, SignUpDialog, TrackDialog, XUpDialog } from './fleetOpsDialogParts';
 
-const summary = (story: string) => ({ docs: { description: { story } } });
+const summary = (story: string) => ({ docs: { description: { story: `@summary ${story}` } } });
 
 const meta = {
   title: 'mockups/FleetOpsDialogs',

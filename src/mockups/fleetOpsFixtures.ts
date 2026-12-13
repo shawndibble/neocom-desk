@@ -1,5 +1,3 @@
-import { SAMPLE_CHARACTERS, samplePortraitDataUri } from '@/storybook/sampleData';
-
 export type OpState = 'planned' | 'live' | 'done' | 'cancelled';
 export type OpAudience = 'me' | 'community' | 'corp' | 'alliance' | 'link';
 export type FleetRole =
@@ -370,6 +368,3 @@ export const STANDINGS: Readonly<Record<string, { value: number; from: string }>
   'Seven Kestrel': { value: -10, from: 'Corp standing' },
   'Dax Morrow': { value: -5, from: 'Alliance standing' },
 };
-
-export const portraitFor = (name: string) => samplePortraitDataUri(name);
-export const ACTIVE_PILOT = SAMPLE_CHARACTERS[0];

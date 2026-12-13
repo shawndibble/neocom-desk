@@ -146,6 +146,6 @@ ESI **cannot create, edit or delete events**. The only calendar write is the res
 5. **Invites are best effort.** Pre-check CSPA (extra scope), show "sent" and not "joined", confirm from the next member read, and offer a copyable fallback.
 6. **Sign-up and waitlist** need no ESI fleet scope for the pilot; only fit or skill checks or check-in do.
 7. **Corp and alliance gates** are checked server-side: verified token, then `esiAffiliations`. Expect up to an hour of lag.
-8. **Store little:** character, op, first and last seen, hull if needed; a stated retention period; per-person delete.
+8. **Store little:** character, op, first and last seen, hull if needed; a stated retention period. The owner decided against per-person delete: see the decision on who owns fleet op data.
 9. **Keep it free** (§4.1).
 10. **Naming:** `GLOSSARY.md` has no term for op, attendance or waitlist yet. "Fleet Payout" already uses "boss" for a Community owner, so say "fleet boss" for the in-game role.
