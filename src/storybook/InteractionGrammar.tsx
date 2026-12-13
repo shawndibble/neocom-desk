@@ -614,6 +614,15 @@ export function InteractionGrammar() {
             {k('samples.pending')}
           </span>
         </Cue>
+        <Cue rule={k('rules.markedLine')}>
+          <ul className="w-72 max-w-full text-xs">
+            <li className="rounded-xs bg-success/10 px-1 py-0.5">
+              {k('samples.markedLine')}
+              <span className="text-success"> · {k('samples.markedOutcome')}</span>
+            </li>
+            <li className="px-1 py-0.5">{k('samples.plainLine')}</li>
+          </ul>
+        </Cue>
         <Cue rule={k('rules.pagerCarets')}>
           <IconButton icon={<Icon.Back />} label={k('samples.previous')} />
           <IconButton icon={<Icon.Descend />} label={k('samples.next')} />

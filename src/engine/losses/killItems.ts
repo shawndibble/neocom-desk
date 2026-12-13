@@ -1,10 +1,5 @@
 import type { EftSlotLookup } from '@/engine/fittings/eftLoader';
-import {
-  CARGO_FLAG,
-  DRONE_BAY_FLAG,
-  slotFromFlag,
-  type KillmailVictim,
-} from '@/engine/fittings/linkLoader';
+import { classifyKillmailItem, type KillmailVictim } from '@/engine/fittings/linkLoader';
 import { FITTING_SLOT_KINDS, type FittingSlotKind } from '@/engine/fittings/types';
 
 export interface ItemCount {
@@ -43,9 +38,10 @@ export function killItemGroups(victim: KillmailVictim, slots: EftSlotLookup): Ki
     number,
     { rack: FittingSlotKind; modules: Counts<number>; charges: Counts<number> }
   >();
-  const drones: Counts<number> = new Map();
-  const cargo: Counts<number> = new Map();
-  const other: Counts<number> = new Map();
+  const bays = { drone: new Map(), cargo: new Map(), other: new Map() } satisfies Record<
+    string,
+    Counts<number>
+  >;
 
   for (const item of victim.items ?? []) {
     const dropped = item.quantity_dropped ?? 0;
@@ -53,41 +49,37 @@ export function killItemGroups(victim: KillmailVictim, slots: EftSlotLookup): Ki
     if (quantity < 1) continue;
     const typeId = item.item_type_id;
     const count = { typeId, quantity, dropped };
-    const slot = slotFromFlag(item.flag);
-    if (slot !== null) {
+    const place = classifyKillmailItem(item, slots);
+    if (place.kind === 'module' || place.kind === 'charge') {
       const socket = sockets.get(item.flag) ?? {
-        rack: slot.rack,
+        rack: place.rack,
         modules: new Map(),
         charges: new Map(),
       };
       sockets.set(item.flag, socket);
-      add(slots[typeId] === slot.rack ? socket.modules : socket.charges, typeId, count);
-    } else if (item.flag === DRONE_BAY_FLAG && slots[typeId] === 'drone') {
-      add(drones, typeId, count);
-    } else if (item.flag === DRONE_BAY_FLAG || item.flag === CARGO_FLAG) {
-      add(cargo, typeId, count);
+      add(place.kind === 'module' ? socket.modules : socket.charges, typeId, count);
     } else {
-      add(other, typeId, count);
+      add(bays[place.kind], typeId, count);
     }
   }
 
   const racks = new Map<FittingSlotKind, Counts<string>>();
   for (const [, { rack, modules, charges }] of [...sockets].sort(([a], [b]) => a - b)) {
     const loaded = [...charges.values()];
-    const charge = modules.size > 0 ? loaded.shift() : undefined;
-    for (const spare of loaded) add(other, spare.typeId, spare);
+    const charge = modules.size > 0 ? loaded.pop() : undefined;
     const lines = racks.get(rack) ?? new Map<string, KillItemLine>();
     racks.set(rack, lines);
     for (const module of modules.values()) {
       add(lines, `${module.typeId}:${charge?.typeId}`, { ...module, charge });
     }
+    for (const loose of loaded) add(lines, `${loose.typeId}:`, loose);
   }
 
   return [
     ...FITTING_SLOT_KINDS.map((key) => ({ key, counts: racks.get(key) })),
-    { key: 'drones' as const, counts: drones },
-    { key: 'cargo' as const, counts: cargo },
-    { key: 'other' as const, counts: other },
+    { key: 'drones' as const, counts: bays.drone },
+    { key: 'cargo' as const, counts: bays.cargo },
+    { key: 'other' as const, counts: bays.other },
   ].flatMap(({ key, counts }) =>
     counts && counts.size > 0 ? [{ key, lines: [...counts.values()] }] : []
   );

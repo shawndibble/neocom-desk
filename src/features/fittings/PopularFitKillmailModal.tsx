@@ -6,8 +6,7 @@ import * as Icon from '@/components/ui/icons';
 import type { KillmailRef } from '@/engine/fittings/popularFits';
 import type { Fitting } from '@/engine/fittings/types';
 import type { TypeLabel } from '@/features/travel/KillmailBody';
-import { LossBreakdown } from '@/features/travel/LossSummary';
-import { useNetLoss, type LossPricing } from '@/features/travel/useNetLoss';
+import { LossSummary, type LossPricing } from '@/features/travel/LossSummary';
 import { KillAttackers, KillHero, KillItems } from '@/features/travel/KillReport';
 import type { KillItemGroup } from '@/engine/losses/killItems';
 import { useKillReport } from '@/features/travel/useKillReport';
@@ -131,14 +130,13 @@ function KillmailReport({
   typeLabel: TypeLabel;
 }) {
   const report = useKillReport(detail);
-  const cost = useNetLoss(detail, null, pricing);
   return (
     <div className="space-y-3">
       <KillHero detail={detail} report={report} fitPrice={fitPrice} typeLabel={typeLabel} />
       <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />
-          <LossBreakdown state={cost} />
+          <LossSummary detail={detail} zkbValue={null} pricing={pricing} />
         </div>
         <div className="min-w-0">
           <KillItems groups={items} typeLabel={typeLabel} />

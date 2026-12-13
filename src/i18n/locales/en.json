@@ -23201,6 +23201,7 @@
       "starMap": "Star Map"
     },
     "rules": {
+      "markedLine": "A tinted line with words: this one had the outcome",
       "planIt": "Plan it on a Blueprint picker Invent row",
       "accentText": "Accent text: clickable (entity links)",
       "inlineLink": "Solid underline at rest: link inside a sentence",
@@ -23289,6 +23290,9 @@
       "cardChevron": "A table's leading caret is hidden on a card, since the card is the tap target; this chevron stands in for it. A card that cannot open has none. Tap the sample."
     },
     "samples": {
+      "markedLine": "Heavy Missile Launcher II x6",
+      "markedOutcome": "2 dropped",
+      "plainLine": "Ballistic Control System II x3",
       "planItRow": "Invent · Parity Decryptor · 2 copies × 4 runs",
       "altActionRow": "Jita IV - Moon 4",
       "altActionButton": "Set waypoint",

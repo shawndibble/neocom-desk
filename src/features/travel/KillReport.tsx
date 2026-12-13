@@ -34,7 +34,8 @@ function Affiliation({
   const allianceId = of.allianceId ?? null;
   return (
     <PilotAffiliation
-      className="text-xs text-text-dim [&>div]:flex-wrap"
+      className="text-xs text-text-dim"
+      wrap
       row={{
         corporationId,
         corporationName: corporationId === null ? null : (names.get(corporationId) ?? null),
@@ -63,6 +64,8 @@ export function KillHero({
   const hullId = shipTypeId ?? detail.victim.ship_type_id;
   const pilot = characterId === null ? undefined : names.get(characterId);
   const time = detail.time === null ? null : new Date(detail.time);
+  const systemName =
+    detail.systemId === null ? undefined : (place?.name ?? names.get(detail.systemId));
 
   return (
     <div className="-mx-3 -mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-panel-2 p-3">
@@ -96,11 +99,11 @@ export function KillHero({
           </p>
         )}
         <div className="text-right text-sm tabular-nums">
-          {detail.systemId !== null && place !== null && (
+          {systemName !== undefined && (
             <p>
-              <SystemLink systemId={detail.systemId}>{place.name}</SystemLink>{' '}
-              <SecurityStatus security={place.security} />
-              {place.region && <span className="text-text-dim"> · {place.region}</span>}
+              <SystemLink systemId={detail.systemId!}>{systemName}</SystemLink>{' '}
+              {place && <SecurityStatus security={place.security} />}
+              {place?.region && <span className="text-text-dim"> · {place.region}</span>}
             </p>
           )}
           {time !== null && (
@@ -281,7 +284,7 @@ export function KillItems({
       </div>
       {groups.map(({ key, lines }) => (
         <div key={key} role="group" aria-label={heading(key)}>
-          <p className={eyebrowClassName}>{heading(key)}</p>
+          <h5 className={eyebrowClassName}>{heading(key)}</h5>
           <ul>
             {lines.map((line, index) => (
               <li key={index}>

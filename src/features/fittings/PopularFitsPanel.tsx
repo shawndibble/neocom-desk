@@ -291,6 +291,8 @@ export function PopularFitsPanel({
       <p className="text-xs text-text-dim">{t('fittings.popular.workbench.empty')}</p>
     ) : null;
 
+  const killmailPrice = killmails === null ? undefined : lossPrices.get(killmails.key);
+
   return (
     <section aria-label={t('fittings.popular.title')} className="space-y-2">
       <div className="flex items-center gap-1.5">
@@ -392,10 +394,7 @@ export function PopularFitsPanel({
       {killmails !== null && (
         <PopularFitKillmailModal
           killmails={killmails.refs}
-          fitPrice={(() => {
-            const price = lossPrices.get(killmails.key);
-            return price && <FitPrice price={price} />;
-          })()}
+          fitPrice={killmailPrice && <FitPrice price={killmailPrice} />}
           pricing={{ hub, percent }}
           onClose={() => setKillmails(null)}
           onOpenFit={(fitting) => {

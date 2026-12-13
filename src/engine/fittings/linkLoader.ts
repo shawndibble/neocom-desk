@@ -178,15 +178,31 @@ const SLOT_FLAG_BASES: readonly { rack: FittingSlotKind; base: number }[] = [
   { rack: 'rig', base: 92 },
   { rack: 'subsystem', base: 125 },
 ];
-export const DRONE_BAY_FLAG = 87;
-export const CARGO_FLAG = 5;
+const DRONE_BAY_FLAG = 87;
+const CARGO_FLAG = 5;
 
-export function slotFromFlag(flag: number): { rack: FittingSlotKind; slotIndex: number } | null {
+function slotFromFlag(flag: number): { rack: FittingSlotKind; slotIndex: number } | null {
   for (const { rack, base } of SLOT_FLAG_BASES) {
     const slotIndex = flag - base;
     if (slotIndex >= 0 && slotIndex < MAX_SLOTS_PER_CATEGORY) return { rack, slotIndex };
   }
   return null;
+}
+
+export type KillmailItemPlace =
+  | { kind: 'module' | 'charge'; rack: FittingSlotKind; slotIndex: number }
+  | { kind: 'drone' | 'cargo' | 'other' };
+
+export function classifyKillmailItem(
+  { item_type_id, flag }: { item_type_id: number; flag: number },
+  slotByTypeId: EftSlotLookup
+): KillmailItemPlace {
+  const slot = slotFromFlag(flag);
+  if (slot !== null) {
+    return { kind: slotByTypeId[item_type_id] === slot.rack ? 'module' : 'charge', ...slot };
+  }
+  if (flag === DRONE_BAY_FLAG && slotByTypeId[item_type_id] === 'drone') return { kind: 'drone' };
+  return { kind: flag === DRONE_BAY_FLAG || flag === CARGO_FLAG ? 'cargo' : 'other' };
 }
 
 function mergeCargo(items: FittingCargoItem[]): FittingCargoItem[] {
@@ -209,21 +225,19 @@ export function killmailVictimToLoadResult(
   for (const item of victim.items ?? []) {
     const quantity = (item.quantity_destroyed ?? 0) + (item.quantity_dropped ?? 0);
     if (quantity < 1) continue;
-    const slot = slotFromFlag(item.flag);
-    if (slot !== null) {
-      if (slotByTypeId[item.item_type_id] === slot.rack) {
-        modules.push({
-          slot: slot.rack,
-          slotIndex: slot.slotIndex,
-          typeId: item.item_type_id,
-          state: 'active',
-        });
-      } else {
-        charges.set(item.flag, item.item_type_id);
-      }
-    } else if (item.flag === DRONE_BAY_FLAG && slotByTypeId[item.item_type_id] === 'drone') {
+    const place = classifyKillmailItem(item, slotByTypeId);
+    if (place.kind === 'module') {
+      modules.push({
+        slot: place.rack,
+        slotIndex: place.slotIndex,
+        typeId: item.item_type_id,
+        state: 'active',
+      });
+    } else if (place.kind === 'charge') {
+      charges.set(item.flag, item.item_type_id);
+    } else if (place.kind === 'drone') {
       drones.push({ typeId: item.item_type_id, quantity, state: 'online' });
-    } else if (item.flag === DRONE_BAY_FLAG || item.flag === CARGO_FLAG) {
+    } else if (place.kind === 'cargo') {
       cargo.push({ typeId: item.item_type_id, quantity });
     }
   }

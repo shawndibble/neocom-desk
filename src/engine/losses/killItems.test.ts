@@ -68,14 +68,19 @@ describe('killItemGroups', () => {
     ]);
   });
 
+  it('keeps a charge with no module to hold it under its own slot rack', () => {
+    expect(groups(item(MISSILE, 29, 4))).toEqual([
+      { key: 'high', lines: [{ typeId: MISSILE, quantity: 4, dropped: 0 }] },
+    ]);
+  });
+
   it('keeps what the fit view leaves out under other', () => {
-    expect(groups(item(IMPLANT, 89, 1), item(MISSILE, 29, 4), item(EXTENDER, 134, 0, 1))).toEqual([
+    expect(groups(item(IMPLANT, 89, 1), item(EXTENDER, 134, 0, 1))).toEqual([
       {
         key: 'other',
         lines: [
           { typeId: IMPLANT, quantity: 1, dropped: 0 },
           { typeId: EXTENDER, quantity: 1, dropped: 1 },
-          { typeId: MISSILE, quantity: 4, dropped: 0 },
         ],
       },
     ]);

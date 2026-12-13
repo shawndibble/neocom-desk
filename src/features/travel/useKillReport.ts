@@ -1,19 +1,22 @@
 import { useCallback } from 'react';
 import { ATTACKER_CAP, capAttackers } from '@/engine/route/recentKills';
 import { resolveNames } from '@/features/character/names';
+import { loadRegionName } from '@/features/places';
+import { idSetKey } from '@/lib/idSetKey';
 import { NO_NAMES } from '@/lib/emptyCollections';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { KillmailDetail } from '@/lib/zkillboard';
-import { loadMarketRegions } from '@/sde/loadMarketSde';
 import { lookupSolarSystem } from '@/sde/solarSystems';
 
 export function useKillReport(detail: KillmailDetail) {
   const ranked = [...(detail.attackers ?? [])].sort((a, b) => (b.damage ?? 0) - (a.damage ?? 0));
   const { shown, more } = capAttackers(ranked, ATTACKER_CAP);
-  const key = [detail.victimParty, ...shown]
-    .flatMap((party) => [party.characterId, party.corporationId, party.allianceId])
-    .filter((id): id is number => id != null)
-    .join(',');
+  const key = idSetKey(
+    [detail.victimParty, ...shown]
+      .flatMap((party) => [party.characterId, party.corporationId, party.allianceId])
+      .concat(detail.systemId)
+      .filter((id): id is number => id != null)
+  );
   const loadNames = useCallback(
     () => (key === '' ? Promise.resolve(NO_NAMES) : resolveNames(key.split(',').map(Number))),
     [key]
@@ -23,12 +26,8 @@ export function useKillReport(detail: KillmailDetail) {
 
   const { systemId } = detail;
   const loadPlace = useCallback(async () => {
-    const [system, regions] = await Promise.all([
-      lookupSolarSystem(systemId ?? 0),
-      loadMarketRegions(),
-    ]);
-    if (!system) return null;
-    return { ...system, region: regions.find((region) => region.id === system.regionId)?.name };
+    const system = await lookupSolarSystem(systemId ?? 0);
+    return system && { ...system, region: await loadRegionName(system.regionId) };
   }, [systemId]);
   const place = useKeyedLoad(systemId === null ? null : String(systemId), loadPlace).data ?? null;
 
