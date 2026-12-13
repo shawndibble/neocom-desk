@@ -41,6 +41,7 @@ export interface SolarSystemPickerProps {
   triggerRef?: Ref<HTMLButtonElement>;
   places?: boolean;
   field?: boolean;
+  active?: boolean;
   className?: string;
 }
 
@@ -58,6 +59,7 @@ export function SolarSystemPicker({
   triggerRef,
   places = false,
   field = false,
+  active,
   className,
 }: SolarSystemPickerProps) {
   const { t } = useTranslation();
@@ -108,11 +110,12 @@ export function SolarSystemPicker({
             type="button"
             ref={triggerRef}
             disabled={disabled}
-            aria-label={ariaLabel}
+            aria-label={typeof shown === 'string' ? `${ariaLabel}: ${shown}` : ariaLabel}
+            data-active={active || undefined}
             className={cx(
               fieldBaseClassName,
               fieldSizeClassName.md,
-              'flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap',
+              'flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap data-[active]:border-accent',
               className
             )}
           >

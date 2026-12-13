@@ -6,6 +6,7 @@ import { formatIskCompact } from '@/lib/isk';
 import {
   activeCourierFilters,
   DEFAULT_COURIER_UI_FILTER as DEFAULT,
+  withinDelivery,
   withinJumps,
   type CourierUiFilter,
 } from './courierFilterHelpers';
@@ -151,6 +152,39 @@ describe('withinJumps', () => {
     'keeps every row while jumps are %s',
     (jumpsStatus) => {
       expect(withinJumps(rows, 'origin', { jumps: null, jumpsStatus }, 5)).toEqual(rows);
+    }
+  );
+});
+
+describe('withinDelivery', () => {
+  const rows = [
+    { destination: { systemId: 2 } },
+    { destination: { systemId: 1 } },
+  ] as unknown as CourierRouteRow[];
+  const ready = {
+    jumps: new Map([
+      [2, 0],
+      [1, 3],
+    ]),
+    jumpsStatus: 'ready' as const,
+  };
+
+  it('keeps every row without a To system', () => {
+    expect(withinDelivery(rows, null, 3, ready)).toEqual(rows);
+  });
+
+  it.each([null, 0])('matches the To system exactly when the range is %s', (range) => {
+    expect(withinDelivery(rows, 2, range, ready)).toEqual([rows[0]]);
+  });
+
+  it('keeps drop-offs within the range', () => {
+    expect(withinDelivery(rows, 2, 3, ready)).toEqual(rows);
+  });
+
+  it.each(['unknown', 'loading'] as const)(
+    'falls back to the exact match while jumps are %s',
+    (jumpsStatus) => {
+      expect(withinDelivery(rows, 2, 3, { jumps: null, jumpsStatus })).toEqual([rows[0]]);
     }
   );
 });

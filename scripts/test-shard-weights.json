@@ -1257,7 +1257,6 @@
   "src/features/contracts/ContractTimeline.test.tsx": 0.3,
   "src/features/contracts/OpenAsFittingLink.test.tsx": 0.2,
   "src/features/contracts/PublicContractDetailModal.test.tsx": 4.2,
-  "src/features/contractSearch/characterRegion.test.ts": 0.01,
   "src/features/contractSearch/contractFlagThreshold.test.ts": 0.1,
   "src/features/contractSearch/contractQuery.worker.test.ts": 0.01,
   "src/features/contractSearch/contractSearchCsv.test.ts": 0.01,

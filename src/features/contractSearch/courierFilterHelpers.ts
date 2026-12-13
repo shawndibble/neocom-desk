@@ -37,6 +37,18 @@ export function withinJumps(
   });
 }
 
+export function withinDelivery(
+  rows: readonly CourierRouteRow[],
+  toSystemId: number | null,
+  maxJumps: number | null,
+  distances: JumpDistances
+): CourierRouteRow[] {
+  if (toSystemId === null) return [...rows];
+  if (maxJumps !== null && maxJumps > 0 && distances.jumpsStatus === 'ready')
+    return withinJumps(rows, 'destination', distances, maxJumps);
+  return rows.filter((row) => row.destination.systemId === toSystemId);
+}
+
 export function offeredSpaceKinds(rows: readonly CourierRouteRow[]): SpaceKind[] {
   return SPACE_KINDS.filter((kind) => rows.some((row) => row.destination.space === kind));
 }

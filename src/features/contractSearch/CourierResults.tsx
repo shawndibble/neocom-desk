@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { HintText } from '@/components/ui/HintText';
@@ -9,6 +10,7 @@ import {
   offeredSpaceKinds,
   regionLabel,
   type CourierUiFilter,
+  withinDelivery,
   withinJumps,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { JumpsLink } from '@/features/route/JumpsLink';
@@ -77,7 +79,12 @@ import { formatIskAuto, formatIskCompact, parseNumeric } from '@/lib/isk';
 import { formatMagnitude } from '@/lib/magnitude';
 import { splitTimestamp } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
-import { useRememberedUrlParams, useUrlSort, type UrlParamValues } from '@/lib/useUrlState';
+import {
+  useRememberedUrlParams,
+  useUrlParams,
+  useUrlSort,
+  type UrlParamValues,
+} from '@/lib/useUrlState';
 import {
   boolParam,
   enumParam,
@@ -149,6 +156,20 @@ function rememberedParams(stored: StoredCourierFilter): Partial<CourierFilterPar
     'courier.maxPickup': stored.maxPickupJumps,
     'courier.maxDelivery': stored.maxDeliveryJumps,
   };
+}
+
+function isReverseLaneView(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return params.has('courier.origin') || params.has('courier.dest');
+}
+
+function laneParams(stored: StoredCourierFilter): Partial<CourierFilterParams> {
+  const values = rememberedParams(stored);
+  delete values['courier.from'];
+  delete values['courier.to'];
+  delete values['courier.maxPickup'];
+  delete values['courier.maxDelivery'];
+  return values;
 }
 
 function storedPatch(patch: Partial<CourierFilterParams>): Partial<StoredCourierFilter> {
@@ -307,18 +328,21 @@ export function CourierResults({
   const { t } = useTranslation();
   const timeZone = useTimeZone();
   const rememberedFilter = useCourierFilterPref((state) => state.value);
+  const { search } = useLocation();
+  const inReverseLane = isReverseLaneView(search);
   useHydratedStore(useCourierFilterPref);
   const remembered = useMemo(
     () => ({
-      values: rememberedParams(rememberedFilter),
+      values: inReverseLane ? laneParams(rememberedFilter) : rememberedParams(rememberedFilter),
       remember: (patch: Partial<CourierFilterParams>) => {
         const { value, setValue } = useCourierFilterPref.getState();
         void setValue({ ...value, ...storedPatch(patch) });
       },
     }),
-    [rememberedFilter]
+    [rememberedFilter, inReverseLane]
   );
   const [params, setParams] = useRememberedUrlParams(COURIER_FILTER_PARAMS, remembered);
+  const [, setUrlOnly] = useUrlParams(COURIER_FILTER_PARAMS);
 
   const uiFilter = useMemo<CourierUiFilter>(
     () => ({
@@ -369,7 +393,6 @@ export function CourierResults({
     [deliveryOriginId]
   );
   const delivery = useJumpDistances(deliveryOrigin, routeQuery);
-  const deliveryRanged = delivery.jumpsStatus === 'ready';
   const spaceKinds = useMemo(() => offeredSpaceKinds(rows), [rows]);
 
   const filter = useMemo<CourierContractFilter>(
@@ -377,7 +400,6 @@ export function CourierResults({
       routeQuery: uiFilter.routeQuery,
       originRegionId: uiFilter.originRegionId,
       destinationRegionId: uiFilter.destinationRegionId,
-      destinationSystemId: deliveryRanged ? null : uiFilter.toSystemId,
       destinationSpace: narrowsSpace(uiFilter.destinationSpace, spaceKinds)
         ? uiFilter.destinationSpace
         : null,
@@ -386,7 +408,7 @@ export function CourierResults({
       maxVolume: parseNumeric(uiFilter.maxVolume),
       minDaysToComplete: parseNumeric(uiFilter.minDays),
     }),
-    [uiFilter, spaceKinds, deliveryRanged]
+    [uiFilter, spaceKinds]
   );
 
   const maxPickupJumps = parseNumeric(uiFilter.maxPickupJumps);
@@ -398,18 +420,27 @@ export function CourierResults({
 
   const matchingRows = useMemo(
     () =>
-      withinJumps(
+      withinDelivery(
         withinJumps(
           narrowToCompletable(filterCourierContracts(rows, filter)),
           'origin',
           pickup,
           maxPickupJumps
         ),
-        'destination',
-        delivery,
-        maxDeliveryJumps
+        toSystemId,
+        maxDeliveryJumps,
+        delivery
       ),
-    [rows, filter, narrowToCompletable, pickup, maxPickupJumps, delivery, maxDeliveryJumps]
+    [
+      rows,
+      filter,
+      narrowToCompletable,
+      pickup,
+      maxPickupJumps,
+      toSystemId,
+      maxDeliveryJumps,
+      delivery,
+    ]
   );
   const jumps = useJumpCounts(rows, routeQuery);
   const visibleColumns = useVisibleCourierColumns((state) => state.value);
@@ -509,14 +540,13 @@ export function CourierResults({
   function searchReverseLane(row: CourierRouteRow) {
     setClickedRow(null);
     focusAfterCommit(resultsRef);
-    changeFilter({
-      ...uiFilter,
-      fromSystemId: null,
-      toSystemId: null,
-      maxPickupJumps: '',
-      maxDeliveryJumps: '',
-      originRegionId: row.destination.regionId,
-      destinationRegionId: row.origin.regionId,
+    setUrlOnly({
+      'courier.from': null,
+      'courier.to': null,
+      'courier.maxPickup': '',
+      'courier.maxDelivery': '',
+      'courier.origin': row.destination.regionId,
+      'courier.dest': row.origin.regionId,
     });
   }
 
@@ -799,10 +829,22 @@ export function CourierResults({
     if (matchingRows.length > 0 || !narrowsSpace(uiFilter.destinationSpace, spaceKinds)) {
       return false;
     }
-    return filterCourierContracts(rows, { ...filter, destinationSpace: null }).some(
-      (row) => row.destination.space === null
-    );
-  }, [matchingRows, rows, filter, uiFilter.destinationSpace, spaceKinds]);
+    return withinDelivery(
+      filterCourierContracts(rows, { ...filter, destinationSpace: null }),
+      toSystemId,
+      maxDeliveryJumps,
+      delivery
+    ).some((row) => row.destination.space === null);
+  }, [
+    matchingRows,
+    rows,
+    filter,
+    uiFilter.destinationSpace,
+    spaceKinds,
+    toSystemId,
+    maxDeliveryJumps,
+    delivery,
+  ]);
 
   return (
     <>

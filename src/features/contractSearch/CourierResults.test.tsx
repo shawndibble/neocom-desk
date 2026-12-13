@@ -695,6 +695,35 @@ describe('CourierResults To pickup column', () => {
     expect(await screen.findByRole('spinbutton', { name: 'Delivery Range' })).toBeEnabled();
   });
 
+  it('keeps the saved system filters after following a reverse lane', async () => {
+    const user = userEvent.setup();
+    const saved = { ...DEFAULT_COURIER_FILTER, toSystemId: AMARR_SYSTEM, maxPickupJumps: '0' };
+    useCourierFilterPref.setState({ value: saved, hydrated: true });
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [30000142, 0],
+        [AMARR_SYSTEM, 9],
+      ]),
+    });
+    renderPickup(IN_GAME);
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="200"]')).toBeNull());
+    const row = document.querySelector('tr[data-row-key="100"]') as HTMLElement;
+    await user.click(within(row).getAllByRole('cell')[0]);
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /run the reverse lane/ }));
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="200"]')).not.toBeNull());
+    expect(document.querySelector('tr[data-row-key="100"]')).toBeNull();
+    expect(useCourierFilterPref.getState().value).toEqual(saved);
+  });
+
+  it('says which system is picked on the From system control', async () => {
+    const user = userEvent.setup();
+    renderPickup(IN_GAME, `/?courier.to=${AMARR_SYSTEM}`);
+    await openFilters(user);
+    expect(await screen.findByRole('button', { name: /^To system: / })).toBeInTheDocument();
+  });
+
   it('drops the system filters when searching the reverse lane', async () => {
     const user = userEvent.setup();
     vi.mocked(localJumpDistances).mockResolvedValue({

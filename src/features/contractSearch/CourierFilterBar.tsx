@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Button,
   FilterBar,
   FilterChip,
   FilterField,
@@ -23,6 +22,7 @@ import { OVER_RATE_FILTERS, type OverRateFilter } from '@/features/contractSearc
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { ROUTE_PREFERENCE_LABEL_KEYS, ROUTE_PREFERENCES } from '@/features/route/routePreferences';
 import { SolarSystemPicker } from '@/features/route/SolarSystemPicker';
+import { UseGameLocationButton } from '@/features/route/UseGameLocationButton';
 import { useSystemName } from '@/features/route/useSolarSystems';
 
 function SystemField({
@@ -48,18 +48,15 @@ function SystemField({
         ariaLabel={label}
         placeholder={placeholder}
         field
+        active={value !== null}
         className="w-44"
         footer={(close) =>
           value !== null && (
-            <Button
-              size="sm"
-              onClick={() => {
-                onChange(null);
-                close();
-              }}
-            >
-              {clearLabel}
-            </Button>
+            <UseGameLocationButton
+              label={clearLabel}
+              onReset={() => onChange(null)}
+              close={close}
+            />
           )
         }
       />
