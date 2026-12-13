@@ -18,6 +18,7 @@ export function HaulWaypointButton({
   label,
   doneLabel,
   ariaLabel,
+  optionsLabel,
   variant = 'ghost',
 }: {
   characterId: number;
@@ -25,6 +26,7 @@ export function HaulWaypointButton({
   label: string;
   doneLabel: string;
   ariaLabel?: string;
+  optionsLabel?: string;
   variant?: 'ghost' | 'primary';
 }) {
   const { t } = useTranslation();
@@ -91,6 +93,7 @@ export function HaulWaypointButton({
       <Tooltip content={blockedReason}>
         <WaypointSplitButton
           everyReason={everyReason}
+          optionsLabel={optionsLabel}
           onEvery={() => void sendEvery()}
           variant={variant}
           aria-label={ariaLabel}

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { Outcome } from '@/components/OutcomeNote';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
-import { permissionsForEndpoints } from '@/esi/registry';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { useHasDestination } from '@/stores/waypointDestination';
@@ -22,7 +21,7 @@ interface SetDestination {
   hasDestination: boolean;
   send: () => void;
   sendEvery: () => void;
-  everyBlockedReason: ReactNode;
+  everyBlockedReason: string | null;
 }
 
 export function useSetDestination(
@@ -69,10 +68,13 @@ export function useSetDestination(
   }
 
   const everyBlockedReason =
-    blockedReason ??
-    (lacksLocation ? (
-      <GrantMissingLink groups={permissionsForEndpoints(LOCATION_ENDPOINTS)} />
-    ) : null);
+    characterId === null
+      ? t('travel.waypoints.needCharacter')
+      : lacksScope || lacksLocation
+        ? t('permissions.grantMissing')
+        : !online
+          ? t('common.needsConnection')
+          : null;
 
   async function sendEveryFor(id: number) {
     inFlight.current = true;

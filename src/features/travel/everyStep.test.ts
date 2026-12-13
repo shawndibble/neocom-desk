@@ -58,6 +58,14 @@ describe('planEveryStep', () => {
 });
 
 describe('sendEveryStep', () => {
+  it('sends nothing when the pilot is already in the destination system', async () => {
+    location.mockResolvedValue(3);
+    routes({ '3-3': [3] });
+    const sent = await sendEveryStep(91, [3], null, i18n.t, failureText);
+    expect(sent).toMatchObject({ tone: 'status', pending: null });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('sends a route that retraces a system in parts, without planning again', async () => {
     routes({ '1-3': [1, 2, 3], '3-1': [3, 2, 1] });
     const first = await sendEveryStep(91, [3, 1], null, i18n.t, failureText);

@@ -68,6 +68,9 @@ export async function sendEveryStep(
       );
       return { tone: 'alert', text, pending: null };
     }
+    if (plan.waypoints.length === 0) {
+      return { tone: 'status', text: t('travel.waypoints.nothingToSet'), pending: null };
+    }
     current = { key, parts: waypointParts(plan.waypoints), next: 0 };
   }
   const part = current.parts[current.next];

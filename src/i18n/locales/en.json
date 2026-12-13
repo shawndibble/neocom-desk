@@ -20266,6 +20266,7 @@
       "done": "Waypoints set. Your client plans the path between them with its own settings.",
       "everyAction": "Set every waypoint",
       "everyOptions": "More waypoint options",
+      "everyOptionsForLeg": "More waypoint options for leg {{n}}",
       "everyItem": "Every waypoint",
       "destinationItem": "Destination only",
       "everyDone": "Every waypoint set, so your client follows this route.",

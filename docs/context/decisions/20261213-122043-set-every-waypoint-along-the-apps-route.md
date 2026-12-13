@@ -23,3 +23,7 @@ _Recorded 2026-12-13._
 - **Add waypoint and the command palette are unchanged.** Adding starts from
   the client's last waypoint, which the app cannot read. The Star Map action
   tile is unchanged too.
+
+- **One call per system is accepted.** A long route is many sequential
+  calls in the `ui` rate-limit group; a few hundred fit its window, and a
+  refusal stops there and says how many were set.

@@ -51,7 +51,7 @@ export interface TurnInDestinationViewProps {
   outcome: Outcome | null;
   onSend: () => void;
   onSendEvery: () => void;
-  everyReason: ReactNode;
+  everyReason: string | null;
   mark?: ReactNode;
 }
 

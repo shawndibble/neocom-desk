@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -18,29 +18,32 @@ export function WaypointSplitButton({
   everyReason = null,
   variant = 'ghost',
   className,
+  optionsLabel,
   ...button
 }: Omit<ComponentPropsWithoutRef<typeof Button>, 'size' | 'variant'> & {
   onEvery: () => void;
-  everyReason?: ReactNode;
+  everyReason?: string | null;
   variant?: 'ghost' | 'primary';
+  optionsLabel?: string;
 }) {
   const { t } = useTranslation();
-  const label = t('travel.waypoints.everyOptions');
+  const label = optionsLabel ?? t('travel.waypoints.everyOptions');
   return (
     <span className={cx('inline-flex', className)}>
       <Button {...button} size="sm" variant={variant} className="grow rounded-r-none">
         {children}
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger asChild disabled={button.loading}>
           {variant === 'primary' ? (
-            <SplitButtonChevron label={label} size="sm" />
+            <SplitButtonChevron label={label} size="sm" disabled={button.loading} />
           ) : (
             <IconButton
               size="sm"
               className="-ml-px rounded-l-none"
               icon={<Icon.Expanded size={Icon.ICON_SIZE.sm} />}
               label={label}
+              disabled={button.loading}
             />
           )}
         </DropdownMenuTrigger>

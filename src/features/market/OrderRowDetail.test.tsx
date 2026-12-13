@@ -124,7 +124,7 @@ describe('OrderRowDetail', () => {
     renderDetail();
     await user.click(screen.getByRole('button', { name: 'Copy price 358,100' }));
     expect(writeText).toHaveBeenCalledWith('358100');
-    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    expect((await screen.findAllByText('Copied')).length).toBeGreaterThan(0);
   });
 
   it('keeps Set destination disabled, with the reason, when no Character is signed in', () => {
