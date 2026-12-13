@@ -752,7 +752,10 @@
       "losses_one": "{{count}} loss",
       "losses_other": "{{count}} losses",
       "lastSeen": "last seen {{age}}",
-      "value": "~<isk/> ISK",
+      "price": "<isk/> ISK",
+      "pricePartial": "≥ <isk/> ISK",
+      "unpriced_one": "{{count}} item has no sell order at {{hub}}",
+      "unpriced_other": "{{count}} items have no sell order at {{hub}}",
       "fitName": "{{hullName}} popular fit {{rank}}",
       "sourceLabel": "Fit source",
       "filter": {
@@ -794,10 +797,6 @@
         "unnamed": "Unnamed fit",
         "created": "created {{age}}",
         "loadFailed": "Couldn't load this fit.",
-        "price": "~<isk/> ISK",
-        "pricePartial": "≥ <isk/> ISK",
-        "unpriced_one": "{{count}} item has no sell order at {{hub}}",
-        "unpriced_other": "{{count}} items have no sell order at {{hub}}",
         "outOfDate": {
           "checking": "Checking fits against today's game…",
           "allOutOfDate_one": "This hull's only EVE Workbench fit is out of date with today's game.",

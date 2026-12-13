@@ -43,7 +43,6 @@ function loss(
   return {
     killmailId,
     time: null,
-    value: null,
     ...extra,
     victim: { ship_type_id: HULL, items },
   };
@@ -91,15 +90,6 @@ describe('groupPopularFits', () => {
     );
     expect(fits.map((fit) => fit.killmailIds[0])).toEqual([5, 10]);
     expect(fits[0].lastSeen).toBe('2026-09-20T00:00:00Z');
-  });
-
-  it("averages the value over the group's losses that carry one", () => {
-    const fits = groupPopularFits(
-      [loss(1, FIT_A, { value: 100 }), loss(2, FIT_A, { value: 300 }), loss(3, FIT_A)],
-      SLOTS
-    );
-    expect(fits[0].value).toBe(200);
-    expect(groupPopularFits([loss(1, FIT_A)], SLOTS)[0].value).toBeNull();
   });
 
   it("opens the group's most recent loss, charges kept and cargo left out", () => {
