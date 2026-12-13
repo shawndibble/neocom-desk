@@ -155,7 +155,8 @@ export function RosterTab({
       align: 'right',
       cardCorner: true,
       sortValue: (row) => row.flown?.ms ?? -1,
-      render: (row) => (row.flown ? fleetLength(row.flown.ms) : NONE),
+      render: (row) =>
+        row.flown ? <span className="whitespace-nowrap">{fleetLength(row.flown.ms)}</span> : NONE,
     },
     {
       id: 'left',
