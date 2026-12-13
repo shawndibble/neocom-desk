@@ -35,6 +35,7 @@ import {
   refineryNamedBy,
   refineryYielding,
   yieldsMoonOreOf,
+  placeObserved,
 } from './observed';
 import type { TaxRate, RateScope } from './rates';
 import type { Adjustment } from './adjustments';
@@ -93,6 +94,7 @@ export interface PersonalBook {
   inFlight: InFlightDonation[];
   inReviewRefs?: readonly number[];
   structureNames?: Record<number, string>;
+  structureSystems?: Record<number, number>;
   feeders?: readonly (FeederCoverage & Pick<FeederReadClock, 'lastReadWellAt'>)[];
   declarations?: readonly Declaration[];
   disputes?: readonly OreDispute[];
@@ -324,9 +326,17 @@ function matchEntry(
   if (day.length <= 1) return day[0];
   const types = new Set(observed.oreLines.map((l) => l.typeId));
   const scored = day
-    .map((e) => ({ e, shared: quantityOfTypes(e.oreLines, types) }))
-    .sort((a, b) => b.shared - a.shared);
+    .map((e) => ({
+      e,
+      covered: quantityOf(intersectLines(addLines(e.oreLines), observed.oreLines)),
+      shared: quantityOfTypes(e.oreLines, types),
+    }))
+    .sort((a, b) => b.covered - a.covered || b.shared - a.shared);
   return scored[0].shared > 0 ? scored[0].e : undefined;
+}
+
+function placeBook(book: PersonalBook): PersonalBook {
+  return { ...book, observed: placeObserved(book.observed, book.structureSystems) };
 }
 
 interface PreparedCharge {
@@ -642,7 +652,7 @@ export function overlayCorpBooks(input: {
 }): PersonalOverlay {
   const { entries, now } = input;
   const books = [...input.books].sort((a, b) => a.corporationId - b.corporationId);
-  const prepared = books.map((book) => prepare(book, entries, now));
+  const prepared = books.map((book) => prepare(placeBook(book), entries, now));
   const rows: BookRowView[] = [];
   const takenFromFree = new Map<string, OreLine[]>();
   const labels: PersonalOverlay['labels'] = new Map();

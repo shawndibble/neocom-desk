@@ -98,6 +98,16 @@ export function mergeObservedRows(
   return { rows: [...byKey.values()], changed };
 }
 
+export function placeObserved(
+  observed: readonly ObservedMiningEntry[],
+  systems: Readonly<Record<number, number>> | undefined
+): ObservedMiningEntry[] {
+  return observed.map((o) => {
+    const solarSystemId = o.solarSystemId ?? systems?.[o.structureId];
+    return solarSystemId === undefined ? o : { ...o, solarSystemId };
+  });
+}
+
 export function groupObservedEntries(rows: readonly ObservedRow[]): ObservedMiningEntry[] {
   const byKey = new Map<
     string,

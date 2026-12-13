@@ -47,7 +47,7 @@ import { noticesOfDocs } from '@/engine/corpTaxBook/lateNotices';
 import { NOTICE_ID_FIELD, type LateNotice } from '../../../../functions/src/corpTaxBookLateNotice';
 import type { RunningAccountCheckpoint } from '../../../../functions/src/corpTaxBookCheckpoint';
 import type { ToleranceExemption } from '@/engine/corpTaxBook/toleranceExemptions';
-import { loadStructureName } from '@/features/character/structures';
+import { loadStructureInfo } from '@/features/character/structures';
 import type { ObservedMiningEntry, ObservedRow } from '@/engine/corpTaxBook/types';
 import { getSyncFirestore } from '@/sync/firebaseApp';
 import { callSignedIn } from '@/sync/signedInCallable';
@@ -96,6 +96,7 @@ export interface LoadedCorpBook {
   dayTolerancePct?: number;
   minerPaidThrough?: Map<string, string>;
   structureNames?: Record<number, string>;
+  structureSystems?: Record<number, number>;
 }
 
 export function refineryNamesOf(
@@ -113,19 +114,25 @@ export function refineryNamesOf(
   return out;
 }
 
-async function namesFromEsi(
-  observed: readonly { structureId: number; characterId: number }[],
+async function placesFromEsi(
+  observed: readonly { structureId: number; characterId: number; solarSystemId?: number }[],
   known: Record<number, string>
-): Promise<Record<number, string>> {
-  const out: Record<number, string> = {};
-  const asked = new Set<number>();
+): Promise<{ names: Record<number, string>; systems: Record<number, number> }> {
+  const names: Record<number, string> = {};
+  const systems: Record<number, number> = {};
+  const wanted = new Map<number, number>();
   for (const o of observed) {
-    if (known[o.structureId] !== undefined || asked.has(o.structureId)) continue;
-    asked.add(o.structureId);
-    const name = await loadStructureName(o.characterId, o.structureId).catch(() => null);
-    if (name) out[o.structureId] = name;
+    if (known[o.structureId] === undefined || o.solarSystemId === undefined) {
+      wanted.set(o.structureId, o.characterId);
+    }
   }
-  return out;
+  for (const [structureId, characterId] of wanted) {
+    const structure = await loadStructureInfo(characterId, structureId).catch(() => null);
+    if (!structure) continue;
+    if (known[structureId] === undefined) names[structureId] = structure.name;
+    systems[structureId] = structure.solar_system_id;
+  }
+  return { names, systems };
 }
 
 const orNone = <T>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
@@ -190,8 +197,13 @@ export async function readCorpBooks(
       );
       if (!book) continue;
       const named = book.structureNames ?? {};
-      const structureNames = { ...named, ...(await namesFromEsi(book.observed, named)) };
-      books.push({ ...book, structureNames, memberCharacterIds: [...members] });
+      const places = await placesFromEsi(book.observed, named);
+      books.push({
+        ...book,
+        structureNames: { ...named, ...places.names },
+        structureSystems: places.systems,
+        memberCharacterIds: [...members],
+      });
       await rememberCorp(book.characterIds, corporationId);
     } catch {
       failed.push(corporationId);
