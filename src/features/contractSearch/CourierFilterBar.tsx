@@ -45,6 +45,8 @@ function FromSystemField({
         onChange={onChange}
         ariaLabel={label}
         placeholder={t('contractSearch.currentSystem')}
+        field
+        className="w-44"
         footer={(close) =>
           value !== null && (
             <Button

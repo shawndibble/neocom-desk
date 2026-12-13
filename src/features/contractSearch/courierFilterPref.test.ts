@@ -11,8 +11,6 @@ import {
 const NARROWED: StoredCourierFilter = {
   fromSystemId: 30000142,
   toSystemId: 30002187,
-  originRegionId: 10000002,
-  destinationRegionId: 10000043,
   destinationSpace: ['highsec', 'lowsec'],
   hideUncompletable: true,
   overRate: 'hide',
@@ -48,6 +46,10 @@ describe('parseStoredCourierFilter', () => {
       fromSystemId: null,
       toSystemId: null,
     });
+  });
+
+  it('forgets a region saved before From and To system replaced the region pickers', () => {
+    expect(parseStoredCourierFilter({ ...NARROWED, originRegionId: 10000002 })).toEqual(NARROWED);
   });
 
   it('rejects an unknown space kind', () => {

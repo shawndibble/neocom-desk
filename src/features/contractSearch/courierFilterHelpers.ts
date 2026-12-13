@@ -2,27 +2,27 @@ import type { TFunction } from 'i18next';
 import { boundText, summarizeFilterValues, type ActiveFilter } from '@/components/ui';
 import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
 import { SPACE_KINDS, type SpaceKind } from '@/engine/space';
-import type { OverRateFilter } from '@/features/contractSearch/overRateFilter';
+import {
+  DEFAULT_COURIER_FILTER,
+  type StoredCourierFilter,
+} from '@/features/contractSearch/courierFilterPref';
 import type { JumpDistances } from '@/features/route/currentSystem';
 import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact, parseIskAmount } from '@/lib/isk';
 import { endpointSystemName } from '@/features/contractSearch/courierEndpointNames';
 
-export interface CourierUiFilter {
+export interface CourierUiFilter extends StoredCourierFilter {
   routeQuery: string;
-  fromSystemId: number | null;
-  toSystemId: number | null;
   originRegionId: number | null;
   destinationRegionId: number | null;
-  destinationSpace: readonly SpaceKind[];
-  hideUncompletable: boolean;
-  overRate: OverRateFilter;
-  minReward: string;
-  maxCollateral: string;
-  maxVolume: string;
-  minDays: string;
-  maxPickupJumps: string;
 }
+
+export const DEFAULT_COURIER_UI_FILTER: CourierUiFilter = {
+  ...DEFAULT_COURIER_FILTER,
+  routeQuery: '',
+  originRegionId: null,
+  destinationRegionId: null,
+};
 
 export function withinPickupJumps(
   rows: readonly CourierRouteRow[],

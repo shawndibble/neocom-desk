@@ -5,13 +5,12 @@ import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact } from '@/lib/isk';
 import {
   activeCourierFilters,
+  DEFAULT_COURIER_UI_FILTER as DEFAULT,
   withinPickupJumps,
   type CourierUiFilter,
 } from './courierFilterHelpers';
 import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
-import { DEFAULT_COURIER_FILTER } from './courierFilterPref';
 
-const DEFAULT: CourierUiFilter = { routeQuery: '', ...DEFAULT_COURIER_FILTER };
 const OFFERED: readonly SpaceKind[] = ['highsec', 'lowsec', 'nullsec'];
 const names = {
   fromSystemName: 'Jita',

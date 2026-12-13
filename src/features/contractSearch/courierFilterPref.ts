@@ -7,8 +7,6 @@ export const COURIER_FILTER_SETTING_KEY = 'contractSearchCourierFilter';
 export interface StoredCourierFilter {
   fromSystemId: number | null;
   toSystemId: number | null;
-  originRegionId: number | null;
-  destinationRegionId: number | null;
   destinationSpace: readonly SpaceKind[];
   hideUncompletable: boolean;
   overRate: OverRateFilter;
@@ -22,8 +20,6 @@ export interface StoredCourierFilter {
 export const DEFAULT_COURIER_FILTER: StoredCourierFilter = {
   fromSystemId: null,
   toSystemId: null,
-  originRegionId: null,
-  destinationRegionId: null,
   destinationSpace: SPACE_KINDS,
   hideUncompletable: false,
   overRate: 'all',
@@ -41,8 +37,6 @@ function isOverRateFilter(raw: unknown): raw is OverRateFilter {
 export function parseStoredCourierFilter(raw: unknown): StoredCourierFilter | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
-  if (r.originRegionId !== null && typeof r.originRegionId !== 'number') return null;
-  if (r.destinationRegionId !== null && typeof r.destinationRegionId !== 'number') return null;
   if (!Array.isArray(r.destinationSpace) || !r.destinationSpace.every(isSpaceKind)) return null;
   if (typeof r.hideUncompletable !== 'boolean') return null;
   if (!isOverRateFilter(r.overRate)) return null;
@@ -54,8 +48,6 @@ export function parseStoredCourierFilter(raw: unknown): StoredCourierFilter | nu
   return {
     fromSystemId: typeof r.fromSystemId === 'number' ? r.fromSystemId : null,
     toSystemId: typeof r.toSystemId === 'number' ? r.toSystemId : null,
-    originRegionId: r.originRegionId as number | null,
-    destinationRegionId: r.destinationRegionId as number | null,
     destinationSpace: r.destinationSpace as SpaceKind[],
     hideUncompletable: r.hideUncompletable,
     overRate: r.overRate,

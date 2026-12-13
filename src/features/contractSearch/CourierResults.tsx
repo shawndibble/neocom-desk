@@ -4,6 +4,7 @@ import { HintText } from '@/components/ui/HintText';
 import * as Icon from '@/components/ui/icons';
 import { CourierFilterBar } from '@/features/contractSearch/CourierFilterBar';
 import {
+  DEFAULT_COURIER_UI_FILTER,
   destinationSystemOptions,
   narrowsSpace,
   offeredSpaceKinds,
@@ -87,7 +88,6 @@ import {
   textParam,
 } from '@/lib/urlState';
 import {
-  DEFAULT_COURIER_FILTER,
   useCourierFilterPref,
   type StoredCourierFilter,
 } from '@/features/contractSearch/courierFilterPref';
@@ -139,8 +139,6 @@ function rememberedParams(stored: StoredCourierFilter): Partial<CourierFilterPar
   return {
     'courier.from': stored.fromSystemId,
     'courier.to': stored.toSystemId,
-    'courier.origin': stored.originRegionId,
-    'courier.dest': stored.destinationRegionId,
     'courier.space': new Set(stored.destinationSpace),
     'courier.hideRisky': stored.hideUncompletable,
     'courier.overRate': stored.overRate,
@@ -156,8 +154,6 @@ function storedPatch(patch: Partial<CourierFilterParams>): Partial<StoredCourier
   const result: Partial<StoredCourierFilter> = {};
   if ('courier.from' in patch) result.fromSystemId = patch['courier.from'];
   if ('courier.to' in patch) result.toSystemId = patch['courier.to'];
-  if ('courier.origin' in patch) result.originRegionId = patch['courier.origin'];
-  if ('courier.dest' in patch) result.destinationRegionId = patch['courier.dest'];
   if (patch['courier.space'] !== undefined) result.destinationSpace = [...patch['courier.space']];
   if (patch['courier.hideRisky'] !== undefined)
     result.hideUncompletable = patch['courier.hideRisky'];
@@ -829,10 +825,7 @@ export function CourierResults({
             )}
             className="py-8"
             action={
-              <Button
-                size="sm"
-                onClick={() => changeFilter({ routeQuery: '', ...DEFAULT_COURIER_FILTER })}
-              >
+              <Button size="sm" onClick={() => changeFilter(DEFAULT_COURIER_UI_FILTER)}>
                 {t('common.resetFilters')}
               </Button>
             }
