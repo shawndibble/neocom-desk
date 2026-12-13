@@ -115,7 +115,12 @@ export function LossSummary({ detail, zkbValue, pricing = JITA_PRICING }: LossSu
   return (
     <section aria-label={t('travel.pilot.recent.lossSummary.title')} className="space-y-1 text-xs">
       <h4 className="font-semibold tracking-widest text-text-dim uppercase">
-        {t('travel.pilot.recent.lossSummary.heading', { hub: hub.systemName })}
+        {t(
+          percent === DEFAULT_PRICE_PERCENT
+            ? 'travel.pilot.recent.lossSummary.heading'
+            : 'travel.pilot.recent.lossSummary.headingPercent',
+          { hub: hub.systemName, percent }
+        )}
       </h4>
       <dl className="max-w-sm space-y-0.5">
         {row(t('travel.pilot.recent.lossSummary.hull'), formatIsk(loss.hull))}

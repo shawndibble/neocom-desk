@@ -228,7 +228,7 @@ describe('Ship Info window', () => {
           key: '100,200,300',
           count: 4,
           lastSeen: null,
-          killmails: [{ killmailId: 9, hash: 'h9' }],
+          killmails: [{ killmailId: 9, hash: 'h9', time: null }],
           parts: {
             hullTypeId: HULL_ID,
             modules: [

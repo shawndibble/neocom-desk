@@ -59,7 +59,12 @@ export function PopularFitRow({
     >
       <div className="-mx-1 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/50 px-1 pt-1 pb-2">
         <Pill className="w-12 shrink-0 justify-center">{t(`fittings.popular.tag.${source}`)}</Pill>
-        <div className="flex min-w-0 flex-1 basis-40 items-baseline gap-1 text-sm">
+        <div
+          className={cx(
+            'flex min-w-0 flex-1 items-baseline gap-1 text-sm',
+            action === undefined ? 'basis-40' : 'basis-64'
+          )}
+        >
           <p className="-mx-1 min-w-0 truncate px-1">
             <button
               type="button"

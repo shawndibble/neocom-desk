@@ -44,7 +44,7 @@ describe('LossSummary', () => {
         pricing={{ hub: getTradeHub('amarr')!, percent: 50 }}
       />
     );
-    expect(await screen.findByText('What it cost, at Amarr buy-now prices')).toBeTruthy();
+    expect(await screen.findByText('What it cost, at 50% of Amarr buy-now prices')).toBeTruthy();
     expect(prices.mock.calls[0][0].id).toBe('amarr');
     expect(screen.getAllByText('500,000').length).toBeGreaterThan(0);
   });

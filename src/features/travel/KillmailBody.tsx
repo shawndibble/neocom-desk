@@ -24,10 +24,8 @@ interface KillmailBodyProps {
   className?: string;
   id?: string;
   pricing?: LossPricing;
-  onOpened?: () => void;
+  onOpenFit?: (fitting: Fitting) => void;
 }
-
-export type { LossPricing };
 
 export function KillmailBody({
   entry,
@@ -37,7 +35,7 @@ export function KillmailBody({
   className,
   id,
   pricing,
-  onOpened,
+  onOpenFit,
 }: KillmailBodyProps) {
   const showLossSummary = entry.side === 'loss' && detail !== null;
   return (
@@ -45,7 +43,7 @@ export function KillmailBody({
       id={id}
       className={cx(className, showLossSummary && 'grid gap-x-4 gap-y-2 md:grid-cols-2')}
     >
-      <KillmailFit read={read} typeLabel={typeLabel} onOpened={onOpened} />
+      <KillmailFit read={read} typeLabel={typeLabel} onOpenFit={onOpenFit} />
       {showLossSummary && (
         <div className="min-w-0 border-t border-line pt-2 md:border-t-0 md:pt-0">
           <LossSummary detail={detail} zkbValue={entry.value} pricing={pricing} />
@@ -58,11 +56,11 @@ export function KillmailBody({
 function KillmailFit({
   read,
   typeLabel,
-  onOpened,
+  onOpenFit,
 }: {
   read: Expanded | undefined;
   typeLabel: TypeLabel | null;
-  onOpened?: () => void;
+  onOpenFit?: (fitting: Fitting) => void;
 }) {
   const { t } = useTranslation();
   if (read === undefined || read === 'loading' || typeLabel === null) {
@@ -76,17 +74,17 @@ function KillmailFit({
   if (read.fitting === null) {
     return <p className="text-xs text-text-dim">{t('travel.pilot.recent.noFit')}</p>;
   }
-  return <FitView fitting={read.fitting} typeLabel={typeLabel} onOpened={onOpened} />;
+  return <FitView fitting={read.fitting} typeLabel={typeLabel} onOpenFit={onOpenFit} />;
 }
 
 function FitView({
   fitting,
   typeLabel,
-  onOpened,
+  onOpenFit,
 }: {
   fitting: Fitting;
   typeLabel: TypeLabel;
-  onOpened?: () => void;
+  onOpenFit?: (fitting: Fitting) => void;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -94,14 +92,13 @@ function FitView({
   const [failed, setFailed] = useState(false);
 
   async function openInFittings() {
+    if (onOpenFit) return onOpenFit(fitting);
     setBusy(true);
     setFailed(false);
     try {
       const encoded = await encodeFittingShare(fittingToShareInput(fitting));
-      if (encoded.ok) {
-        onOpened?.();
-        navigate(fittingEditLocation(encoded.payload));
-      } else setFailed(true);
+      if (encoded.ok) navigate(fittingEditLocation(encoded.payload));
+      else setFailed(true);
     } catch {
       setFailed(true);
     } finally {

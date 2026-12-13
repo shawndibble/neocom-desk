@@ -51,8 +51,8 @@ describe('loadPopularFits', () => {
           count: 2,
           lastSeen: '2026-09-02T00:00:00Z',
           killmails: [
-            { killmailId: 2, hash: 'b' },
-            { killmailId: 1, hash: 'a' },
+            { killmailId: 2, hash: 'b', time: '2026-09-02T00:00:00Z' },
+            { killmailId: 1, hash: 'a', time: '2026-09-01T00:00:00Z' },
           ],
         },
       ],

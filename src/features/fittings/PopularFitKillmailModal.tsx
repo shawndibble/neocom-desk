@@ -4,32 +4,39 @@ import { IconButton, Modal } from '@/components/ui';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import * as Icon from '@/components/ui/icons';
 import type { KillmailRef } from '@/engine/fittings/popularFits';
-import { KillmailBody, type LossPricing } from '@/features/travel/KillmailBody';
+import type { Fitting } from '@/engine/fittings/types';
+import { KillmailBody } from '@/features/travel/KillmailBody';
+import type { LossPricing } from '@/features/travel/LossSummary';
 import { loadKillmailFit } from '@/features/travel/pilotKillmailFit';
 import { useTypeLabel } from '@/features/travel/useTypeLabel';
 import { killZkillUrl, type PilotKillmail } from '@/lib/zkillboard';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { formatAge } from '@/lib/age';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useNow } from '@/lib/useNow';
 
 interface PopularFitKillmailModalProps {
   killmails: readonly KillmailRef[];
   pricing: LossPricing;
   onClose: () => void;
+  onOpenFit: (fitting: Fitting) => void;
 }
 
 export function PopularFitKillmailModal({
   killmails,
   pricing,
   onClose,
+  onOpenFit,
 }: PopularFitKillmailModalProps) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
-  const { killmailId, hash } = killmails[index];
+  const { killmailId, hash, time } = killmails[index];
+  const now = useNow();
   const entry = useMemo(
     (): PilotKillmail => ({ killmailId, hash, side: 'loss', value: null, detail: null }),
     [killmailId, hash]
   );
   const load = useCallback(() => loadKillmailFit(entry), [entry]);
-  const read = useKeyedLoad(String(killmailId), load).data;
+  const read = useKeptLoad(useKeyedLoad(String(killmailId), load)).data;
   const typeLabel = useTypeLabel();
 
   const stepper = killmails.length > 1 && (
@@ -38,18 +45,16 @@ export function PopularFitKillmailModal({
         {t('fittings.popular.killmail.position', { n: index + 1, count: killmails.length })}
       </span>
       <IconButton
-        size="sm"
         icon={<Icon.Back />}
         label={t('fittings.popular.killmail.newer')}
-        disabled={index === 0}
-        onClick={() => setIndex(index - 1)}
+        aria-disabled={index === 0 || undefined}
+        onClick={() => setIndex(Math.max(0, index - 1))}
       />
       <IconButton
-        size="sm"
         icon={<Icon.Descend />}
         label={t('fittings.popular.killmail.older')}
-        disabled={index === killmails.length - 1}
-        onClick={() => setIndex(index + 1)}
+        aria-disabled={index === killmails.length - 1 || undefined}
+        onClick={() => setIndex(Math.min(killmails.length - 1, index + 1))}
       />
     </div>
   );
@@ -60,17 +65,23 @@ export function PopularFitKillmailModal({
       onClose={onClose}
       title={t('fittings.popular.killmail.title')}
       titleActions={stepper || undefined}
-      placement="sheet"
+      placement="medium"
     >
       <div className="space-y-3">
+        {time !== null && (
+          <p className="text-xs text-text-dim">
+            {t('fittings.popular.killmail.lost', {
+              age: formatAge(Math.max(0, now - Date.parse(time)), t),
+            })}
+          </p>
+        )}
         <KillmailBody
-          key={killmailId}
           entry={entry}
           detail={read?.ok ? read.detail : null}
           read={read}
           typeLabel={typeLabel}
           pricing={pricing}
-          onOpened={onClose}
+          onOpenFit={onOpenFit}
         />
         <p className="text-xs">
           <ExternalLink href={killZkillUrl(killmailId)}>

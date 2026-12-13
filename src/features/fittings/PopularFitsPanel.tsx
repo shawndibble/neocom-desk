@@ -296,7 +296,7 @@ export function PopularFitsPanel({
         <InfoTooltip
           glyph="info"
           label={t('fittings.popular.sourcesLabel')}
-          content={t('fittings.popular.sources')}
+          content={t('fittings.popular.sources', { hub: hub.systemName })}
         />
       </div>
       <p className="text-xs text-text-dim">{t('fittings.popular.caption', { context: touch })}</p>
@@ -392,6 +392,10 @@ export function PopularFitsPanel({
           killmails={killmails}
           pricing={{ hub, percent }}
           onClose={() => setKillmails(null)}
+          onOpenFit={(fitting) => {
+            setKillmails(null);
+            onOpen({ kind: 'fitting', source: 'text', fitting, unresolved: [] });
+          }}
         />
       )}
     </section>
