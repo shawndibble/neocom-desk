@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Eyebrow, SlideOver, Spinner, textActionClassName } from '@/components/ui';
 import { ExternalLink } from '@/components/ui/ExternalLink';
@@ -6,20 +6,23 @@ import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
 import { formatTimestamp } from '@/lib/timestamp';
+import { killZkillUrl } from '@/lib/zkillboard';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { CharacterLink } from '@/features/entities';
 import type { SrpClaimValues } from '../srpTypes';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
 import type { SrpAuditEntry, SrpClaim } from '../srpClaimTypes';
-import {
-  approveBlockedReason,
-  ownClaimReason,
-  type ClaimColumnsContext,
-} from './claimColumnsContext';
+import { ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
 import { DoctrineCheckView } from './DoctrineCheckView';
-import { OfficerKillmailModal } from './OfficerKillmailModal';
-import { AppraisalComparison, type Read } from './SrpKillmailView';
-import { ClaimStatePill, CopyAmount, DecideTip, TypeAmountField } from './OfficerClaimCells';
+import { AppraisalComparison } from './srpKillmailParts';
+import { useClaimValues } from './useClaimValues';
+import {
+  ClaimStatePill,
+  CopyAmount,
+  DecideTip,
+  PendingDecisionButtons,
+  TypeAmountField,
+} from './OfficerClaimCells';
 import { SrpAuditTrail } from './SrpAuditTrail';
 import { claimBasisLine } from './srpClaimText';
 
@@ -45,22 +48,6 @@ function useClaimAudit(claim: SrpClaim, load: (killmailId: number) => Promise<Sr
   return read.status === 'ready' ? read.data : read.status === 'failed' ? 'failed' : null;
 }
 
-function useClaimValues(
-  claim: SrpClaim,
-  load: (killmailId: number) => Promise<SrpClaimValues>
-): Read<SrpClaimValues> {
-  const loadRef = useRef(load);
-  useEffect(() => {
-    loadRef.current = load;
-  });
-  const id = claim.killmailId;
-  const read = useKeyedLoad(
-    String(id),
-    useCallback(() => loadRef.current(id), [id])
-  );
-  return read.status === 'ready' ? read.data : read.status === 'failed' ? 'failed' : 'loading';
-}
-
 export function SrpClaimDetail({
   claim,
   ctx,
@@ -79,13 +66,10 @@ export function SrpClaimDetail({
   const { t } = useTranslation();
   const phone = useIsPhone();
   const audit = useClaimAudit(claim, loadAudit);
-  const values = useClaimValues(claim, loadValues);
-  const [killmailOpen, setKillmailOpen] = useState(false);
+  const values = useClaimValues(claim.killmailId, loadValues);
   const at = (ms: number) => formatTimestamp(new Date(ms), ctx.zone);
   const hull = ctx.names.hull(claim.hullTypeId);
   const own = ownClaimReason(claim, ctx);
-  const approveReason = approveBlockedReason(claim, ctx);
-  const blocked = ctx.busy || approveReason !== undefined;
   return (
     <SlideOver
       open
@@ -117,20 +101,15 @@ export function SrpClaimDetail({
               </Row>
             )}
             <Row label={t('srp.officer.detail.killmail')}>
-              <span className="flex flex-wrap items-center gap-x-3">
-                <ExternalLink href={`https://zkillboard.com/kill/${claim.killmailId}/`}>
+              {claim.killmailHash ? (
+                <Button size="sm" onClick={() => ctx.onKillmail(claim)}>
+                  {t('srpKillmail.openKillmail')}
+                </Button>
+              ) : (
+                <ExternalLink href={killZkillUrl(claim.killmailId)}>
                   {t('srp.officer.detail.killmailLink', { id: claim.killmailId })}
                 </ExternalLink>
-                {claim.killmailHash && (
-                  <button
-                    type="button"
-                    className={textActionClassName()}
-                    onClick={() => setKillmailOpen(true)}
-                  >
-                    {t('srpKillmail.openKillmail')}
-                  </button>
-                )}
-              </span>
+              )}
             </Row>
             <Row label={t('srpKillmail.appraisal.title')}>
               <AppraisalComparison values={values} />
@@ -206,25 +185,7 @@ export function SrpClaimDetail({
             )}
           >
             {claim.state === 'pending' ? (
-              <>
-                <DecideTip reason={own}>
-                  <Button
-                    aria-disabled={ctx.busy || own !== undefined || undefined}
-                    onClick={() => ctx.onReject(claim)}
-                  >
-                    {t('srp.officer.actions.reject')}
-                  </Button>
-                </DecideTip>
-                <DecideTip reason={approveReason}>
-                  <Button
-                    variant="success"
-                    aria-disabled={blocked || undefined}
-                    onClick={() => ctx.onApprove(claim)}
-                  >
-                    {t('srp.officer.actions.approve')}
-                  </Button>
-                </DecideTip>
-              </>
+              <PendingDecisionButtons claim={claim} ctx={ctx} />
             ) : (
               <>
                 <CopyAmount claim={claim} ctx={ctx} />
@@ -242,21 +203,6 @@ export function SrpClaimDetail({
           </div>
         )}
       </div>
-      {killmailOpen && claim.killmailHash ? (
-        <OfficerKillmailModal
-          subject={{
-            killmailId: claim.killmailId,
-            killmailHash: claim.killmailHash,
-            hullTypeId: claim.hullTypeId,
-            hullName: hull,
-            systemName: ctx.names.system(claim.solarSystemId),
-            killedAt: claim.killedAt,
-          }}
-          check={claim.doctrineCheck}
-          values={values}
-          onClose={() => setKillmailOpen(false)}
-        />
-      ) : null}
     </SlideOver>
   );
 }

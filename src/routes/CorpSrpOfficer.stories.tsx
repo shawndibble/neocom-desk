@@ -138,6 +138,30 @@ export const EmptyPhone: Story = { ...Empty, globals: phone };
 
 export const DetailPending: Story = { ...Queue, play: openClaim('Varro Kestane') };
 
+export const Killmail: Story = {
+  ...Queue,
+  play: async (ctx) => {
+    await openClaim('Varro Kestane')(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('button', { name: 'Open killmail' }));
+    await body.findByText('Fit and cargo', undefined, { timeout: 10000 });
+  },
+};
+
+export const KillmailPhone: Story = { ...Killmail, globals: phone };
+
+export const KillmailNoAmount: Story = {
+  ...Queue,
+  play: async (ctx) => {
+    await openClaim('Bex Hallow')(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('button', { name: 'Open killmail' }));
+    await body.findByText('Fit and cargo', undefined, { timeout: 10000 });
+  },
+};
+
+export const KillmailNoAmountPhone: Story = { ...KillmailNoAmount, globals: phone };
+
 export const DetailOnDoctrine: Story = { ...Queue, play: openClaim('Lysa Kestane') };
 
 export const DetailOnDoctrinePhone: Story = { ...DetailOnDoctrine, globals: phone };

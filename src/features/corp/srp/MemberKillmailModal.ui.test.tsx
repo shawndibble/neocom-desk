@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { cleanup, render, screen } from '@testing-library/react';
 import '@/i18n';
 import type { DoctrinePreview } from '../srpTypes';
 import { MemberKillmailModal } from './MemberKillmailModal';
 import { isUsablePreview } from './srpMemberModel';
+
+vi.mock('@/esi/endpoints', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/esi/endpoints')>()),
+  getKillmail: vi.fn(async () => Promise.reject(new Error('offline'))),
+}));
 
 const subject = {
   killmailId: 1,
@@ -27,14 +33,16 @@ const full: DoctrinePreview = {
 
 function open(answer: unknown, canFile = true) {
   render(
-    <MemberKillmailModal
-      subject={subject}
-      canFile={canFile}
-      busy={false}
-      previewDoctrine={async () => answer as DoctrinePreview}
-      onFile={() => {}}
-      onClose={() => {}}
-    />
+    <MemoryRouter>
+      <MemberKillmailModal
+        subject={subject}
+        canFile={canFile}
+        busy={false}
+        previewDoctrine={async () => answer as DoctrinePreview}
+        onFile={() => {}}
+        onClose={() => {}}
+      />
+    </MemoryRouter>
   );
 }
 

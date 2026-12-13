@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button, FieldError, Modal, TextArea, TextInput, Tooltip } from '@/components/ui';
-import { ExternalLink } from '@/components/ui/ExternalLink';
 import { SystemLink } from '@/features/entities';
 import { formatIsk } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -116,6 +115,7 @@ interface ClaimDetailDialogProps {
   hullName: string;
   systemName: string;
   onRefile: () => void;
+  onKillmail: () => void;
   onClose: () => void;
 }
 
@@ -124,6 +124,7 @@ export function ClaimDetailDialog({
   hullName,
   systemName,
   onRefile,
+  onKillmail,
   onClose,
 }: ClaimDetailDialogProps) {
   const { t } = useTranslation();
@@ -175,9 +176,9 @@ export function ClaimDetailDialog({
             <li key={line}>{line}</li>
           ))}
         </ol>
-        <ExternalLink href={`https://zkillboard.com/kill/${claim.killmailId}/`}>
+        <Button size="sm" onClick={onKillmail}>
           {t('srpMember.detail.viewKillmail')}
-        </ExternalLink>
+        </Button>
       </div>
     </Modal>
   );

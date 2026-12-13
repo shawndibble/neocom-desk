@@ -13,7 +13,6 @@ import type {
   SrpClaimState,
   SrpStatus,
 } from '../srpTypes';
-import { getKillmail, type Killmail } from '@/esi/endpoints';
 import { loadLostLosses } from './lostLosses';
 import type { LostLoss, MemberClaim } from './srpMemberModel';
 
@@ -26,7 +25,6 @@ export interface SrpMemberBackend {
     input: FileSrpClaimInput
   ) => Promise<FiledSrpClaim>;
   lostLosses: (characterId: number, corporationId: number) => Promise<LostLoss[]>;
-  killmail: (killmailId: number, killmailHash: string) => Promise<Killmail | null>;
   previewDoctrine: (
     characterId: number,
     corporationId: number,
@@ -67,6 +65,7 @@ export function toMemberClaim(data: Record<string, unknown>): MemberClaim | null
     state,
     amount: num(data.amount) ? data.amount : null,
     basis: (data.basis as MemberClaim['basis']) ?? null,
+    doctrineCheck: data.doctrineCheck as MemberClaim['doctrineCheck'],
     rejectionReason: typeof data.rejectionReason === 'string' ? data.rejectionReason : null,
     refileCount: num(data.refileCount) ? data.refileCount : 0,
     fleetOrFc: typeof data.fleetOrFc === 'string' ? data.fleetOrFc : null,
@@ -99,7 +98,6 @@ const real: SrpMemberBackend = {
   claims: readMyClaims,
   file: fileSrpClaim,
   lostLosses: loadLostLosses,
-  killmail: async (killmailId, killmailHash) => (await getKillmail(killmailId, killmailHash)).data,
   previewDoctrine: previewSrpDoctrineCheck,
 };
 

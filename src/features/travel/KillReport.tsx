@@ -5,7 +5,7 @@ import { TypeIconLabel } from '@/components/TypeIconLabel';
 import { CharacterAvatar, ProgressBar, TypeIcon } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import type { ItemCount, KillItemGroup } from '@/engine/losses/killItems';
+import type { ItemCount, KillItemGroup, KillItemLine } from '@/engine/losses/killItems';
 import type { RecentKillAttacker } from '@/engine/route/recentKills';
 import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
@@ -246,9 +246,11 @@ export function KillAttackers({
 export function KillItems({
   groups,
   typeLabel,
+  mark,
 }: {
   groups: readonly KillItemGroup[];
   typeLabel: TypeLabel;
+  mark?: (line: KillItemLine) => ReactNode;
 }) {
   const { t } = useTranslation();
   if (groups.length === 0) return null;
@@ -258,10 +260,14 @@ export function KillItems({
     if (key === 'other') return t('travel.killReport.other');
     return t(`fittings.list.rack.${key}`);
   };
-  const entry = ({ typeId, quantity, dropped }: ItemCount, nested = false) => (
+  const entry = (
+    { typeId, quantity, dropped }: ItemCount,
+    { nested = false, marked = null }: { nested?: boolean; marked?: ReactNode } = {}
+  ) => (
     <div
       className={cx(
         '-mx-1 rounded-xs px-1 py-0.5',
+        Boolean(marked) && 'flex items-center gap-2',
         nested && 'pl-6',
         dropped > 0 && 'bg-success/10'
       )}
@@ -276,6 +282,7 @@ export function KillItems({
           </span>
         )}
       </TypeIconLabel>
+      {marked}
     </div>
   );
   const anyDropped = groups.some(({ lines }) =>
@@ -293,8 +300,8 @@ export function KillItems({
           <ul>
             {lines.map((line, index) => (
               <li key={index}>
-                {entry(line)}
-                {line.charge && entry(line.charge, true)}
+                {entry(line, { marked: mark?.(line) })}
+                {line.charge && entry(line.charge, { nested: true })}
               </li>
             ))}
           </ul>

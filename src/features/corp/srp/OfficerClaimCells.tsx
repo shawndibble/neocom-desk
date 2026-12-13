@@ -5,6 +5,7 @@ import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { formatIsk } from '@/lib/isk';
+import { killZkillUrl } from '@/lib/zkillboard';
 import type { SrpClaim } from '../srpClaimTypes';
 import {
   approveBlockedReason,
@@ -30,6 +31,44 @@ export function DecideTip({
   return reason === undefined ? children : <Tooltip content={reason}>{children}</Tooltip>;
 }
 
+export function PendingDecisionButtons({
+  claim,
+  ctx,
+  onDecide,
+}: {
+  claim: SrpClaim;
+  ctx: ClaimColumnsContext;
+  onDecide?: () => void;
+}) {
+  const own = ownClaimReason(claim, ctx);
+  const approveReason = approveBlockedReason(claim, ctx);
+  const decide = (action: (claim: SrpClaim) => void) => () => {
+    onDecide?.();
+    action(claim);
+  };
+  return (
+    <>
+      <DecideTip reason={own}>
+        <Button
+          aria-disabled={ctx.busy || own !== undefined || undefined}
+          onClick={decide(ctx.onReject)}
+        >
+          {ctx.t('srp.officer.actions.reject')}
+        </Button>
+      </DecideTip>
+      <DecideTip reason={approveReason}>
+        <Button
+          variant="success"
+          aria-disabled={ctx.busy || approveReason !== undefined || undefined}
+          onClick={decide(ctx.onApprove)}
+        >
+          {ctx.t('srp.officer.actions.approve')}
+        </Button>
+      </DecideTip>
+    </>
+  );
+}
+
 export function ClaimStatePill({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
   return <Pill tone={STATE_TONE[claim.state]}>{ctx.t(`srp.officer.states.${claim.state}`)}</Pill>;
 }
@@ -44,9 +83,15 @@ export function Pilot({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContex
     <span className="block min-w-0">
       <span className="font-semibold wrap-anywhere">{claim.characterName}</span>
       <span className="block text-xs">
-        <ExternalLink href={`https://zkillboard.com/kill/${claim.killmailId}/`}>
-          {ctx.t('srp.officer.killmailLink')}
-        </ExternalLink>
+        {claim.killmailHash ? (
+          <Button size="sm" onClick={() => ctx.onKillmail(claim)}>
+            {ctx.t('srp.officer.killmailLink')}
+          </Button>
+        ) : (
+          <ExternalLink href={killZkillUrl(claim.killmailId)}>
+            {ctx.t('srp.officer.killmailLink')}
+          </ExternalLink>
+        )}
       </span>
     </span>
   );

@@ -70,7 +70,7 @@ describe('killItemGroups', () => {
 
   it('keeps a charge with no module to hold it under its own slot rack', () => {
     expect(groups(item(MISSILE, 29, 4))).toEqual([
-      { key: 'high', lines: [{ typeId: MISSILE, quantity: 4, dropped: 0 }] },
+      { key: 'high', lines: [{ typeId: MISSILE, quantity: 4, dropped: 0, isCharge: true }] },
     ]);
   });
 
