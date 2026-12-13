@@ -311,7 +311,12 @@ function RowMenuItems({
         {onAvoid && <MenuItem onSelect={onAvoid}>{t('travel.avoid.action')}</MenuItem>}
       </MenuGroup>
       <MenuGroup id="game" size={1}>
-        <SetWaypointMenuItem locationId={row.systemId} placeName={name} withViewRoute={false} />
+        <SetWaypointMenuItem
+          locationId={row.systemId}
+          placeName={name}
+          withViewRoute={false}
+          withEvery={false}
+        />
       </MenuGroup>
       <MenuGroup id="other">
         <SystemShowInfoMenuItem systemId={row.systemId} />

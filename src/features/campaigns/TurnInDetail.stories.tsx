@@ -52,6 +52,8 @@ function Detail({ variant, openMark }: { variant: Variant; openMark?: 'participa
           sending={false}
           outcome={null}
           onSend={() => {}}
+          onSendEvery={() => {}}
+          everyReason={null}
           mark={
             <TurnInSampleMark
               character={character}

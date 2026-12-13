@@ -547,6 +547,7 @@ function LegBlock({
             label={t('assets.movePlan.haul.waypoint')}
             doneLabel={t('assets.movePlan.haul.waypointDone')}
             ariaLabel={t('assets.movePlan.haul.waypointAria', { n })}
+            optionsLabel={t('travel.waypoints.everyOptionsForLeg', { n })}
           />
           {href && (
             <Link
