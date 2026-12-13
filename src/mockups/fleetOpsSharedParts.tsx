@@ -7,7 +7,7 @@ import { NewComponent } from './NewComponent';
 import { PILOTS, WAITING_PILOTS, type MockOp } from './fleetOpsFixtures';
 import { NOT_SEEN_PILOTS } from './fleetOpsDetailFixtures';
 
-export type Tracking = 'running' | 'server' | 'paused-tab' | 'paused-boss' | 'off';
+export type Tracking = 'running' | 'server' | 'paused-tab' | 'paused-boss' | 'off' | 'other';
 
 const STATE_PILL: Record<
   MockOp['state'],
@@ -48,16 +48,25 @@ const TRACKING: Record<
     detail: 'Fleet boss changed to Kade Orrin. Kade has to start tracking to carry on.',
   },
   off: { tone: 'neutral', label: 'Not tracking', detail: 'Attendance is recorded once you start.' },
+  other: { tone: 'success', label: 'Tracking', detail: '' },
 };
 
-export function TrackingStatusChip({ status, action }: { status: Tracking; action?: ReactNode }) {
+export function TrackingStatusChip({
+  status,
+  action,
+  boss,
+}: {
+  status: Tracking;
+  action?: ReactNode;
+  boss?: string;
+}) {
   const { tone, label, detail } = TRACKING[status];
   return (
     <NewComponent name="TrackingStatusChip">
       <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
         <p className="flex flex-wrap items-center gap-2" role="status">
           <Pill tone={tone}>{label}</Pill>
-          <span>{detail}</span>
+          <span>{boss ? `${boss} is tracking this fleet.` : detail}</span>
         </p>
         {action}
       </div>

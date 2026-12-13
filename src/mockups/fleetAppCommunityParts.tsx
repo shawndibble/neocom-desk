@@ -91,6 +91,7 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
           { id: 'fittings', label: 'Fittings' },
           { id: 'plans', label: 'Skill Plans' },
           { id: 'requests', label: 'Requests', count: 3 },
+          { id: 'payouts', label: 'Payouts' },
           { id: 'ops', label: 'Fleet ops', count: rows.length || undefined },
           { id: 'members', label: 'Members', count: 14 },
         ]}
@@ -113,6 +114,7 @@ export function CommunityOpsTab({ empty = false }: { empty?: boolean }) {
               />
             ) : (
               <DataTable
+                mobileSort
                 label="Fleet ops"
                 rows={rows}
                 rowKey={(op) => op.id}

@@ -53,6 +53,34 @@ const PAST_OPS: readonly MockOp[] = [
   },
 ];
 
+interface PayoutRow {
+  readonly id: string;
+  readonly name: string;
+  readonly op: MockOp;
+  readonly share: string;
+  readonly status: string;
+  readonly paid: boolean;
+}
+
+const PAYOUT_ROWS: readonly PayoutRow[] = [
+  {
+    id: 'pay-1',
+    name: 'Home defence loot split',
+    op: OPS[0]!,
+    share: '412.6M ISK to split',
+    status: '24 of 31 paid',
+    paid: false,
+  },
+  {
+    id: 'pay-2',
+    name: 'Ice belt ore',
+    op: PAST_OPS[5]!,
+    share: 'Your share 38.2M ISK',
+    status: 'You are paid',
+    paid: true,
+  },
+];
+
 const hrefFor = (op: MockOp) => `/fleets/${op.id}`;
 
 const COUNT_HEADER: Record<ListTab, string> = {
@@ -165,15 +193,15 @@ export function FleetOpsList({
         title="Fleets"
         actions={
           <>
+            {!empty && PAYOUT_ROWS.length > 0 && (
+              <Link to="/fleets/payouts" className={buttonClassName({})}>
+                Payouts
+              </Link>
+            )}
             {hasHistory && (
-              <>
-                <Link to="/fleets/payouts" className={buttonClassName({})}>
-                  Payouts
-                </Link>
-                <Link to="/fleets/stats" className={buttonClassName({})}>
-                  Fleet stats
-                </Link>
-              </>
+              <Link to="/fleets/stats" className={buttonClassName({})}>
+                Fleet stats
+              </Link>
             )}
             <Button variant="primary">New fleet op</Button>
           </>
@@ -218,6 +246,7 @@ export function FleetOpsList({
         ) : (
           <Panel padded={false}>
             <DataTable
+              mobileSort
               label="Fleet ops"
               stackLayout="dense"
               columns={shownColumns}
@@ -255,34 +284,6 @@ export function FleetOpsList({
   );
 }
 
-interface PayoutRow {
-  readonly id: string;
-  readonly name: string;
-  readonly op: MockOp;
-  readonly share: string;
-  readonly status: string;
-  readonly paid: boolean;
-}
-
-const PAYOUT_ROWS: readonly PayoutRow[] = [
-  {
-    id: 'pay-1',
-    name: 'Home defence loot split',
-    op: OPS[0]!,
-    share: '412.6M ISK to split',
-    status: '24 of 31 paid',
-    paid: false,
-  },
-  {
-    id: 'pay-2',
-    name: 'Ice belt ore',
-    op: PAST_OPS[5]!,
-    share: 'Your share 38.2M ISK',
-    status: 'You are paid',
-    paid: true,
-  },
-];
-
 const payoutColumns: DataTableColumn<PayoutRow>[] = [
   {
     id: 'payout',
@@ -313,6 +314,7 @@ export function FleetPayoutsPage() {
       <Panel padded={false}>
         <NewComponent name="FleetPayoutsPage">
           <DataTable
+            mobileSort
             label="Fleet payouts"
             stackLayout="dense"
             columns={payoutColumns}

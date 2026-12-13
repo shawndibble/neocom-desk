@@ -68,6 +68,7 @@ export function CorpMembersMenu() {
     <div className="mx-auto max-w-page p-4">
       <Panel title="Members" padded={false}>
         <DataTable
+          mobileSort
           label="Members"
           rows={OTHERS}
           rowKey={(pilot) => pilot.id}
@@ -278,6 +279,7 @@ export function ContactsWithNotes() {
       <Panel padded={false}>
         <NewComponent name="ContactNoteColumn">
           <DataTable
+            mobileSort
             label="Contacts"
             stackLayout="dense"
             columns={noteColumns}

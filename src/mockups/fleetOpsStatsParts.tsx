@@ -30,9 +30,13 @@ const rateColumn: DataTableColumn<MockRegular> = {
   id: 'rate',
   header: 'Show rate',
   align: 'right',
-  stackAffix: { before: 'shows ' },
   sortValue: (r) => r.showRate ?? -1,
-  render: showRate,
+  render: (r) => (
+    <>
+      {showRate(r)}
+      {r.showRate !== null && <span className="sm:hidden"> show rate</span>}
+    </>
+  ),
 };
 
 const regularColumns: DataTableColumn<MockRegular>[] = [
@@ -188,6 +192,7 @@ export function FleetOpsStats() {
             options={[
               { value: 'mine', label: 'Mine' },
               { value: 'corp', label: 'Corp' },
+              { value: 'alliance', label: 'Alliance' },
               { value: 'community', label: 'Community' },
             ]}
           />
@@ -203,6 +208,7 @@ export function FleetOpsStats() {
       />
       <Panel title="Regulars" padded={false}>
         <DataTable
+          mobileSort
           label="Regulars"
           stackLayout="dense"
           columns={regulars}
@@ -211,20 +217,10 @@ export function FleetOpsStats() {
           defaultSort={{ columnId: 'ops30', direction: 'desc' }}
         />
       </Panel>
-      <Panel
-        title="Gone quiet"
-        meta="Seen in the last 90 days, not in the last 30"
-        actions={
-          archived.size > 0 && (
-            <Button size="sm" onClick={() => setArchived(new Set())}>
-              Restore {archived.size} archived
-            </Button>
-          )
-        }
-        padded={false}
-      >
+      <Panel title="Gone quiet" meta="Seen in the last 90 days, not in the last 30" padded={false}>
         <NewComponent name="GoneQuietList">
           <DataTable
+            mobileSort
             label="Gone quiet"
             stackLayout="dense"
             columns={quietColumns((name) => setArchived(new Set([...archived, name])))}
@@ -232,10 +228,18 @@ export function FleetOpsStats() {
             rowKey={(r) => r.name}
             defaultSort={{ columnId: 'last', direction: 'desc' }}
           />
+          {archived.size > 0 && (
+            <div className="border-t border-line px-3 py-2">
+              <Button size="sm" onClick={() => setArchived(new Set())}>
+                Restore {archived.size} archived
+              </Button>
+            </div>
+          )}
         </NewComponent>
       </Panel>
       <Panel title="FCs" padded={false}>
         <DataTable
+          mobileSort
           label="FC stats"
           stackLayout="dense"
           columns={fcColumns}

@@ -245,6 +245,7 @@ export function OfficerQueueWithFlag() {
     <div className="mx-auto max-w-page p-4">
       <Panel title="Pending claims" padded={false}>
         <DataTable
+          mobileSort
           label="Pending claims"
           rows={CLAIMS}
           rowKey={(claim) => claim.id}

@@ -190,6 +190,7 @@ export function WaitlistBoard({
     <Panel title="Waitlist" meta="3 waiting, longest 6m" padded={false}>
       <NewComponent name="WaitlistBoard">
         <DataTable
+          mobileSort
           label="Waitlist"
           stackLayout="dense"
           columns={shown}

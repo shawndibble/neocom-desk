@@ -107,19 +107,56 @@ const EMPTY_VIEW = view('0', '', UPCOMING_TABLE, {
   emptyLinkLabel: 'Plan a fleet op',
 });
 
-const TURNOUT = [18, 24, 12, 31, 27, 22, 44, 31];
+const TURNOUT = [14, 22, 19, 25, 16, 28, 21, 33, 26, 17, 23, 30, 18, 24, 12, 31, 27, 22, 44, 31];
+
+const turnoutBars = (ops: number, labelled: boolean, average = false) => {
+  const values = TURNOUT.slice(-ops);
+  const mean = Math.round(values.reduce((sum, n) => sum + n, 0) / values.length);
+  return {
+    kind: 'bars' as const,
+    values,
+    max: `${Math.max(...values)} pilots`,
+    xStart: `${ops} ops ago`,
+    xEnd: 'last op',
+    summary: `Pilots per fleet op, last ${ops} ops`,
+    ...(labelled ? { barLabels: values.map(String) } : {}),
+    ...(average ? { ref: { value: mean, label: `average ${mean}` } } : {}),
+  };
+};
 
 const TURNOUT_VIEW = view('31', 'pilots, last op', UPCOMING_TABLE, {
-  chart: {
-    kind: 'bars',
-    values: TURNOUT,
-    max: '44 pilots',
-    xStart: '16 Nov',
-    xEnd: 'today',
-    barLabels: TURNOUT.map((n) => `${n}`),
-    summary: 'Pilots per fleet op, last 30 days',
+  charts: {
+    S: turnoutBars(5, false),
+    M: turnoutBars(8, true),
+    L: turnoutBars(14, true, true),
+    F: turnoutBars(20, true, true),
   },
 });
+
+const extended = (extra: readonly ('fc' | 'doctrine' | 'audience')[]): TableModel => {
+  const headers = { fc: 'FC', doctrine: 'Doctrine', audience: 'Audience' };
+  const cell = {
+    fc: (op: (typeof UPCOMING)[number]) => op.boss,
+    doctrine: (op: (typeof UPCOMING)[number]) => op.doctrine ?? 'Any ship',
+    audience: (op: (typeof UPCOMING)[number]) => op.audienceName,
+  };
+  return {
+    ...UPCOMING_TABLE,
+    columns: [
+      ...UPCOMING_TABLE.columns,
+      ...extra.map((key) => ({ key, label: headers[key], priority: 3, minWidth: 120 })),
+    ],
+    rows: UPCOMING.map((op, i) => ({
+      ...UPCOMING_TABLE.rows[i]!,
+      cells: [...UPCOMING_TABLE.rows[i]!.cells, ...extra.map((key) => cell[key](op))],
+    })),
+  };
+};
+
+const SIZED_VIEW: KindView = {
+  ...OVERVIEW_VIEW,
+  tables: { L: extended(['fc', 'doctrine']), F: extended(['fc', 'doctrine', 'audience']) },
+};
 
 interface Slot {
   readonly id: string;
@@ -216,7 +253,7 @@ export function FleetWidgetSizes({ view: shown }: { view: WidgetView }) {
         title: shown === 'chart' ? 'Fleet turnout' : 'Fleet ops',
         size,
         view: shown,
-        model: shown === 'chart' ? TURNOUT_VIEW : OVERVIEW_VIEW,
+        model: shown === 'chart' ? TURNOUT_VIEW : SIZED_VIEW,
       }))}
     />
   );

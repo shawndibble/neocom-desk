@@ -10,7 +10,9 @@ import {
   HeaderMoreMenu,
   IconButton,
   plainTextActionClassName,
-  FilterChip,
+  FilterBar,
+  FilterField,
+  CheckboxSelect,
   SearchInput,
   MenuItem,
   MenuSeparator,
@@ -31,6 +33,7 @@ import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { MINUTE_MS } from '@/lib/age';
+import { toggleInSet } from '@/lib/sets';
 import { eveTimeOfDay } from '@/lib/eveTime';
 import { NewComponent } from './NewComponent';
 import {
@@ -252,45 +255,56 @@ function signUpColumns(phone: boolean): DataTableColumn<MockSignUp>[] {
 
 const ROLE_FILTERS = ['DPS', 'Logistics', 'Boosts', 'Tackle', 'Scout'] as const;
 
+interface RosterFilter {
+  readonly roles: ReadonlySet<string>;
+}
+
+const NO_ROLES: RosterFilter = { roles: new Set() };
+
 function useRosterFilter<T extends { name: string }>(
   rows: readonly T[],
   roleOf: (row: T) => string
 ) {
   const [query, setQuery] = useState('');
-  const [roles, setRoles] = useState<ReadonlySet<string>>(new Set());
+  const [filter, setFilter] = useState<RosterFilter>(NO_ROLES);
   const shown = rows.filter(
     (row) =>
       row.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-      (roles.size === 0 || roles.has(roleOf(row)))
+      (filter.roles.size === 0 || filter.roles.has(roleOf(row)))
   );
   const bar = (
-    <NewComponent name="RosterFilters">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <SearchInput
-          aria-label="Search pilots"
-          placeholder="Search pilots"
-          className="w-full sm:w-56"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <div role="group" aria-label="Role" className="flex flex-wrap gap-2">
-          {ROLE_FILTERS.map((role) => (
-            <FilterChip
-              key={role}
-              label={role}
-              selected={roles.has(role)}
-              onToggle={() =>
-                setRoles((current) => {
-                  const next = new Set(current);
-                  if (!next.delete(role)) next.add(role);
-                  return next;
-                })
-              }
+    <div className="px-3 py-2">
+      <FilterBar
+        value={filter}
+        onChange={setFilter}
+        resultCount={shown.length}
+        search={
+          <SearchInput
+            aria-label="Search pilots"
+            placeholder="Search pilots"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        }
+        active={
+          filter.roles.size === 0
+            ? []
+            : [{ label: 'Role', value: [...filter.roles].join(', '), clear: () => NO_ROLES }]
+        }
+      >
+        {(draft, setDraft) => (
+          <FilterField label="Role">
+            <CheckboxSelect
+              label="Role"
+              noneLabel="Any role"
+              options={ROLE_FILTERS.map((role) => ({ value: role, label: role }))}
+              selected={draft.roles}
+              onToggle={(role) => setDraft({ roles: toggleInSet(draft.roles, role) })}
             />
-          ))}
-        </div>
-      </div>
-    </NewComponent>
+          </FilterField>
+        )}
+      </FilterBar>
+    </div>
   );
   return { shown, bar };
 }
@@ -314,6 +328,7 @@ function SignUps({
       <Panel title="Sign-ups" meta={`${total} pilots, sample shown`} padded={false}>
         {total > FILTERS_FROM_ROWS && bar}
         <DataTable
+          mobileSort
           label="Sign-ups"
           stackLayout="dense"
           groupBy={{
@@ -464,6 +479,7 @@ function Attendance({ live, member }: { live: boolean; member: boolean }) {
       {31 > FILTERS_FROM_ROWS && bar}
       <NewComponent name="AttendanceTimeline">
         <DataTable
+          mobileSort
           label="Attendance"
           stackLayout="dense"
           columns={attendanceColumns(live)}
@@ -637,6 +653,7 @@ export function FleetOpDetail({
           </>
         }
       />
+      {notBoss && !ended && <TrackingStatusChip status="other" boss={boss} />}
       {!ended && !notBoss && !needsRead && (
         <TrackingStatusChip
           status={status}

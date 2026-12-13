@@ -75,7 +75,7 @@ Not used, because the glossary or app already owns them: Fleet board (D-Scan), M
 1. Create (or make one from an in-game event). Pick audience, doctrine, sign-ups on/off, waitlist on/off.
 2. Sign-ups until start. Calendar and alerts show the op.
 3. Start tracking, in this tab or on our server. Waitlist opens; boss invites from it; attendance accrues.
-4. End. Report; attach Fleet Payout and SRP claims.
+4. End. Summary; split a payout, review SRP claims.
 
 ## Background checks
 
@@ -120,9 +120,18 @@ Rest of the app
 - [x] Contacts note column; corp watchlist in Settings
 - [x] Permissions, FAQ, delete all data, alerts, right-click menus
 
+## Assumed, check these
+
+- Delete all data also removes alliance and public-link ops the user created, since no corp or Community owns them.
+- Attendance can be downloaded by the creator and the boss as well as corp officers and Community admins.
+- Payouts for corp, alliance and public-link ops need new server storage; today's payout store is per Community.
+- Role coverage against a "usual fleet" is dropped from Stats: roles now depend on the op type.
+- Corp and alliance Show Info no longer list fleet ops.
+- The payout split no longer offers "read the current fleet"; an op supplies the pilots.
+
 ## Proposed, not yet approved
 
-- Community Payouts moves to Fleets: Split payout on a finished op, and one Payouts list. New payouts from an op; New payout stays for loot with no op.
+- Community Payouts moves to Fleets: Split payout on a finished op, and one Payouts list, with the Community tab as a filtered view of it. New payout stays for loot with no op.
 - The Linked tab is gone; payouts and SRP claims are on the Summary.
 - Gone quiet: seen in the last 90 days, not in the last 30. So a name drops off by itself after 90 days; Archive removes it sooner.
 
@@ -162,6 +171,8 @@ Orange dashed boxes mark components that do not exist yet. Portraits show "?" be
 **Public link page:** [signed-in-phone](screens/mockups-fleetopspublic--signed-in-phone.png), [signed-in](screens/mockups-fleetopspublic--signed-in.png), [signed-out-phone](screens/mockups-fleetopspublic--signed-out-phone.png), [signed-out](screens/mockups-fleetopspublic--signed-out.png)
 
 **Rail and More sheet:** [more-sheet-phone](screens/mockups-fleetshellnav--more-sheet-phone.png), [rail](screens/mockups-fleetshellnav--rail.png)
+
+**Fleets icon options:** [icon-options](screens/mockups-fleetshellnavicons--icon-options.png)
 
 **Ctrl+K:** [search-by-title](screens/mockups-fleetshellpalette--search-by-title.png), [search-fleet-phone](screens/mockups-fleetshellpalette--search-fleet-phone.png), [search-fleet](screens/mockups-fleetshellpalette--search-fleet.png)
 

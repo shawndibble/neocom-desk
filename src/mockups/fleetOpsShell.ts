@@ -44,9 +44,24 @@ export function FleetGlyph({
 }: SVGProps<SVGSVGElement> & { size?: number | string }) {
   return createElement(
     'svg',
-    { width: size, height: size, viewBox: '0 0 256 256', fill: 'currentColor', ...rest },
-    ['translate(128 62)', 'translate(62 176)', 'translate(194 176)'].map((transform) =>
-      createElement('path', { key: transform, d: SHIP, transform: `${transform} scale(1.25)` })
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 256 256',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 16,
+      strokeLinejoin: 'round',
+      ...rest,
+    },
+    ['translate(128 66)', 'translate(64 178)', 'translate(192 178)'].map((transform) =>
+      createElement('path', {
+        key: transform,
+        d: SHIP,
+        transform: `${transform} scale(1.6)`,
+        vectorEffect: 'non-scaling-stroke',
+        strokeWidth: 1.25,
+      })
     )
   );
 }

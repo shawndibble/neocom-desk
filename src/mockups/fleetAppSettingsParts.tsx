@@ -152,6 +152,7 @@ export function DeleteDataWithAttendance() {
               <li>Deleted: ops you ran for yourself, your alliance or a public link.</li>
               <li>Kept: corp and Community ops. They belong to the corp or the Community.</li>
               <li>Kept: your time in fleets other pilots recorded.</li>
+              <li>Copies others already downloaded stay on their devices.</li>
             </StoreList>
           </div>
         </NewComponent>
