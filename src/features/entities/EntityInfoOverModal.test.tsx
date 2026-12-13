@@ -96,7 +96,7 @@ describe('a killmail in the ?info= chain', () => {
     const where = () => screen.getByTestId('where');
     const at = (text: string | RegExp) => waitFor(() => expect(where()).toHaveTextContent(text));
 
-    openKillmail(10, 'aa');
+    openKillmail(10, { hash: 'aa' });
     await at('?info=killmail-10-aa');
     fireEvent.click(await screen.findByRole('link', { name: 'Attacker 10' }));
     await at('?info=character-11');

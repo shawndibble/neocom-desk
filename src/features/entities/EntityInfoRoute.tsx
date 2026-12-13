@@ -4,6 +4,7 @@ import {
   entityInfoHref,
   entityInfoNavigation,
   infoDepth,
+  openedInApp,
   infoTabHref,
   parseEntityInfo,
   parseInfoTab,
@@ -13,6 +14,8 @@ import { usePageLeave } from '@/lib/usePageLeave';
 import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
+import { hasOpenOverlay } from '@/lib/useOverlayHistory';
+import { useKillmailInfoModalStore } from '@/stores/killmailInfoModal';
 import { usePublicInfoModalStore } from '@/stores/publicInfoModal';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
 import { useOnSkillType } from './useOnSkillType';
@@ -52,10 +55,12 @@ export function EntityInfoRoute() {
             useSkillDetailModalStore.getState().clear();
             useItemInfoModalStore.getState().clear();
             usePlaceInfoModalStore.getState().clear();
+            useKillmailInfoModalStore.getState().clear();
             return;
           }
           const page = `${here.pathname}${withoutEntityInfo(here.search)}${here.hash}`;
-          const steps = infoDepth(here.state) - 1;
+          const overOverlay = openedInApp(here.state) && hasOpenOverlay();
+          const steps = infoDepth(here.state) - (overOverlay ? 0 : 1);
           if (steps === 0) {
             navigate(page, { replace: true });
             return;
@@ -106,6 +111,7 @@ export function EntityInfoRoute() {
     if (kind !== 'skill') skill.clear();
     if (kind !== 'type') item.clear();
     if (kind !== 'place') place.clear();
+    if (kind !== 'killmail') useKillmailInfoModalStore.getState().clear();
     if (kind === null || id === null || closingTo.current !== null) return;
     if (kind === 'type') {
       const staged = item.staged;
@@ -121,10 +127,12 @@ export function EntityInfoRoute() {
       skill.stage(id, undefined);
     } else if (kind === 'place') {
       place.show({ id });
-    } else if (kind !== 'killmail') {
+    } else if (kind === 'killmail') {
+      useKillmailInfoModalStore.getState().show({ killmailId: id, hash: info?.hash });
+    } else {
       publicInfo.show({ kind, id });
     }
-  }, [kind, id, itemId]);
+  }, [kind, id, itemId, info?.hash]);
 
   useOnSkillType(kind === 'type' ? id : null, (skillId) => {
     if (closingTo.current !== null) return;

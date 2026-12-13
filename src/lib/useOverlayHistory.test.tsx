@@ -31,7 +31,43 @@ function Harness() {
   );
 }
 
+function Swap() {
+  const [step, setStep] = useState<'closed' | 'loading' | 'loaded'>('closed');
+  const close = () => setStep('closed');
+  return (
+    <>
+      <button type="button" onClick={() => setStep('loading')}>
+        Open
+      </button>
+      {step === 'loading' && (
+        <Modal open onClose={close} title="Loading">
+          <button type="button" onClick={() => setStep('loaded')}>
+            Load
+          </button>
+        </Modal>
+      )}
+      {step === 'loaded' && (
+        <Modal open onClose={close} title="Loaded">
+          Body
+        </Modal>
+      )}
+    </>
+  );
+}
+
 describe('useOverlayHistory', () => {
+  it('a dialog that replaces another takes over its history entry', async () => {
+    window.history.replaceState(null, '', '/overview');
+    const user = userEvent.setup();
+    render(<Swap />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const length = window.history.length;
+    await user.click(screen.getByRole('button', { name: 'Load' }));
+    expect(window.history.length).toBe(length);
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('keeps a search-param push real: Back removes it and the overlay stays open', async () => {
     window.history.replaceState(null, '', '/overview');
     const user = userEvent.setup();

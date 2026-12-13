@@ -32,7 +32,7 @@ export function RecentKillsSection({ systemId }: { systemId: number }) {
               >
                 <button
                   type="button"
-                  onClick={() => openKillmail(row.killmailId)}
+                  onClick={() => openKillmail(row.killmailId, row)}
                   className={cx(inlineLinkClassName, 'min-w-0 flex-1 truncate text-left')}
                 >
                   {(row.shipTypeId !== null && types?.[String(row.shipTypeId)]?.name) ||

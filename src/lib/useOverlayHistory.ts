@@ -30,12 +30,18 @@ function leavesPage(url: string | URL | null | undefined): boolean {
   }
 }
 
-function pushOwnEntry(id: string): void {
+export function hasOpenOverlay(): boolean {
+  return openStack.length > 0;
+}
+
+function pushOwnEntry(id: string, replace = false): void {
   const base: unknown = window.history.state;
   const carried = typeof base === 'object' && base !== null ? base : {};
   pushingOwnEntry = true;
   try {
-    window.history.pushState({ ...carried, [OVERLAY_KEY]: id }, '');
+    const state = { ...carried, [OVERLAY_KEY]: id };
+    if (replace) window.history.replaceState(state, '');
+    else window.history.pushState(state, '');
   } finally {
     pushingOwnEntry = false;
   }
@@ -85,9 +91,8 @@ export function useOverlayHistory(open: boolean, onClose: () => void, enabled = 
     const id = (idRef.current ??= `overlay-${(nextId += 1)}`);
     liveRef.current = true;
     openStack.push(id);
-    if (ownerOf(window.history.state) !== id) {
-      pushOwnEntry(id);
-    }
+    const owner = ownerOf(window.history.state);
+    if (owner !== id) pushOwnEntry(id, owner !== undefined && !openStack.includes(owner));
     const ownIndex = routerIndexOf(window.history.state);
     const release = trackOverlay();
 

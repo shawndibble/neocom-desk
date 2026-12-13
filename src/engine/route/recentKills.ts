@@ -32,6 +32,7 @@ export interface RecentKillVictim {
 
 export interface RecentKill {
   killmailId: number;
+  hash?: string;
   time: number;
   locationId: number | null;
   attackers: readonly RecentKillAttacker[];

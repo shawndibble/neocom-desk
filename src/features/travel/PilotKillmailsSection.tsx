@@ -1,5 +1,5 @@
 import { ExternalLink } from '@/components/ui/ExternalLink';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, LiveNote, TypeIcon, Spinner } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
@@ -7,6 +7,7 @@ import { parseInstant } from '@/engine/esiInstant';
 import { groupVictimKills } from '@/engine/route/recentKills';
 import { resolveNames } from '@/features/character/names';
 import { cx } from '@/lib/cx';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHighlightParam } from '@/lib/useHighlightParam';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useScrollToRowKey } from '@/lib/useScrollToRowKey';
@@ -25,6 +26,8 @@ import {
   type PilotKillmailsResult,
 } from '@/lib/zkillboard';
 import { useTypeLabel, type TypeLabel } from './useTypeLabel';
+
+const NO_NAMES: ReadonlyMap<number, string> = new Map();
 
 function nameIds(detail: KillmailDetail | null): number[] {
   const ids: number[] = [];
@@ -57,40 +60,21 @@ export function PilotKillmailsSection({
   unknown?: boolean;
 }) {
   const { t } = useTranslation();
-  const [result, setResult] = useState<PilotKillmailsResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [names, setNames] = useState<ReadonlyMap<number, string>>(new Map());
+  const loadKillmails = useCallback(() => fetchPilotKillmails(characterId), [characterId]);
+  const result: PilotKillmailsResult | null =
+    useKeyedLoad(`${characterId}:${attempt}`, loadKillmails).data ?? null;
   const typeLabel = useTypeLabel();
   const headingId = useId();
   const highlightId = useHighlightParam();
   const listRef = useRef<HTMLUListElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchPilotKillmails(characterId).then((loaded) => {
-      if (!cancelled) setResult(loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [characterId, attempt]);
-
   const entries = result?.ok ? result.entries : [];
   useScrollToRowKey(listRef, highlightId, entries);
   const idKey = [...new Set(entries.flatMap((entry) => nameIds(entry.detail)))].join(',');
 
-  useEffect(() => {
-    if (idKey === '') return;
-    let cancelled = false;
-    void resolveNames(idKey.split(',').map(Number))
-      .then((resolved) => {
-        if (!cancelled) setNames(resolved);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [idKey]);
+  const loadNames = useCallback(() => resolveNames(idKey.split(',').map(Number)), [idKey]);
+  const names = useKeyedLoad(idKey === '' ? null : idKey, loadNames).data ?? NO_NAMES;
 
   const [resultRef, , holdFocus] = useRetryFocus<HTMLElement>(
     result === null ? 'busy' : result.ok ? 'ok' : 'failed',
@@ -128,7 +112,6 @@ export function PilotKillmailsSection({
             size="sm"
             onClick={() => {
               holdFocus();
-              setResult(null);
               setAttempt((n) => n + 1);
             }}
           >
@@ -201,7 +184,7 @@ function KillmailRow({ entry, names, typeLabel, highlighted, nested }: KillmailR
     <div data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
       <button
         type="button"
-        onClick={() => openKillmail(entry.killmailId, entry.hash)}
+        onClick={() => openKillmail(entry.killmailId, entry)}
         className={cx(
           'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-2.5 text-left text-sm md:min-h-0',
           nested ? 'pl-8' : 'pl-2.5',

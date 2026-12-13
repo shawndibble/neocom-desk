@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { useLocation } from 'react-router-dom';
 import { EntityInfoRoute } from '@/features/entities';
 import { ItemInfoModal } from '@/features/entities/ItemInfoModal';
 import { PlaceInfoModal } from '@/features/entities/PlaceInfoModal';
-import { parseEntityInfo } from '@/lib/entityInfo';
+import { useKillmailInfoModalStore } from '@/stores/killmailInfoModal';
 import { usePublicInfoModalStore } from '@/stores/publicInfoModal';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
 import * as routeChunks from './routeChunks';
@@ -32,10 +31,10 @@ const LazyKillmailInfoModal = lazy(() =>
 );
 
 function KillmailInfoModal() {
-  const info = parseEntityInfo(useLocation().search);
-  return info?.kind === 'killmail' ? (
+  const request = useKillmailInfoModalStore((state) => state.request);
+  return request ? (
     <Suspense fallback={null}>
-      <LazyKillmailInfoModal key={info.id} killmailId={info.id} hash={info.hash} />
+      <LazyKillmailInfoModal key={request.killmailId} {...request} />
     </Suspense>
   ) : null;
 }

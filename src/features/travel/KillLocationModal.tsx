@@ -88,8 +88,8 @@ function PodRow({
   return (
     <button
       type="button"
-      onClick={() => openKillmail(kill.killmailId)}
-      className={cx(killButtonClassName, 'items-center py-1 pl-15 text-xs')}
+      onClick={() => openKillmail(kill.killmailId, kill)}
+      className={cx(killButtonClassName, 'min-h-9 items-center py-1 pl-15 text-xs md:min-h-0')}
     >
       {shipTypeId != null && (
         <TypeIcon typeId={shipTypeId} size={32} className="size-5 rounded-xs" />

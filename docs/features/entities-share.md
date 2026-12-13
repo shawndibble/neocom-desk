@@ -47,6 +47,7 @@ Two cross-cutting surfaces: (1) the `?info=` entity layer — clickable names th
 - Opening while a modal is already open (character -> its corporation, drill-down) _replaces_ instead of pushing (`EntityInfoRoute.tsx:41`, `EntityLink.tsx:45`), so a single Close/Back returns to the page.
 - URL opened cold in a new tab: Close is the same replace, so it never leaves the app (`:55`).
 - Changing pathname strips `info` (a tab switch keeps the search; the modals close on page change) (`EntityInfoRoute.tsx` effect on `location.pathname`; `PublicInfoModal.tsx` also clears on pathname change).
+- Opened from a dialog, even the first step shows Back, and ✕ returns to that dialog (`openedInApp`, `hasOpenOverlay`).
 - The modals use `closeOnBack={false}` (`PublicInfoModal.tsx:168`, SkillDetailModal) because the route layer owns Back.
 - `kind` switch: `type` -> `ItemInfoModal`, `skill` -> `SkillDetailModal`, other kinds -> `PublicInfoModal`; the other two stores are cleared each time so only one modal shows.
 - Staging: `SkillLink` can pass `planEntries` (the open Skill Plan, so prerequisites already planned read "Planned") and `ItemInfoLink` passes the item name; both only on a plain click (not Ctrl/middle), consumed once; from a pasted URL the item name is looked up by type id (`ItemInfoModal.tsx`, falls back to "Type #{id}" if the lookup fails, `:42`).

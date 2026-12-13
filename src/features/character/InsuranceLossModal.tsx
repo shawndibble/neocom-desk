@@ -1,17 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LiveNote, Modal, Spinner } from '@/components/ui';
 import { matchLossToPayout } from '@/engine/losses/netLoss';
 import { KillmailDialog } from '@/features/travel/KillmailDialog';
 import { useOpenKillFit } from '@/features/travel/useOpenKillFit';
 import { parseInstant } from '@/engine/esiInstant';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { fetchPilotKillmailHistory, type PilotKillmail } from '@/lib/zkillboard';
 
 type Found =
-  | { state: 'loading' }
   | { state: 'failed' }
   | { state: 'none'; olderThanList: boolean }
   | { state: 'found'; entry: PilotKillmail };
+
+async function findLoss(characterId: number, payoutDate: string): Promise<Found> {
+  const payoutMs = parseInstant(payoutDate);
+  const history = await fetchPilotKillmailHistory(characterId);
+  if (!history.ok || payoutMs === null) return { state: 'failed' };
+  const losses = history.entries.flatMap((entry) => {
+    const timeMs = entry.side === 'loss' ? parseInstant(entry.detail?.time ?? undefined) : null;
+    return timeMs === null ? [] : [{ entry, timeMs }];
+  });
+  const match = matchLossToPayout(losses, payoutMs);
+  if (match !== null) return { state: 'found', entry: match.entry };
+  const olderThanList = history.reachesBackTo !== null && payoutMs < history.reachesBackTo;
+  return { state: 'none', olderThanList };
+}
 
 interface InsuranceLossModalProps {
   payoutDate: string;
@@ -21,31 +35,12 @@ interface InsuranceLossModalProps {
 
 export function InsuranceLossModal({ payoutDate, characterId, onClose }: InsuranceLossModalProps) {
   const { t } = useTranslation();
-  const [found, setFound] = useState<Found>({ state: 'loading' });
   const fit = useOpenKillFit();
-
-  useEffect(() => {
-    let cancelled = false;
-    const payoutMs = parseInstant(payoutDate);
-    void (async () => {
-      const history = await fetchPilotKillmailHistory(characterId);
-      if (cancelled) return;
-      if (!history.ok || payoutMs === null) return setFound({ state: 'failed' });
-      const losses = history.entries.flatMap((entry) => {
-        const timeMs = entry.side === 'loss' ? parseInstant(entry.detail?.time ?? undefined) : null;
-        return timeMs === null ? [] : [{ entry, timeMs }];
-      });
-      const match = matchLossToPayout(losses, payoutMs);
-      if (match === null) {
-        const olderThanList = history.reachesBackTo !== null && payoutMs < history.reachesBackTo;
-        return setFound({ state: 'none', olderThanList });
-      }
-      if (!cancelled) setFound({ state: 'found', entry: match.entry });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [payoutDate, characterId]);
+  const load = useCallback(() => findLoss(characterId, payoutDate), [characterId, payoutDate]);
+  const search = useKeyedLoad(`${characterId}:${payoutDate}`, load);
+  const found: Found | { state: 'loading' } = search.data ?? {
+    state: search.status === 'failed' ? 'failed' : 'loading',
+  };
 
   if (found.state === 'found') {
     const { killmailId, hash, detail, value } = found.entry;

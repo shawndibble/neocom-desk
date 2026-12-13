@@ -58,13 +58,20 @@ export function infoDepth(state: unknown): number {
     : 1;
 }
 
+export function openedInApp(state: unknown): boolean {
+  return isPlainRecord(state) && state.infoPageLoad === PAGE_LOAD && state.infoInApp === true;
+}
+
 export function entityInfoNavigation(
   location: { pathname: string; search: string; state: unknown },
   target: EntityInfoTarget
 ): { to: string; state: unknown; replace: boolean } {
   const to = entityInfoHref(location, target);
   const open = parseEntityInfo(location.search);
-  if (open === null) return { to, state: undefined, replace: false };
+  if (open === null) {
+    const state = { infoPageLoad: PAGE_LOAD, infoDepth: 1, infoInApp: true };
+    return { to, state, replace: false };
+  }
   if (formatEntityInfo(open) === formatEntityInfo(target)) {
     return { to, state: location.state, replace: true };
   }

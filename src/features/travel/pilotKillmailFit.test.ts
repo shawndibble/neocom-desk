@@ -6,6 +6,12 @@ const mocks = vi.hoisted(() => ({
   loadFittingSlots: vi.fn(),
   typeName: vi.fn(),
   resolveTypeNames: vi.fn(),
+  fetchKillmailHash: vi.fn(),
+}));
+
+vi.mock('@/lib/zkillboard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/zkillboard')>()),
+  fetchKillmailHash: mocks.fetchKillmailHash,
 }));
 
 vi.mock('@/features/fittings/resolvedTypeNames', () => ({
@@ -86,6 +92,15 @@ describe('loadKillmailFit', () => {
       entry({ ...DETAIL, attackers: [{ shipTypeId: 11, weaponTypeId: 12 }] } as never)
     );
     expect([...mocks.resolveTypeNames.mock.calls[0][0]]).toEqual([626, 100, 200, 11, 12]);
+  });
+
+  it('asks zKillboard for the hash of a link that has none', async () => {
+    mocks.fetchKillmailHash.mockResolvedValue({ status: 'ok', hash: 'bb' });
+    mocks.getKillmail.mockResolvedValue({ data: { killmail_id: 7, victim: VICTIM } });
+    expect((await loadKillmailFit({ killmailId: 7 })).ok).toBe(true);
+    expect(mocks.getKillmail).toHaveBeenCalledWith(7, 'bb');
+    mocks.fetchKillmailHash.mockResolvedValue({ status: 'not-found' });
+    expect(await loadKillmailFit({ killmailId: 7 })).toEqual({ ok: false });
   });
 
   it('fails when ESI cannot supply the killmail', async () => {
