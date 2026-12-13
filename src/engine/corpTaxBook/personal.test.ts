@@ -1154,6 +1154,38 @@ describe('overlayCorpBooks: the miner side of a refinery book', () => {
     expect(out.rows.every((r) => r.dispute === undefined)).toBe(true);
   });
 
+  it('matches a refinery of unknown system to the day holding its ore, not the day holding most of it', () => {
+    const OTHER_SYSTEM = SYSTEM + 1;
+    const ore = (zeo: number, syl: number) => [
+      { typeId: ZEO, quantity: zeo },
+      { typeId: SYL, quantity: syl },
+    ];
+    const out = overlay(
+      [
+        entry({
+          solarSystemId: OTHER_SYSTEM,
+          oreLines: ore(90_000, 8_000),
+          freeOreLines: ore(90_000, 8_000),
+        }),
+        entry({ oreLines: ore(40_000, 5_000), freeOreLines: ore(40_000, 5_000) }),
+      ],
+      [
+        book({
+          observed: [
+            {
+              characterId: ME,
+              recordedCorporationId: CORP,
+              structureId: 1000,
+              date: '2026-10-17',
+              oreLines: ore(40_000, 5_000),
+            },
+          ],
+        }),
+      ]
+    );
+    expect(out.rows.map((r) => r.solarSystemId)).toEqual([SYSTEM]);
+  });
+
   it('bills nothing for a moon owner row outside its coverage (#4618)', () => {
     const OWNER = 98000077;
     const out = overlay(

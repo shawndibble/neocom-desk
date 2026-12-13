@@ -131,6 +131,7 @@ export function buildCorpBookView(
       ...(book.declarations ? { declarations: book.declarations } : {}),
       ...(book.disputes ? { disputes: book.disputes } : {}),
       ...(book.structureNames ? { structureNames: book.structureNames } : {}),
+      ...(book.structureSystems ? { structureSystems: book.structureSystems } : {}),
       hubId: book.hubId,
       oreForm: book.oreForm,
       ownPayeeIds: payeesOfBookCorporation(input.payees, {

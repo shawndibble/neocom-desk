@@ -20,6 +20,7 @@ export function bookAutoAssignTargets(view: CorpBookView): BookAutoAssignTarget[
     miners: loaded.miners,
     observed: loaded.observed,
     ...(loaded.structureNames ? { structureNames: loaded.structureNames } : {}),
+    ...(loaded.structureSystems ? { structureSystems: loaded.structureSystems } : {}),
     hubId: loaded.hubId,
   }));
 }

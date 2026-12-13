@@ -93,6 +93,7 @@ export interface PersonalBook {
   inFlight: InFlightDonation[];
   inReviewRefs?: readonly number[];
   structureNames?: Record<number, string>;
+  structureSystems?: Record<number, number>;
   feeders?: readonly (FeederCoverage & Pick<FeederReadClock, 'lastReadWellAt'>)[];
   declarations?: readonly Declaration[];
   disputes?: readonly OreDispute[];
@@ -322,11 +323,36 @@ function matchEntry(
     return day.find((e) => e.solarSystemId === observed.solarSystemId);
   }
   if (day.length <= 1) return day[0];
-  const types = new Set(observed.oreLines.map((l) => l.typeId));
   const scored = day
-    .map((e) => ({ e, shared: quantityOfTypes(e.oreLines, types) }))
-    .sort((a, b) => b.shared - a.shared);
-  return scored[0].shared > 0 ? scored[0].e : undefined;
+    .map((e) => ({ e, ...oreFit(observed.oreLines, e.oreLines) }))
+    .sort((a, b) => b.covered - a.covered || a.apart - b.apart);
+  return scored[0].covered > 0 ? scored[0].e : undefined;
+}
+
+function oreFit(wanted: readonly OreLine[], held: readonly OreLine[]) {
+  const have = new Map(addLines([...held]).map((l) => [l.typeId, l.quantity]));
+  let covered = 0;
+  let apart = 0;
+  for (const { typeId, quantity } of addLines([...wanted])) {
+    const own = have.get(typeId) ?? 0;
+    covered += Math.min(quantity, own);
+    apart += Math.abs(own - quantity);
+    have.delete(typeId);
+  }
+  for (const rest of have.values()) apart += rest;
+  return { covered, apart };
+}
+
+function placeBook(book: PersonalBook): PersonalBook {
+  const systems = book.structureSystems;
+  if (!systems) return book;
+  return {
+    ...book,
+    observed: book.observed.map((o) => {
+      const solarSystemId = o.solarSystemId ?? systems[o.structureId];
+      return solarSystemId === undefined ? o : { ...o, solarSystemId };
+    }),
+  };
 }
 
 interface PreparedCharge {
@@ -642,7 +668,7 @@ export function overlayCorpBooks(input: {
 }): PersonalOverlay {
   const { entries, now } = input;
   const books = [...input.books].sort((a, b) => a.corporationId - b.corporationId);
-  const prepared = books.map((book) => prepare(book, entries, now));
+  const prepared = books.map((book) => prepare(placeBook(book), entries, now));
   const rows: BookRowView[] = [];
   const takenFromFree = new Map<string, OreLine[]>();
   const labels: PersonalOverlay['labels'] = new Map();
