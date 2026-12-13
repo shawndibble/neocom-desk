@@ -1186,6 +1186,15 @@ describe('overlayCorpBooks: the miner side of a refinery book', () => {
     expect(out.rows.map((r) => r.solarSystemId)).toEqual([OTHER_SYSTEM]);
   });
 
+  it('keeps a small refinery row with the larger day when two days can both account for it', () => {
+    const zeo = (quantity: number) => [{ typeId: ZEO, quantity }];
+    const out = overlay(
+      [day(OTHER_SYSTEM, zeo(5_000)), day(SYSTEM, zeo(45_000))],
+      [book({ observed: [{ ...unplaced, oreLines: zeo(5_000) }] })]
+    );
+    expect(out.rows.map((r) => r.solarSystemId)).toEqual([SYSTEM]);
+  });
+
   it('bills nothing for a moon owner row outside its coverage (#4618)', () => {
     const OWNER = 98000077;
     const out = overlay(
