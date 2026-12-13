@@ -64,14 +64,11 @@ export function SetWaypoints({
     (holders === undefined || holders.size === 0 || lacksScope);
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [progress, setProgress] = useState<Record<'stops' | 'every', PendingParts | null>>({
-    stops: null,
-    every: null,
-  });
+  const [progress, setProgress] = useState<PendingParts | null>(null);
   const { waypoints, cutOff } = waypointSequence(legs);
   const parts = waypointParts(waypoints);
   const key = `${characterId}:${waypoints.join(',')}`;
-  const next = progress.stops?.key === key ? progress.stops.next : 0;
+  const next = progress?.key === key ? progress.next : 0;
 
   const blockedReason =
     characterId === null
@@ -83,7 +80,6 @@ export function SetWaypoints({
           : null;
 
   async function send(id: number, everySystem = false) {
-    const mode = everySystem ? 'every' : 'stops';
     const sequence = everySystem ? waypointSequence(legs, { everySystem }) : { waypoints, cutOff };
     const sendKey = `${id}:${sequence.waypoints.join(',')}`;
     setSending(true);
@@ -103,11 +99,10 @@ export function SetWaypoints({
         });
         return;
       }
-      const saved = progress[mode];
       const sent = await sendNextPart(
         id,
-        saved?.key === sendKey
-          ? saved
+        progress?.key === sendKey
+          ? progress
           : {
               key: sendKey,
               parts: waypointParts(sequence.waypoints),
@@ -116,10 +111,7 @@ export function SetWaypoints({
             }
       );
       const { result, part } = sent;
-      setProgress((now) => ({
-        stops: mode === 'stops' ? sent.pending : now.stops,
-        every: mode === 'every' ? sent.pending : null,
-      }));
+      setProgress(sent.pending);
       if (!result.ok) {
         setOutcome({
           tone: 'alert',

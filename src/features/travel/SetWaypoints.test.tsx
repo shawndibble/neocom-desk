@@ -150,6 +150,22 @@ describe('SetWaypoints', () => {
     ]);
   });
 
+  it('starts the Stops over once every waypoint has replaced them in game', async () => {
+    await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
+    show(repeating());
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' })
+    );
+    await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' });
+    await userEvent.click(screen.getByRole('button', { name: 'More waypoint options' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set every waypoint' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' })
+    ).toBeInTheDocument();
+  });
+
   it('sets a trip that repeats a Stop in parts, then starts again at part 1', async () => {
     await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
     show(repeating());
