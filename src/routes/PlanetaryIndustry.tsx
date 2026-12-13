@@ -33,6 +33,7 @@ import { PiHeaderStrip } from '@/features/pi/PiHeaderStrip';
 import { ColoniesTab } from '@/features/pi/colonies/ColoniesTab';
 import { coloniesTabCount } from '@/features/pi/colonies/coloniesModel';
 import { useShowAltColonies } from '@/features/pi/showAltColoniesPref';
+import { useHasNoColonies } from '@/features/pi/useHasNoColonies';
 import { useColoniesModel, type ColoniesModel } from '@/features/pi/colonies/useColoniesModel';
 import type { Snapshot } from '@/features/pi/colonies/coloniesSnapshot';
 import { loadPiSnapshot } from '@/features/pi/colonies/coloniesSnapshot';
@@ -82,6 +83,7 @@ export function PlanetaryIndustry() {
   const altPrefHydrated = useHydratedStore(useShowAltColonies);
   const showAltColonies = useShowAltColonies((state) => state.value);
   const [tab, setTab] = usePageTab(PI_TABS);
+  const noColonies = useHasNoColonies();
   const tabsId = useTabsId();
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [{ type: seedTypeId, goals, off: disabledColonies, colony: linkedColonyId }, setPiParams] =
@@ -222,11 +224,15 @@ export function PlanetaryIndustry() {
                         tabs={[
                           { id: 'plan', label: t('piPlan.planTab') },
                           { id: 'map', label: t('piPlan.mapTab') },
-                          {
-                            id: 'colonies',
-                            label: t('piPlan.coloniesTab'),
-                            ...(data ? { count: badge?.count, countTone: badge?.tone } : {}),
-                          },
+                          ...(noColonies && tab !== 'colonies'
+                            ? []
+                            : [
+                                {
+                                  id: 'colonies',
+                                  label: t('piPlan.coloniesTab'),
+                                  ...(data ? { count: badge?.count, countTone: badge?.tone } : {}),
+                                },
+                              ]),
                         ]}
                       />
 

@@ -193,6 +193,18 @@ describe('listNavDestinations', () => {
     expect(byPath('/industry/logs')).toBeDefined();
   });
 
+  it('lists no sub-tabs for a narrowed page left with one after hiding', () => {
+    const without = listNavDestinations({
+      locked: NO_LOCKS,
+      corpVisible: true,
+      corpCapabilities: { ...ALL_CORP_VIEWS, canConfigureVetting: false },
+      t,
+      hiddenTabPaths: new Set(['/corp/vetting/decided']),
+    });
+    expect(without.filter((entry) => entry.path.startsWith('/corp/vetting/'))).toEqual([]);
+    expect(without.some((entry) => entry.path === '/corp/vetting')).toBe(true);
+  });
+
   it('lists every page, in nav order, before or among its tabs', () => {
     const pages = all.filter((entry) => entry.kind === 'page').map((entry) => entry.path);
     expect(pages).toEqual(NAV_PAGES.map((page) => page.path));

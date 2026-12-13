@@ -923,6 +923,7 @@ describe('PlanetaryIndustry', () => {
     render(<App />);
     await screen.findByRole('heading', { name: 'What do you want to do?' });
     expect(window.location.pathname).toBe('/planetary-industry/plan');
+    await waitFor(() => expect(screen.queryByRole('tab', { name: /^Colonies/ })).toBeNull());
   });
 
   it.each([

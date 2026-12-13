@@ -384,18 +384,16 @@ export function listNavDestinations({
     };
     const allTabs = navTabs(page);
     const narrowed = !!page.corpTabCapabilities || !!page.conditionalTabs;
-    const shownTabs = narrowed
-      ? allTabs.filter((tab) => {
-          const needed = page.corpTabCapabilities?.[tab.id];
-          return (
-            (!needed || corpCapabilities[needed]) &&
-            !(page.conditionalTabs?.[tab.id] && !srpVisible)
-          );
-        })
-      : allTabs;
+    const shownTabs = allTabs.filter((tab) => {
+      const needed = page.corpTabCapabilities?.[tab.id];
+      return (
+        (!needed || corpCapabilities[needed]) &&
+        !(page.conditionalTabs?.[tab.id] && !srpVisible) &&
+        !hiddenTabPaths?.has(tab.path)
+      );
+    });
     for (const tab of narrowed && shownTabs.length < 2 ? [] : shownTabs) {
       if (page.corpTabs?.includes(tab.id) && !corpVisible) continue;
-      if (hiddenTabPaths?.has(tab.path)) continue;
       out.push(
         tabEntry(
           tab.path,

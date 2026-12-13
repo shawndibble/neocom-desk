@@ -52,6 +52,7 @@ import {
 import { applyLink, requestLink } from './vettingText';
 import { isDecided, needsYours, visibleReviews } from './vettingView';
 import { useVettingOverview } from './useVettingOverview';
+import { setVettingHasDecided } from './vettingDecidedStore';
 
 export function VettingPage() {
   const { t } = useTranslation();
@@ -75,7 +76,19 @@ export function VettingPage() {
   const canConfigure = state.status === 'ready' && state.overview.canConfigure;
   const shown: VettingTabId = tab === 'settings' ? 'open' : tab;
   const settingsOpen = tab === 'settings' && canConfigure;
-  const panel = useTabPanelProps(phone ? null : tabsId, shown);
+  const decidedCount =
+    state.status === 'ready' && characterId !== null
+      ? visibleReviews(state.overview.reviews, characterId).filter((review) =>
+          isDecided(review.state)
+        ).length
+      : null;
+  useEffect(() => {
+    if (characterId !== null && decidedCount !== null) {
+      setVettingHasDecided(characterId, decidedCount > 0);
+    }
+  }, [characterId, decidedCount]);
+  const hasTabs = shown === 'decided' || (decidedCount ?? 0) > 0;
+  const panel = useTabPanelProps(phone || !hasTabs ? null : tabsId, shown);
 
   if (data !== null && characterId !== null && corporationId !== null) {
     return (
@@ -214,7 +227,7 @@ export function VettingPage() {
           {t(canConfigure ? 'vetting.offNote.director' : 'vetting.offNote.reviewer')}
         </p>
       )}
-      {phone ? (
+      {!hasTabs ? null : phone ? (
         <SegmentedControl
           label={t('vetting.tabsLabel')}
           fill

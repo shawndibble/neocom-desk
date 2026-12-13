@@ -587,3 +587,19 @@ describe('VettingPage invites', () => {
     expect(dialog.getByText(/Invite-only is off/)).toBeInTheDocument();
   });
 });
+
+describe('VettingPage tab strip', () => {
+  const openOnly = (rows: VettingReviewSummary[]) =>
+    rows.filter((row) => row.state === 'open' || row.state === 'requested');
+
+  it('has no tab strip until a review has been decided', async () => {
+    await setup('/corp/vetting/open', {}, openOnly);
+    await screen.findByText('Tamsin Vell');
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
+
+  it('offers the Decided tab once there is a decision', async () => {
+    await setup();
+    expect(await screen.findByRole('tab', { name: 'Decided' })).toBeInTheDocument();
+  });
+});
