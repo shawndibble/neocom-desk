@@ -466,6 +466,7 @@ describe('PlanetaryIndustry', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Copy template' }));
     expect((await screen.findAllByText('Template copied')).length).toBeGreaterThan(0);
     expect(JSON.parse(written[0])).toMatchObject({ CmdCtrLv: 3, Diam: 10_000, Pln: 11 });
+    expect(written[0]).toContain('"Diam":10000.0,');
     configureClipboard(null);
   });
 
