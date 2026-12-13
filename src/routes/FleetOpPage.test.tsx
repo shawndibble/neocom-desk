@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
 import { EMPTY_ATTENDANCE } from '@/engine/fleets/attendance';
@@ -41,9 +42,17 @@ describe('FleetOpPage', () => {
     expect(screen.queryByRole('button', { name: 'Start tracking' })).not.toBeInTheDocument();
   });
 
-  it('says a cancelled op is cancelled', async () => {
-    await show({ cancelledAt: 1 });
-    expect(screen.getByText('This op was cancelled. Nothing is tracked.')).toBeInTheDocument();
+  it.each([
+    ['planned', {}],
+    ['live', { startedAt: 0 }],
+    ['done', { startedAt: 0, endedAt: 3_600_000 }],
+  ])('offers the creator of a %s op delete, not cancel', async (_state, patch) => {
+    const user = userEvent.setup();
+    await show({ audience: { kind: 'link', id: null, name: '' }, ...patch });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.queryByRole('menuitem', { name: /cancel/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Delete op' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/signed-up pilots/i);
   });
 
   it('lists the waitlist above sign-ups while live', async () => {

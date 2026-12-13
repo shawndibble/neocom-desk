@@ -1,12 +1,18 @@
 import { afterAll, beforeEach, expect, it } from 'vitest';
 import type { Caller } from './actorAuth.js';
-import { decideFleetClaim, fileFleetClaim, type FleetClaimDeps } from './fleetClaimsStore.js';
-import { parsePublishInput } from './fleetOps.js';
+import {
+  addFleetClaim,
+  decideFleetClaim,
+  fileFleetClaim,
+  type FleetClaimDeps,
+} from './fleetClaimsStore.js';
+import { parseAttendanceUpload, parsePublishInput } from './fleetOps.js';
 import {
   closeFleetOp,
   listFleetOps,
   publishFleetOp,
   setFleetEntry,
+  uploadFleetAttendance,
   type FleetViewer,
 } from './fleetOpsStore.js';
 import { clearEmulator, emulatorDb as db, emulatorSuite } from './testSupport/emulator.js';
@@ -66,7 +72,6 @@ const publish = (reimbursement: unknown = terms) =>
         fleetId: null,
         startedAt: T0,
         endedAt: null,
-        cancelledAt: null,
         reimbursement,
       },
     })
@@ -85,6 +90,27 @@ const signUp = (id: number) =>
       answer: 'coming',
     },
   });
+
+const seen = (ids: number[], gaps: { from: number; to: number }[] = [], lastReadAt = T0) =>
+  uploadFleetAttendance(
+    deps(),
+    caller(1),
+    parseAttendanceUpload({
+      opId: OP,
+      fleetId: null,
+      attendance: {
+        pilots: ids.map((characterId) => ({
+          characterId,
+          spans: [{ from: T0, to: T0, shipTypeId: 587, systemId: 30000142 }],
+        })),
+        lastReadAt,
+        gaps,
+      },
+    })
+  );
+
+const add = (id: number, killmailId = 77) =>
+  addFleetClaim(deps(), caller(id), { opId: OP, ref: { killmailId } });
 
 const file = (id: number, killmailId = 42) => {
   victim = id;
@@ -108,6 +134,7 @@ emulatorSuite('Fleet Op loss claims', () => {
     await publish();
     await signUp(2);
     await signUp(3);
+    await seen([2, 3]);
   });
 
   afterAll(clearEmulator);
@@ -132,6 +159,31 @@ emulatorSuite('Fleet Op loss claims', () => {
     await expect(file(9)).rejects.toMatchObject({ details: { reason: 'not-on-op' } });
     await publish(null);
     await expect(file(2)).rejects.toMatchObject({ details: { reason: 'no-reimbursement' } });
+  });
+
+  it('refuses a pilot who signed up but was never seen', async () => {
+    await signUp(4);
+    await expect(file(4)).rejects.toMatchObject({ details: { reason: 'not-on-op' } });
+  });
+
+  it('takes a signed-up pilot’s loss inside a tracking gap, but not a stranger’s', async () => {
+    await signUp(4);
+    await seen([2], [{ from: T0 - 1000, to: T0 + 1 }], T0 + 1);
+    await expect(file(9)).rejects.toMatchObject({ details: { reason: 'not-on-op' } });
+    expect(await file(4)).toMatchObject({ characterId: 4, state: 'pending' });
+  });
+
+  it('refuses a claim past the window', async () => {
+    now = T0 + 8 * 86_400_000;
+    await expect(file(2)).rejects.toMatchObject({ details: { reason: 'outside-window' } });
+  });
+
+  it('lets only the creator add any pilot’s loss, once, whoever it was', async () => {
+    victim = 9;
+    await expect(add(2)).rejects.toMatchObject({ details: { reason: 'not-yours' } });
+    now = T0 + 20 * 86_400_000;
+    expect(await add(1)).toMatchObject({ characterId: 9, addedByCreator: true, state: 'pending' });
+    await expect(add(1)).rejects.toMatchObject({ details: { reason: 'already-claimed' } });
   });
 
   it('shows the creator every claim and a pilot only their own', async () => {

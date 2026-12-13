@@ -261,8 +261,12 @@ function reimbursedOps(
         classId: CLASS.muninn,
         valueIsk: 260_000_000,
       }),
-      lossClaim(130_000_006, PILOT(60), now - 12 * DAY_MS, { filedAt: mineAt + 5 * HOUR_MS }),
+      lossClaim(130_000_006, PILOT(70), mineAt + 55 * MINUTE_MS),
     ],
+    attendance: {
+      ...attendance(crew(14, FEROX_DOCTRINE, 6), mineAt, mineAt + 94 * MINUTE_MS, SYSTEM.tama),
+      gaps: [{ from: mineAt + 50 * MINUTE_MS, to: mineAt + 62 * MINUTE_MS }],
+    },
   });
   const theirs = past(14, 4, 'Public incursion night, last week', 10, {
     ...otherBoss,
@@ -322,7 +326,6 @@ export function fleetOps(now: number): FleetOp[] {
     fleetId: null,
     startedAt: null,
     endedAt: null,
-    cancelledAt: null,
     trackStatus: 'off',
     attendance: EMPTY_ATTENDANCE,
     signUps: [],
@@ -427,12 +430,6 @@ export function fleetOps(now: number): FleetOp[] {
       startsAt: at(3),
       signUps: signUps(12, FEROX_DOCTRINE, 8, now - HOUR_MS * 20),
     }),
-    base('cancelled', {
-      name: 'Citadel bash (called off)',
-      startsAt: at(4),
-      cancelledAt: now - HOUR_MS * 5,
-      signUps: signUps(6, FEROX_DOCTRINE, 14, now - DAY_MS),
-    }),
     base('private-planned', {
       name: 'Scouting with alts',
       audience: PRIVATE,
@@ -490,32 +487,97 @@ export async function seedFleets(page: Page): Promise<void> {
   );
 }
 
-async function installFleetClaimFiling(page: Page): Promise<void> {
-  let filed = 0;
-  await page.route('**/fleetCall', async (route) => {
-    const request = route.request();
-    if (request.method() !== 'POST') return route.fallback();
-    const body = request.postDataJSON() as { data?: { action?: string } };
-    if (body.data?.action !== 'fileFleetClaimCallable') return route.fallback();
-    filed += 1;
+const MODULE_IDS: Record<string, number> = {
+  '1MN Afterburner II': 438,
+  'Damage Control II': 2048,
+  'Multispectrum Shield Hardener II': 2281,
+  '250mm Railgun II': 3082,
+  'Large Remote Shield Booster II': 3608,
+  'Medium Shield Extender II': 3831,
+  'Large Shield Extender II': 3841,
+  'Magnetic Field Stabilizer II': 10190,
+  '10MN Afterburner II': 12058,
+  'Interdiction Sphere Launcher I': 22782,
+  'Medium Core Defense Field Extender I': 31790,
+  'Shield Command Burst II': 43555,
+};
+const RACK_FLAGS = [11, 19, 27, 92];
+
+function wreckItems(shipTypeId: number) {
+  const eft = FEROX_DOCTRINE.find((f) => f.shipTypeId === shipTypeId)?.eft ?? '';
+  return eft.split('\n\n').flatMap((block, rack) =>
+    block
+      .split('\n')
+      .filter((line) => MODULE_IDS[line] !== undefined)
+      .map((line, slot) => ({
+        item_type_id: MODULE_IDS[line],
+        flag: (RACK_FLAGS[rack] ?? 5) + slot,
+        quantity_destroyed: 1,
+        singleton: 0,
+      }))
+  );
+}
+
+async function installFleetKillmails(page: Page, claims: LossClaim[]): Promise<void> {
+  await page.route(/esi\.evetech\.net\/(latest\/)?killmails\/1300\d+\//, async (route) => {
+    const id = Number(/killmails\/(\d+)\//.exec(route.request().url())![1]);
+    const claim = claims.find((c) => c.killmailId === id) ?? claims[0]!;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify({
-        result: lossClaim(
-          130_000_100 + filed,
-          CHARACTER_ID,
-          Date.now() - 4 * DAY_MS + 30 * MINUTE_MS,
-          { filedAt: Date.now() }
-        ),
+        killmail_id: id,
+        killmail_time: new Date(claim.killedAt).toISOString(),
+        solar_system_id: SYSTEM.tama,
+        victim: {
+          character_id: claim.characterId,
+          corporation_id: CORPORATION_ID,
+          ship_type_id: claim.shipTypeId,
+          damage_taken: 9000,
+          items: wreckItems(claim.shipTypeId),
+        },
+        attackers: [
+          { final_blow: true, damage_done: 9000, security_status: -5, ship_type_id: 587 },
+        ],
       }),
     });
   });
 }
 
+async function installFleetClaimFiling(page: Page, claims: LossClaim[]): Promise<void> {
+  let filed = 0;
+  await page.route('**/fleetCall', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') return route.fallback();
+    const body = request.postDataJSON() as { data?: { action?: string; data?: { opId: string } } };
+    const action = body.data?.action;
+    if (action !== 'fileFleetClaimCallable' && action !== 'addFleetClaimCallable') {
+      return route.fallback();
+    }
+    filed += 1;
+    const op = fleetOps(Date.now()).find((entry) => entry.id === body.data?.data?.opId);
+    const added = action === 'addFleetClaimCallable';
+    const claim = lossClaim(
+      130_000_100 + filed,
+      added ? PILOT(60) : CHARACTER_ID,
+      (op?.startedAt ?? Date.now()) + 30 * MINUTE_MS,
+      { filedAt: Date.now(), ...(added ? { addedByCreator: true } : {}) }
+    );
+    claims.push(claim);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ result: claim }),
+    });
+  });
+}
+
 export async function installFleetEsi(page: Page): Promise<void> {
-  await installFleetClaimFiling(page);
+  const claims = fleetOps(Date.now()).flatMap((op) => op.claims ?? []);
+  await installFleetClaimFiling(page, claims);
+  await installFleetKillmails(page, claims);
   await page.route(/esi\.evetech\.net\/(latest\/)?universe\/names/, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const ids = route.request().postDataJSON() as number[];

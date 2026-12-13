@@ -26,7 +26,6 @@ export function fleetAlertEntries(ops: readonly FleetOp[], characterId: number):
   return ops
     .filter(
       (op) =>
-        op.cancelledAt === null &&
         op.startedAt === null &&
         (op.characterId === characterId || op.signUps.some((s) => s.characterId === characterId))
     )

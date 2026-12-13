@@ -43,6 +43,24 @@ describe('rule sets', () => {
     ).toEqual({ sets: [set('a')], lastId: null });
   });
 
+  it('keeps a set with the richer rules and copies them onto the op', () => {
+    const rich: ReimbursementRuleSet = {
+      ...set('r'),
+      percentage: null,
+      appraisalPct: 80,
+      doctrine: { kind: 'percent', percent: 100 },
+    };
+    expect(parseReimbursementSettings({ sets: [rich], lastId: 'r' })?.sets).toEqual([rich]);
+    expect(termsOf(rich)).toMatchObject({
+      percentage: null,
+      appraisalPct: 80,
+      doctrine: { kind: 'percent', percent: 100 },
+    });
+    expect(
+      parseReimbursementSettings({ sets: [{ ...rich, appraisalPct: 500 }], lastId: null })?.sets
+    ).toEqual([]);
+  });
+
   it('adds, edits and deletes', () => {
     expect(saveRuleSet(held, set('c')).sets.map((s) => s.id)).toEqual(['a', 'b', 'c']);
     expect(saveRuleSet(held, set('a', 'Renamed')).sets[0].name).toBe('Renamed');

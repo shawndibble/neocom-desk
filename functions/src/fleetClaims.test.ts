@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { claimsFor, parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
+import {
+  claimsFor,
+  parseAddFleetClaimInput,
+  parseDecideClaimInput,
+  parseFileFleetClaimInput,
+} from './fleetClaims.js';
 import type { LossClaim } from './fleetReimbursement.js';
 import { parseTerms } from './fleetTerms.js';
 
@@ -19,12 +24,37 @@ describe('parseTerms', () => {
     expect(parseTerms({ ...terms(), id: 'set-1' })).toEqual(terms());
   });
 
+  it('keeps appraisal, I-decide and doctrine rules', () => {
+    const rich = terms({
+      percentage: null,
+      appraisalPct: 75,
+      doctrine: { kind: 'percent', percent: 100 },
+      overrides: [
+        { scope: 'hull', id: 587, name: 'Rifter', kind: 'officer', value: 0 },
+        { scope: 'class', id: 25, name: 'Frigate', kind: 'percent', value: 0 },
+      ],
+    });
+    expect(parseTerms(rich)).toEqual(rich);
+    expect(parseTerms(terms({ doctrine: { kind: 'only' } })).doctrine).toEqual({ kind: 'only' });
+  });
+
+  it('takes a hull rule’s own percent with decimals, like the other percents', () => {
+    const own = terms({
+      overrides: [{ scope: 'hull', id: 587, name: 'Rifter', kind: 'percent', value: 12.5 }],
+    });
+    expect(parseTerms(own)).toEqual(own);
+  });
+
   it('rejects values outside their bounds', () => {
     const bad = [
       terms({ percentage: 0 }),
       terms({ percentage: 101 }),
       terms({ maxIsk: -1 }),
       terms({ windowDays: 31 }),
+      terms({ appraisalPct: 101 }),
+      terms({ percentage: '50' }),
+      terms({ doctrine: { kind: 'percent', percent: 0 } }),
+      terms({ doctrine: { kind: 'never' } }),
       terms({ name: 'x'.repeat(61) }),
       terms({ overrides: [{ scope: 'class', id: 25, name: 'x', kind: 'percent', value: 101 }] }),
       terms({ overrides: Array.from({ length: 51 }, () => terms().overrides[0]) }),
@@ -54,6 +84,18 @@ describe('claim inputs', () => {
     expect(() => decide({ kind: 'reject', reason: '' })).toThrow();
     expect(() => decide({ kind: 'reject', reason: 'x'.repeat(501) })).toThrow();
     expect(() => decide({ kind: 'refund' })).toThrow();
+  });
+});
+
+describe('parseAddFleetClaimInput', () => {
+  it('reads an op and a killmail link and nothing about the pilot', () => {
+    expect(
+      parseAddFleetClaimInput({
+        opId: OP_ID,
+        killmail: 'https://zkillboard.com/kill/42/',
+        characterId: 7,
+      })
+    ).toEqual({ opId: OP_ID, ref: { killmailId: 42 } });
   });
 });
 

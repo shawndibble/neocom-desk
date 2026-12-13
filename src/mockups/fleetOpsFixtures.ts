@@ -1,4 +1,4 @@
-export type OpState = 'planned' | 'live' | 'done' | 'cancelled';
+export type OpState = 'planned' | 'live' | 'done';
 export type OpAudience = 'me' | 'community' | 'corp' | 'alliance' | 'link';
 export type FleetRole =
   'DPS' | 'Logistics' | 'Boosts' | 'Tackle' | 'Scout' | 'Miner' | 'Hauler' | 'Defence';

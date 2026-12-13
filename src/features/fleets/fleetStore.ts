@@ -53,7 +53,6 @@ export function newFleetOp(draft: FleetOpDraft, creator: FleetPerson): FleetOp {
     fleetId: null,
     startedAt: null,
     endedAt: null,
-    cancelledAt: null,
     trackStatus: 'off',
     attendance: EMPTY_ATTENDANCE,
     signUps: [],
@@ -116,10 +115,6 @@ export function endOp(id: string, now: number): Promise<void> {
 
 export function reopenOp(id: string): Promise<void> {
   return changeOp(id, () => ({ endedAt: null, trackStatus: 'off', goneReads: 0 }));
-}
-
-export function cancelOp(id: string, now: number): Promise<void> {
-  return changeOp(id, () => ({ cancelledAt: now, trackStatus: 'off' }));
 }
 
 export function recordOutcome(id: string, outcome: FleetOutcome, now: number): Promise<void> {

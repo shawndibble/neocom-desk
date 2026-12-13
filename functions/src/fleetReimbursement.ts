@@ -1,4 +1,5 @@
 import { priceSrpClaim, type SrpHullRule } from './srpPricing.js';
+import { DAY_MS, MINUTE_MS } from './timeConstants.js';
 
 export const REIMBURSEMENT_LIMITS = {
   name: 60,
@@ -12,7 +13,7 @@ export const REIMBURSEMENT_LIMITS = {
   claimsPerPilot: 10,
 } as const;
 
-export type ReimbursementOverrideKind = 'percent' | 'fixed' | 'not-covered';
+export type ReimbursementOverrideKind = 'percent' | 'fixed' | 'officer' | 'not-covered';
 
 export interface ReimbursementOverride {
   scope: 'hull' | 'class';
@@ -22,12 +23,16 @@ export interface ReimbursementOverride {
   value: number;
 }
 
+export type DoctrinePolicy = { kind: 'only' } | { kind: 'percent'; percent: number };
+
 export interface ReimbursementTerms {
   name: string;
-  percentage: number;
+  percentage: number | null;
+  appraisalPct?: number | null;
   maxIsk: number | null;
   windowDays: number;
   overrides: ReimbursementOverride[];
+  doctrine?: DoctrinePolicy | null;
 }
 
 export type LossClaimState = 'pending' | 'approved' | 'rejected' | 'paid';
@@ -41,6 +46,8 @@ export interface LossClaim {
   shipTypeId: number;
   classId: number;
   valueIsk: number | null;
+  appraisalIsk?: number | null;
+  addedByCreator?: boolean;
   filedAt: number;
   state: LossClaimState;
   amountIsk: number | null;
@@ -55,20 +62,54 @@ export type LossDecision =
   | { kind: 'paid'; paid: boolean };
 
 export type LossSuggestion =
-  { kind: 'amount'; isk: number; capped: boolean } | { kind: 'not-covered' } | { kind: 'no-value' };
+  | { kind: 'amount'; isk: number; capped: boolean }
+  | { kind: 'decide'; isk: number | null }
+  | { kind: 'not-covered'; offDoctrine?: boolean }
+  | { kind: 'no-value' }
+  | { kind: 'checking' };
+
+export interface PricedLoss {
+  shipTypeId: number;
+  classId: number;
+  valueIsk: number | null;
+  appraisalIsk?: number | null;
+}
+
+const overrideFor = (terms: ReimbursementTerms, loss: PricedLoss) =>
+  terms.overrides.find((o) => o.scope === 'hull' && o.id === loss.shipTypeId) ??
+  terms.overrides.find((o) => o.scope === 'class' && o.id === loss.classId);
 
 function engineRule(override: ReimbursementOverride): SrpHullRule {
   if (override.kind === 'not-covered') return { mode: 'not-covered' };
+  if (override.kind === 'officer') return { mode: 'officer' };
   return { mode: 'pay', fixedIsk: override.kind === 'fixed' ? override.value : null };
+}
+
+export function needsDoctrine(terms: ReimbursementTerms, loss: PricedLoss): boolean {
+  if (!terms.doctrine) return false;
+  const match = overrideFor(terms, loss);
+  if (match?.kind === 'not-covered') return false;
+  if (terms.doctrine.kind === 'only') return true;
+  return !match || (match.kind === 'percent' && match.value === 0);
 }
 
 export function suggestLossAmount(
   terms: ReimbursementTerms,
-  loss: { shipTypeId: number; classId: number; valueIsk: number | null }
+  loss: PricedLoss,
+  onDoctrine: boolean | null = null
 ): LossSuggestion {
-  const match =
-    terms.overrides.find((o) => o.scope === 'hull' && o.id === loss.shipTypeId) ??
-    terms.overrides.find((o) => o.scope === 'class' && o.id === loss.classId);
+  const match = overrideFor(terms, loss);
+  if (match?.kind === 'not-covered') return { kind: 'not-covered' };
+  if (needsDoctrine(terms, loss)) {
+    if (onDoctrine === null) return { kind: 'checking' };
+    if (terms.doctrine!.kind === 'only' && !onDoctrine) {
+      return { kind: 'not-covered', offDoctrine: true };
+    }
+  }
+  const own = match?.kind === 'percent' && match.value > 0 ? match.value : null;
+  const doctrinePct =
+    onDoctrine && terms.doctrine?.kind === 'percent' ? terms.doctrine.percent : null;
+  const percent = own ?? doctrinePct;
   const rules = match ? { [match.id]: engineRule(match) } : {};
   const priced = priceSrpClaim({
     hullTypeId: loss.shipTypeId,
@@ -76,13 +117,60 @@ export function suggestLossAmount(
     hullRules: match?.scope === 'hull' ? rules : {},
     classRules: match?.scope === 'class' ? rules : {},
     killmailValue: loss.valueIsk,
-    appraisalValue: null,
-    killmailPercent: match?.kind === 'percent' ? match.value : terms.percentage,
+    appraisalValue: loss.appraisalIsk,
+    killmailPercent: percent ?? terms.percentage,
+    appraisalPercent: percent ?? terms.appraisalPct,
   });
+  const cap = (isk: number) => Math.min(isk, terms.maxIsk ?? isk);
   if (priced.kind === 'refused') return { kind: 'not-covered' };
+  if (match?.kind === 'officer') {
+    const hint = priced.kind === 'officer' ? priced.suggested?.isk : undefined;
+    return { kind: 'decide', isk: hint === undefined ? null : cap(hint) };
+  }
   if (priced.kind !== 'amount') return { kind: 'no-value' };
-  const capped = terms.maxIsk !== null && priced.isk > terms.maxIsk;
-  return { kind: 'amount', isk: capped ? terms.maxIsk! : priced.isk, capped };
+  return { kind: 'amount', isk: cap(priced.isk), capped: cap(priced.isk) < priced.isk };
+}
+
+export const CLAIM_SLACK_MS = 5 * MINUTE_MS;
+
+export interface ClaimableOp {
+  startedAt: number | null;
+  endedAt: number | null;
+  attendance: {
+    pilots: readonly { characterId: number; spans: readonly unknown[] }[];
+    gaps: readonly { from: number; to: number }[];
+  } | null;
+}
+
+export type ClaimRefusal = 'not-seen' | 'outside-op' | 'outside-window';
+
+export const pilotSeen = (attendance: ClaimableOp['attendance'], characterId: number): boolean =>
+  attendance?.pilots.some((p) => p.characterId === characterId && p.spans.length > 0) ?? false;
+
+export const inTrackingGap = (attendance: ClaimableOp['attendance'], at: number): boolean =>
+  attendance?.gaps.some((gap) => at >= gap.from && at <= gap.to) ?? false;
+
+export function duringOp(op: ClaimableOp, at: number, now: number): boolean {
+  if (op.startedAt === null) return false;
+  if (inTrackingGap(op.attendance, at)) return true;
+  return at >= op.startedAt - CLAIM_SLACK_MS && at <= (op.endedAt ?? now) + CLAIM_SLACK_MS;
+}
+
+export function claimRefusal(
+  op: ClaimableOp,
+  terms: Pick<ReimbursementTerms, 'windowDays'>,
+  loss: { characterId: number; killedAt: number },
+  now: number
+): ClaimRefusal | null {
+  if (!pilotSeen(op.attendance, loss.characterId) && !inTrackingGap(op.attendance, loss.killedAt)) {
+    return 'not-seen';
+  }
+  if (!duringOp(op, loss.killedAt, now)) return 'outside-op';
+  return now - loss.killedAt > terms.windowDays * DAY_MS ? 'outside-window' : null;
+}
+
+export function claimWindowClosed(op: ClaimableOp, windowDays: number, now: number): boolean {
+  return op.endedAt !== null && now > op.endedAt + CLAIM_SLACK_MS + windowDays * DAY_MS;
 }
 
 export function decideLossClaim(

@@ -29,8 +29,7 @@ describe('loss to op', () => {
   it('offers the ops a pilot signed up to or flew in, newest first', () => {
     const signed = opFixture({ id: 'signed', startsAt: 1_500_000, signUps: [signUpFixture(1)] });
     const later = opFixture({ id: 'later', startsAt: 9_000_000, signUps: [signUpFixture(1)] });
-    const cancelled = opFixture({ id: 'x', cancelledAt: 1, signUps: [signUpFixture(1)] });
-    const ops = [tracked, signed, later, cancelled, opFixture({ id: 'other' })];
+    const ops = [tracked, signed, later, opFixture({ id: 'other' })];
     expect(pilotOps(ops, 1, 0, 2_000_000).map((op) => op.id)).toEqual(['signed', 'tracked']);
     expect(pilotOps(ops, 1, 1_200_000, 2_000_000).map((op) => op.id)).toEqual(['signed']);
   });

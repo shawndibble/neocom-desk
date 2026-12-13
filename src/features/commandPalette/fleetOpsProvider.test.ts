@@ -7,7 +7,6 @@ const OPS = [
   opFixture({ id: 'sooner', name: 'Moon roam', startsAt: 100 }),
   opFixture({ id: 'live', name: 'Moon defence', startsAt: 300, startedAt: 300 }),
   opFixture({ id: 'done', name: 'Moon past', startedAt: 1, endedAt: 2 }),
-  opFixture({ id: 'off', name: 'Moon off', cancelledAt: 1 }),
 ];
 
 const provider = (navigate: (path: string) => void = vi.fn()) =>

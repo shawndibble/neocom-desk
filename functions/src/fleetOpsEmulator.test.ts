@@ -62,7 +62,6 @@ const header = (over: Record<string, unknown> = {}) =>
       fleetId: null,
       startedAt: null,
       endedAt: null,
-      cancelledAt: null,
       ...over,
     },
   }).header;

@@ -169,7 +169,7 @@ export function SignUpsTab({
         present: op.signUps.filter((s) => present.has(s.characterId)).length,
       })
     : t('fleets.signups.meta.planned', { count: total });
-  const waitlist = state !== 'cancelled' && waiting.length > 0 && (
+  const waitlist = waiting.length > 0 && (
     <Waitlist op={op} waiting={waiting} mine={mine} viewer={viewer} />
   );
 

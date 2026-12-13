@@ -20,14 +20,14 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetAudience, FleetOp } from '@/engine/fleets/types';
 import { writeToClipboard } from '@/lib/clipboard';
-import { cancelOp, changeOp, deleteOp, endOp, type FleetOpDraft } from '../fleetStore';
+import { changeOp, deleteOp, endOp, type FleetOpDraft } from '../fleetStore';
 import { FleetOpDialog } from '../FleetOpDialog';
 import { shareLinkFor } from '../opText';
 import { useFleetAudiences } from '../useFleetAudiences';
 import { StatePill } from './parts';
 import { useShipActions } from './useShipActions';
 
-type Ask = 'end' | 'cancel' | 'delete' | 'edit' | 'duplicate' | 'widen';
+type Ask = 'end' | 'delete' | 'edit' | 'duplicate' | 'widen';
 
 const audienceKey = (audience: FleetAudience) => `${audience.kind}:${audience.id}`;
 
@@ -161,11 +161,6 @@ export function OpHeader({
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
-                {open && (
-                  <DropdownMenuItem className="text-danger" onSelect={choose('cancel')}>
-                    {t('fleets.op.actions.cancelOp')}
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem className="text-danger" onSelect={choose('delete')}>
                   {t('fleets.op.actions.delete')}
                 </DropdownMenuItem>
@@ -183,15 +178,6 @@ export function OpHeader({
         cancelLabel={t('fleets.op.cancel')}
         danger={false}
         onConfirm={() => endOp(op.id, Date.now())}
-        onClose={close}
-      />
-      <ConfirmDialog
-        open={ask === 'cancel'}
-        title={t('fleets.op.confirm.cancelTitle')}
-        body={t('fleets.op.confirm.cancelBody')}
-        actionLabel={t('fleets.op.actions.cancelOp')}
-        cancelLabel={t('fleets.op.confirm.keep')}
-        onConfirm={() => cancelOp(op.id, Date.now())}
         onClose={close}
       />
       <ConfirmDialog

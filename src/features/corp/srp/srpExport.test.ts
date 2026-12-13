@@ -10,6 +10,7 @@ const names = {
   type: (id: number) => `Type ${id}`,
   system: (id: number) => `System ${id}`,
   describe: () => 'summary',
+  fleetOp: (c: SrpClaim) => c.fleetOp?.name ?? null,
 };
 
 const settings: SrpSettings = {
@@ -59,7 +60,11 @@ const input: SrpExportInput = {
       paidAt: 1,
       paidByName: 'Off',
     }),
-    claim({ killmailId: 1, doctrineCheck: { status: 'matched', doctrineName: 'Rifter' } }),
+    claim({
+      killmailId: 1,
+      doctrineCheck: { status: 'matched', doctrineName: 'Rifter' },
+      fleetOp: { id: 'op1', name: 'Stratop' },
+    }),
   ],
   audit: [
     {
@@ -113,6 +118,8 @@ describe('srpExportSheets', () => {
     expect(at(first, 'filed')).toBe('2026-03-02T00:00:00.000Z');
     expect(at(first, 'doctrineCheck')).toBe('srp.export.doctrine.matched');
     expect(at(first, 'doctrineFit')).toBe('Rifter');
+    expect(at(first, 'fleetOp')).toBe('Stratop');
+    expect(at(second, 'fleetOp')).toBeNull();
     expect(at(second, 'state')).toBe('srp.export.state.paid');
     expect(at(second, 'paidBy')).toBe('Off');
   });

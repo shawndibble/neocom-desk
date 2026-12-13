@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import {
   claimFlags,
+  claimRefusal,
+  claimWindowClosed,
+  needsDoctrine,
   decideLossClaim,
   suggestLossAmount,
   type LossClaim,
+  type ReimbursementOverrideKind,
   type ReimbursementTerms,
 } from './reimbursement';
 import { opFixture } from './testOps';
@@ -23,7 +27,7 @@ const loss = { shipTypeId: 587, classId: 25, valueIsk: 100_000_000 };
 const override = (
   scope: 'hull' | 'class',
   id: number,
-  kind: 'percent' | 'fixed' | 'not-covered',
+  kind: ReimbursementOverrideKind,
   value = 0
 ) => ({ scope, id, name: `${scope} ${id}`, kind, value });
 
@@ -134,6 +138,113 @@ describe('claimFlags', () => {
     expect(claimFlags(tracked(), claim({ killedAt: T0 + 3 * HOUR_MS }), T0 + DAY_MS)).toEqual([
       'outside-op',
     ]);
+  });
+});
+
+describe('claimRefusal', () => {
+  const at = T0 + 20 * MINUTE_MS;
+  const refusal = (killedAt: number, characterId = 2, now = T0 + DAY_MS, op = tracked()) =>
+    claimRefusal(op, terms(), { characterId, killedAt }, now);
+
+  it('lets a seen pilot claim a loss during the op, with a little slack', () => {
+    expect(refusal(at)).toBeNull();
+    expect(refusal(T0 - 4 * MINUTE_MS)).toBeNull();
+    expect(refusal(T0 + HOUR_MS + 4 * MINUTE_MS)).toBeNull();
+  });
+
+  it('refuses a pilot nobody saw on the op', () => {
+    expect(refusal(at, 9)).toBe('not-seen');
+  });
+
+  it('refuses a loss from outside the op’s time or past the claim window', () => {
+    expect(refusal(T0 - HOUR_MS)).toBe('outside-op');
+    expect(refusal(T0 + 3 * HOUR_MS)).toBe('outside-op');
+    expect(refusal(at, 2, at + 7 * DAY_MS + 1)).toBe('outside-window');
+    expect(refusal(at, 2, T0, { ...tracked(), startedAt: null })).toBe('outside-op');
+  });
+
+  it('allows and flags a loss inside a tracking gap', () => {
+    const op = tracked();
+    const killedAt = T0 + HOUR_MS + 30 * MINUTE_MS;
+    op.attendance.gaps = [{ from: T0 + HOUR_MS, to: T0 + 2 * HOUR_MS }];
+    expect(refusal(killedAt, 2, T0 + DAY_MS, op)).toBeNull();
+    expect(claimFlags(op, claim({ killedAt }), T0 + DAY_MS)).toEqual(['tracking-gap']);
+  });
+
+  it('allows and flags a pilot tracking never saw only for a loss inside a gap', () => {
+    const op = tracked();
+    const killedAt = T0 + HOUR_MS + 30 * MINUTE_MS;
+    expect(refusal(killedAt, 9, T0 + DAY_MS, op)).toBe('not-seen');
+    op.attendance.gaps = [{ from: T0 + HOUR_MS, to: T0 + 2 * HOUR_MS }];
+    expect(refusal(killedAt, 9, T0 + DAY_MS, op)).toBeNull();
+    expect(refusal(T0 + 10 * MINUTE_MS, 9, T0 + DAY_MS, op)).toBe('not-seen');
+    expect(claimFlags(op, claim({ characterId: 9, killedAt }), T0 + DAY_MS)).toEqual([
+      'not-seen',
+      'tracking-gap',
+    ]);
+  });
+
+  it('says when nobody can claim any more', () => {
+    expect(claimWindowClosed(tracked(), 7, T0 + 7 * DAY_MS)).toBe(false);
+    expect(claimWindowClosed(tracked(), 7, T0 + 9 * DAY_MS)).toBe(true);
+    expect(claimWindowClosed({ ...tracked(), endedAt: null }, 7, T0 + 9 * DAY_MS)).toBe(false);
+  });
+
+  it('flags an op that was never tracked rather than the pilot', () => {
+    const op = { ...tracked(), startedAt: null };
+    expect(claimFlags(op, claim({ characterId: 9 }), T0 + DAY_MS)).toEqual(['not-tracked']);
+  });
+});
+
+describe('suggestLossAmount with richer terms', () => {
+  const both = { ...loss, appraisalIsk: 80_000_000 };
+
+  it('pays on the appraisal when the set has no killmail percentage', () => {
+    expect(suggestLossAmount(terms({ percentage: null, appraisalPct: 50 }), both)).toEqual({
+      kind: 'amount',
+      isk: 40_000_000,
+      capped: false,
+    });
+  });
+
+  it('falls back to the appraisal when the loss has no killmail value', () => {
+    expect(
+      suggestLossAmount(terms({ appraisalPct: 25 }), { ...both, valueIsk: null })
+    ).toMatchObject({ kind: 'amount', isk: 20_000_000 });
+  });
+
+  it('leaves an I-decide hull to the creator, with the percentage as a hint', () => {
+    const overrides = [override('hull', 587, 'officer')];
+    expect(suggestLossAmount(terms({ overrides, maxIsk: 20_000_000 }), loss)).toEqual({
+      kind: 'decide',
+      isk: 20_000_000,
+    });
+  });
+
+  it('gives a percent rule without its own number the set’s percentage', () => {
+    const overrides = [override('class', 25, 'percent', 0)];
+    expect(suggestLossAmount(terms({ overrides }), loss)).toMatchObject({ isk: 50_000_000 });
+  });
+
+  it('pays only doctrine fits when the set says so', () => {
+    const only = terms({ doctrine: { kind: 'only' } });
+    expect(suggestLossAmount(only, loss, true)).toMatchObject({ isk: 50_000_000 });
+    expect(suggestLossAmount(only, loss, false)).toEqual({
+      kind: 'not-covered',
+      offDoctrine: true,
+    });
+    expect(suggestLossAmount(only, loss, null)).toEqual({ kind: 'checking' });
+  });
+
+  it('pays a doctrine fit its own percentage, under any hull rule', () => {
+    const own = terms({ doctrine: { kind: 'percent', percent: 100 } });
+    expect(suggestLossAmount(own, loss, true)).toMatchObject({ isk: 100_000_000 });
+    expect(suggestLossAmount(own, loss, false)).toMatchObject({ isk: 50_000_000 });
+    const ruled = { ...own, overrides: [override('hull', 587, 'percent', 10)] };
+    expect(suggestLossAmount(ruled, loss, null)).toMatchObject({ isk: 10_000_000 });
+    expect(needsDoctrine(own, loss)).toBe(true);
+    expect(needsDoctrine(ruled, loss)).toBe(false);
+    expect(needsDoctrine(terms(), loss)).toBe(false);
   });
 });
 

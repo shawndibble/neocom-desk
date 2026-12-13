@@ -32,7 +32,7 @@ export function CalendarEventFleetOp({
   const ops = useFleetOps() ?? [];
   const [linking, setLinking] = useState(false);
   const [picked, setPicked] = useState<string | undefined>(undefined);
-  const linked = ops.filter((op) => op.calendarEventId === eventId && opState(op) !== 'cancelled');
+  const linked = ops.filter((op) => op.calendarEventId === eventId);
   const linkable = ops.filter((op) => op.calendarEventId === null && opState(op) === 'planned');
 
   return (

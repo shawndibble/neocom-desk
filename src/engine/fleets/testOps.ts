@@ -22,7 +22,6 @@ export function opFixture(patch: Partial<FleetOp> = {}): FleetOp {
     fleetId: null,
     startedAt: null,
     endedAt: null,
-    cancelledAt: null,
     trackStatus: 'off',
     attendance: EMPTY_ATTENDANCE,
     signUps: [],

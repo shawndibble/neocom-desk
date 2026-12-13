@@ -157,7 +157,7 @@ interface Crewed {
 
 function crew(op: FleetOp): Crewed[] {
   const state = opState(op);
-  if (state === 'planned' || state === 'cancelled') {
+  if (state === 'planned') {
     return op.signUps.filter((s) => s.answer === 'coming');
   }
   const roleByHull = new Map<number, FleetRole>();

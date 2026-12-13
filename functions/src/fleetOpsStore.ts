@@ -174,7 +174,7 @@ export async function publishFleetOp(
         throw refused('A corporation or Community op keeps its audience', 'audience-fixed');
       }
     }
-    const isClosed = header.endedAt !== null || header.cancelledAt !== null;
+    const isClosed = header.endedAt !== null;
     const stamp = nextStamp(deps.now(), held?.updatedAt);
     const tracked = held !== undefined && held.lastReadAt !== null;
     const next: StoredFleetOp = {
@@ -205,7 +205,7 @@ export async function publishFleetOp(
   return { updatedAt };
 }
 
-const isOpen = (op: StoredFleetOp) => op.endedAt === null && op.cancelledAt === null;
+const isOpen = (op: StoredFleetOp) => op.endedAt === null;
 
 export async function setFleetEntry(
   deps: FleetDeps,
@@ -311,9 +311,6 @@ export async function uploadFleetAttendance(
     if (!creatorRights(op, [caller], member) && !bossRights(op, [viewer.characterId])) {
       throw denied();
     }
-    if (op.cancelledAt !== null) {
-      throw refused('This Fleet Op was cancelled', 'not-tracked');
-    }
     if (op.endedAt !== null && op.endedAt + FLEET_SERVER_KEEP_MS <= deps.now()) {
       throw refused('This Fleet Op ended too long ago', 'too-old');
     }
@@ -400,11 +397,8 @@ export async function closeFleetOp(
     const op = (await tx.get(ref)).data() as StoredFleetOp | undefined;
     if (!op || op.deletedAt !== null) throw gone();
     const reopening = input.change === 'reopen';
-    if (reopening ? op.endedAt === null || op.cancelledAt !== null : !isOpen(op)) return;
-    const closing =
-      input.change === 'cancel'
-        ? { endedAt: op.endedAt, cancelledAt: input.at }
-        : { endedAt: reopening ? null : input.at, cancelledAt: op.cancelledAt };
+    if (reopening ? isOpen(op) : !isOpen(op)) return;
+    const closing = { endedAt: reopening ? null : input.at };
     const stamp = nextStamp(deps.now(), op.updatedAt);
     tx.update(ref, {
       ...closing,

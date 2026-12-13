@@ -24,7 +24,8 @@ import {
   CopyAmount,
   DecideTip,
   PendingDecisionButtons,
-  TypeAmountField,
+  AmountInput,
+  OpFlagLine,
 } from './OfficerClaimCells';
 import { SrpAuditTrail } from './SrpAuditTrail';
 import { claimBasisLine } from './srpClaimText';
@@ -74,7 +75,6 @@ export function SrpClaimDetail({
   const hull = ctx.names.hull(claim.hullTypeId);
   const own = ownClaimReason(claim, ctx);
   const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
-  const opFlag = ctx.opFlag?.(claim) ?? null;
   return (
     <SlideOver
       open
@@ -132,11 +132,7 @@ export function SrpClaimDetail({
                     <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
                       {op.name}
                     </Link>
-                    {opFlag && (
-                      <span className="block text-xs text-warning">
-                        {t(`fleets.integrations.srp.flag.${opFlag}`)}
-                      </span>
-                    )}
+                    <OpFlagLine claim={claim} ctx={ctx} />
                     {op.span && (
                       <span className="block text-xs text-text-dim">
                         {t('fleets.integrations.srp.onOp', {
@@ -166,10 +162,7 @@ export function SrpClaimDetail({
             )}
             <Row label={t('srp.officer.detail.amount')}>
               {claim.state === 'pending' && claim.amount === null ? (
-                <span className="block space-y-1">
-                  <TypeAmountField claim={claim} ctx={ctx} />
-                  <span className="block text-xs text-warning">{claimBasisLine(t, claim)}</span>
-                </span>
+                <AmountInput claim={claim} ctx={ctx} />
               ) : (
                 <span className="block tabular-nums">
                   <span className="text-base font-semibold">

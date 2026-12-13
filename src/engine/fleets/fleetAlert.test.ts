@@ -18,7 +18,6 @@ describe('fleet op starting alert', () => {
       mine,
       opFixture({ id: 'other', startsAt, characterId: 2, bossId: 2 }),
       opFixture({ id: 'run', startsAt, characterId: 1 }),
-      opFixture({ id: 'off', startsAt, characterId: 1, cancelledAt: 1 }),
       opFixture({ id: 'live', startsAt, characterId: 1, startedAt: 1 }),
     ];
     expect(fleetAlertEntries(ops, 1).map((entry) => entry.opId)).toEqual(['mine', 'run']);

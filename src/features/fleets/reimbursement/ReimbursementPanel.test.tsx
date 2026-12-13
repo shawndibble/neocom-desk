@@ -42,7 +42,11 @@ function Held() {
   return op ? <ReimbursementPanel op={op} /> : null;
 }
 
-const show = async (characterId: number, claims: LossClaim[]) => {
+const show = async (
+  characterId: number,
+  claims: LossClaim[],
+  patch: Parameters<typeof opFixture>[0] = {}
+) => {
   await db.fleetOps.put(
     opFixture({
       characterId,
@@ -51,6 +55,7 @@ const show = async (characterId: number, claims: LossClaim[]) => {
       startedAt: 0,
       endedAt: 5_000,
       attendance: EMPTY_ATTENDANCE,
+      ...patch,
     })
   );
   render(
@@ -58,7 +63,8 @@ const show = async (characterId: number, claims: LossClaim[]) => {
       <Held />
     </MemoryRouter>
   );
-  await screen.findByRole('list', { name: 'Loss claims' });
+  await screen.findByRole('heading', { name: 'Loss reimbursement' });
+  if (claims.length > 0) await screen.findByRole('list', { name: 'Loss claims' });
 };
 
 describe('ReimbursementPanel', () => {
@@ -74,6 +80,37 @@ describe('ReimbursementPanel', () => {
     expect(await screen.findByText('Approved')).toBeInTheDocument();
     const held = (await db.fleetOps.get('op-1'))!.claims![0]!;
     expect(held).toMatchObject({ state: 'approved', amountIsk: 500_000 });
+  });
+
+  it('gives a rejected claim only Edit, with its reason, and reopens the decision', async () => {
+    await show(1, [claim({ state: 'rejected', reason: 'Too late' })]);
+    expect(screen.getByText('Reason: Too late')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /amount for/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit the claim of Loser Two' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve the claim of Loser Two' }));
+    expect(await screen.findByText('Approved')).toBeInTheDocument();
+  });
+
+  it('marks an approved claim paid with a button and undoes it', async () => {
+    await show(1, [claim({ state: 'approved', amountIsk: 5 })]);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mark the claim of Loser Two paid' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo paid for Loser Two' }));
+    expect(await screen.findByText('Approved')).toBeInTheDocument();
+  });
+
+  it('says why a pilot cannot claim once the window has closed', async () => {
+    await show(9, [claim({ characterId: 1 })]);
+    expect(screen.getByText('Claims closed 7 days after the op ended.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Claim loss' })).not.toBeInTheDocument();
+  });
+
+  it('asks the creator for a rule set before adding claims to an op that pays nothing', async () => {
+    await show(1, [], { audience: { kind: 'link', id: null, name: '' }, reimbursement: null });
+    expect(
+      screen.getByText('This op reimburses no losses. Pick a rule set to add claims.')
+    ).toBeInTheDocument();
   });
 
   it('shows anyone else only their own claims, with nothing to decide', async () => {

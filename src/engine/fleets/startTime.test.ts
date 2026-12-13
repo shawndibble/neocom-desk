@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { MINUTE_MS } from '../../lib/age';
-import { startInPast } from './startTime';
+import { HOUR_MS, MINUTE_MS } from '../../lib/age';
+import { startTooOld } from './startTime';
 
-describe('startInPast', () => {
-  const now = 100 * MINUTE_MS + 30_000;
+describe('startTooOld', () => {
+  const now = 100 * HOUR_MS + 30_000;
 
-  it('refuses a minute already gone, not the current one', () => {
-    expect(startInPast(99 * MINUTE_MS, now)).toBe(true);
-    expect(startInPast(100 * MINUTE_MS, now)).toBe(false);
-    expect(startInPast(101 * MINUTE_MS, now)).toBe(false);
+  it('allows now and an op already under way', () => {
+    expect(startTooOld(now, now)).toBe(false);
+    expect(startTooOld(now - 3 * HOUR_MS, now)).toBe(false);
+    expect(startTooOld(now + HOUR_MS, now)).toBe(false);
+  });
+
+  it('refuses a start more than a day ago', () => {
+    expect(startTooOld(now - 24 * HOUR_MS - MINUTE_MS, now)).toBe(true);
   });
 
   it('lets an edit keep the start it already had', () => {
-    expect(startInPast(MINUTE_MS, now, MINUTE_MS)).toBe(false);
-    expect(startInPast(2 * MINUTE_MS, now, MINUTE_MS)).toBe(true);
+    expect(startTooOld(MINUTE_MS, now, MINUTE_MS)).toBe(false);
+    expect(startTooOld(2 * MINUTE_MS, now, MINUTE_MS)).toBe(true);
   });
 });

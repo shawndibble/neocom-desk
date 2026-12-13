@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SrpClaim } from '../srpClaimTypes';
 import {
+  amountText,
   approveAmount,
   canBulkApprove,
   MAX_SRP_BATCH,
@@ -66,6 +67,18 @@ describe('amounts', () => {
     expect(approveAmount(claim(1), '999')).toBe(100);
     expect(approveAmount(claim(1, { amount: null }), '999')).toBe(999);
     expect(approveAmount(claim(1, { amount: null }), '')).toBeNull();
+  });
+  it('fills a missing amount with the suggestion until the officer types or empties it', () => {
+    const suggested = claim(1, {
+      amount: null,
+      suggested: { isk: 42_000_000, basis: { step: 'killmail-percent', percent: 60 } },
+    });
+    expect(amountText(suggested, undefined)).toBe('42000000');
+    expect(approveAmount(suggested, undefined)).toBe(42_000_000);
+    expect(approveAmount(suggested, '999')).toBe(999);
+    expect(amountText(suggested, '')).toBe('');
+    expect(approveAmount(suggested, '')).toBeNull();
+    expect(amountText(claim(1, { amount: null }), undefined)).toBe('');
   });
 });
 

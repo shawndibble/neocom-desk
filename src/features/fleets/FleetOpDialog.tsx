@@ -17,7 +17,9 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { FieldError } from '@/components/ui/FieldError';
 import { InlineError } from '@/components/ui/InlineError';
 import { fitsNeedingRole } from '@/engine/fleets/fits';
-import { startInPast } from '@/engine/fleets/startTime';
+import { startTooOld } from '@/engine/fleets/startTime';
+import { useCurrentSystem } from '@/features/route/currentSystem';
+import { useSystemName } from '@/features/route/useSolarSystems';
 import {
   FLEET_CAP,
   FLEET_ROLES,
@@ -27,7 +29,7 @@ import {
   type FleetOpType,
 } from '@/engine/fleets/types';
 import { useCharacters } from '@/features/character/useCharacters';
-import { HOUR_MS, MINUTE_MS } from '@/lib/age';
+import { MINUTE_MS } from '@/lib/age';
 import { cx } from '@/lib/cx';
 import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -56,9 +58,9 @@ export function FleetOpDialog({ open, ...props }: FleetOpDialogProps) {
 }
 
 function startingDraft(op: FleetOp | undefined, initial: Partial<FleetOpDraft> | undefined) {
-  const nextHour = Math.ceil(Date.now() / HOUR_MS) * HOUR_MS;
+  const now = Date.now() - (Date.now() % MINUTE_MS);
   const base: FleetOpDraft = {
-    ...privateDraft('', nextHour),
+    ...privateDraft('', now),
     type: 'combat',
     takesSignUps: true,
     hasWaitlist: true,
@@ -203,7 +205,11 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
   const limitValue = Number(limit);
   const limitValid = Number.isInteger(limitValue) && limitValue >= 1 && limitValue <= FLEET_CAP;
   const now = useTicker(MINUTE_MS / 4);
-  const past = startInPast(draft.startsAt, now, op?.startsAt);
+  const past = startTooOld(draft.startsAt, now, op?.startsAt);
+  const current = useCurrentSystem();
+  const here = useSystemName(op ? null : current.systemId);
+  const [formUpEdited, setFormUpEdited] = useState(false);
+  const formUp = formUpEdited ? draft.formUp : draft.formUp || (here ?? '');
   const blocker = [
     draft.name.trim() === '' && 'name',
     past && 'past',
@@ -219,6 +225,7 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
     const next: FleetOpDraft = {
       ...draft,
       name: draft.name.trim(),
+      formUp,
       pilotLimit: limitValue,
       fits: draft.fits.filter((fit) => chosen.has(fit.id)),
       reimbursement: reimburses ? reimbursement.terms() : null,
@@ -338,9 +345,12 @@ function OpForm({ onClose, op, initial, onSaved }: Omit<FleetOpDialogProps, 'ope
             <Field label={t('fleets.dialog.formUp')} htmlFor="op-formup">
               <TextInput
                 id="op-formup"
-                value={draft.formUp}
+                value={formUp}
                 placeholder={t('fleets.dialog.formUpPlaceholder')}
-                onChange={(event) => set({ formUp: event.target.value })}
+                onChange={(event) => {
+                  setFormUpEdited(true);
+                  set({ formUp: event.target.value });
+                }}
               />
             </Field>
             <Field label={t('fleets.dialog.briefing')} htmlFor="op-brief">

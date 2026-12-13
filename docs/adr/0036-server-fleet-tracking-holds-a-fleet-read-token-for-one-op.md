@@ -28,7 +28,7 @@ needs a refresh token on the server.
   every client read and write, never logged. It is bound to one op id, one Character and
   its owner hash.
 - **Deleted as soon as it is not needed**, and revoked at SSO: when the op ends or is
-  cancelled or deleted, when the boss turns server tracking off, when the Character is
+  deleted, when the boss turns server tracking off, when the Character is
   logged out, on Delete all data, when the owner hash changes, when ESI says the
   Character is no longer fleet boss, and after a hard cap of 24 hours in any case.
 - **A scheduled job reads each tracked fleet once a minute** and writes attendance to

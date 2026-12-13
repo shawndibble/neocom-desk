@@ -19,7 +19,6 @@ const STATE_TONE: Record<FleetOpState, PillTone> = {
   planned: 'accent',
   live: 'success',
   done: 'neutral',
-  cancelled: 'danger',
 };
 
 export function StatePill({ state }: { state: FleetOpState }) {

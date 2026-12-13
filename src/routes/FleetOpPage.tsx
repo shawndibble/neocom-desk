@@ -70,7 +70,7 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   ];
   const wanted = done && (chosen === 'signups' || chosen === 'attendance') ? 'roster' : chosen;
   const tab = tabs.some((entry) => entry.id === wanted) ? wanted : 'overview';
-  const notice = state === 'done' ? 'recorded' : state === 'cancelled' ? 'cancelled' : 'tracked';
+  const notice = state === 'done' ? 'recorded' : 'tracked';
 
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">

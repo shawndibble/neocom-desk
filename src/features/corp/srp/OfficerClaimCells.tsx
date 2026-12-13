@@ -12,10 +12,12 @@ import { killZkillUrl } from '@/lib/zkillboard';
 import type { SrpClaim } from '../srpClaimTypes';
 import {
   approveBlockedReason,
+  namedOp,
   ownClaimReason,
   type ClaimColumnsContext,
 } from './claimColumnsContext';
 import { claimBasisLine } from './srpClaimText';
+import { amountText } from './srpQueue';
 
 const STATE_TONE = {
   pending: 'warning',
@@ -77,29 +79,47 @@ export function ClaimStatePill({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColu
 }
 
 export function ClaimFlags({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
-  const flag = ctx.opFlag?.(claim);
   return (
-    <>
-      {claim.doctrineCheck?.status === 'off-doctrine' && (
-        <Pill tone="warning">{ctx.t('srp.doctrine.queueFlag')}</Pill>
-      )}
-      {claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null) === 'untracked' && (
-        <Pill tone="warning">{ctx.t('fleets.integrations.srp.untracked')}</Pill>
-      )}
-      {flag && <Pill tone="warning">{ctx.t(`fleets.integrations.srp.flag.${flag}`)}</Pill>}
-    </>
+    claim.doctrineCheck?.status === 'off-doctrine' && (
+      <Pill tone="warning">{ctx.t('srp.doctrine.queueFlag')}</Pill>
+    )
   );
 }
 
-export function FleetOrFc({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
-  const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
-  if (op && op !== 'untracked') {
-    return (
-      <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
-        {op.name}
-      </Link>
-    );
-  }
+export function OpFlagLine({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+  const flag = ctx.opFlag?.(claim);
+  const op = namedOp(claim, ctx);
+  if (!flag || !op) return null;
+  return (
+    <span className="block text-xs text-warning">
+      {ctx.t(`fleets.integrations.srp.flag.${flag}`, { op: op.name })}
+    </span>
+  );
+}
+
+export function FleetOpCell({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+  const op = namedOp(claim, ctx);
+  const untracked = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null) === 'untracked';
+  return (
+    <span className="block min-w-0 wrap-anywhere">
+      {op ? (
+        <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
+          {op.name}
+        </Link>
+      ) : (
+        <span className="text-text-faint">-</span>
+      )}
+      <OpFlagLine claim={claim} ctx={ctx} />
+      {untracked && (
+        <span className="block text-xs text-warning">
+          {ctx.t('fleets.integrations.srp.untracked')}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function FleetOrFc({ claim }: { claim: SrpClaim }) {
   return claim.fleetOrFc ? (
     <span className="text-text-dim">{claim.fleetOrFc}</span>
   ) : (
@@ -165,7 +185,7 @@ export function TypeAmountField({
 }) {
   return (
     <IskInput
-      value={ctx.typed[claim.killmailId] ?? ''}
+      value={amountText(claim, ctx.typed[claim.killmailId])}
       onChange={(text) => ctx.onType(claim.killmailId, text)}
       aria-label={ctx.t('srp.officer.amountFor', { pilot: claim.characterName })}
       placeholder={ctx.t('srp.officer.typeAmount')}
@@ -206,10 +226,15 @@ export function AmountCell({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsC
 
 export function PendingAmount({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
   if (claim.amount !== null) return <AmountCell claim={claim} ctx={ctx} />;
+  return <AmountInput claim={claim} ctx={ctx} />;
+}
+
+export function AmountInput({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+  const note = claimBasisLine(ctx.t, claim);
   return (
     <span className="block space-y-1">
       <TypeAmountField claim={claim} ctx={ctx} />
-      <span className="block text-xs text-warning">{claimBasisLine(ctx.t, claim)}</span>
+      {note && <span className="block text-xs text-warning">{note}</span>}
     </span>
   );
 }

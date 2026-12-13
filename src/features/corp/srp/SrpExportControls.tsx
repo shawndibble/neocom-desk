@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field, Fields, Panel } from '@/components/ui';
+import { db } from '@/db';
+import { lossOp } from '@/engine/fleets/lossOp';
 import { typeNameOr } from '@/lib/typeNameOr';
 import { downloadWorkbook, type WorkbookDownload } from '@/lib/downloadCsv';
 import { loadTypes } from '@/sde/loadSde';
@@ -21,7 +23,7 @@ function useSrpExport(): () => Promise<WorkbookDownload> {
   const corporationId = useActiveCorporationId();
   return useCallback(async () => {
     if (characterId === null || corporationId === null) throw new Error('No corporation.');
-    const [settings, claims, audit, doctrines, ticker, types, systems] = await Promise.all([
+    const [settings, claims, audit, doctrines, ticker, types, systems, ops] = await Promise.all([
       readSrpSettings(characterId, corporationId),
       readAllSrpClaims(characterId, corporationId),
       readSrpActivity(characterId, corporationId, null),
@@ -29,6 +31,7 @@ function useSrpExport(): () => Promise<WorkbookDownload> {
       corpTickerOrId(corporationId),
       loadTypes(),
       loadSolarSystemsById(),
+      db.fleetOps.toArray(),
     ]);
     const sheets = srpExportSheets(
       { settings, claims, audit, doctrines },
@@ -36,6 +39,8 @@ function useSrpExport(): () => Promise<WorkbookDownload> {
         type: (id) => typeNameOr(t, types[id]?.name, id),
         system: (id) => systems?.get(id)?.name ?? t('srp.officer.systemFallback', { id }),
         describe: (entry) => auditText(t, entry),
+        fleetOp: (claim) =>
+          claim.fleetOp?.name ?? lossOp(ops, claim.characterId, claim.killedAt)?.op.name ?? null,
       },
       t
     );

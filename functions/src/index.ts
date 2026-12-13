@@ -309,8 +309,12 @@ import {
   parseReadInput,
   parseSetEntryInput,
 } from './fleetOps.js';
-import { parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
-import { decideFleetClaim, fileFleetClaim } from './fleetClaimsStore.js';
+import {
+  parseAddFleetClaimInput,
+  parseDecideClaimInput,
+  parseFileFleetClaimInput,
+} from './fleetClaims.js';
+import { addFleetClaim, decideFleetClaim, fileFleetClaim } from './fleetClaimsStore.js';
 import { esiCharacterNames, liveOfficerCheck } from './fleetOpsEsi.js';
 import {
   closeFleetOp,
@@ -1480,6 +1484,10 @@ const fleetClaimDeps = () => ({ ...fleetDeps(), killmails: srpKillmailSource() }
 
 fleetAction('fileFleetClaimCallable', (request) =>
   fileFleetClaim(fleetClaimDeps(), callerOf(request), parseFileFleetClaimInput(request.data))
+);
+
+fleetAction('addFleetClaimCallable', (request) =>
+  addFleetClaim(fleetClaimDeps(), callerOf(request), parseAddFleetClaimInput(request.data))
 );
 
 fleetAction('decideFleetClaimCallable', (request) =>

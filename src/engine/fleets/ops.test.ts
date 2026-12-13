@@ -6,11 +6,10 @@ import { opFixture, signUpFixture } from './testOps';
 const MIN = 60_000;
 
 describe('opState', () => {
-  it('reads cancelled, done, live, then planned', () => {
+  it('reads done, live, then planned', () => {
     expect(opState(opFixture())).toBe('planned');
     expect(opState(opFixture({ startedAt: 1 }))).toBe('live');
     expect(opState(opFixture({ startedAt: 1, endedAt: 2 }))).toBe('done');
-    expect(opState(opFixture({ cancelledAt: 3 }))).toBe('cancelled');
   });
 });
 

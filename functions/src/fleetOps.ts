@@ -116,7 +116,6 @@ export interface FleetOpHeader {
   fleetId: number | null;
   startedAt: number | null;
   endedAt: number | null;
-  cancelledAt: number | null;
   reimbursement?: ReimbursementTerms | null;
 }
 
@@ -155,7 +154,7 @@ export interface SharedOpView extends FleetOpHeader {
 }
 
 export type FleetList = 'signup' | 'waitlist';
-export type FleetCloseChange = 'end' | 'reopen' | 'cancel' | 'delete';
+export type FleetCloseChange = 'end' | 'reopen' | 'delete';
 export type FleetAccess = 'full' | 'audience' | 'guest';
 
 const invalid = (message: string) => new HttpsError('invalid-argument', message);
@@ -245,7 +244,6 @@ function parseHeader(value: unknown): FleetOpHeader {
     fleetId: orNull(d.fleetId, (v) => positive(v, 'fleetId')),
     startedAt: orNull(d.startedAt, (v) => time(v, 'startedAt')),
     endedAt: orNull(d.endedAt, (v) => time(v, 'endedAt')),
-    cancelledAt: orNull(d.cancelledAt, (v) => time(v, 'cancelledAt')),
   };
 }
 
@@ -326,7 +324,7 @@ export function parseCloseInput(data: unknown) {
   const d = record(data);
   return {
     opId: parseOpId(d.opId),
-    change: oneOf(d.change, 'change', ['end', 'reopen', 'cancel', 'delete'] as const),
+    change: oneOf(d.change, 'change', ['end', 'reopen', 'delete'] as const),
     at: time(d.at, 'at'),
   };
 }
@@ -453,13 +451,13 @@ export function inFleetNow(attendance: SharedAttendance): number[] {
 }
 
 export function opAttendanceFor(
-  op: Pick<StoredFleetOp, 'startedAt' | 'endedAt' | 'cancelledAt' | 'rosterIds'>,
+  op: Pick<StoredFleetOp, 'startedAt' | 'endedAt' | 'rosterIds' | 'reimbursement'>,
   attendance: SharedAttendance,
   access: FleetAccess,
   mine: ReadonlySet<number>
 ): SharedAttendance {
   if (access === 'full') return attendance;
-  const live = op.startedAt !== null && op.endedAt === null && op.cancelledAt === null;
+  const live = op.startedAt !== null && op.endedAt === null;
   const inFleet = live && op.rosterIds.some((id) => mine.has(id));
   const roster = new Set(inFleet ? inFleetNow(attendance) : []);
   return {
@@ -468,7 +466,7 @@ export function opAttendanceFor(
       return roster.has(p.characterId) ? [{ ...p, spans: p.spans.slice(-1) }] : [];
     }),
     lastReadAt: attendance.lastReadAt,
-    gaps: [],
+    gaps: op.reimbursement ? attendance.gaps : [],
   };
 }
 
@@ -509,7 +507,6 @@ export function opView(
     fleetId: access === 'full' ? op.fleetId : null,
     startedAt: op.startedAt,
     endedAt: op.endedAt,
-    cancelledAt: op.cancelledAt,
     updatedAt: hidden && !onRoster(op, mine) ? op.headerStamp : op.updatedAt,
     signUps: entries(signUps),
     waiting: entries(waiting),
@@ -534,11 +531,11 @@ export function linkView(
 }
 
 export function closeTimes(
-  header: Pick<FleetOpHeader, 'endedAt' | 'cancelledAt'>,
+  header: Pick<FleetOpHeader, 'endedAt'>,
   lastReadAt: number | null,
   now: number
 ): { visibleUntil: number; sweepAt: number | null } {
-  const closed = header.cancelledAt ?? header.endedAt;
+  const closed = header.endedAt;
   if (closed === null) {
     return {
       visibleUntil: Number.MAX_SAFE_INTEGER,

@@ -3,7 +3,11 @@ import {
   MAX_HOLD_BACK_PCT,
   type SplitRule,
 } from '@/engine/communities/fleetPayouts';
-import { REIMBURSEMENT_LIMITS, type ReimbursementTerms } from './reimbursement';
+import {
+  REIMBURSEMENT_LIMITS,
+  type DoctrinePolicy,
+  type ReimbursementTerms,
+} from './reimbursement';
 
 export interface PayoutDefaults {
   rule: SplitRule;
@@ -49,12 +53,21 @@ export function parsePayoutDefaults(raw: unknown): PayoutDefaults | null {
   };
 }
 
+const isPercent = (value: unknown): value is number =>
+  typeof value === 'number' && value >= 1 && value <= 100;
+
+const isDoctrinePolicy = (value: unknown): value is DoctrinePolicy =>
+  isRecord(value) &&
+  (value.kind === 'only' || (value.kind === 'percent' && isPercent(value.percent)));
+
 function isRuleSet(raw: unknown): raw is ReimbursementRuleSet {
   return (
     isRecord(raw) &&
     typeof raw.id === 'string' &&
     typeof raw.name === 'string' &&
-    isWhole(raw.percentage, 1, 100) &&
+    (raw.percentage === null || isPercent(raw.percentage)) &&
+    (raw.appraisalPct == null || isPercent(raw.appraisalPct)) &&
+    (raw.doctrine == null || isDoctrinePolicy(raw.doctrine)) &&
     (raw.maxIsk === null || isWhole(raw.maxIsk, 1, REIMBURSEMENT_LIMITS.isk)) &&
     isWhole(raw.windowDays, 1, REIMBURSEMENT_LIMITS.windowDays) &&
     Array.isArray(raw.overrides)
@@ -87,10 +100,12 @@ export function removeRuleSet(held: ReimbursementSettings, id: string): Reimburs
 }
 
 export function termsOf(set: ReimbursementTerms): ReimbursementTerms {
-  const { name, percentage, maxIsk, windowDays, overrides } = set;
+  const { name, percentage, appraisalPct, maxIsk, windowDays, overrides, doctrine } = set;
   return {
     name,
     percentage,
+    ...(appraisalPct == null ? {} : { appraisalPct }),
+    ...(doctrine ? { doctrine: { ...doctrine } } : {}),
     maxIsk,
     windowDays,
     overrides: overrides.map((override) => ({ ...override })),

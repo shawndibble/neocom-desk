@@ -118,7 +118,7 @@ export function OverviewTab({
             )}
           </ValueList>
         </Panel>
-        {opState(op) === 'live' ? (
+        {opState(op) === 'live' || mine.has(op.characterId) ? (
           <ReimbursementPanel op={op} />
         ) : (
           op.reimbursement && (

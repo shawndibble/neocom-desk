@@ -20,7 +20,7 @@ Code: `src/routes/{Fleets,FleetOpPage,FleetStats,FleetPayouts,SharedFleetOp}.tsx
 
 ## Persistence
 
-Ops live in the Dexie table `fleetOps` and pilot notes in `fleetPilots`, and ops are kept 1 year after they end. The UI reads Dexie only.
+Ops live in the Dexie table `fleetOps` and pilot notes in `fleetPilots`, and ops are kept 1 year after they end. The UI reads Dexie only. An op is planned, live or done. There is no cancelling: the creator deletes it from the op page's menu in any state, and signed-up pilots lose it.
 
 A Private op never leaves the device. Every other audience is mirrored to Firestore `fleetOps/{id}`, written only by the `fleetCall` actions (`functions/src/fleetOps*.ts`; rules deny all client access). `fleetSync.ts` pushes what differs from the last server copy (`engine/fleets/sync.ts`) and pulls what the signed-in Characters may see. A closed op, with its attendance and sign-ups, leaves the server 30 days after it ends. Pilot notes and alliance or link payouts stay on the device. A pilot who picks an op on their own SRP claim stores its id and name on the claim.
 
@@ -29,15 +29,15 @@ A Private op never leaves the device. Every other audience is mirrored to Firest
 `features/fleets/fleetSettings.ts`, edited from the Fleets page cog or Settings, Fleets. Both are synced settings.
 
 - Payout defaults (`sync.fleetPayoutDefaults`): split rule, hold-back %, and the hub and price basis for pasted loot. A new payout starts from them and each payout can change them.
-- Reimbursement Rule Sets (`sync.fleetReimbursement`): percentage of the loss, optional most per claim, claim window (1 to 30 days) and optional hull or hull class rules, priced by the corp SRP rule engine.
+- Reimbursement Rule Sets (`sync.fleetReimbursement`): killmail value and/or Jita Appraisal percentages, optional most per claim, claim window (1 to 30 days), optional hull or hull class rules (fixed, percent, "I decide", not covered) and an optional doctrine-fit rule (pay only a matching fit, or pay it differently), priced by the corp SRP rule engine and edited with its hull rule editor.
 
 ## Loss reimbursement
 
 Community and public-link ops only; corp ops use corp SRP. The creator picks a rule set in the op dialog (last used preselected) and it is copied onto the op, so later edits don't change it. The terms show on the op, the sign-up dialog and the public page.
 
-A pilot on the op files a killmail link for their own loss. The creator sees every claim with flags (not seen on the op, different hull, outside the window, lost outside the op's time), approves or rejects with a reason, then pays in game and marks it paid. A wallet journal match is shown but never ticks Paid. A live op shows claims on its Overview, a past op on its Summary.
+A pilot tracking saw on the op files a killmail link for their own loss, during the op and inside the claim window; a loss inside a tracking gap can also be claimed by a pilot who signed up or is in the audience but was never seen. The creator can add any pilot's loss from its killmail with none of those rules. The creator sees every claim with flags (not tracked, not seen on the op, different hull, tracking gap, outside the window, lost outside the op's time), approves or rejects with a reason, then pays in game and marks it paid. A claim's ship opens the shared Killmail dialog with doctrine marks. A wallet journal match is shown but never ticks Paid. A live op shows claims on its Overview, a past op on its Summary.
 
-Pure rules: `functions/src/fleetReimbursement.ts`, re-exported and extended by `engine/fleets/reimbursement.ts`. Server: the `fileFleetClaimCallable` and `decideFleetClaimCallable` actions of `fleetCall` (`fleetClaimsStore.ts`), stored under `fleetOps/{id}/claims`. Only the claimant files their own claim; only the creator decides. Once the server has dropped an op, the creator's device decides locally.
+Pure rules: `functions/src/fleetReimbursement.ts`, re-exported and extended by `engine/fleets/reimbursement.ts`. Server: the `fileFleetClaimCallable`, `addFleetClaimCallable` and `decideFleetClaimCallable` actions of `fleetCall` (`fleetClaimsStore.ts`), stored under `fleetOps/{id}/claims`. A claimant files only their own claim; only the creator adds others and decides. Once the server has dropped an op, the creator's device decides locally.
 
 ## Scopes
 

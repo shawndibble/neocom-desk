@@ -2,7 +2,6 @@ import { inFleetNow } from './attendance';
 import type { FleetOp, FleetOpState, FleetSignUp, FleetWaiter } from './types';
 
 export function opState(op: FleetOp): FleetOpState {
-  if (op.cancelledAt !== null) return 'cancelled';
   if (op.endedAt !== null) return 'done';
   return op.startedAt !== null ? 'live' : 'planned';
 }

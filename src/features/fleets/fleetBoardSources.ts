@@ -17,7 +17,6 @@ export function toFleetOpSources(
 ): (BoardClockSource | BoardCalendarEventSource)[] {
   return ops.flatMap((op) => {
     const state = opState(op);
-    if (state === 'cancelled') return [];
     const unanswered = state === 'planned' && op.takesSignUps && !mine.has(op.characterId);
     const response =
       responseOf(op.signUps, mine) ?? (unanswered ? ('not_responded' as const) : null);

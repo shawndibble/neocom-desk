@@ -18,7 +18,6 @@ const HEADER_KEYS = [
   'fleetId',
   'startedAt',
   'endedAt',
-  'cancelledAt',
   'reimbursement',
 ] as const;
 
@@ -99,7 +98,7 @@ const LISTS = [
   { list: 'waitlist', key: 'waiting' },
 ] as const;
 
-const isClosed = (header: FleetHeader) => header.endedAt !== null || header.cancelledAt !== null;
+const isClosed = (header: FleetHeader) => header.endedAt !== null;
 
 function entryCommands(
   op: FleetOpRecord,
@@ -167,7 +166,6 @@ export function planPush(op: FleetOpRecord, mine: ReadonlySet<number>): FleetCom
   if (
     manager !== null &&
     op.startedAt !== null &&
-    op.cancelledAt === null &&
     lastReadAt !== null &&
     lastReadAt > (base?.lastReadAt ?? -1)
   ) {
@@ -257,7 +255,9 @@ function mergeAttendance(local: Attendance, remote: RemoteFleetOp): Attendance {
   return {
     pilots: [...pilots].map(([characterId, spans]) => ({ characterId, spans })),
     lastReadAt: next.lastReadAt,
-    gaps: local.gaps,
+    gaps: [...new Map([...local.gaps, ...next.gaps].map((gap) => [gap.from, gap])).values()].sort(
+      (a, b) => a.from - b.from
+    ),
   };
 }
 

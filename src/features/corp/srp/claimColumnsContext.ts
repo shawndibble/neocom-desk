@@ -1,4 +1,4 @@
-import type { ClaimOpFlag } from '@/engine/fleets/lossOp';
+import { claimOp, type ClaimOp, type ClaimOpFlag } from '@/engine/fleets/lossOp';
 import type { TrackedLoss } from '@/features/fleets/useSrpFleetOps';
 import type { TFunction } from 'i18next';
 import type { SrpClaim } from '../srpClaimTypes';
@@ -23,6 +23,11 @@ export interface ClaimColumnsContext {
   busy: boolean;
   trackedLoss?: (claim: SrpClaim) => TrackedLoss;
   opFlag?: (claim: SrpClaim) => ClaimOpFlag;
+}
+
+export function namedOp(claim: SrpClaim, ctx: ClaimColumnsContext): ClaimOp | null {
+  const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
+  return op === 'untracked' ? null : op;
 }
 
 export function ownClaimReason(claim: SrpClaim, ctx: ClaimColumnsContext): string | undefined {

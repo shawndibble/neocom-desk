@@ -138,6 +138,7 @@ const WIRE_NAMES = [
   'fleet:readLinkFleetOpCallable',
   'fleet:purgeMyFleetOpsCallable',
   'fleet:fileFleetClaimCallable',
+  'fleet:addFleetClaimCallable',
   'fleet:decideFleetClaimCallable',
 ];
 

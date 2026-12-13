@@ -14,15 +14,26 @@ async function call<Out>(characterId: number, name: CallableAction, data: unknow
 const keep = (opId: string, claim: LossClaim) =>
   changeOp(opId, (op) => ({ claims: mergeClaims(op.claims ?? [], [claim]) }));
 
-export async function fileLossClaim(
+async function claimKillmail(
   opId: string,
   characterId: number,
+  action: CallableAction,
   killmail: string
-): Promise<void> {
+): Promise<LossClaim> {
   if (!fleetSyncEnabled()) throw new Error('offline');
   await pushFleets();
-  const claim = await call<LossClaim>(characterId, 'fileFleetClaimCallable', { opId, killmail });
+  const claim = await call<LossClaim>(characterId, action, { opId, killmail });
   await keep(opId, claim);
+  return claim;
+}
+
+export const fileLossClaim = (opId: string, characterId: number, killmail: string) =>
+  claimKillmail(opId, characterId, 'fileFleetClaimCallable', killmail);
+
+export async function addLossClaim(opId: string, killmail: string): Promise<LossClaim> {
+  const op = await db.fleetOps.get(opId);
+  if (!op) throw new Error('no op');
+  return claimKillmail(opId, op.characterId, 'addFleetClaimCallable', killmail);
 }
 
 export async function decideClaim(

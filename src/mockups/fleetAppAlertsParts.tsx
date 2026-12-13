@@ -18,7 +18,6 @@ const EVENTS = [
   { id: 'posted', label: 'Fleet op posted', note: 'An op you can join was posted.' },
   { id: 'starting', label: 'Fleet op starting', note: 'For ops you signed up to.' },
   { id: 'invite', label: 'Waitlist invite sent', note: 'Accept the invite in your game.' },
-  { id: 'cancelled', label: 'Fleet op cancelled', note: 'For ops you signed up to.' },
 ] as const;
 
 export function FleetAlertSettings() {
@@ -96,13 +95,6 @@ const FEED = [
     body: `${OPS[3]!.title} starts in 30 minutes. Form up in ${OPS[3]!.formUp}.`,
     minutesAgo: 12,
     severity: 'watch',
-  },
-  {
-    key: 'cancelled',
-    label: 'Fleet op cancelled',
-    body: `${OPS[1]!.title} on ${OPS[1]!.startsAt} was cancelled by ${OPS[1]!.creator}.`,
-    minutesAgo: 95,
-    severity: 'warning',
   },
   {
     key: 'posted',

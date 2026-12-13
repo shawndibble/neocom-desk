@@ -34,7 +34,6 @@ const header = (over: Record<string, unknown> = {}) => ({
   fleetId: null,
   startedAt: null,
   endedAt: null,
-  cancelledAt: null,
   ...over,
 });
 
@@ -266,6 +265,16 @@ describe('redaction', () => {
     expect(seen.gaps).toEqual([]);
   });
 
+  it('tells everyone when tracking was down on an op that reimburses losses', () => {
+    const gaps = [{ from: 6, to: 9 }];
+    const paying = op({
+      startedAt: 0,
+      reimbursement: { name: 'x', percentage: 50, maxIsk: null, windowDays: 7, overrides: [] },
+    });
+    const seen = opAttendanceFor(paying, { ...attendance, gaps }, 'guest', new Set([2]));
+    expect(seen.gaps).toEqual(gaps);
+  });
+
   it('gives a pilot outside the fleet only their own record', () => {
     const seen = opAttendanceFor(
       op({ startedAt: 0, rosterIds: [3, 5] }),
@@ -310,24 +319,18 @@ describe('redaction', () => {
 
 describe('closeTimes', () => {
   it('keeps an open op visible and unswept', () => {
-    expect(closeTimes({ endedAt: null, cancelledAt: null }, null, NOW)).toEqual({
+    expect(closeTimes({ endedAt: null }, null, NOW)).toEqual({
       visibleUntil: Number.MAX_SAFE_INTEGER,
       sweepAt: null,
     });
   });
 
   it('sweeps an op that never ended 30 days after its last reading', () => {
-    expect(closeTimes({ endedAt: null, cancelledAt: null }, NOW, NOW).sweepAt).toBe(
-      NOW + 30 * DAY_MS
-    );
+    expect(closeTimes({ endedAt: null }, NOW, NOW).sweepAt).toBe(NOW + 30 * DAY_MS);
   });
 
   it('counts 30 days from the end, never from a future end', () => {
-    expect(closeTimes({ endedAt: NOW - DAY_MS, cancelledAt: null }, null, NOW).sweepAt).toBe(
-      NOW + 29 * DAY_MS
-    );
-    expect(closeTimes({ endedAt: NOW + 90 * DAY_MS, cancelledAt: null }, null, NOW).sweepAt).toBe(
-      NOW + 30 * DAY_MS
-    );
+    expect(closeTimes({ endedAt: NOW - DAY_MS }, null, NOW).sweepAt).toBe(NOW + 29 * DAY_MS);
+    expect(closeTimes({ endedAt: NOW + 90 * DAY_MS }, null, NOW).sweepAt).toBe(NOW + 30 * DAY_MS);
   });
 });

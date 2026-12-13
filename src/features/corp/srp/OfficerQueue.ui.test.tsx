@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
+import { db } from '@/db';
+import { opFixture } from '@/engine/fleets/testOps';
 import type { SrpClaim, SrpClaimOutcome } from '../srpClaimTypes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
@@ -595,5 +597,116 @@ describe('OfficerQueue pending columns', () => {
     expect(
       await within(screen.getByRole('table')).findByRole('columnheader', { name: 'Lost' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('OfficerQueue suggested amount', () => {
+  const HASH = 'a'.repeat(40);
+  const suggested = (over: Partial<SrpClaim> = {}) =>
+    claim(3, {
+      amount: null,
+      basis: null,
+      suggested: { isk: 42_000_000, basis: { step: 'killmail-percent', percent: 60 } },
+      ...over,
+    });
+
+  it('fills the input, so Approve works straight away, with no suggested line', async () => {
+    const data = setup([suggested()]);
+    expect(screen.getByLabelText('Amount for Pilot3')).toHaveValue('42,000,000');
+    expect(screen.queryByText(/Suggested/)).toBeNull();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]!);
+    expect(data.approve).toHaveBeenCalledWith({
+      killmailId: 3,
+      amount: 42_000_000,
+      expectedAmount: null,
+    });
+  });
+
+  it('lets the officer overwrite it, and blocks Approve once emptied', async () => {
+    const data = setup([suggested()]);
+    const input = screen.getByLabelText('Amount for Pilot3');
+    await userEvent.clear(input);
+    expect(input).toHaveValue('');
+    expect(screen.getAllByRole('button', { name: 'Approve' })[0]).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    await userEvent.type(input, '7000000');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]!);
+    expect(data.approve).toHaveBeenCalledWith({
+      killmailId: 3,
+      amount: 7_000_000,
+      expectedAmount: null,
+    });
+  });
+
+  it('fills the side panel and the killmail dialog too', async () => {
+    setup([suggested({ killmailHash: HASH })]);
+    await userEvent.click(screen.getAllByText('Pilot3')[0]!);
+    const detail = await screen.findByRole('dialog');
+    expect(within(detail).getByLabelText('Amount for Pilot3')).toHaveValue('42,000,000');
+    expect(within(detail).queryByText(/Suggested/)).toBeNull();
+    await userEvent.click(within(detail).getByRole('button', { name: 'Open killmail' }));
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
+    expect(within(killmail).getByLabelText('Amount for Pilot3')).toHaveValue('42,000,000');
+  });
+
+  it('leaves a suggestion out of bulk approve', () => {
+    setup([suggested()]);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+});
+
+describe('OfficerQueue fleet op column', () => {
+  const KILLED = Date.UTC(2026, 9, 22);
+  const HASH = 'a'.repeat(40);
+  const stratop = () =>
+    opFixture({
+      id: 'op-strat',
+      name: 'Saturday stratop',
+      audience: { kind: 'corp', id: '98', name: 'Corp' },
+      attendance: {
+        lastReadAt: KILLED + 1,
+        gaps: [],
+        pilots: [
+          {
+            characterId: 1,
+            spans: [{ from: KILLED - 1000, to: KILLED + 1000, shipTypeId: 10, systemId: 20 }],
+          },
+        ],
+      },
+    });
+
+  beforeEach(async () => {
+    await db.fleetOps.clear();
+  });
+
+  it("names the claim's op on a device that holds no ops, and dashes when there is none", () => {
+    setup([claim(1, { fleetOp: { id: 'gone', name: 'Roam to Curse' } }), claim(2)]);
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: /Fleet op/ })).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'Roam to Curse' })).toHaveAttribute(
+      'href',
+      '/fleets/gone'
+    );
+    expect(within(table).getByText('-')).toBeInTheDocument();
+  });
+
+  it('names the op in the flag, in the row, the side panel and the killmail dialog', async () => {
+    await db.fleetOps.put(stratop());
+    setup([
+      claim(1, {
+        killmailHash: HASH,
+        fleetOp: { id: 'op-strat', name: 'Saturday stratop' },
+      }),
+    ]);
+    const text = 'Not seen in Saturday stratop at loss time';
+    expect(await within(screen.getByRole('table')).findByText(text)).toBeInTheDocument();
+    await userEvent.click(screen.getAllByText('Pilot1')[0]!);
+    const detail = await screen.findByRole('dialog');
+    expect(within(detail).getByText(text)).toBeInTheDocument();
+    await userEvent.click(within(detail).getByRole('button', { name: 'Open killmail' }));
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
+    expect(within(killmail).getByText(text)).toBeInTheDocument();
   });
 });

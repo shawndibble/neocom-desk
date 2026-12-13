@@ -19,8 +19,8 @@ function OwnEntry({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   const shipName = useHullNames(op);
   const { primary, withdraw, dialog, signUp, waiting } = useShipActions(op, mine);
   const state = opState(op);
-  if (state === 'done' || state === 'cancelled') {
-    return <p className="text-sm">{t(`fleets.share.${state}`)}</p>;
+  if (state === 'done') {
+    return <p className="text-sm">{t('fleets.share.done')}</p>;
   }
   if (mine.size === 0) return <p className="text-sm">{t('fleets.share.logIn')}</p>;
   return (

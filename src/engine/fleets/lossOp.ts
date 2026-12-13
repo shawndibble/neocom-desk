@@ -37,7 +37,6 @@ export function pilotOps(
   return ops
     .filter(
       (op) =>
-        op.cancelledAt === null &&
         op.startsAt >= since &&
         op.startsAt <= now &&
         (spansOf(op, characterId).length > 0 ||

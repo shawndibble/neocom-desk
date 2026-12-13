@@ -17189,7 +17189,7 @@
           "crashes": "Crash reports: the error, the page it happened on and the addresses of recent requests, which can include EVE character or item IDs. The app doesn't attach your IP address; request and response bodies are never captured; EVE tokens are stripped first. Usage statistics: each page you open, how long you stay and each feature or control you use (adding a widget, sorting or exporting a table, copying, changing a setting, adding a character, turning on an alert or sync grant) is counted in PostHog by its name only, never an ID, a search or a value you chose, and not tied to your character. Turn this off in Settings › App & backup › Analytics.",
           "shareLinks": "Share Links: the appraisal, Fitting, D-Scan or Survey you shared (items, scan text, a Survey's location and notes, and the Character names of whoever started it or pasted a scan), under a random link ID with no account or Character ID. Anyone with the link can read it, and anyone with a Survey link can add scans. It stops working after 7 days and is then deleted automatically, up to a day later. It can't be deleted sooner.",
           "removal": "Removing a character clears it from this device only; adding it back restores its synced copy. That copy is deleted after 90 days with no device syncing it, or right away from Settings › Log out & delete › Delete all data.",
-          "fleetOps": "A fleet op you keep Private stays on this device. One you share with a corporation, alliance, Community or anyone with a link is stored on our server (Google Firebase): the op and its doctrine fits, sign-ups and waitlist (character name and ID, ship, fit, role and, if the pilot shares it, the skill check), and attendance, which holds the character ID of every pilot seen in the fleet, including pilots who never used Neocom Desk, with times, ships and solar systems. An op that reimburses losses also stores its terms and each loss claim: the pilot's name and ID, the killmail link, when and in which ship the loss happened, its value, the claim's state, the amount and any reason the op's creator wrote. A claim is seen by the pilot who made it and the op's creator, and is removed with the op.",
+          "fleetOps": "A fleet op you keep Private stays on this device. One you share with a corporation, alliance, Community or anyone with a link is stored on our server (Google Firebase): the op and its doctrine fits, sign-ups and waitlist (character name and ID, ship, fit, role and, if the pilot shares it, the skill check), and attendance, which holds the character ID of every pilot seen in the fleet, including pilots who never used Neocom Desk, with times, ships and solar systems. An op that reimburses losses also stores its terms and each loss claim: the pilot's name and ID, the killmail link, when and in which ship the loss happened, its value, the claim's state, the amount and any reason the op's creator wrote. The op's creator can also add a claim for any pilot from that pilot's killmail. A claim is seen by the pilot it is for and the op's creator, and is removed with the op.",
           "writes": "Writes to EVE, only when you act: opening a mail marks it read in EVE, answering a calendar invite sends your reply, Mail sends what you wrote through your account (so do Community invite mails and Pledge mails, once you press Send, and the result mail an SRP officer's Approve or Reject sends the pilot), saving a Fitting to EVE creates or replaces it there, Route Safety's Set waypoints in game replaces your autopilot waypoints, and Open in EVE opens a window in your client. Nothing else is ever written.",
           "export": "Backups (Settings › App & backup) are password-encrypted files, login tokens included. One is written only when you press the button, and saved only where you put it. We never see it."
         },
@@ -17246,7 +17246,7 @@
           "shareLinks": "Share Links:",
           "shareLinksKept": "7 days, then deleted automatically (up to a day later).",
           "fleetOps": "Shared fleet ops, with sign-ups, attendance and any loss claims:",
-          "fleetOpsKept": "30 days after the op ends or is cancelled. Deleting an op removes its contents at once and leaves an empty marker for 30 days. An op that is never ended stays until deleted, though its attendance goes 30 days after the last reading.",
+          "fleetOpsKept": "30 days after the op ends. Deleting an op removes its contents at once and leaves an empty marker for 30 days. An op that is never ended stays until deleted, though its attendance goes 30 days after the last reading.",
           "srp": "SRP Claims:",
           "srpKept": "a Paid or Rejected claim is deleted 365 days after it closes (checked daily), and its lines in the SRP log (the filing and each officer action on it) go with it. A Pending or Approved claim, the SRP settings and the log's other lines have no expiry; Doctrine Fits stay until a Director or the CEO deletes them.",
           "corpTaxBook": "Corp Tax Book:",
@@ -23524,8 +23524,7 @@
         "class-fixed": "Class price",
         "killmail-percent": "Killmail value × {{percent}}%",
         "appraisal-percent": "Jita appraisal × {{percent}}%",
-        "none": "No amount: officer types it",
-        "suggested": "Suggested {{isk}} ISK ({{basis}})"
+        "none": "No amount: officer types it"
       },
       "amountChanged": "changed by {{name}}",
       "amountTyped": "typed by {{name}}",
@@ -23770,7 +23769,10 @@
           "pay-fixed": "Pay: fixed ISK",
           "pay-percent": "Pay: corp percent",
           "not-covered": "Not covered",
-          "officer-decides": "Officer decides"
+          "officer-decides": "Officer decides",
+          "pay-percent_fleet": "Pay: percent",
+          "officer-decides_fleet": "I decide",
+          "not-covered_fleet": "Not covered"
         },
         "percentKillmail": "{{pct}}% of killmail value",
         "percentAppraisal": "{{pct}}% of Jita Appraisal",
@@ -23778,7 +23780,11 @@
         "followsPercent": "Follows percent: {{note}}",
         "followsClass": "Follows {{name}}",
         "officerTypes": "Officer types it",
-        "notCoveredNote": "Pilots cannot file it"
+        "officerTypes_fleet": "You type the amount",
+        "percentNeeded_fleet": "Set a percent, here or above",
+        "percentFor": "Percent for {{name}}",
+        "notCoveredNote": "Pilots cannot file it",
+        "notCoveredNote_fleet": "The rules pay nothing for it"
       },
       "doctrines": {
         "title": "Doctrine Fits",
@@ -23886,6 +23892,7 @@
         "basis": "Priced by",
         "computedAmount": "Worked-out amount (ISK)",
         "suggested": "Suggested (ISK)",
+        "fleetOp": "Fleet op",
         "fleetOrFc": "Fleet or FC",
         "note": "Note",
         "refiled": "Times refiled",
@@ -25154,39 +25161,44 @@
         "window": "Claim within",
         "days_one": "{{count}} day",
         "days_other": "{{count}} days",
-        "notCovered": "Not covered"
+        "notCovered": "Not covered",
+        "ofAppraisal": "{{pct}}% of Jita Appraisal",
+        "either": "{{loss}}, or {{appraisal}} with no loss value",
+        "decided": "Decided per claim",
+        "doctrine": "Doctrine fits",
+        "doctrineOnly": "Only these are paid"
       },
       "set": {
         "new": "New rule set",
         "edit": "Edit rule set",
         "save": "Save rule set",
         "name": "Name",
-        "percentage": "Percentage of the loss",
         "max": "Most per claim (optional)",
         "window": "Claim window, in days",
         "windowNote": "1 to {{max}} days after the loss.",
         "overrides": "Different rules for a hull or hull class (optional)",
-        "search": "Search hulls and hull classes",
-        "ruleFor": "Rule for {{name}}",
-        "valueFor": "Amount for {{name}}",
-        "remove": "Remove {{name}}",
-        "kind": {
-          "percent": "Percent of loss",
-          "fixed": "Fixed ISK",
-          "not-covered": "Not covered"
-        },
         "blocked": {
           "name": "Give the rule set a name.",
-          "percent": "The percentage is 1 to 100.",
+          "percent": "Enter percents from 1 to 100, and one for any rule that pays a percent.",
           "max": "The most per claim is not an ISK amount.",
           "window": "The claim window is 1 to 30 days.",
-          "override": "Finish the hull rules."
-        }
+          "override": "Finish the hull rules.",
+          "doctrine": "Enter a matching fit percent from 1 to 100.",
+          "tooMany": "Too many hull rules."
+        },
+        "doctrine": "Op's doctrine fits",
+        "doctrineNote": "A claim matches when the lost ship has exactly the modules and rigs of one of the op's fits.",
+        "doctrineChoice": {
+          "any": "Pay any fit",
+          "only": "Pay only a matching fit",
+          "percent": "Pay a matching fit differently"
+        },
+        "doctrinePct": "Matching fit percent",
+        "doctrinePctNote": "Replaces the percents above for a matching fit. Hull rules still win."
       },
       "claim": {
         "pilot": "Pilot",
         "link": "Killmail link",
-        "linkNote": "The zKillboard or ESI link to your own loss on this op.",
         "file": "Claim loss",
         "noValue": "No loss value",
         "lost": "{{isk}} ISK lost",
@@ -25202,8 +25214,24 @@
         "rejectTitle": "Reject the claim of {{name}}",
         "reason": "Reason, shown to the pilot",
         "because": "Reason: {{reason}}",
-        "change": "Change",
-        "saveAmount": "Save amount"
+        "saveAmount": "Save amount",
+        "linkNote_one": "The zKillboard or ESI link to your own loss during this op, within {{count}} day.",
+        "linkNote_other": "The zKillboard or ESI link to your own loss during this op, within {{count}} days.",
+        "add": "Add claim",
+        "addNote": "A zKillboard or ESI link to any pilot's loss, even one tracking missed.",
+        "openKillmail": "Open killmail: {{ship}} lost by {{name}}",
+        "appraisal": "Jita Appraisal",
+        "yourCall": "Your call on this hull",
+        "yourCallHint": "Your call on this hull. By percent: {{isk}} ISK",
+        "offDoctrine": "Not a doctrine fit, so the rules do not cover it",
+        "checkingFit": "Checking the fit",
+        "fitUnchecked": "Couldn't check the fit. Enter an amount",
+        "markPaid": "Mark paid",
+        "markPaidNamed": "Mark the claim of {{name}} paid",
+        "undoPaid": "Undo paid",
+        "undoPaidNamed": "Undo paid for {{name}}",
+        "edit": "Edit",
+        "editNamed": "Edit the claim of {{name}}"
       },
       "state": {
         "pending": "Pending",
@@ -25215,14 +25243,16 @@
         "not-seen": "Not seen on the op",
         "other-hull": "Flew a different hull",
         "outside-window": "Outside the claim window",
-        "outside-op": "Lost outside the op's time"
+        "outside-op": "Lost outside the op's time",
+        "not-tracked": "Op was not tracked",
+        "tracking-gap": "Lost during a tracking gap"
       },
       "error": {
         "bad-killmail-link": "Paste a zKillboard or ESI killmail link.",
         "killmail-not-found": "EVE has no such killmail.",
         "hash-unavailable": "Couldn't look up that killmail. Paste its ESI link, or try again shortly.",
         "not-your-loss": "You can only claim your own losses.",
-        "not-on-op": "This pilot was not on the op.",
+        "not-on-op": "Tracking did not see this pilot on the op.",
         "already-claimed": "That loss is already claimed.",
         "too-many-claims": "This op takes no more claims.",
         "rate-limited": "Too many lookups. Wait a minute and try again.",
@@ -25230,8 +25260,19 @@
         "not-run": "This op has not started yet.",
         "no-op": "This op is no longer on the server, so it takes no new claims.",
         "failed": "Couldn't send the claim. Try again when you are online.",
-        "decide": "Couldn't save that. Try again when you are online."
-      }
+        "decide": "Couldn't save that. Try again when you are online.",
+        "outside-op": "That loss was not during this op.",
+        "outside-window": "The claim window for that loss has closed.",
+        "no-pilot": "That killmail has no pilot to pay.",
+        "not-yours": "Only the op's creator can add a claim."
+      },
+      "addedByYou": "Added by you",
+      "addedByOrganiser": "Added by the organiser",
+      "notSeen": "Only pilots tracking saw on this op can claim a loss, and none of yours were.",
+      "windowClosed_one": "Claims closed {{count}} day after the op ended.",
+      "windowClosed_other": "Claims closed {{count}} days after the op ended.",
+      "chooseFirst": "This op reimburses no losses. Pick a rule set to add claims.",
+      "useSet": "Use on this op"
     },
     "op": {
       "title": "Fleet op",
@@ -25244,8 +25285,7 @@
       "state": {
         "planned": "Planned",
         "live": "Live",
-        "done": "Done",
-        "cancelled": "Cancelled"
+        "done": "Done"
       },
       "role": {
         "dps": "DPS",
@@ -25274,8 +25314,7 @@
       },
       "notice": {
         "tracked": "Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.",
-        "recorded": "Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk.",
-        "cancelled": "This op was cancelled. Nothing is tracked."
+        "recorded": "Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk."
       },
       "actions": {
         "end": "End op",
@@ -25284,19 +25323,16 @@
         "copyLink": "Copy link",
         "linkCopied": "Link copied",
         "widen": "Share with a corp or Community",
-        "cancelOp": "Cancel op",
         "delete": "Delete op"
       },
       "confirm": {
         "keep": "Keep op",
         "endTitle": "End this op?",
         "endBody": "Tracking stops. Sign-ups and the waitlist are kept with the op.",
-        "cancelTitle": "Cancel this op?",
-        "cancelBody": "It stays in your list, marked cancelled.",
         "deleteTitle": "Delete this op?",
         "deleteBody": "Its sign-ups and attendance are deleted from this device. This can't be undone.",
         "deletePayouts": "Its payout split and paid marks are deleted with it.",
-        "deleteShared": "It is also deleted from the server, for everyone it was shared with."
+        "deleteShared": "It is also deleted from the server, so signed-up pilots and everyone else it was shared with lose the op."
       },
       "widen": {
         "title": "Share this op",
@@ -25527,10 +25563,6 @@
       "duplicate": "Duplicate",
       "copyLink": "Copy link",
       "splitPayout": "Split payout",
-      "cancelOp": "Cancel op",
-      "cancelTitle": "Cancel {{name}}?",
-      "cancelBody": "It stays in your list, marked cancelled.",
-      "keepOp": "Keep op",
       "trackMine": "Track my fleet"
     },
     "dialog": {
@@ -25562,10 +25594,10 @@
       "wanted": "Wanted",
       "pickRole": "Pick a role",
       "roleGone": "Was {{role}}. {{type}} ops have no such role. Pick another.",
-      "startPast": "That time has passed. Pick a later one.",
+      "startPast": "That is more than 24 hours ago. Pick a later time.",
       "blocked": {
         "name": "Enter a name.",
-        "past": "Pick a start time that has not passed.",
+        "past": "Start can be at most 24 hours ago.",
         "role": "Pick a role for every ticked ship.",
         "limit": "Fix the pilot limit.",
         "pilot": "Log in a Character first."
@@ -25754,6 +25786,7 @@
       "minutes": "Minutes",
       "split": "Split payout",
       "srp": "SRP claims",
+      "openSrp": "Open your SRP claims",
       "copy": "Copy report",
       "copied": "Report copied",
       "download": "Download",
@@ -25820,7 +25853,6 @@
       "privacy": "Signing up shares your character name, corp, the role and ship you pick, its fit and, if you leave the box ticked, your skill check.",
       "fits": "Doctrine ships",
       "done": "This op is over.",
-      "cancelled": "This op was cancelled.",
       "missing": "Fleet op not available",
       "missingHint": "This link does not open a public fleet op on this device."
     },
@@ -25830,8 +25862,7 @@
       "state": {
         "live": "Live",
         "planned": "Planned",
-        "done": "Done",
-        "cancelled": "Cancelled"
+        "done": "Done"
       },
       "audiencePrivate": "Private",
       "audienceLink": "Anyone with the link",
@@ -25872,8 +25903,8 @@
         "onOp": "In fleet {{from}} to {{to}} · {{hull}}",
         "noneAt": "No tracked op has this pilot in fleet at {{when}}.",
         "flag": {
-          "not-seen": "Not seen in this op at loss time",
-          "other-hull": "Flew another hull in this op"
+          "not-seen": "Not seen in {{op}} at loss time",
+          "other-hull": "Flew another hull in {{op}}"
         }
       },
       "noteTitle": "Standing and note: {{name}}",

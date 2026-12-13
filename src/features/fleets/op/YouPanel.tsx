@@ -20,7 +20,6 @@ export function YouPanel({
   const { t } = useTranslation();
   const { primary, withdraw, dialog, signUp, canSignUp } = useShipActions(op, mine);
   const state = opState(op);
-  if (state === 'cancelled') return null;
   const rows = attendanceRows(op).filter((row) => mine.has(row.characterId));
   const flew = Math.max(0, ...rows.map((row) => row.ms));
   const queue = waitlistOf(op);

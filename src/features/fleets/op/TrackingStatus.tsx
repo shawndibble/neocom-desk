@@ -25,7 +25,6 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
   const clock = useFleetClock();
   const [starting, setStarting] = useState(false);
   const state = opState(op);
-  if (state === 'cancelled') return null;
   if (state !== 'live' && !viewer.creator && !viewer.boss) return null;
   if (state === 'done') {
     return (

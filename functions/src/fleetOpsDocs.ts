@@ -75,7 +75,7 @@ export async function sweepFleetOps(
   for (const doc of due.docs) {
     const op = doc.data() as StoredFleetOp;
     try {
-      if (op.deletedAt !== null || op.endedAt !== null || op.cancelledAt !== null) {
+      if (op.deletedAt !== null || op.endedAt !== null) {
         await db.recursiveDelete(doc.ref);
       } else {
         const signUps = await listCollection(doc.ref, 'signup').listDocuments();

@@ -16,6 +16,8 @@ export function parseFileFleetClaimInput(data: unknown): { opId: string; ref: Ki
   };
 }
 
+export const parseAddFleetClaimInput = parseFileFleetClaimInput;
+
 function parseDecision(value: unknown): LossDecision {
   const d = record(value);
   const kind = oneOf(d.kind, 'decision.kind', ['approve', 'reject', 'paid'] as const);

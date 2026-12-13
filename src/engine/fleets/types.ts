@@ -82,7 +82,6 @@ export interface FleetOp {
   fleetId: number | null;
   startedAt: number | null;
   endedAt: number | null;
-  cancelledAt: number | null;
   trackStatus: FleetTrackStatus;
   goneReads?: number;
   attendance: Attendance;
@@ -109,4 +108,4 @@ export interface FleetOpPayout {
   shares: FleetOpPayoutShare[];
 }
 
-export type FleetOpState = 'planned' | 'live' | 'done' | 'cancelled';
+export type FleetOpState = 'planned' | 'live' | 'done';

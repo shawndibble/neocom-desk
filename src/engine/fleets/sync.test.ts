@@ -177,6 +177,20 @@ describe('mergeRemote', () => {
     expect(merged.attendance.lastReadAt).toBe(40);
   });
 
+  it('keeps the tracking gaps a partial read brings', () => {
+    const local = synced({ characterId: 7, bossId: 7, startedAt: 0 });
+    const gaps = [{ from: 10, to: 20 }];
+    const merged = mergeRemote(
+      local,
+      remoteOf(local, {
+        attendanceFull: false,
+        attendance: { pilots: [], lastReadAt: 40, gaps },
+      }),
+      mine
+    );
+    expect(merged.attendance.gaps).toEqual(gaps);
+  });
+
   const terms = { name: 'Half', percentage: 50, maxIsk: null, windowDays: 7, overrides: [] };
   const claim = (killmailId: number, patch: Partial<LossClaim> = {}): LossClaim => ({
     characterId: 2,

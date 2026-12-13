@@ -3,7 +3,7 @@ import { formatIsk } from '@/lib/isk';
 import { formatTimestamp } from '@/lib/timestamp';
 import type { SrpClaim } from '../srpClaimTypes';
 import { SRP_STATE_RANK } from '../srpTypes';
-import { ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
+import { namedOp, ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
 import {
   AmountCell,
   ApproveReject,
@@ -11,6 +11,7 @@ import {
   ClaimStatePill,
   CopyAmount,
   DecideTip,
+  FleetOpCell,
   FleetOrFc,
   Pilot,
   PendingAmount,
@@ -66,7 +67,28 @@ const fleetColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
   header: ctx.t('srp.officer.columns.fleetOrFc'),
   sortValue: (row) => row.fleetOrFc ?? undefined,
   className: 'max-w-48 wrap-anywhere',
-  render: (row) => <FleetOrFc claim={row} ctx={ctx} />,
+  render: (row) => <FleetOrFc claim={row} />,
+});
+
+const opColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
+  id: 'fleetOp',
+  header: ctx.t('fleets.integrations.srp.fleetOp'),
+  sortValue: (row) => namedOp(row, ctx)?.name,
+  sortFirst: 'asc',
+  className: 'max-w-48',
+  render: (row) => <FleetOpCell claim={row} ctx={ctx} />,
+});
+
+const phoneOp = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
+  ...opColumn(ctx),
+  stackEdge: 'below',
+  className: undefined,
+  render: (row) => (
+    <span className="flex gap-1 text-[0.6875rem]">
+      <span className="shrink-0 text-text-dim">{ctx.t('fleets.integrations.srp.fleetOp')}</span>
+      <FleetOpCell claim={row} ctx={ctx} />
+    </span>
+  ),
 });
 
 const selectColumn = (
@@ -87,6 +109,7 @@ export function pendingColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpCla
     hullColumn(ctx),
     lostColumn(ctx),
     fleetColumn(ctx),
+    opColumn(ctx),
     {
       id: 'amount',
       header: ctx.t('srp.officer.columns.amount'),
@@ -114,6 +137,7 @@ export function owedColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpClaim>
     selectColumn(ctx, () => true),
     pilotColumn(ctx),
     hullColumn(ctx),
+    opColumn(ctx),
     {
       id: 'approved',
       header: ctx.t('srp.officer.columns.approved'),
@@ -168,6 +192,7 @@ export function historyColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpCla
   return [
     pilotColumn(ctx),
     hullColumn(ctx),
+    opColumn(ctx),
     {
       id: 'state',
       header: ctx.t('srp.officer.columns.state'),
@@ -217,7 +242,11 @@ export function historyColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpCla
 }
 
 const metaLine = (ctx: ClaimColumnsContext, row: SrpClaim) =>
-  [ctx.names.hull(row.hullTypeId), ctx.names.system(row.solarSystemId), row.fleetOrFc]
+  [
+    ctx.names.hull(row.hullTypeId),
+    ctx.names.system(row.solarSystemId),
+    row.fleetOrFc !== namedOp(row, ctx)?.name && row.fleetOrFc,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -268,13 +297,18 @@ export function phonePendingColumns(ctx: ClaimColumnsContext): DataTableColumn<S
       sortValue: (row) => row.killedAt,
       render: (row) => metaLine(ctx, row),
     },
+    phoneOp(ctx),
     {
       id: 'actions',
       header: '',
       stackEdge: 'below',
       render: (row) => (
         <span className="block space-y-2">
-          <span className="block text-[0.6875rem] text-text-dim">{claimBasisLine(ctx.t, row)}</span>
+          {claimBasisLine(ctx.t, row) && (
+            <span className="block text-[0.6875rem] text-text-dim">
+              {claimBasisLine(ctx.t, row)}
+            </span>
+          )}
           <ButtonPair>
             <ApproveReject claim={row} ctx={ctx} />
           </ButtonPair>
@@ -303,6 +337,7 @@ export function phoneOwedColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpC
           .filter(Boolean)
           .join(' · '),
     },
+    phoneOp(ctx),
     {
       id: 'actions',
       header: '',
@@ -352,6 +387,7 @@ export function phoneHistoryColumns(ctx: ClaimColumnsContext): DataTableColumn<S
           .join(' · ');
       },
     },
+    phoneOp(ctx),
     {
       id: 'reason',
       header: ctx.t('srp.officer.columns.reason'),

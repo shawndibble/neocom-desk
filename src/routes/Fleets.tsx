@@ -12,7 +12,6 @@ import {
   FilterChip,
   HeaderMoreMenu,
   MenuItem,
-  MenuSeparator,
   PageHeader,
   Panel,
   RowActionsMenu,
@@ -23,7 +22,6 @@ import {
   useTabsId,
   type DataTableColumn,
 } from '@/components/ui';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Pill } from '@/components/ui/Pill';
 import { db } from '@/db';
 import { inFleetNow } from '@/engine/fleets/attendance';
@@ -40,7 +38,7 @@ import { FleetOpDialog } from '@/features/fleets/FleetOpDialog';
 import { TRACKING_TONE } from '@/features/fleets/trackingTone';
 import { FleetSettingsForm } from '@/features/fleets/reimbursement/FleetSettingsForm';
 import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
-import { cancelOp, useFleetOps, type FleetOpDraft } from '@/features/fleets/fleetStore';
+import { useFleetOps, type FleetOpDraft } from '@/features/fleets/fleetStore';
 import { StatePill } from '@/features/fleets/op/parts';
 import { usePhoneTable } from '@/features/fleets/op/usePhoneTable';
 import { audienceLabel, formatOpStart, shareLinkFor } from '@/features/fleets/opText';
@@ -69,7 +67,7 @@ const AUDIENCES: readonly FleetAudienceKind[] = [
 const TAB_STATES: Record<ListTab, readonly FleetOpState[]> = {
   upcoming: ['planned'],
   live: ['live'],
-  past: ['done', 'cancelled'],
+  past: ['done'],
 };
 
 const LIST_TABS: readonly ListTab[] = ['upcoming', 'live', 'past'];
@@ -114,7 +112,6 @@ export function Fleets() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<FleetOp | null>(null);
   const [duplicating, setDuplicating] = useState<FleetOp | null>(null);
-  const [cancelling, setCancelling] = useState<FleetOp | null>(null);
 
   const mine = new Set(characters.map((c) => c.characterId));
   const scoped = (ops ?? []).filter((op) => {
@@ -350,20 +347,14 @@ export function Fleets() {
               onRowClick={(op) => void navigate(hrefFor(op))}
               rowMoreActions
               rowContextMenu={(op, tr) => {
-                const creator = mine.has(op.characterId);
-                const open = opState(op) === 'planned' || opState(op) === 'live';
-                if (!creator && op.audience.kind !== 'link') return tr;
+                if (!mine.has(op.characterId)) return tr;
                 return (
                   <RowActionsMenu
                     name={op.name}
                     modal={false}
                     items={
                       <>
-                        {creator && (
-                          <MenuItem onSelect={() => setEditing(op)}>
-                            {t('fleets.list.edit')}
-                          </MenuItem>
-                        )}
+                        <MenuItem onSelect={() => setEditing(op)}>{t('fleets.list.edit')}</MenuItem>
                         <MenuItem onSelect={() => setDuplicating(op)}>
                           {t('fleets.list.duplicate')}
                         </MenuItem>
@@ -372,20 +363,12 @@ export function Fleets() {
                             {t('fleets.list.copyLink')}
                           </MenuItem>
                         )}
-                        {creator && opState(op) === 'done' && (
+                        {opState(op) === 'done' && (
                           <MenuItem
                             onSelect={() => void navigate(`/fleets/payouts?split=${op.id}`)}
                           >
                             {t('fleets.list.splitPayout')}
                           </MenuItem>
-                        )}
-                        {creator && open && (
-                          <>
-                            <MenuSeparator />
-                            <MenuItem className="text-danger" onSelect={() => setCancelling(op)}>
-                              {t('fleets.list.cancelOp')}
-                            </MenuItem>
-                          </>
                         )}
                       </>
                     }
@@ -410,15 +393,6 @@ export function Fleets() {
         onSaved={(id) => {
           if (!editing) void navigate(`/fleets/${id}`);
         }}
-      />
-      <ConfirmDialog
-        open={cancelling !== null}
-        title={t('fleets.list.cancelTitle', { name: cancelling?.name ?? '' })}
-        body={t('fleets.list.cancelBody')}
-        actionLabel={t('fleets.list.cancelOp')}
-        cancelLabel={t('fleets.list.keepOp')}
-        onClose={() => setCancelling(null)}
-        onConfirm={() => cancelOp(cancelling!.id, Date.now())}
       />
     </div>
   );

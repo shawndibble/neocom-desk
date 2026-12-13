@@ -5,12 +5,9 @@ import { toFleetOpSources } from './fleetBoardSources';
 const t = (key: string) => key;
 
 describe('toFleetOpSources', () => {
-  it('leaves out cancelled ops and mutes finished ones', () => {
+  it('mutes finished ops', () => {
     const sources = toFleetOpSources(
-      [
-        opFixture({ id: 'done', startedAt: 1, endedAt: 2 }),
-        opFixture({ id: 'off', cancelledAt: 1 }),
-      ],
+      [opFixture({ id: 'done', startedAt: 1, endedAt: 2 })],
       new Set(),
       t
     );

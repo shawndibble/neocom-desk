@@ -7,6 +7,7 @@ import {
   IskInput,
   NativeSelect,
   SearchInput,
+  TextInput,
   type DataTableColumn,
 } from '@/components/ui';
 import { focusRingClassName, tappableRowClassName } from '@/components/ui/controlStyles';
@@ -48,6 +49,7 @@ interface Props {
   expanded: ReadonlySet<number>;
   onToggle: (classId: number) => void;
   doctrines: readonly DoctrineFit[];
+  variant?: 'fleet';
 }
 
 export function HullRulesEditor({
@@ -61,6 +63,7 @@ export function HullRulesEditor({
   expanded,
   onToggle,
   doctrines,
+  variant,
 }: Props) {
   const { t } = useTranslation();
   const phone = useIsPhone();
@@ -76,7 +79,7 @@ export function HullRulesEditor({
   const shown = useMemo(() => {
     const open = new Set(expanded);
     if (catalog)
-      for (const key of problems.fixedIsk) {
+      for (const key of [...problems.fixedIsk, ...problems.ownPct]) {
         const hull = key.startsWith('hull:') ? catalog.hull(Number(key.slice(5))) : undefined;
         if (hull) open.add(hull.classId);
       }
@@ -144,15 +147,18 @@ export function HullRulesEditor({
 
   const helper = (row: HullRuleRow): string => {
     const kind = ruleOf(form, row.scope, row.id).kind;
-    if (kind === 'pay-percent') return percentNote() ?? t('srp.settings.hullRules.percentNeeded');
-    if (kind === 'officer-decides') return t('srp.settings.hullRules.officerTypes');
-    if (kind === 'not-covered') return t('srp.settings.hullRules.notCoveredNote');
+    if (kind === 'pay-percent')
+      return percentNote() ?? t('srp.settings.hullRules.percentNeeded', { context: variant });
+    if (kind === 'officer-decides')
+      return t('srp.settings.hullRules.officerTypes', { context: variant });
+    if (kind === 'not-covered')
+      return t('srp.settings.hullRules.notCoveredNote', { context: variant });
     if (row.scope === 'hull')
       return t('srp.settings.hullRules.followsClass', { name: className(row.classId) });
     const note = percentNote();
     return note
       ? t('srp.settings.hullRules.followsPercent', { note })
-      : t('srp.settings.hullRules.officerTypes');
+      : t('srp.settings.hullRules.officerTypes', { context: variant });
   };
 
   const choose = (row: HullRuleRow, kind: RuleChoice) => {
@@ -165,7 +171,7 @@ export function HullRulesEditor({
   const kindLabel = (row: HullRuleRow, kind: RuleChoice) =>
     kind === 'none' && row.scope === 'hull'
       ? t('srp.settings.hullRules.kinds.noneHull')
-      : t(`srp.settings.hullRules.kinds.${kind}`);
+      : t(`srp.settings.hullRules.kinds.${kind}`, { context: variant });
 
   const select = (row: HullRuleRow, className_: string) => (
     <NativeSelect
@@ -201,6 +207,40 @@ export function HullRulesEditor({
         {invalid && <FieldError id={errId}>{t('srp.settings.hullRules.fixedRequired')}</FieldError>}
       </div>
     );
+  };
+
+  const percentInput = (row: HullRuleRow) => {
+    const key = ruleKey(row.scope, row.id);
+    const invalid = problems.ownPct.includes(key);
+    const errId = `srp-pct-err-${key.replace(':', '-')}`;
+    const rule = ruleOf(form, row.scope, row.id);
+    return (
+      <div className="grid gap-1">
+        <div className="flex items-center gap-2">
+          <TextInput
+            size="sm"
+            className="w-24"
+            inputMode="decimal"
+            value={rule.pct ?? ''}
+            placeholder={form.killmailPct || form.appraisalPct}
+            aria-label={t('srp.settings.hullRules.percentFor', { name: row.name })}
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={invalid ? errId : undefined}
+            onChange={(e) =>
+              onChange(setRule(form, row.scope, row.id, { ...rule, pct: e.target.value }))
+            }
+          />
+          <span className="text-text-dim">%</span>
+        </div>
+        {invalid && <FieldError id={errId}>{t('srp.settings.percentInvalid')}</FieldError>}
+      </div>
+    );
+  };
+
+  const editor = (row: HullRuleRow) => {
+    const { kind } = ruleOf(form, row.scope, row.id);
+    if (kind === 'pay-fixed') return iskInput(row);
+    return variant === 'fleet' && kind === 'pay-percent' ? percentInput(row) : null;
   };
 
   const attach = (row: HullRuleRow) => {
@@ -286,18 +326,24 @@ export function HullRulesEditor({
     {
       id: 'amount',
       header: t('srp.settings.hullRules.amount'),
-      render: (row) =>
-        ruleOf(form, row.scope, row.id).kind === 'pay-fixed' ? (
-          <div className="w-full min-w-36 max-w-56">{iskInput(row)}</div>
+      render: (row) => {
+        const input = editor(row);
+        return input ? (
+          <div className="w-full min-w-36 max-w-56">{input}</div>
         ) : (
           <span className="text-text-dim">{helper(row)}</span>
-        ),
+        );
+      },
     },
-    {
-      id: 'doctrine',
-      header: t('srp.settings.doctrines.title'),
-      render: (row) => attach(row) ?? <span className="text-text-faint">-</span>,
-    },
+    ...(variant === 'fleet'
+      ? []
+      : [
+          {
+            id: 'doctrine',
+            header: t('srp.settings.doctrines.title'),
+            render: (row: HullRuleRow) => attach(row) ?? <span className="text-text-faint">-</span>,
+          },
+        ]),
   ];
 
   const phoneLine = (row: HullRuleRow) => {
@@ -324,10 +370,10 @@ export function HullRulesEditor({
           )}
           {select(row, 'w-40 shrink-0')}
         </div>
-        {kind === 'pay-fixed' ? (
+        {editor(row) ? (
           <div className="grid gap-1 pb-2">
             {countText && <p className="text-xs text-text-dim">{countText}</p>}
-            {iskInput(row)}
+            {editor(row)}
           </div>
         ) : (
           <p className="pb-1 text-xs text-text-dim">

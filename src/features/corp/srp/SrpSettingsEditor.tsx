@@ -21,6 +21,7 @@ import type { SrpOfficerVerdict, SrpSettings } from '../srpTypes';
 import { DoctrineFitsPanel } from './DoctrineFitsPanel';
 import { SrpExportPanel } from './SrpExportControls';
 import { HullRulesEditor } from './HullRulesEditor';
+import { PercentField } from './PercentField';
 import {
   formFromSettings,
   formIsDirty,
@@ -30,6 +31,7 @@ import {
 } from './srpSettingsForm';
 import { useHullCatalog } from './useHullCatalog';
 import { useSrpDoctrines } from './useSrpDoctrines';
+import { useHullRuleListing } from './useHullRuleListing';
 
 interface Props {
   settings: SrpSettings;
@@ -38,47 +40,6 @@ interface Props {
   onSave: (patch: ReturnType<typeof formToPatch>, enabled: boolean | null) => Promise<void>;
   saveFailed: boolean;
   onReclaim: () => Promise<void>;
-}
-
-function PercentField({
-  id,
-  label,
-  note,
-  value,
-  invalid,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  note: string;
-  value: string;
-  invalid: boolean;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useTranslation();
-  const errId = `${id}-err`;
-  return (
-    <Field label={label} htmlFor={id} note={note}>
-      <div className="flex items-center gap-2">
-        <TextInput
-          id={id}
-          inputMode="decimal"
-          className="w-24"
-          value={value}
-          placeholder={t('srp.settings.percentOff')}
-          aria-invalid={invalid ? true : undefined}
-          aria-describedby={invalid ? errId : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <span className="text-text-dim">%</span>
-      </div>
-      {invalid && (
-        <FieldError id={errId} className="w-full">
-          {t('srp.settings.percentInvalid')}
-        </FieldError>
-      )}
-    </Field>
-  );
 }
 
 export function SrpSettingsEditor({
@@ -97,9 +58,7 @@ export function SrpSettingsEditor({
   const fits = doctrines.state.status === 'ready' ? doctrines.state.fits : [];
   const liveIds = doctrines.state.status === 'ready' ? new Set(fits.map((f) => f.id)) : undefined;
   const [form, setForm] = useState<SrpSettingsForm>(() => formFromSettings(settings));
-  const [added, setAdded] = useState<number[]>([]);
-  const [keptClasses, setKeptClasses] = useState<number[]>([]);
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+  const listing = useHullRuleListing(hulls);
   const [saving, setSaving] = useState(false);
   const [reclaimOpen, setReclaimOpen] = useState(false);
   const { copied, flash } = useCopyFeedback<'copied' | 'failed'>(2000);
@@ -109,22 +68,6 @@ export function SrpSettingsEditor({
   const problems = formProblems(form);
   const dirty = formIsDirty(form, settings, liveIds);
   const patch = (p: Partial<SrpSettingsForm>) => setForm({ ...form, ...p });
-
-  const toggleClass = (classId: number) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(classId)) next.add(classId);
-      return next;
-    });
-
-  const addHull = (hullId: number) => {
-    setAdded((prev) => (prev.includes(hullId) ? prev : [...prev, hullId]));
-    const classId = hulls.catalog?.hull(hullId)?.classId;
-    if (classId !== undefined) setExpanded((prev) => new Set(prev).add(classId));
-  };
-
-  const keepClass = (classId: number) =>
-    setKeptClasses((prev) => (prev.includes(classId) ? prev : [...prev, classId]));
 
   const copyLink = () =>
     writeToClipboard(link).then(
@@ -146,9 +89,7 @@ export function SrpSettingsEditor({
 
   const discard = () => {
     setForm(formFromSettings(settings));
-    setAdded([]);
-    setKeptClasses([]);
-    setExpanded(new Set());
+    listing.reset();
   };
 
   const copyLabel =
@@ -246,7 +187,7 @@ export function SrpSettingsEditor({
         onAdd={doctrines.add}
         onRemove={doctrines.remove}
         onRetry={doctrines.reload}
-        onAdded={addHull}
+        onAdded={listing.onAdd}
       />
 
       <Panel
@@ -258,12 +199,12 @@ export function SrpSettingsEditor({
           form={form}
           onChange={setForm}
           hulls={hulls}
-          added={added}
-          onAdd={addHull}
-          keptClasses={keptClasses}
-          onKeepClass={keepClass}
-          expanded={expanded}
-          onToggle={toggleClass}
+          added={listing.added}
+          onAdd={listing.onAdd}
+          keptClasses={listing.keptClasses}
+          onKeepClass={listing.onKeepClass}
+          expanded={listing.expanded}
+          onToggle={listing.onToggle}
           doctrines={fits}
         />
       </Panel>

@@ -25,6 +25,7 @@ import { useHydratedStore } from '@/lib/useHydratedStore';
 import { TRADE_HUBS } from '@/market/hubs';
 import { usePayoutDefaults, useReimbursementSettings } from '../fleetSettings';
 import { RuleSetDialog } from './RuleSetDialog';
+import { basePays } from './basePays';
 
 function PayoutDefaultsFields() {
   const { t } = useTranslation();
@@ -132,7 +133,7 @@ function RuleSets() {
                 <span className="block break-words">{set.name}</span>
                 <span className="block text-xs text-text-dim">
                   {[
-                    t('fleets.reimbursement.terms.ofLoss', { pct: set.percentage }),
+                    basePays(set, t),
                     ...(set.maxIsk === null
                       ? []
                       : [t('fleets.reimbursement.upTo', { isk: formatIsk(set.maxIsk) })]),
