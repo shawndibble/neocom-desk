@@ -49,6 +49,15 @@ describe('fleetStats', () => {
   it('totals the last 30 days and counts ops per boss', () => {
     const stats = fleetStats(ops, NOW);
     expect(stats.totals).toEqual({ ops: 1, pilots: 1, averageFleet: 1 });
-    expect(stats.bosses).toEqual([{ characterId: 1, name: 'Creator', ops: 2, averageFleet: 2 }]);
+    expect(stats.bosses).toMatchObject([
+      { characterId: 1, name: 'Creator', ops: 2, averageFleet: 2 },
+    ]);
+  });
+
+  it('gives each boss the share of sign-ups that turned out and the average op length', () => {
+    expect(fleetStats(ops, NOW).bosses).toMatchObject([
+      { showRate: 50, averageLengthMs: 60 * MIN },
+    ]);
+    expect(fleetStats([done('d', 1, [1])], NOW).bosses).toMatchObject([{ showRate: null }]);
   });
 });

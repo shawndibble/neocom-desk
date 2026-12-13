@@ -70,7 +70,8 @@ export type CsvSurface =
   | 'data-age'
   | 'skill-compare'
   | 'wallet-balances'
-  | 'mining-tax-payee-ledger';
+  | 'mining-tax-payee-ledger'
+  | 'fleet-attendance';
 
 export type ExportSurface = CsvSurface;
 

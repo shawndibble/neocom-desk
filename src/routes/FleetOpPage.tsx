@@ -1,3 +1,102 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router-dom';
+import {
+  EmptyState,
+  entityLinkClassName,
+  Spinner,
+  TabPanel,
+  Tabs,
+  useTabsId,
+} from '@/components/ui';
+import { opState, viewerOf, waitlistOf } from '@/engine/fleets/ops';
+import type { FleetOp } from '@/engine/fleets/types';
+import { useCharactersOrLoading } from '@/features/character/useCharacters';
+import { useFleetOp } from '@/features/fleets/fleetStore';
+import { AttendanceTab } from '@/features/fleets/op/AttendanceTab';
+import { OpHeader } from '@/features/fleets/op/OpHeader';
+import { OverviewTab } from '@/features/fleets/op/OverviewTab';
+import { SignUpsTab } from '@/features/fleets/op/SignUpsTab';
+import { SummaryTab } from '@/features/fleets/op/SummaryTab';
+import { TrackingStatus } from '@/features/fleets/op/TrackingStatus';
+import { enumParam } from '@/lib/urlState';
+import { useUrlParam } from '@/lib/useUrlState';
+
+type OpTab = 'overview' | 'signups' | 'attendance' | 'summary';
+
+const TAB_PARAM = enumParam<OpTab>(['overview', 'signups', 'attendance', 'summary'], 'overview');
+
+function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
+  const { t } = useTranslation();
+  const tabsId = useTabsId();
+  const [chosen, setTab] = useUrlParam('tab', TAB_PARAM);
+  const state = opState(op);
+  const viewer = viewerOf(op, mine);
+  const waiting = state === 'planned' || state === 'live' ? waitlistOf(op).length : 0;
+  const tracked = state === 'live' || state === 'done';
+  const signUps = op.takesSignUps || op.signUps.length > 0 || op.hasWaitlist;
+  const tabs: { id: OpTab; label: string }[] = [
+    { id: 'overview', label: t('fleets.op.tabs.overview') },
+    ...(signUps
+      ? [
+          {
+            id: 'signups' as const,
+            label:
+              waiting > 0
+                ? t('fleets.op.tabs.signUpsWaiting', { count: op.signUps.length, waiting })
+                : t('fleets.op.tabs.signUps', { count: op.signUps.length }),
+          },
+        ]
+      : []),
+    ...(tracked ? [{ id: 'attendance' as const, label: t('fleets.op.tabs.attendance') }] : []),
+    ...(state === 'done' ? [{ id: 'summary' as const, label: t('fleets.op.tabs.summary') }] : []),
+  ];
+  const tab = tabs.some((entry) => entry.id === chosen) ? chosen : 'overview';
+  const notice = state === 'done' ? 'recorded' : state === 'cancelled' ? 'cancelled' : 'tracked';
+
+  return (
+    <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
+      <OpHeader op={op} mine={mine} viewer={viewer} />
+      <TrackingStatus op={op} viewer={viewer} />
+      <p className="text-xs text-text-dim">{t(`fleets.op.notice.${notice}`)}</p>
+      <Tabs
+        tabsId={tabsId}
+        label={t('fleets.op.tabs.label')}
+        value={tab}
+        onChange={(id) => setTab(id as OpTab)}
+        tabs={tabs}
+      />
+      <TabPanel tabsId={tabsId} tabId={tab}>
+        {tab === 'overview' && <OverviewTab op={op} mine={mine} viewer={viewer} />}
+        {tab === 'signups' && <SignUpsTab op={op} mine={mine} viewer={viewer} />}
+        {tab === 'attendance' && <AttendanceTab op={op} viewer={viewer} />}
+        {tab === 'summary' && <SummaryTab op={op} viewer={viewer} />}
+      </TabPanel>
+    </div>
+  );
+}
+
 export function FleetOpPage() {
-  return null;
+  const { t } = useTranslation();
+  const { opId } = useParams();
+  const op = useFleetOp(opId);
+  const characters = useCharactersOrLoading();
+  const mine = useMemo(() => new Set(characters?.map((c) => c.characterId)), [characters]);
+  if (op === undefined || characters === undefined || (op && op.id !== opId)) {
+    return <Spinner block="page" label={t('common.loading')} />;
+  }
+  if (op === null) {
+    return (
+      <EmptyState
+        title={t('fleets.op.missing')}
+        hint={t('fleets.op.missingHint')}
+        action={
+          <Link to="/fleets" className={entityLinkClassName('text-sm')}>
+            {t('fleets.op.back')}
+          </Link>
+        }
+      />
+    );
+  }
+  return <OpView key={op.id} op={op} mine={mine} />;
 }

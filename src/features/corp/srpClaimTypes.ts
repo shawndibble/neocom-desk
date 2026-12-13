@@ -15,6 +15,7 @@ export interface SrpClaim {
   basis: SrpClaimBasis | null;
   suggested: { isk: number; basis: SrpClaimBasis } | null;
   fleetOrFc: string | null;
+  fleetOp?: { id: string; name: string };
   note: string | null;
   refileCount: number;
   doctrineCheck?: DoctrineCheckRecord;

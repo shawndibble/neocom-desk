@@ -1,3 +1,4 @@
+import type { FleetOp } from '@/engine/fleets/types';
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import type { TypedAccelerator } from '@/engine/accelerator';
 import type { DayZone } from '@/engine/localDay';
@@ -235,6 +236,12 @@ export interface SpExtras {
   price: ExtractionPrices;
 }
 
+export interface FleetOpsFeed {
+  ops: FleetOp[];
+  corporationId: number | null;
+  hullNames: ReadonlyMap<number, string>;
+}
+
 export interface FeedMap {
   wallet: WalletPanelData;
   skills: SkillsQueuePanelData;
@@ -262,6 +269,7 @@ export interface FeedMap {
   corpKillsAll: CorpAllFeed<CorpKillsFeed>;
   corpKillmailsAll: CorpAllFeed<CorpKillmailsFeed>;
   incursions: IncursionsBoardData;
+  fleetOps: FleetOpsFeed;
   sovRaids: SovRaidsWidgetData;
   spExtras: SpExtras;
   accelerator: ReadonlyMap<number, TypedAccelerator>;

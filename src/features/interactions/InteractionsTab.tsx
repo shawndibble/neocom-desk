@@ -28,7 +28,7 @@ import type { CorpQuery } from './sourceTypes';
 import { InteractionsList } from './InteractionsList';
 import { useInteractions, type InteractionScope } from './useInteractions';
 
-const KINDS: readonly InteractionKind[] = ['wallet', 'contract', 'mail', 'kill', 'book'];
+const KINDS: readonly InteractionKind[] = ['wallet', 'contract', 'mail', 'kill', 'book', 'fleet'];
 
 function PersonalChips({ rows }: { rows: readonly Interaction[] }) {
   const { t, i18n } = useTranslation();
@@ -55,6 +55,9 @@ function PersonalChips({ rows }: { rows: readonly Interaction[] }) {
       )}
       {killedBy > 0 && (
         <StatChip label={t('interactions.chip.theyKilledYou')} value={killedBy} tone="danger" />
+      )}
+      {count('fleet') > 0 && (
+        <StatChip label={t('interactions.chip.opsTogether')} value={count('fleet')} />
       )}
       {first !== null && (
         <StatChip

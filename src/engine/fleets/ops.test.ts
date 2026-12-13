@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ATTENDANCE } from './attendance';
-import { opState, opSummary, overLimit, waitlistOf } from './ops';
+import { opInvolves, opState, opSummary, overLimit, waitlistOf } from './ops';
 import { opFixture, signUpFixture } from './testOps';
 
 const MIN = 60_000;
@@ -67,5 +67,19 @@ describe('opSummary', () => {
       notSeen: [2],
       lengthMs: 74 * MIN,
     });
+  });
+});
+
+describe('opInvolves', () => {
+  it('counts the creator, the boss, sign-ups, the waitlist and pilots seen', () => {
+    const op = opFixture({
+      characterId: 1,
+      bossId: 2,
+      signUps: [signUpFixture(3)],
+      waiting: [signUpFixture(4)],
+      attendance: { ...EMPTY_ATTENDANCE, pilots: [{ characterId: 5, spans: [] }] },
+    });
+    for (const id of [1, 2, 3, 4, 5]) expect(opInvolves(op, new Set([id]))).toBe(true);
+    expect(opInvolves(op, new Set([6]))).toBe(false);
   });
 });

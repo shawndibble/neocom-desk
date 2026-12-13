@@ -16,6 +16,7 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import type { DoctrineCheckRecord, FileSrpClaimInput, HullRule } from '../srpTypes';
 import { ClaimDetailDialog, RefileDialog } from './MemberClaimDialogs';
 import { MemberClaimsColumnPicker, MemberClaimsList } from './MemberClaimsList';
+import { useSrpOpChoices } from '@/features/fleets/useSrpFleetOps';
 import { OffDoctrineFileDialog } from './OffDoctrineFileDialog';
 import { MemberFileForm, type FileFormErrors } from './MemberFileForm';
 import { LostShipsList } from './LostShipsList';
@@ -101,6 +102,10 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
   const phone = useIsPhone();
   const [link, setLink] = useState('');
   const [fleet, setFleet] = useState('');
+  const [opId, setOpId] = useState('');
+  const opChoices = useSrpOpChoices(characterId, windowDays);
+  const op = opChoices.find((choice) => choice.id === opId);
+  const fleetText = op?.name ?? fleet.trim();
   const [errors, setErrors] = useState<FileFormErrors>({});
   const [listError, setListError] = useState<string | null>(null);
   const [filing, setFiling] = useState<number | 'form' | null>(null);
@@ -133,9 +138,10 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
   const fileInput = useCallback(
     (killmail: string): FileSrpClaimInput => ({
       killmail,
-      ...(fleet.trim() !== '' ? { fleetOrFc: fleet.trim() } : {}),
+      ...(fleetText !== '' ? { fleetOrFc: fleetText } : {}),
+      ...(op ? { fleetOp: { id: op.id, name: op.name } } : {}),
     }),
-    [fleet]
+    [fleetText, op]
   );
 
   async function submit(killmail: string, origin: 'form' | LostRow) {
@@ -184,7 +190,7 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
   }
 
   function fileUnchecked(row: LostRow) {
-    if (fleetRequired && fleet.trim() === '') {
+    if (fleetRequired && fleetText === '') {
       setLink(esiKillmailLink(row.killmailId, row.killmailHash));
       setErrors({ fleet: t('srpMember.errors.fleetOrFcRequired') });
       setListError(null);
@@ -220,6 +226,9 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
       onFleet={setFleet}
       fleetRef={fleetRef}
       fleetRequired={fleetRequired}
+      ops={opChoices}
+      opId={opId}
+      onOp={setOpId}
       windowDays={windowDays}
       errors={errors}
       doctrine={anyChecked ? doctrine : undefined}
@@ -353,7 +362,7 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
           check={offDoctrine.check}
           fleet={fleet}
           onFleet={setFleet}
-          fleetRequired={fleetRequired}
+          fleetRequired={fleetRequired && !op}
           onFileAnyway={() => {
             const { row } = offDoctrine;
             setOffDoctrine(null);

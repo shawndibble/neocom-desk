@@ -16,6 +16,7 @@ export interface MemberClaim {
   rejectionReason: string | null;
   refileCount: number;
   fleetOrFc?: string | null;
+  fleetOp?: { id: string; name: string };
   note?: string | null;
 }
 

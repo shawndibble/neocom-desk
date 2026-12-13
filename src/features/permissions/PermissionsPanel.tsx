@@ -20,6 +20,7 @@ import { usePermissionMarkDismissals } from './permissionMarkDismissals';
 type RowStatus = 'checking' | 'granted' | 'missing';
 
 const UNLOCKS_TOOLTIP: Partial<Record<ScopeGroup, string>> = {
+  fleets: 'settings.permissions.unlocks.fleets',
   corp: 'settings.permissions.unlocks.corp',
   corpProjects: 'settings.permissions.unlocks.corpProjects',
   killmails: 'settings.permissions.unlocks.killmails',

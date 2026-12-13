@@ -106,7 +106,10 @@
     "customize": "Customize",
     "communitiesNewRequests_one": "Communities, {{count}} new Request",
     "communitiesNewRequests_other": "Communities, {{count}} new Requests",
-    "fleets": "Fleets"
+    "fleets": "Fleets",
+    "fleetOps": "Ops",
+    "fleetStats": "Stats",
+    "fleetPayouts": "Payouts"
   },
   "offline": {
     "banner": "You're offline — showing data saved on this device. Changes sync when you reconnect."
@@ -6485,6 +6488,52 @@
         "title": "EVE time",
         "description": "The game clock, UTC, with today's date",
         "summary": "EVE time {{time}}"
+      },
+      "fleetOps": {
+        "title": "Fleet ops",
+        "description": "Live and planned fleet ops, and how many turned out",
+        "empty": "No fleet ops planned",
+        "emptyHint": "Ops you plan and track show here.",
+        "plan": "Plan a fleet op",
+        "live_one": "{{count}} live",
+        "live_other": "{{count}} live",
+        "planned_one": "{{count}} planned",
+        "planned_other": "{{count}} planned",
+        "liveNow": "Live now",
+        "pilots_one": "{{count}} pilot",
+        "pilots_other": "{{count}} pilots",
+        "opsAgo_one": "{{count}} op ago",
+        "opsAgo_other": "{{count}} ops ago",
+        "lastOp": "last op",
+        "turnout_one": "Pilots per fleet op, last {{count}} op",
+        "turnout_other": "Pilots per fleet op, last {{count}} ops",
+        "average_one": "average {{count}}",
+        "average_other": "average {{count}}",
+        "col": {
+          "op": "Op",
+          "when": "When (EVE)",
+          "signed": "Signed up",
+          "fc": "FC",
+          "audience": "Audience"
+        }
+      },
+      "corpFleetOps": {
+        "title": "Corp fleet ops",
+        "description": "Live and planned ops for your corp and alliance",
+        "empty": "No corp fleet ops planned",
+        "emptyHint": "Ops shared with your corp or alliance show here."
+      },
+      "corpFleetRoles": {
+        "title": "Live op roles",
+        "description": "The ships in fleet against what the live op asked for",
+        "empty": "No live op with a ship list",
+        "inFleet_one": "{{count}} in fleet",
+        "inFleet_other": "{{count}} in fleet",
+        "col": {
+          "hull": "Hull",
+          "role": "Role",
+          "have": "In fleet"
+        }
       },
       "incursions": {
         "title": "Incursions",
@@ -14668,6 +14717,10 @@
         "body_one": "{{where}} can be raided {{window}}, {{count}} jump from your current system.",
         "body_other": "{{where}} can be raided {{window}}, {{count}} jumps from your current system."
       },
+      "fleetOpStarting": {
+        "title": "Fleet op starting",
+        "body": "{{character}}: {{op}} starts within 30 minutes."
+      },
       "communityJoinRequest": {
         "title": "Join request for {{community}}",
         "body": "{{name}} asked to join {{community}} and is waiting for you to let them in."
@@ -17165,7 +17218,11 @@
           "mailDrafts": "Unsent mail drafts:",
           "mailDraftsKept": "30 days after you last edited them.",
           "market": "Market prices and history:",
-          "marketKept": "7 days after they were last downloaded."
+          "marketKept": "7 days after they were last downloaded.",
+          "fleetOps": "Fleet ops you plan or track, with sign-ups and attendance. Attendance includes pilots who never logged in to Neocom Desk:",
+          "fleetOpsKept": "1 year after the op ends.",
+          "fleetPilots": "Your notes on pilots:",
+          "fleetPilotsKept": "until you delete them or all data."
         },
         "server": {
           "title": "On our server (Firebase)",
@@ -17354,6 +17411,7 @@
         "marketOrderUndercut": "Market order undercut",
         "newCalendarEvent": "New calendar event",
         "calendarEventStarting": "Calendar event starting",
+        "fleetOpStarting": "Fleet op starting",
         "contractAccepted": "Contract accepted",
         "contractCompleted": "Contract completed",
         "contractFailed": "Contract failed",
@@ -17497,6 +17555,7 @@
         "industryPi": "Industry and PI",
         "market": "Market and contracts",
         "mailCalendar": "Mail and calendar",
+        "fleet": "Fleet ops",
         "world": "Space and community",
         "corp": "Corp",
         "eve": "EVE notifications"
@@ -17686,6 +17745,7 @@
       "askAgain": "Ask again",
       "askAgainAria": "Ask again for {{permission}}",
       "unlocks": {
+        "fleets": "Unlocks fleet tracking while you are fleet boss",
         "corp": "Unlocks Corp Board, Members, Corp Wallet, Corp Assets, Moons, SRP officer view",
         "corpProjects": "Unlocks Corp projects in Build Opportunities",
         "killmails": "Unlocks the SRP lost-ship list",
@@ -18366,7 +18426,11 @@
       "hostile": "Hostile",
       "ourLosses": "Our losses to them",
       "theirLosses": "Their losses to us",
-      "lastHostile": "Last hostile"
+      "lastHostile": "Last hostile",
+      "opsTogether": "Ops together"
+    },
+    "fleet": {
+      "detail": "{{name}} {{theirs}} min in a {{hull}} · you {{yours}} min"
     },
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
@@ -18376,7 +18440,8 @@
       "contract": "Contracts",
       "mail": "Mail",
       "kill": "Killmails",
-      "book": "Corp book"
+      "book": "Corp book",
+      "fleet": "Fleet ops"
     },
     "type": {
       "donation": "Donation",
@@ -18396,7 +18461,8 @@
       "youKilled": "You killed",
       "theyKilledYou": "They killed you",
       "weLost": "We lost",
-      "weKilled": "We killed"
+      "weKilled": "We killed",
+      "flewTogether": "Fleet op"
     },
     "state": {
       "completed": "Completed",
@@ -25051,24 +25117,581 @@
   },
   "fleets": {
     "op": {
-      "title": "Fleet op"
+      "title": "Fleet op",
+      "back": "‹ Fleets",
+      "missing": "Fleet op not found",
+      "missingHint": "It may have been deleted, or it is on another device.",
+      "unnamedPilot": "Unnamed pilot",
+      "save": "Save",
+      "cancel": "Cancel",
+      "state": {
+        "planned": "Planned",
+        "live": "Live",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      },
+      "role": {
+        "dps": "DPS",
+        "logistics": "Logistics",
+        "boosts": "Boosts",
+        "tackle": "Tackle",
+        "scout": "Scout",
+        "miner": "Miner",
+        "hauler": "Hauler",
+        "defence": "Defence"
+      },
+      "type": {
+        "combat": "Combat",
+        "mining": "Mining",
+        "hauling": "Hauling",
+        "other": "Other"
+      },
+      "tabs": {
+        "label": "Fleet op views",
+        "overview": "Overview",
+        "signUps": "Sign-ups ({{count}})",
+        "signUpsWaiting": "Sign-ups ({{count}} + {{waiting}})",
+        "attendance": "Attendance",
+        "summary": "Summary"
+      },
+      "notice": {
+        "tracked": "Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.",
+        "recorded": "Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk.",
+        "cancelled": "This op was cancelled. Nothing is tracked."
+      },
+      "actions": {
+        "end": "End op",
+        "edit": "Edit",
+        "duplicate": "Duplicate",
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied",
+        "widen": "Share with a corp or Community",
+        "cancelOp": "Cancel op",
+        "delete": "Delete op"
+      },
+      "confirm": {
+        "keep": "Keep op",
+        "endTitle": "End this op?",
+        "endBody": "Tracking stops and the waitlist is cleared.",
+        "cancelTitle": "Cancel this op?",
+        "cancelBody": "It stays in your list, marked cancelled.",
+        "deleteTitle": "Delete this op?",
+        "deleteBody": "Its sign-ups and attendance are deleted from this device. This can't be undone."
+      },
+      "widen": {
+        "title": "Share this op",
+        "confirm": "Share op",
+        "none": "You are not in a corp or Community to share with.",
+        "warning": {
+          "corp": "Officers of {{name}} will see this op, including its sign-ups and attendance. This can't be undone.",
+          "community": "Admins of {{name}} will see this op, including its sign-ups and attendance. This can't be undone."
+        }
+      },
+      "tracking": {
+        "start": "Start tracking",
+        "stop": "Stop tracking",
+        "resume": "Resume tracking",
+        "label": {
+          "running": "Tracking",
+          "paused": "Tracking paused",
+          "boss-changed": "Tracking paused",
+          "not-boss": "Not fleet boss",
+          "unreachable": "EVE unreachable",
+          "no-access": "No access",
+          "off": "Not tracking"
+        },
+        "detail": {
+          "running": "Keep this tab open. Reads can slow or stop while it is hidden.",
+          "byOther": "{{boss}} is tracking this fleet.",
+          "paused": "No reads since {{time}}. Attendance has a gap from then.",
+          "noReads": "No reads yet.",
+          "boss-changed": "Fleet boss changed. The new boss has to start tracking to carry on.",
+          "not-boss": "Only the fleet boss can read the fleet. {{boss}} is not boss in game.",
+          "unreachable": "The last read failed. It is tried again every minute.",
+          "no-access": "EVE refused the read. Grant the fleet Permission, then resume.",
+          "off": "Attendance is recorded once you start."
+        }
+      },
+      "briefing": "Briefing",
+      "details": {
+        "title": "Details",
+        "starts": "Starts",
+        "formUp": "Form up",
+        "type": "Type",
+        "runByBoss": "Run by (fleet boss)",
+        "runBy": "Run by",
+        "boss": "Fleet boss",
+        "audience": "Who can see it",
+        "pilotLimit": "Pilot limit",
+        "calendar": "In-game calendar",
+        "openCalendar": "Open Calendar"
+      },
+      "ships": {
+        "title": "Doctrine ships",
+        "search": "Ship, fit name or role",
+        "wanted": "{{count}} wanted",
+        "viewFit": "View fit",
+        "hideFit": "Hide fit",
+        "openInFittings": "Open in Fittings"
+      },
+      "roles": {
+        "title": "Roles",
+        "of": "{{have}} of {{wanted}}",
+        "filled": "{{role}} filled"
+      },
+      "you": {
+        "title": "You",
+        "boss": "You are fleet boss.",
+        "signedUp": {
+          "coming": "Signed up as {{role}} in a {{ship}}.",
+          "maybe": "Signed up as maybe: {{role}} in a {{ship}}."
+        },
+        "notSignedUp": "You have not signed up.",
+        "onWaitlist": "You are on the waitlist.",
+        "flew": "You were in this fleet for {{length}}.",
+        "notSeen": "You were not seen in this fleet.",
+        "signUp": "Sign up",
+        "changeSignUp": "Change sign-up",
+        "withdraw": "Withdraw sign-up",
+        "xUp": "x-up for an invite",
+        "changeXUp": "Change x-up",
+        "leaveWaitlist": "Leave waitlist"
+      }
     },
     "stats": {
-      "title": "Fleet stats"
+      "title": "Fleet stats",
+      "back": "‹ Fleets",
+      "whose": "Whose ops",
+      "scope": {
+        "mine": "Mine",
+        "corp": "Corp",
+        "alliance": "Alliance",
+        "community": "Community"
+      },
+      "opsRun": "Ops run",
+      "last30": "last 30 days",
+      "pilotsSeen": "Pilots seen",
+      "averageFleet": "Average fleet",
+      "goneQuiet": "Gone quiet",
+      "goneQuietMeta": "Seen in the last 90 days, not in the last 30",
+      "regulars": "Regulars",
+      "fcs": "FCs",
+      "column": {
+        "pilot": "Pilot",
+        "ops30": "Ops, 30 days",
+        "ops90": "Ops, 90 days",
+        "time30": "Time, 30 days",
+        "showRate": "Show rate",
+        "lastSeen": "Last seen",
+        "actions": "Actions",
+        "fc": "FC",
+        "opsRun": "Ops run",
+        "avgPilots": "Avg pilots",
+        "avgLength": "Avg length"
+      },
+      "today": "today",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "noSignUps": "No sign-ups",
+      "percent": "{{value}}%",
+      "showRateSuffix": "show rate",
+      "opsSuffix": "ops",
+      "in30": "in 30 days",
+      "seenPrefix": "seen",
+      "opsIn90": "ops in 90 days",
+      "pilotsOnAverage": "pilots on average",
+      "long": "long",
+      "archive": "Archive",
+      "restore": "Restore {{count}} archived",
+      "empty": "No finished ops yet",
+      "emptyHint": "Stats appear once a tracked op has ended."
     },
     "payouts": {
-      "title": "Fleet payouts"
+      "title": "Fleet payouts",
+      "column": {
+        "payout": "Payout",
+        "op": "Fleet op",
+        "amount": "Amount",
+        "status": "Status"
+      },
+      "noOp": "No op",
+      "toSplit": "{{isk}} ISK to split",
+      "yourShare": "Your share {{isk}} ISK",
+      "fromOp": "From fleet op",
+      "paid": "Paid",
+      "remove": "Remove payout",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "The split and its paid marks are deleted from this device.",
+      "empty": "No fleet payouts",
+      "emptyHint": "Split loot from a finished op, and it shows here.",
+      "split": {
+        "title": "Split payout",
+        "defaultName": "{{name}} loot",
+        "loot": "Loot value (ISK)",
+        "summary": "{{name}} · {{count}} pilots · {{pct}}% held back ({{isk}} ISK)",
+        "shares": "Shares",
+        "minutes": "{{count}} min",
+        "change": "Change split or pilots",
+        "byMinutes": "By minutes",
+        "create": "Create payout",
+        "noPilots": "No pilots were seen in this op."
+      }
     },
-    "list": {},
-    "dialog": {},
-    "signups": {},
-    "waitlist": {},
-    "attendance": {},
-    "summary": {},
-    "fit": {},
-    "share": {},
+    "list": {
+      "new": "New fleet op",
+      "newShort": "New",
+      "payouts": "Payouts",
+      "stats": "Fleet stats",
+      "tabsLabel": "Fleet ops by time",
+      "tab": {
+        "upcoming": "Upcoming",
+        "live": "Live",
+        "past": "Past"
+      },
+      "filter": {
+        "private": "Private",
+        "community": "Community",
+        "corp": "Corp",
+        "alliance": "Alliance",
+        "link": "Public link"
+      },
+      "column": {
+        "op": "Fleet op",
+        "starts": "Starts",
+        "audience": "Audience",
+        "runBy": "Run by",
+        "doctrine": "Doctrine",
+        "waiting": "Waiting"
+      },
+      "count": {
+        "upcoming": "Signed up",
+        "live": "In fleet",
+        "past": "Attended"
+      },
+      "countAfter": {
+        "upcoming": "signed up",
+        "live": "in fleet",
+        "past": "attended",
+        "waiting": "waiting"
+      },
+      "anyShip": "Any ship",
+      "fitsMore": "{{name}} +{{number}}",
+      "eveTime": "{{time}} EVE",
+      "tableLabel": "Fleet ops",
+      "empty": "No fleet ops yet",
+      "emptyHint": "Plan one for yourself, your corp, your alliance, a Community or anyone with a link. Ops shared with you show up here too.",
+      "nothingMatches": "Nothing matches this audience",
+      "clearFilter": "Clear filter",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "copyLink": "Copy link",
+      "splitPayout": "Split payout",
+      "cancelOp": "Cancel op",
+      "cancelTitle": "Cancel {{name}}?",
+      "cancelBody": "It stays in your list, marked cancelled.",
+      "keepOp": "Keep op"
+    },
+    "dialog": {
+      "newTitle": "New fleet op",
+      "editTitle": "Edit fleet op",
+      "create": "Create op",
+      "save": "Save",
+      "saveFailed": "That could not be saved. Try again.",
+      "name": "Name",
+      "namePlaceholder": "Saturday roam",
+      "type": "Type",
+      "roles": "Roles: {{roles}}",
+      "starts": "Starts ({{zone}})",
+      "yourTime": "your time",
+      "eveTime": "EVE time",
+      "useZone": "Use {{zone}}",
+      "otherZone": "{{time}} {{zone}}",
+      "linkEvent": "Link an in-game calendar event",
+      "event": "In-game calendar event",
+      "eventNote": "The game does not let apps create events. Make it in EVE, then pick it here.",
+      "notLinked": "Not linked",
+      "linkedEvent": "Linked event",
+      "formUp": "Form up",
+      "formUpPlaceholder": "System",
+      "briefing": "Briefing",
+      "shipsAllowed": "Ships allowed, {{count}} ticked (none means any ship)",
+      "roleOf": "{{ship}} role",
+      "wantedOf": "{{ship}} wanted",
+      "addCorpFit": "Add from corp doctrine",
+      "addSavedFit": "Add my fitting",
+      "pasteFit": "Paste a fit",
+      "addPasted": "Add fit",
+      "whoCanSee": "Who can see it",
+      "audience": {
+        "private": "Private",
+        "community": "A Community",
+        "corp": "My corp",
+        "alliance": "My alliance",
+        "link": "Anyone with the link"
+      },
+      "audienceHint": {
+        "private": "Only you can see this op.",
+        "community": "Members of the Community you pick.",
+        "named": "Anyone in {{name}}.",
+        "link": "No login needed to read it."
+      },
+      "community": "Community",
+      "takeSignUps": "Take sign-ups",
+      "takeSignUpsHint": "Before the op: who plans to come.",
+      "waitlist": "Open a waitlist",
+      "waitlistHint": "While the op is live: pilots x-up for an invite.",
+      "limit": "Pilot limit",
+      "limitNote": "1 to {{max}}. Sign-ups past this join the waitlist.",
+      "trackTitle": "Start tracking",
+      "startTracking": "Start tracking",
+      "unplanned": "No op is planned, so this starts a Private one. Only you can see it.",
+      "unplannedName": "Unplanned fleet",
+      "trackHint": "Keep the app open. Attendance can have gaps while the window is hidden or the computer sleeps.",
+      "readHint": "Tracking and the waitlist need to see who is in your fleet. We read it only while you are tracking.",
+      "signUpTitle": "Sign up: {{name}}",
+      "xUpTitle": "x-up: {{name}}",
+      "signUp": "Sign up",
+      "joinWaitlist": "Join waitlist",
+      "pilot": "Pilot",
+      "areYouComing": "Are you coming?",
+      "coming": "Coming",
+      "maybe": "Maybe",
+      "role": "Role",
+      "shareSkills": "Share my skill check with the FC",
+      "shareSkillsHint": "Whether you can fly it (skills and implants), what is missing, and which doctrine ships you can fly.",
+      "trackedNotice": "Attendance is tracked for every pilot in the fleet."
+    },
+    "signups": {
+      "title": "Sign-ups",
+      "search": "Search pilots",
+      "pilot": "Pilot",
+      "role": "Role",
+      "anyRole": "Any role",
+      "ship": "Ship",
+      "inFleet": "In fleet",
+      "notYet": "Not yet",
+      "came": "Came",
+      "noShow": "No show",
+      "fitCheck": "Fit check",
+      "answer": "Answer",
+      "answers": {
+        "coming": "Coming",
+        "maybe": "Maybe"
+      },
+      "signedUpAt": "Signed up",
+      "skillsNotShared": "Skills not shared",
+      "canFlyNow": "Can fly: {{fits}}",
+      "empty": "No sign-ups yet",
+      "off": "Sign-ups are off for this op.",
+      "meta": {
+        "planned_one": "{{count}} pilot",
+        "planned_other": "{{count}} pilots",
+        "inFleet_one": "{{count}} pilot, {{present}} in fleet",
+        "inFleet_other": "{{count}} pilots, {{present}} in fleet",
+        "came_one": "{{count}} pilot, {{present}} came",
+        "came_other": "{{count}} pilots, {{present}} came"
+      },
+      "menu": {
+        "viewFit": "View fit",
+        "publicChecks": "Public checks",
+        "standingNote": "Standing and note…",
+        "changeRole": "Change role",
+        "copyName": "Copy name",
+        "remove": "Remove sign-up"
+      },
+      "dialog": {
+        "fit": "Fit of {{name}}",
+        "checks": "Public checks for {{name}}",
+        "note": "Standing and note for {{name}}"
+      },
+      "note": {
+        "standing": "Your contacts give this pilot {{value}}.",
+        "noStanding": "No standing in your contacts.",
+        "label": "Your note",
+        "hint": "The note stays on this device. Nobody else sees it."
+      },
+      "checks": {
+        "unknown": "Unknown",
+        "newCorp": "New to their corp",
+        "killedOurs": "Killed our pilots",
+        "corporation": "Corporation",
+        "inItFor": "In it for",
+        "before": "Before that",
+        "corpsInSixMonths_one": "{{count}} corp in 6 months",
+        "corpsInSixMonths_other": "{{count}} corps in 6 months",
+        "kills": "Kills, 90 days",
+        "losses": "Losses, 90 days",
+        "ourLosses": "Killed our pilots",
+        "watchlist": "Corp watchlist",
+        "standing": {
+          "personal": "Your standing",
+          "corporation": "Corp standing",
+          "alliance": "Alliance standing"
+        },
+        "note": "Public data, your own contacts and what your corp keeps. The pilot is not asked for anything.",
+        "requestReview": "Request review"
+      }
+    },
+    "waitlist": {
+      "title": "Waitlist",
+      "waiting": "Waiting",
+      "actions": "Actions",
+      "meta_one": "{{count}} waiting, longest {{longest}}",
+      "meta_other": "{{count}} waiting, longest {{longest}}",
+      "inviteHint": "To invite a pilot, copy their name and paste it into the invite box of your fleet window.",
+      "moveToTop": "Move to top",
+      "remove": "Remove from waitlist"
+    },
+    "attendance": {
+      "title": "Attendance",
+      "titleLive": "In fleet now",
+      "system": "System",
+      "lastSystem": "Last system",
+      "time": "Time",
+      "range": "{{from}} to {{to}}",
+      "inFleetTimes": "In fleet {{times}}",
+      "gapTimes": "Not tracked {{times}}",
+      "gapNote": "No reads {{times}}. Nobody is counted for that time, and it does not mean they left.",
+      "doctrine": "Doctrine",
+      "onDoctrine": "On doctrine",
+      "notListed": "Not listed",
+      "noSignUp": "No sign-up",
+      "kept": "Saved on this device until {{date}}.",
+      "empty": "Nobody seen yet",
+      "emptyHint": "Pilots appear once your fleet has been read.",
+      "metaLive_one": "{{count}} pilot in fleet, {{seen}} seen",
+      "metaLive_other": "{{count}} pilots in fleet, {{seen}} seen",
+      "metaMember_one": "{{count}} pilot, everyone in this fleet can see the list",
+      "metaMember_other": "{{count}} pilots, everyone in this fleet can see the list",
+      "metaDone_one": "{{count}} pilot over {{length}}",
+      "metaDone_other": "{{count}} pilots over {{length}}"
+    },
+    "summary": {
+      "pilots": "Pilots",
+      "turnedOut": "Turned out",
+      "ofSignedUp": "of {{count}} signed up",
+      "walkIns": "Walk-ins",
+      "noSignUp": "no sign-up",
+      "length": "Length",
+      "minutes": "Minutes",
+      "split": "Split payout",
+      "srp": "SRP claims",
+      "copy": "Copy report",
+      "copied": "Report copied",
+      "download": "Download",
+      "hulls": "Hulls against doctrine",
+      "notSeen": "Signed up but not seen",
+      "report": {
+        "pilots": "Pilots: {{count}}",
+        "turnedOut": "Turned out: {{seen}} of {{signed}} signed up",
+        "walkIns": "Walk-ins: {{count}}",
+        "length": "Length: {{length}}",
+        "line": "{{pilot}}, {{ship}}, {{time}}"
+      }
+    },
+    "fit": {
+      "full": "Full doctrine",
+      "partial": "Partial doctrine",
+      "none": "Not doctrine",
+      "markLabel": "{{ship}}: {{mark}}",
+      "fullDetail": "Every module and rig matches.",
+      "noneDetail": "This op has no doctrine fit for this ship.",
+      "missing": "Missing",
+      "extra": "Extra",
+      "counted": "{{name}} x{{number}}",
+      "canFly": "Can fly",
+      "short_one": "{{count}} skill short",
+      "short_other": "{{count}} skills short",
+      "toTrain": "Skills to train",
+      "skillLevel": "{{name}} {{level}}",
+      "planName": "Fleet skills",
+      "addToPlan": "Add to skill plan",
+      "youAreMissing": "You are missing: {{skills}}",
+      "openInFittings": "Open in Fittings",
+      "shipYouBring": "The ship you will bring",
+      "sourceDoctrine": "Doctrine fit",
+      "sourceSaved": "My fittings",
+      "sourcePaste": "Paste",
+      "search": "Search fits",
+      "searchPlaceholder": "Ship, fit name or role",
+      "fitting": "Fitting",
+      "pickFitting": "Pick a fitting",
+      "searchSaved": "Search fittings",
+      "noMatch": "No fitting matches",
+      "noSaved": "This Character has no saved fittings.",
+      "fitText": "Fit text",
+      "fitTextNote": "Copy it from the in-game fitting window.",
+      "unreadable": "That fit could not be read.",
+      "skillsUnknown": "Skills unknown"
+    },
+    "share": {
+      "runBy": "A fleet op run by {{name}}.",
+      "ships": "Ships",
+      "signUp": "Sign up",
+      "logIn": "Log in with EVE at the top to sign up or join the waitlist.",
+      "privacy": "Signing up shares your character name, corp and the role and ship you pick.",
+      "done": "This op is over.",
+      "cancelled": "This op was cancelled.",
+      "missing": "Fleet op not available",
+      "missingHint": "This link does not open a public fleet op on this device."
+    },
     "common": {},
     "shell": {},
-    "integrations": {}
+    "integrations": {
+      "state": {
+        "live": "Live",
+        "planned": "Planned",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      },
+      "audiencePrivate": "Private",
+      "audienceLink": "Anyone with the link",
+      "opsGroup": "Fleet ops",
+      "opKeywords": "fleet op",
+      "newOp": "New fleet op",
+      "startTracking": "Start tracking my fleet",
+      "startTrackingDetail": "Reads the fleet {{name}} is boss of",
+      "kind": "Fleet op",
+      "liveNow": "Live now",
+      "inGameEvent": "In-game event",
+      "eventHeading": "Fleet op",
+      "makeFromEvent": "Make a fleet op from this event",
+      "linkToOp": "Link to a fleet op",
+      "linkPick": "Fleet op to link",
+      "link": "Link",
+      "openOp": "Open {{name}}",
+      "community": {
+        "columns": {
+          "op": "Op",
+          "starts": "Starts",
+          "creator": "Creator",
+          "state": "State",
+          "pilots": "Pilots"
+        },
+        "newOp": "New op",
+        "empty": "No fleet ops yet",
+        "emptyHint": "Ops shared with this Community show here.",
+        "allPayouts": "All payouts",
+        "attended": "{{count}} attended",
+        "signedUp": "{{count}} signed up"
+      },
+      "srp": {
+        "fleetOp": "Fleet op",
+        "untracked": "Not on a tracked op",
+        "untrackedNote": "You can still file. Your officer sees that no tracked op matches.",
+        "pickedNote": "Your officer sees this op on the claim.",
+        "onOp": "In fleet {{from}} to {{to}} · {{hull}}",
+        "noneAt": "No tracked op has this pilot in fleet at {{when}}."
+      },
+      "noteTitle": "Standing and note: {{name}}",
+      "noteColumn": "Note",
+      "deleteTitle": "Your fleet ops",
+      "deleteBody": "Deletes the ops you ran for yourself, your alliance or a public link.",
+      "watchlist": {
+        "title": "Watchlist",
+        "hint": "One list for your corp. Vetting and fleet public checks both read it.",
+        "placeholder": "Pilot, corp or alliance"
+      }
+    }
   }
 }

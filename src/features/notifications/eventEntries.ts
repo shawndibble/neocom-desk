@@ -23,6 +23,12 @@ import {
   type CommunityRequestPledgedFire,
 } from '@/engine/communities/communityAlert';
 import {
+  diffFleetOpStarting,
+  type FleetAlertSnapshot,
+  type FleetOpStartingFire,
+} from '@/engine/fleets/fleetAlert';
+import { fleetOpStartingCopy } from './pollDomains/copy/fleetOps';
+import {
   SKILL_QUEUE_NOTIFICATION_DIFFS,
   diffSpExtractionReady,
   diffCloneJumpReady,
@@ -200,6 +206,7 @@ export type AnyNotificationFire =
   | SkyhookRaidableNearbyFire
   | CommunityJoinRequestFire
   | CommunityMemberJoinedFire
+  | FleetOpStartingFire
   | CommunityRequestPledgedFire
   | VettingSharedFire
   | CorpTaxBookSyncStoppedFire
@@ -242,6 +249,7 @@ export const SNAPSHOT_SOURCES = {
   incursions: source<IncursionAlertSnapshot, IncursionNames>('incursions'),
   skyhooksNearby: source<SkyhookAlertSnapshot, SkyhookNames>('skyhooksNearby'),
   communities: source<CommunityAlertSnapshot>('communities'),
+  fleetOps: source<FleetAlertSnapshot>('fleetOps'),
   signIn: source<SignInSnapshot>('signIn'),
   sharedMoonPops: source<SharedMoonPopSnapshot, SharedMoonPopNames>('sharedMoonPops'),
 } as const;
@@ -680,6 +688,14 @@ export const NOTIFICATION_EVENT_ENTRIES = {
     source: SNAPSHOT_SOURCES.communities,
     diff: diffCommunityRequestPledged,
     copy: communityRequestPledgedCopy,
+    projection: null,
+    thresholds: null,
+    rowHintKey: null,
+  }),
+  fleetOpStarting: defineEvent({
+    source: SNAPSHOT_SOURCES.fleetOps,
+    diff: diffFleetOpStarting,
+    copy: fleetOpStartingCopy,
     projection: null,
     thresholds: null,
     rowHintKey: null,

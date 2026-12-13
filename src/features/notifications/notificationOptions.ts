@@ -53,6 +53,7 @@ export const NOTIFICATION_ROUTES: Record<NotificationEventId, string> = {
   communityJoinRequest: '/communities',
   communityMemberJoined: '/communities',
   communityRequestPledged: '/communities',
+  fleetOpStarting: '/fleets',
   vettingShared: '/corp/vetting/open',
   corpTaxBookSyncStopped: '/corp/moons/overview',
 };

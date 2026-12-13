@@ -1,9 +1,20 @@
+import { useCallback, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { applyReading, EMPTY_ATTENDANCE, expiredOpIds } from '@/engine/fleets/attendance';
 import { opState } from '@/engine/fleets/ops';
 import { FLEET_CAP, type FleetOp, type FleetSignUp, type FleetWaiter } from '@/engine/fleets/types';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import {
+  fetchLinkOp,
+  fleetSyncEnabled,
+  noteFleetDelete,
+  pullFleets,
+  pushFleets,
+} from './fleetSync';
 import type { FleetOutcome } from './readFleet';
+
+const PAGE_PULL_MS = 30_000;
 
 export type FleetOpDraft = Pick<
   FleetOp,
@@ -63,6 +74,7 @@ export function privateDraft(name: string, now: number): FleetOpDraft {
 export async function createOp(draft: FleetOpDraft, creator: FleetPerson): Promise<string> {
   const op = newFleetOp(draft, creator);
   await db.fleetOps.add(op);
+  void pushFleets();
   return op.id;
 }
 
@@ -74,10 +86,13 @@ export async function changeOp(
     const op = await db.fleetOps.get(id);
     if (op) await db.fleetOps.put({ ...op, ...change(op) });
   });
+  void pushFleets();
 }
 
-export function deleteOp(id: string): Promise<void> {
-  return db.fleetOps.delete(id);
+export async function deleteOp(id: string): Promise<void> {
+  await noteFleetDelete(await db.fleetOps.get(id));
+  await db.fleetOps.delete(id);
+  void pushFleets();
 }
 
 export function startTracking(id: string, now: number): Promise<void> {
@@ -142,13 +157,23 @@ export async function pruneOldOps(now: number): Promise<void> {
 }
 
 export function useFleetOps(): FleetOp[] | undefined {
+  useEffect(() => {
+    void pullFleets(PAGE_PULL_MS);
+  }, []);
   return useLiveQuery(async () =>
     (await db.fleetOps.toArray()).sort((a, b) => a.startsAt - b.startsAt)
   );
 }
 
 export function useFleetOp(id: string | undefined): FleetOp | null | undefined {
-  return useLiveQuery(async () => (id ? ((await db.fleetOps.get(id)) ?? null) : null), [id]);
+  const op = useLiveQuery(async () => (id ? ((await db.fleetOps.get(id)) ?? null) : null), [id]);
+  const elsewhere = op === null || (op?.server !== undefined && op.audience.kind === 'link');
+  const fetchOp = useCallback(() => fetchLinkOp(id!), [id]);
+  const fetched = useKeyedLoad(
+    id !== undefined && elsewhere && fleetSyncEnabled() ? id : null,
+    fetchOp
+  );
+  return op === null && fetched.status === 'loading' ? undefined : op;
 }
 
 export function setPilotRecord(

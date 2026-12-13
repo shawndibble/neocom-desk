@@ -4,6 +4,7 @@ import { FLEET_READ_INTERVAL_MS } from '@/engine/fleets/attendance';
 import { joinTabElection } from '@/lib/tabLeader';
 import { isOnline } from '@/stores/network';
 import { pruneOldOps } from './fleetStore';
+import { refreshFleets } from './fleetSync';
 import { readLiveFleets } from './readLiveFleets';
 
 export function FleetTracker() {
@@ -16,6 +17,7 @@ export function FleetTracker() {
       reading = true;
       try {
         await ignoreIdbTeardown(readLiveFleets());
+        void ignoreIdbTeardown(refreshFleets());
       } finally {
         reading = false;
       }

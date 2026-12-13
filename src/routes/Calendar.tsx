@@ -20,6 +20,8 @@ import { EventDetailModal } from '@/features/character/EventDetailModal';
 import { skyhookRaidDetail } from '@/features/character/skyhookRaidDetail';
 import { sharedPopDetail } from '@/features/character/sharedPopDetail';
 import { useSharedPopParam } from '@/features/character/sharedPopLink';
+import { useFleetOps } from '@/features/fleets/fleetStore';
+import { toFleetOpSources } from '@/features/fleets/fleetBoardSources';
 import {
   boardSourcesWithSharedPops,
   sharedPopDeadlineMs,
@@ -240,9 +242,16 @@ function CalendarView({ scope, characterCount, onScope }: CalendarViewProps) {
     [data, activeOverrides, sharedPopTime]
   );
 
+  const fleetOps = useFleetOps();
+  const characters = useCharacters();
+  const fleetSources = useMemo(
+    () => toFleetOpSources(fleetOps ?? [], new Set(characters.map((c) => c.characterId)), t),
+    [fleetOps, characters, t]
+  );
   const board = useMemo(
-    () => (boardSources ? buildCharacterBoard({ nowMs, ...boardSources }) : []),
-    [boardSources, nowMs]
+    () =>
+      boardSources ? buildCharacterBoard({ nowMs, ...boardSources, fleetOps: fleetSources }) : [],
+    [boardSources, fleetSources, nowMs]
   );
 
   const selected = useMemo(() => shownKinds(hiddenKinds), [hiddenKinds]);
@@ -265,7 +274,7 @@ function CalendarView({ scope, characterCount, onScope }: CalendarViewProps) {
   const railItems = useMemo(
     () =>
       selectedDayMs === null
-        ? visible
+        ? visible.filter((item) => item.kind !== 'fleetOp' || !item.muted)
         : visible.filter((item) => dayStart(item.deadlineMs, zone) === selectedDayMs),
     [visible, selectedDayMs, zone]
   );
@@ -400,7 +409,7 @@ function CalendarView({ scope, characterCount, onScope }: CalendarViewProps) {
               onShowAll={() => void setHiddenKinds([])}
               onHideAll={(kinds) => void setHiddenKinds(kinds)}
               counts={counts}
-              readableKinds={data?.readableKinds ?? []}
+              readableKinds={[...(data?.readableKinds ?? []), 'fleetOp']}
               reauthKinds={data?.reauthKinds ?? []}
               corporations={data?.corporations}
               corpFilter={corpFilter}

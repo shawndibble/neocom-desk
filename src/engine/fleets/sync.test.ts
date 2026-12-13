@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ackPush,
+  headerOf,
+  mergeRemote,
+  planPush,
+  type FleetOpRecord,
+  type FleetServerBase,
+  type RemoteFleetOp,
+} from './sync';
+import { opFixture, signUpFixture } from './testOps';
+
+const corp = { kind: 'corp' as const, id: '98000001', name: 'Corp' };
+const mine = new Set([1]);
+
+const shared = (patch: Partial<FleetOpRecord> = {}): FleetOpRecord =>
+  opFixture({ audience: corp, ...patch });
+
+const baseOf = (op: FleetOpRecord): FleetServerBase => ({
+  updatedAt: 5,
+  header: headerOf(op),
+  signUps: op.signUps,
+  waiting: op.waiting,
+  lastReadAt: op.attendance.lastReadAt,
+});
+
+const synced = (patch: Partial<FleetOpRecord> = {}): FleetOpRecord => {
+  const op = shared(patch);
+  return { ...op, server: baseOf(op) };
+};
+
+const remoteOf = (op: FleetOpRecord, patch: Partial<RemoteFleetOp> = {}): RemoteFleetOp => ({
+  ...headerOf(op),
+  id: op.id,
+  creatorId: op.characterId,
+  creatorName: op.creatorName,
+  bossName: op.bossName,
+  updatedAt: 9,
+  signUps: op.signUps,
+  waiting: op.waiting,
+  attendance: op.attendance,
+  attendanceFull: true,
+  ...patch,
+});
+
+const span = (from: number, to: number) => ({ from, to, shipTypeId: 587, systemId: 30000142 });
+
+describe('planPush', () => {
+  it('sends nothing for a private op that was never shared', () => {
+    expect(planPush(opFixture(), mine)).toEqual([]);
+  });
+
+  it('deletes the server copy of an op made private again', () => {
+    const op = synced();
+    expect(planPush({ ...op, audience: opFixture().audience }, mine)).toEqual([
+      expect.objectContaining({ kind: 'close', change: 'delete', as: 1 }),
+    ]);
+  });
+
+  it('publishes a new op, then the entries of this device only', () => {
+    const op = shared({ signUps: [signUpFixture(1), signUpFixture(2)] });
+    expect(planPush(op, mine).map((c) => c.kind)).toEqual(['publish', 'entry']);
+    expect(planPush(op, mine)[0]).toMatchObject({ create: true });
+  });
+
+  it('never publishes an op someone else made', () => {
+    expect(planPush(shared({ characterId: 7, bossId: 7 }), mine)).toEqual([]);
+  });
+
+  it('has nothing to send once server and device agree', () => {
+    expect(planPush(synced({ signUps: [signUpFixture(1)] }), mine)).toEqual([]);
+  });
+
+  it('withdraws an own entry and manages another pilot’s as the creator', () => {
+    const op = synced({ signUps: [signUpFixture(1), signUpFixture(2), signUpFixture(3)] });
+    const next = { ...op, signUps: [signUpFixture(2, { role: 'scout' })] };
+    expect(planPush(next, mine)).toEqual([
+      expect.objectContaining({ kind: 'entry', characterId: 1, entry: null }),
+      expect.objectContaining({
+        kind: 'manage',
+        characterId: 2,
+        change: { kind: 'role', role: 'scout' },
+      }),
+      expect.objectContaining({ kind: 'manage', characterId: 3, change: { kind: 'remove' } }),
+    ]);
+  });
+
+  it('leaves another pilot’s entry alone on a member’s device', () => {
+    const op = synced({ characterId: 7, bossId: 7, signUps: [signUpFixture(2)] });
+    expect(planPush({ ...op, signUps: [] }, mine)).toEqual([]);
+  });
+
+  it('uploads attendance read since the last upload', () => {
+    const op = synced({ startedAt: 0 });
+    const next = { ...op, attendance: { pilots: [], lastReadAt: 60, gaps: [] } };
+    expect(planPush(next, mine)).toEqual([expect.objectContaining({ kind: 'attendance', as: 1 })]);
+    const done = planPush(next, mine).reduce(ackPush, next.server);
+    expect(planPush({ ...next, server: done }, mine)).toEqual([]);
+  });
+});
+
+describe('mergeRemote', () => {
+  it('creates a mirrored op that this device does not track', () => {
+    const op = mergeRemote(undefined, remoteOf(shared({ characterId: 7, startedAt: 0 })), mine);
+    expect(op).toMatchObject({ characterId: 7, trackStatus: 'off', server: { updatedAt: 9 } });
+    expect(planPush(op, mine)).toEqual([]);
+  });
+
+  it('keeps an unsent local change and takes every other field from the server', () => {
+    const op = synced({ signUps: [] });
+    const local = { ...op, briefing: 'mine', signUps: [signUpFixture(1)] };
+    const merged = mergeRemote(local, remoteOf(op, { formUp: 'Jita' }), mine);
+    expect(merged.briefing).toBe('mine');
+    expect(merged.formUp).toBe('Jita');
+    expect(merged.signUps.map((s) => s.characterId)).toEqual([1]);
+    expect(planPush(merged, mine).map((c) => c.kind)).toEqual(['publish', 'entry']);
+  });
+
+  it('keeps local-only data: payouts, tracking state and a longer attendance', () => {
+    const local = synced({
+      startedAt: 0,
+      trackStatus: 'tracking',
+      fleetId: 5,
+      attendance: { pilots: [{ characterId: 1, spans: [span(0, 90)] }], lastReadAt: 90, gaps: [] },
+      payouts: [
+        { id: 'p', name: 'Loot', communityId: null, createdAt: 1, totalIsk: 1, shares: [] },
+      ],
+    });
+    const merged = mergeRemote(
+      local,
+      remoteOf(local, { attendance: null, fleetId: null, attendanceFull: false }),
+      mine
+    );
+    expect(merged.payouts).toHaveLength(1);
+    expect(merged.trackStatus).toBe('tracking');
+    expect(merged.fleetId).toBe(5);
+    expect(merged.attendance.lastReadAt).toBe(90);
+  });
+
+  it('adds a partial roster to what it already holds instead of replacing it', () => {
+    const local = synced({
+      characterId: 7,
+      bossId: 7,
+      startedAt: 0,
+      attendance: {
+        pilots: [{ characterId: 1, spans: [span(0, 10), span(20, 30)] }],
+        lastReadAt: 30,
+        gaps: [],
+      },
+    });
+    const merged = mergeRemote(
+      local,
+      remoteOf(local, {
+        attendanceFull: false,
+        attendance: {
+          pilots: [{ characterId: 2, spans: [span(0, 40)] }],
+          lastReadAt: 40,
+          gaps: [],
+        },
+      }),
+      mine
+    );
+    expect(merged.attendance.pilots.map((p) => p.characterId)).toEqual([1, 2]);
+    expect(merged.attendance.pilots[0].spans).toHaveLength(2);
+    expect(merged.attendance.lastReadAt).toBe(40);
+  });
+
+  it('drops an entry the server no longer has', () => {
+    const local = synced({ signUps: [signUpFixture(2)] });
+    expect(mergeRemote(local, remoteOf(local, { signUps: [] }), mine).signUps).toEqual([]);
+  });
+
+  it('merges only the named pilots’ entries from a public read', () => {
+    const local = synced({ signUps: [signUpFixture(1), signUpFixture(2)] });
+    const merged = mergeRemote(local, remoteOf(local, { signUps: [] }), mine, new Set([1]));
+    expect(merged.signUps.map((s) => s.characterId)).toEqual([2]);
+  });
+});

@@ -6,6 +6,7 @@ export const EVENT_GROUP_KEYS = [
   'industryPi',
   'market',
   'mailCalendar',
+  'fleet',
   'world',
 ] as const;
 export type EventGroupKey = (typeof EVENT_GROUP_KEYS)[number];
@@ -39,6 +40,7 @@ const GROUP_OF: Record<NotificationEventId, EventGroupKey | 'corp' | 'eve'> = {
   newMail: 'mailCalendar',
   newCalendarEvent: 'mailCalendar',
   calendarEventStarting: 'mailCalendar',
+  fleetOpStarting: 'fleet',
   incursionNearby: 'world',
   skyhookRaidableNearby: 'world',
   shipLost: 'world',

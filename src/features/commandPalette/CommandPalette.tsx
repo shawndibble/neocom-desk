@@ -69,6 +69,12 @@ import { shownSecurity } from '@/engine/securityStatus';
 import { readCachedLoyaltyBalances } from '@/features/character/loyalty';
 import { createCharactersProvider, createCommandsProvider, createPagesProvider } from './providers';
 import { createLpStoresProvider, NO_BALANCES } from './lpStoresProvider';
+import { createFleetOpsProvider } from './fleetOpsProvider';
+import { useFleetOps } from '@/features/fleets/fleetStore';
+import { useFleetCommand } from '@/features/fleets/fleetCommandStore';
+import { audienceLabel } from '@/features/fleets/fleetLabels';
+import { useTimeZone } from '@/lib/timeFormat';
+import { formatCalendarTimestamp } from '@/lib/timestamp';
 import { type PaletteAltOutcome, type PaletteProvider, type PaletteResult } from './types';
 import { groupCountLabel, rankGroups, visibleRowCounts } from './rowBudget';
 import { usePaletteSearch } from './usePaletteSearch';
@@ -102,6 +108,8 @@ function useShippedProviders(): {
   const assetData = useLiveQuery(loadPaletteAssets, []);
   const assets = assetData?.assets ?? NO_ASSETS;
   const assetsScope = assetData?.scope;
+  const fleetOps = useFleetOps();
+  const zone = useTimeZone();
 
   const destinations = useMemo(
     () =>
@@ -189,6 +197,23 @@ function useShippedProviders(): {
     [activeCharacterId, navigate, setWaypoint, t]
   );
 
+  const fleets = useMemo(
+    () =>
+      createFleetOpsProvider({
+        ops: fleetOps ?? [],
+        navigate: (path) => void navigate(path),
+        keywords: t('fleets.integrations.opKeywords'),
+        describe: (op) =>
+          [
+            formatCalendarTimestamp(new Date(op.startsAt), zone),
+            audienceLabel(op.audience, t),
+          ].join(' · '),
+        stateHint: (state) => t(`fleets.integrations.state.${state}`),
+      }),
+    [fleetOps, navigate, t, zone]
+  );
+  const activeName = characters.find((c) => c.characterId === activeCharacterId)?.name;
+
   const providers = useMemo(
     () => [
       createPagesProvider({ destinations, navigate: (path) => void navigate(path) }),
@@ -196,7 +221,11 @@ function useShippedProviders(): {
         t,
         navigate: (path) => void navigate(path),
         addCharacter: () => void beginAddCharacterLogin(),
+        newFleetOp: () => useFleetCommand.getState().run({ kind: 'new' }),
+        trackFleet: () => useFleetCommand.getState().run({ kind: 'track' }),
+        activeName,
       }),
+      fleets,
       createCharactersProvider({
         characters,
         activeCharacterId,
@@ -256,6 +285,8 @@ function useShippedProviders(): {
       places,
       lpStores,
       ships,
+      fleets,
+      activeName,
     ]
   );
   return { providers, destinations };

@@ -1,9 +1,10 @@
-export type CommunityTab = 'blueprints' | 'fittings' | 'plans' | 'requests' | 'payouts' | 'members';
+export type CommunityTab =
+  'blueprints' | 'fittings' | 'plans' | 'requests' | 'payouts' | 'ops' | 'members';
 
-export type ContentTab = Exclude<CommunityTab, 'requests' | 'payouts' | 'members'>;
+export type ContentTab = Exclude<CommunityTab, 'requests' | 'payouts' | 'ops' | 'members'>;
 
 export const isContentTab = (tab: CommunityTab): tab is ContentTab =>
-  tab !== 'requests' && tab !== 'payouts' && tab !== 'members';
+  tab !== 'requests' && tab !== 'payouts' && tab !== 'ops' && tab !== 'members';
 
 export const COMMUNITY_TABS: readonly CommunityTab[] = [
   'blueprints',
@@ -11,6 +12,7 @@ export const COMMUNITY_TABS: readonly CommunityTab[] = [
   'plans',
   'requests',
   'payouts',
+  'ops',
   'members',
 ];
 

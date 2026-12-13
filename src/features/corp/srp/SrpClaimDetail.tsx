@@ -16,7 +16,10 @@ import {
   ownClaimReason,
   type ClaimColumnsContext,
 } from './claimColumnsContext';
+import { Link } from 'react-router-dom';
+import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { DoctrineCheckView } from './DoctrineCheckView';
+import { claimOp } from '@/engine/fleets/lossOp';
 import { OfficerKillmailModal } from './OfficerKillmailModal';
 import { AppraisalComparison, type Read } from './SrpKillmailView';
 import { ClaimStatePill, CopyAmount, DecideTip, TypeAmountField } from './OfficerClaimCells';
@@ -84,6 +87,7 @@ export function SrpClaimDetail({
   const at = (ms: number) => formatTimestamp(new Date(ms), ctx.zone);
   const hull = ctx.names.hull(claim.hullTypeId);
   const own = ownClaimReason(claim, ctx);
+  const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
   const approveReason = approveBlockedReason(claim, ctx);
   const blocked = ctx.busy || approveReason !== undefined;
   return (
@@ -137,6 +141,30 @@ export function SrpClaimDetail({
             </Row>
             <Row label={t('srp.officer.detail.lost')}>{at(claim.killedAt)}</Row>
             <Row label={t('srp.officer.detail.filed')}>{at(claim.filedAt)}</Row>
+            {op && (
+              <Row label={t('fleets.integrations.srp.fleetOp')}>
+                {op === 'untracked' ? (
+                  <span className="block text-xs text-warning">
+                    {t('fleets.integrations.srp.noneAt', { when: at(claim.killedAt) })}
+                  </span>
+                ) : (
+                  <>
+                    <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
+                      {op.name}
+                    </Link>
+                    {op.span && (
+                      <span className="block text-xs text-text-dim">
+                        {t('fleets.integrations.srp.onOp', {
+                          from: at(op.span.from),
+                          to: at(op.span.to),
+                          hull: ctx.names.hull(op.span.shipTypeId),
+                        })}
+                      </span>
+                    )}
+                  </>
+                )}
+              </Row>
+            )}
             <Row label={t('srp.officer.detail.fleetOrFc')}>
               {claim.fleetOrFc ?? <span className="text-text-faint">-</span>}
             </Row>

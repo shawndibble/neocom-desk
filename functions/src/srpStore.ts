@@ -504,6 +504,7 @@ export async function fileSrpClaim(
           : 'none',
     doctrineCheck,
     fleetOrFc: input.fleetOrFc,
+    ...(input.fleetOp ? { fleetOp: input.fleetOp } : {}),
     note: input.note,
     schemaVersion: SRP_SCHEMA_VERSION,
   };

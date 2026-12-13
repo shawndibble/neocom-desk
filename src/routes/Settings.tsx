@@ -32,6 +32,7 @@ import { MarketDefaultsPanel } from '@/features/settings/MarketDefaultsPanel';
 import { MiningTaxDefaultsPanel } from '@/features/settings/MiningTaxDefaultsPanel';
 import { CharacterDefaultsPanel } from '@/features/settings/CharacterDefaultsPanel';
 import { CorpDefaultsPanel } from '@/features/settings/CorpDefaultsPanel';
+import { CorpWatchlistPanel } from '@/features/settings/CorpWatchlistPanel';
 import { FONT_SCALE_LABEL_KEYS } from '@/features/settings/fontScaleLabelKeys';
 import { usePhoneSummaries } from '@/features/settings/usePhoneSummaries';
 import { useHydratedStore } from '@/lib/useHydratedStore';
@@ -193,7 +194,12 @@ export function Settings() {
           {section === 'market' && <MarketDefaultsPanel />}
           {section === 'miningTax' && <MiningTaxDefaultsPanel />}
           {section === 'characters' && <CharacterDefaultsPanel />}
-          {section === 'corporation' && <CorpDefaultsPanel />}
+          {section === 'corporation' && (
+            <>
+              <CorpDefaultsPanel />
+              <CorpWatchlistPanel />
+            </>
+          )}
           {section === 'travel' && <TravelSettingsPanel />}
           {section === 'notifications' && <NotificationsPanel />}
           {section === 'app' && (

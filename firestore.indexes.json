@@ -1,6 +1,48 @@
 {
   "indexes": [
     {
+      "collectionGroup": "fleetOps",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "audienceKey",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "visibleUntil",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "fleetOps",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "creatorUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "visibleUntil",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "fleetOps",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "watcherIds",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "visibleUntil",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "alertGrants",
       "queryScope": "COLLECTION",
       "fields": [

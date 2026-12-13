@@ -67,6 +67,7 @@ import {
 } from '@/features/character/contactsSnapshot';
 import { NO_STANDING_INDEX } from '@/features/character/contactStandings';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { useFleetPilots } from '@/features/fleets/fleetStore';
 
 const FILTER_PARAMS = {
   q: textParam(),
@@ -138,6 +139,24 @@ export function Contacts() {
     standingIndex,
     exportArmed,
   });
+
+  const pilotNotes = useFleetPilots();
+  const tableColumns = useMemo(() => {
+    const noteOf = (id: number) => pilotNotes?.get(id)?.note ?? '';
+    if (!contacts.some((contact) => noteOf(contact.contact_id) !== '')) return columns;
+    return [
+      ...columns,
+      {
+        id: 'note',
+        header: t('fleets.integrations.noteColumn'),
+        className: 'max-w-64 wrap-anywhere',
+        sortValue: (contact: (typeof contacts)[number]) => noteOf(contact.contact_id) || undefined,
+        render: (contact: (typeof contacts)[number]) => (
+          <span className="text-text-dim">{noteOf(contact.contact_id)}</span>
+        ),
+      },
+    ];
+  }, [columns, contacts, pilotNotes, t]);
 
   const counts = useMemo(
     () => ({
@@ -377,7 +396,7 @@ export function Contacts() {
                     <DataTable
                       {...characterExport.tableProps}
                       label={t('contacts.title')}
-                      columns={columns}
+                      columns={tableColumns}
                       rows={filteredContacts}
                       rowKey={(contact) => contact.contact_id}
                       virtualize="auto"

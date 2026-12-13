@@ -1,9 +1,12 @@
 import type { ReactElement, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { Button, Checkbox, IskInput, Tooltip } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { claimOp } from '@/engine/fleets/lossOp';
 import { formatIsk } from '@/lib/isk';
 import type { SrpClaim } from '../srpClaimTypes';
 import {
@@ -34,9 +37,33 @@ export function ClaimStatePill({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColu
   return <Pill tone={STATE_TONE[claim.state]}>{ctx.t(`srp.officer.states.${claim.state}`)}</Pill>;
 }
 
-export function OffDoctrineFlag({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
-  if (claim.doctrineCheck?.status !== 'off-doctrine') return null;
-  return <Pill tone="warning">{ctx.t('srp.doctrine.queueFlag')}</Pill>;
+export function ClaimFlags({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+  return (
+    <>
+      {claim.doctrineCheck?.status === 'off-doctrine' && (
+        <Pill tone="warning">{ctx.t('srp.doctrine.queueFlag')}</Pill>
+      )}
+      {claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null) === 'untracked' && (
+        <Pill tone="warning">{ctx.t('fleets.integrations.srp.untracked')}</Pill>
+      )}
+    </>
+  );
+}
+
+export function FleetOrFc({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+  const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
+  if (op && op !== 'untracked') {
+    return (
+      <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
+        {op.name}
+      </Link>
+    );
+  }
+  return claim.fleetOrFc ? (
+    <span className="text-text-dim">{claim.fleetOrFc}</span>
+  ) : (
+    <span className="text-text-faint">-</span>
+  );
 }
 
 export function Pilot({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {

@@ -27,6 +27,7 @@ import { priceAlertDomain } from './pollDomains/priceAlerts';
 import { stockTargetDomain } from './pollDomains/stockTargets';
 import { incursionDomain } from './pollDomains/incursions';
 import { communitiesDomain } from './pollDomains/communities';
+import { fleetOpsDomain } from './pollDomains/fleetOps';
 import { killsDomain } from './pollDomains/kills';
 import { mercenaryDensDomain } from './pollDomains/mercenaryDens';
 import { acceleratorDomain } from './pollDomains/accelerator';
@@ -207,6 +208,11 @@ const CASES: Case[] = [
     },
     optional: { requestId: 'r1', requestLabel: 'Hull' },
     badEnum: { kind: 'invite' },
+  },
+  {
+    name: 'fleet ops',
+    domain: fleetOpsDomain,
+    base: { opId: 'op-1', title: 'Home defence', startsAt: 1000 },
   },
   {
     name: 'kills',

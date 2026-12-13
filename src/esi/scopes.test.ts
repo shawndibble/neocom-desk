@@ -105,6 +105,7 @@ describe('SCOPES (Base Grant)', () => {
         'esi-structures.read_character.v1',
         'esi.activity.char:read',
         'esi-characters.read_fw_stats.v1',
+        'esi-fleets.read_fleet.v1',
       ].sort()
     );
   });

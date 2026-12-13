@@ -31,6 +31,10 @@ import { IncursionsBoardSource } from '../../IncursionsBoardSource';
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
 import { loadAllRattingWidget, loadRattingWidget } from './rattingLoader';
 import { useFeedStore } from './feedStoreContext';
+import { useFleetOps } from '@/features/fleets/fleetStore';
+import { opState } from '@/engine/fleets/ops';
+import { useActiveCorporationId } from '@/features/corp/owner';
+import { useTypeNames } from '@/features/character/useTypeNames';
 import {
   loadOrdersBoard,
   loadSkillsQueuePanel,
@@ -198,6 +202,25 @@ function AcceleratorSource() {
   return null;
 }
 
+function FleetOpsSource() {
+  const ops = useFleetOps();
+  const corporationId = useActiveCorporationId();
+  const hullIds = useMemo(
+    () =>
+      (ops ?? [])
+        .filter((op) => opState(op) === 'live')
+        .flatMap((op) => op.fits.map((fit) => fit.shipTypeId)),
+    [ops]
+  );
+  const hullNames = useTypeNames(hullIds);
+  const data = useMemo(
+    () => (ops ? { ops, corporationId, hullNames } : null),
+    [ops, corporationId, hullNames]
+  );
+  useReportFeed('fleetOps', data, false, data === null);
+  return null;
+}
+
 function CorpStockTargetsSource() {
   const value = useCorpStockTargetsStore((state) => state.value);
   const hydrated = useHydratedStore(useCorpStockTargetsStore);
@@ -232,6 +255,7 @@ export const FEED_SOURCES: { readonly [K in FeedId]: FeedSource<K> } = {
     accountWide: true,
   }),
   incursions: { type: 'hook', Component: IncursionsSource },
+  fleetOps: { type: 'hook', Component: FleetOpsSource },
   sovRaids: snapshot(loadSovRaidsWidget, 'overview:sov-raids'),
   spExtras: { type: 'hook', Component: SpExtrasSource },
   accelerator: { type: 'hook', Component: AcceleratorSource },

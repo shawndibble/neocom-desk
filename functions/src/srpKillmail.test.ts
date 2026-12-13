@@ -204,3 +204,13 @@ describe('doctrineItems', () => {
     ]);
   });
 });
+
+describe('parseFileClaimInput fleet op', () => {
+  const killmail = 'https://zkillboard.com/kill/9/';
+
+  it('keeps the op the pilot picked', () => {
+    const fleetOp = { id: 'op-1', name: 'Home defence' };
+    expect(parseFileClaimInput({ killmail, fleetOp }).fleetOp).toEqual(fleetOp);
+    expect(parseFileClaimInput({ killmail })).not.toHaveProperty('fleetOp');
+  });
+});

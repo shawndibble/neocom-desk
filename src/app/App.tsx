@@ -37,6 +37,7 @@ import { RequireCharacter } from './RequireCharacter';
 import { routePatternFor } from './pageTabs';
 import { configureAppEsi, featureRouteElement, useAppStateHydration } from './appWiring';
 import { InfoModals } from './InfoModals';
+import { FleetCommandHost } from '@/features/fleets/FleetCommandHost';
 import { AuthFailureRedirect } from './AuthFailureNotice';
 import { LegacyPathRedirect } from './LegacyPathRedirect';
 import { AlertsRedirect } from './AlertsRedirect';
@@ -295,6 +296,7 @@ export function App() {
           </Suspense>
           <ReloadPrompt />
           <InfoModals />
+          <FleetCommandHost />
         </BrowserRouter>
       </TooltipProvider>
     </ErrorBoundary>

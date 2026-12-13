@@ -74,6 +74,7 @@ export function CharacterBoardRow({
           {item.corporation && ` · ${item.corporation.name}`}
           {item.sharedBy && !hideSharedBy && ` · ${item.sharedBy.name}`}
           {item.characterName && ` · ${item.characterName}`}
+          {item.note && ` · ${item.note}`}
         </span>
       </span>
     </>

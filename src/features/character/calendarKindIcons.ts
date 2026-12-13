@@ -16,4 +16,5 @@ export const KIND_ICON: Record<CharacterBoardItemKind, typeof Icon.Skills> = {
   skyhookRaid: Icon.PiSkyhook,
   contractExpiry: Icon.NavContracts,
   orderExpiry: Icon.Orders,
+  fleetOp: Icon.NavFleets,
 };

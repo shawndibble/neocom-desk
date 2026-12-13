@@ -198,6 +198,8 @@ export const RETENTION_GROUPS: readonly RetentionGroup[] = [
       'mailBodies',
       'mailDrafts',
       'market',
+      'fleetOps',
+      'fleetPilots',
     ].map((id) => ({
       id,
       labelKey: `settings.faq.retention.device.${id}`,

@@ -9,6 +9,7 @@ const DEPLOYED = [
   'corpTaxBookCall',
   'dailyHousekeeping',
   'dispatchProjections',
+  'fleetCall',
   'mintFirebaseToken',
   'mutamarketEstimate',
   'pollEveNotifications',

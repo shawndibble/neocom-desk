@@ -300,6 +300,29 @@ import {
 } from './communityFleetPayoutsStore.js';
 import { sweepFleetPayouts } from './communityFleetPayoutsCleanup.js';
 import { sweepSrpClaims } from './srpCleanup.js';
+import {
+  parseAttendanceUpload,
+  parseCloseInput,
+  parseListInput,
+  parseManageEntryInput,
+  parsePublishInput,
+  parseReadInput,
+  parseSetEntryInput,
+} from './fleetOps.js';
+import { esiCharacterNames, liveOfficerCheck } from './fleetOpsEsi.js';
+import {
+  closeFleetOp,
+  listFleetOps,
+  manageFleetEntry,
+  publishFleetOp,
+  purgeOwnFleetOps,
+  readLinkFleetOp,
+  setFleetEntry,
+  uploadFleetAttendance,
+  type FleetDeps,
+  type FleetViewer,
+} from './fleetOpsStore.js';
+import { sweepFleetOps } from './fleetOpsDocs.js';
 import { sweepVetting } from './vettingCleanup.js';
 import { esiVettingReader } from './vettingEsi.js';
 import { zkillVettingReader } from './vettingZkill.js';
@@ -1405,6 +1428,90 @@ const vettingActions = createActionGroup('vetting');
 const vettingAction = (name: CallableAction<'vetting'>, handler: CallableHandler): void => {
   vettingActions.register(name, handler);
 };
+const fleetAffiliations = esiAffiliations();
+const fleetNames = esiCharacterNames();
+const fleetOfficer = liveOfficerCheck(esiIdentityReader());
+const fleetDeps = (): FleetDeps => ({
+  db: firestore(),
+  now: () => Date.now(),
+  affiliations: fleetAffiliations,
+  characterNames: fleetNames,
+  isOfficer: fleetOfficer,
+});
+
+async function fleetViewers(
+  caller: Caller,
+  accessTokens: readonly string[]
+): Promise<FleetViewer[]> {
+  const own = { ...caller, characterId: signedInCharacter(caller) };
+  const viewers = new Map<number, FleetViewer>([[own.characterId, own]]);
+  const verified = await Promise.allSettled(
+    accessTokens.map(async (accessToken) => ({
+      accessToken,
+      claims: await verifyEveAccessToken(accessToken, verifyOptions),
+    }))
+  );
+  for (const result of verified) {
+    if (result.status !== 'fulfilled') continue;
+    const { claims, accessToken } = result.value;
+    if (claims.characterId === own.characterId && claims.ownerHash !== caller.ownerHash) continue;
+    viewers.set(claims.characterId, {
+      uid: uidForCharacter(claims.characterId),
+      characterId: claims.characterId,
+      ownerHash: claims.ownerHash,
+      accessToken,
+      claims,
+    });
+  }
+  return [...viewers.values()];
+}
+
+const fleetActions = createActionGroup('fleet');
+const fleetAction = (name: CallableAction<'fleet'>, handler: CallableHandler): void => {
+  fleetActions.register(name, handler);
+};
+export const fleetCall = onCall<unknown>({ maxInstances: 10 }, (request) =>
+  fleetActions.route(request)
+);
+
+fleetAction('publishFleetOpCallable', (request) =>
+  publishFleetOp(fleetDeps(), callerOf(request), parsePublishInput(request.data))
+);
+
+fleetAction('closeFleetOpCallable', (request) =>
+  closeFleetOp(fleetDeps(), callerOf(request), parseCloseInput(request.data))
+);
+
+fleetAction('setFleetEntryCallable', (request) =>
+  setFleetEntry(fleetDeps(), callerOf(request), parseSetEntryInput(request.data))
+);
+
+fleetAction('manageFleetEntryCallable', (request) =>
+  manageFleetEntry(fleetDeps(), callerOf(request), parseManageEntryInput(request.data))
+);
+
+fleetAction('uploadFleetAttendanceCallable', (request) =>
+  uploadFleetAttendance(fleetDeps(), callerOf(request), parseAttendanceUpload(request.data))
+);
+
+fleetAction('listFleetOpsCallable', async (request) => {
+  const caller = callerOf(request);
+  const { accessTokens, have } = parseListInput(request.data);
+  return listFleetOps(fleetDeps(), await fleetViewers(caller, accessTokens), have);
+});
+
+fleetAction('readLinkFleetOpCallable', (request) =>
+  readLinkFleetOp(
+    fleetDeps(),
+    request.auth ? callerOf(request) : null,
+    parseReadInput(request.data).opId
+  )
+);
+
+fleetAction('purgeMyFleetOpsCallable', async (request) => ({
+  removed: await purgeOwnFleetOps(firestore(), callerOf(request).uid, Date.now()),
+}));
+
 export const vettingCall = onCall<unknown>({ maxInstances: 10, timeoutSeconds: 120 }, (request) =>
   vettingActions.route(request)
 );
@@ -1569,6 +1676,19 @@ export const dailyHousekeeping = onSchedule(
               });
             } else {
               logInfo('Book docs verifier done', { books, failed, truncated });
+            }
+          },
+        },
+        {
+          name: 'sweepFleetOps',
+          run: async () => {
+            const { swept, failed, truncated } = await sweepFleetOps(firestore(), Date.now());
+            if (failed > 0 || truncated) {
+              logWarn('Fleet Op sweep incomplete, continues next run', {
+                swept,
+                failed,
+                truncated,
+              });
             }
           },
         },

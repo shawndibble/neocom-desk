@@ -1,6 +1,6 @@
 import { DAY_MS, MINUTE_MS } from '../../lib/age';
 import { pilotMs } from './attendance';
-import { opState } from './ops';
+import { opState, opSummary, type FleetOpSummary } from './ops';
 import type { FleetOp } from './types';
 
 export const ACTIVE_DAYS = 30;
@@ -20,6 +20,8 @@ export interface FleetBossStat {
   name: string;
   ops: number;
   averageFleet: number;
+  showRate: number | null;
+  averageLengthMs: number;
 }
 
 export interface FleetStats {
@@ -80,10 +82,10 @@ export function fleetStats(
       showRate: signed === 0 ? null : Math.round((came / signed) * 100),
     }));
 
-  const bosses = new Map<number, { name: string; sizes: number[] }>();
+  const bosses = new Map<number, { name: string; summaries: FleetOpSummary[] }>();
   for (const op of done) {
-    const boss = bosses.get(op.bossId) ?? { name: op.bossName, sizes: [] };
-    boss.sizes.push(op.attendance.pilots.length);
+    const boss = bosses.get(op.bossId) ?? { name: op.bossName, summaries: [] };
+    boss.summaries.push(opSummary(op));
     bosses.set(op.bossId, boss);
   }
 
@@ -99,12 +101,18 @@ export function fleetStats(
       .filter((r) => r.ops30 === 0 && !archived.has(r.characterId))
       .sort((a, b) => b.lastSeenAt - a.lastSeenAt),
     bosses: [...bosses]
-      .map(([characterId, { name, sizes }]) => ({
-        characterId,
-        name,
-        ops: sizes.length,
-        averageFleet: average(sizes),
-      }))
+      .map(([characterId, { name, summaries }]) => {
+        const signed = summaries.reduce((sum, s) => sum + s.signedUp, 0);
+        const came = summaries.reduce((sum, s) => sum + s.turnedOut, 0);
+        return {
+          characterId,
+          name,
+          ops: summaries.length,
+          averageFleet: average(summaries.map((s) => s.pilots)),
+          showRate: signed === 0 ? null : Math.round((came / signed) * 100),
+          averageLengthMs: average(summaries.map((s) => s.lengthMs)),
+        };
+      })
       .sort((a, b) => b.ops - a.ops),
   };
 }

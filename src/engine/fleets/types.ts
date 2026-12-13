@@ -78,6 +78,23 @@ export interface FleetOp {
   attendance: Attendance;
   signUps: FleetSignUp[];
   waiting: FleetWaiter[];
+  payouts?: FleetOpPayout[];
+}
+
+export interface FleetOpPayoutShare {
+  characterId: number;
+  pilotName: string;
+  isk: number;
+  paid: boolean;
+}
+
+export interface FleetOpPayout {
+  id: string;
+  name: string;
+  communityId: string | null;
+  createdAt: number;
+  totalIsk: number;
+  shares: FleetOpPayoutShare[];
 }
 
 export type FleetOpState = 'planned' | 'live' | 'done' | 'cancelled';

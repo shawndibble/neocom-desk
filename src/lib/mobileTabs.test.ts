@@ -91,6 +91,7 @@ describe('the choice list', () => {
       '/contracts',
       '/mail',
       '/calendar',
+      '/fleets',
       '/contacts',
       '/communities',
       '/characters',

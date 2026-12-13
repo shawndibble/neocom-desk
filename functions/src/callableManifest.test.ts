@@ -129,6 +129,14 @@ const WIRE_NAMES = [
   'vetting:saveVettingSettingsCallable',
   'vetting:createVettingInviteCallable',
   'vetting:revokeVettingInviteCallable',
+  'fleet:publishFleetOpCallable',
+  'fleet:closeFleetOpCallable',
+  'fleet:setFleetEntryCallable',
+  'fleet:manageFleetEntryCallable',
+  'fleet:uploadFleetAttendanceCallable',
+  'fleet:listFleetOpsCallable',
+  'fleet:readLinkFleetOpCallable',
+  'fleet:purgeMyFleetOpsCallable',
 ];
 
 const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');
@@ -137,10 +145,11 @@ const HELPER_GROUP: Record<string, CallableGroup> = {
   communityAction: 'community',
   corpTaxBookAction: 'corpTaxBook',
   vettingAction: 'vetting',
+  fleetAction: 'fleet',
 };
 const registered = [
   ...index.matchAll(
-    /^(communityAction|corpTaxBookAction|alertsAction|vettingAction)\(\s*'(\w+)'/gm
+    /^(communityAction|corpTaxBookAction|alertsAction|vettingAction|fleetAction)\(\s*'(\w+)'/gm
   ),
 ].map((m) => `${HELPER_GROUP[m[1]]}:${m[2]}`);
 
@@ -170,7 +179,7 @@ describe('callable manifest', () => {
   it('deploys no per-name community, Corp Tax Book, SRP, vetting or alerts callable', () => {
     const loose = [
       ...index.matchAll(
-        /^export const (\w*(?:Communit|CorpTaxBook|CorpOfficer|Srp|Vetting)\w*Callable|registerDevice|saveAlertGrant|deleteAlertGrant) =/gm
+        /^export const (\w*(?:Communit|CorpTaxBook|CorpOfficer|Srp|Vetting|Fleet)\w*Callable|registerDevice|saveAlertGrant|deleteAlertGrant) =/gm
       ),
     ];
     expect(loose.map((m) => m[1])).toEqual([]);

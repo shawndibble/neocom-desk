@@ -43,6 +43,12 @@ export function setSrpMemberBackendOverride(next: SrpMemberBackend | null): void
 const STATES: readonly SrpClaimState[] = ['pending', 'approved', 'paid', 'rejected'];
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+const isFleetOpRef = (value: unknown): value is { id: string; name: string } =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { id?: unknown }).id === 'string' &&
+  typeof (value as { name?: unknown }).name === 'string';
+
 export function toMemberClaim(data: Record<string, unknown>): MemberClaim | null {
   const state = STATES.find((s) => s === data.state);
   if (
@@ -71,6 +77,7 @@ export function toMemberClaim(data: Record<string, unknown>): MemberClaim | null
     refileCount: num(data.refileCount) ? data.refileCount : 0,
     fleetOrFc: typeof data.fleetOrFc === 'string' ? data.fleetOrFc : null,
     note: typeof data.note === 'string' ? data.note : null,
+    ...(isFleetOpRef(data.fleetOp) ? { fleetOp: data.fleetOp } : {}),
   };
 }
 

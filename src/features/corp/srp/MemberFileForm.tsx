@@ -1,6 +1,15 @@
 import { useId, type FormEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Field, FieldError, Fields, TextInput, Tooltip } from '@/components/ui';
+import {
+  Button,
+  Field,
+  FieldError,
+  Fields,
+  NativeSelect,
+  TextInput,
+  Tooltip,
+} from '@/components/ui';
+import type { SrpOpChoice } from '@/features/fleets/useSrpFleetOps';
 import { cx } from '@/lib/cx';
 import type { DoctrineCheckRecord } from '../srpTypes';
 import { DoctrineCheckView } from './DoctrineCheckView';
@@ -26,6 +35,9 @@ interface MemberFileFormProps {
   busy: boolean;
   onSubmit: () => void;
   fullWidth?: boolean;
+  ops?: readonly SrpOpChoice[];
+  opId?: string;
+  onOp?: (id: string) => void;
 }
 
 export function MemberFileForm({
@@ -41,10 +53,15 @@ export function MemberFileForm({
   busy,
   onSubmit,
   fullWidth = false,
+  ops = [],
+  opId = '',
+  onOp,
 }: MemberFileFormProps) {
   const { t } = useTranslation();
   const linkId = useId();
   const fleetId = useId();
+  const opFieldId = useId();
+  const picked = ops.some((op) => op.id === opId);
   const linkErr = `${linkId}-err`;
   const fleetErr = `${fleetId}-err`;
   const submit = (e: FormEvent) => {
@@ -77,30 +94,52 @@ export function MemberFileForm({
             aria-describedby={errors.link ? linkErr : undefined}
           />
         </Field>
-        <Field
-          label={fleetRequired ? t('srpMember.file.fleet') : t('srpMember.file.fleetOptional')}
-          htmlFor={fleetId}
-          note={
-            errors.fleet ? (
-              <FieldError id={fleetErr}>{errors.fleet}</FieldError>
-            ) : fleetRequired ? (
-              t('srpMember.file.fleetNoteRequired')
-            ) : undefined
-          }
-        >
-          <TextInput
-            id={fleetId}
-            ref={fleetRef}
-            value={fleet}
-            onChange={(e) => onFleet(e.target.value)}
-            placeholder={t('srpMember.file.fleetPlaceholder')}
-            className="w-full max-w-xl"
-            autoComplete="off"
-            aria-required={fleetRequired || undefined}
-            aria-invalid={errors.fleet ? true : undefined}
-            aria-describedby={errors.fleet ? fleetErr : undefined}
-          />
-        </Field>
+        {ops.length > 0 && (
+          <Field
+            label={t('fleets.integrations.srp.fleetOp')}
+            htmlFor={opFieldId}
+            note={t(
+              picked
+                ? 'fleets.integrations.srp.pickedNote'
+                : 'fleets.integrations.srp.untrackedNote'
+            )}
+          >
+            <NativeSelect id={opFieldId} value={opId} onChange={(e) => onOp?.(e.target.value)}>
+              <option value="">{t('fleets.integrations.srp.untracked')}</option>
+              {ops.map((op) => (
+                <option key={op.id} value={op.id}>
+                  {op.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+        {!picked && (
+          <Field
+            label={fleetRequired ? t('srpMember.file.fleet') : t('srpMember.file.fleetOptional')}
+            htmlFor={fleetId}
+            note={
+              errors.fleet ? (
+                <FieldError id={fleetErr}>{errors.fleet}</FieldError>
+              ) : fleetRequired ? (
+                t('srpMember.file.fleetNoteRequired')
+              ) : undefined
+            }
+          >
+            <TextInput
+              id={fleetId}
+              ref={fleetRef}
+              value={fleet}
+              onChange={(e) => onFleet(e.target.value)}
+              placeholder={t('srpMember.file.fleetPlaceholder')}
+              className="w-full max-w-xl"
+              autoComplete="off"
+              aria-required={fleetRequired || undefined}
+              aria-invalid={errors.fleet ? true : undefined}
+              aria-describedby={errors.fleet ? fleetErr : undefined}
+            />
+          </Field>
+        )}
       </Fields>
       <div aria-live="polite">
         {doctrine?.checking ? (

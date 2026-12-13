@@ -55,3 +55,13 @@ export interface FleetViewer {
 export function viewerOf(op: FleetOp, myCharacterIds: ReadonlySet<number>): FleetViewer {
   return { creator: myCharacterIds.has(op.characterId), boss: myCharacterIds.has(op.bossId) };
 }
+
+export function opInvolves(op: FleetOp, characterIds: ReadonlySet<number>): boolean {
+  return [
+    op.characterId,
+    op.bossId,
+    ...op.signUps.map((s) => s.characterId),
+    ...op.waiting.map((w) => w.characterId),
+    ...op.attendance.pilots.map((p) => p.characterId),
+  ].some((id) => characterIds.has(id));
+}

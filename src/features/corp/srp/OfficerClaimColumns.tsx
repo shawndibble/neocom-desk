@@ -11,10 +11,11 @@ import {
   ClaimStatePill,
   CopyAmount,
   DecideTip,
+  FleetOrFc,
   Pilot,
   PendingAmount,
   SelectBox,
-  OffDoctrineFlag,
+  ClaimFlags,
   TypeAmountField,
 } from './OfficerClaimCells';
 import { claimBasisLine, decidedLine } from './srpClaimText';
@@ -30,7 +31,7 @@ const hullColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
     <span className="block min-w-0">
       <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
         {ctx.names.hull(row.hullTypeId)}
-        <OffDoctrineFlag claim={row} ctx={ctx} />
+        <ClaimFlags claim={row} ctx={ctx} />
       </span>
       <span className="block text-xs text-text-dim">{ctx.names.system(row.solarSystemId)}</span>
     </span>
@@ -65,12 +66,7 @@ const fleetColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
   header: ctx.t('srp.officer.columns.fleetOrFc'),
   sortValue: (row) => row.fleetOrFc ?? undefined,
   className: 'max-w-48 wrap-anywhere',
-  render: (row) =>
-    row.fleetOrFc ? (
-      <span className="text-text-dim">{row.fleetOrFc}</span>
-    ) : (
-      <span className="text-text-faint">-</span>
-    ),
+  render: (row) => <FleetOrFc claim={row} ctx={ctx} />,
 });
 
 const selectColumn = (
@@ -243,7 +239,7 @@ const phonePilot = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
   render: (row) => (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="font-semibold">{row.characterName}</span>
-      <OffDoctrineFlag claim={row} ctx={ctx} />
+      <ClaimFlags claim={row} ctx={ctx} />
     </span>
   ),
 });
@@ -340,7 +336,7 @@ export function phoneHistoryColumns(ctx: ClaimColumnsContext): DataTableColumn<S
         <span className="inline-flex items-center gap-2">
           <span className="font-semibold">{row.characterName}</span>
           <ClaimStatePill claim={row} ctx={ctx} />
-          <OffDoctrineFlag claim={row} ctx={ctx} />
+          <ClaimFlags claim={row} ctx={ctx} />
         </span>
       ),
     },

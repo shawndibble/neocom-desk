@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
+  textActionClassName,
   Button,
   DataTable,
   EmptyState,
@@ -157,7 +159,14 @@ export function FleetPayoutsTab({
   return (
     <div className="space-y-3">
       {failed && <Panel>{retry}</Panel>}
-      {rows.length > 0 && <div className="flex justify-end">{newPayout}</div>}
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link to="/fleets/payouts" className={textActionClassName()}>
+            {t('fleets.integrations.community.allPayouts')}
+          </Link>
+          {newPayout}
+        </div>
+      )}
       <Panel>
         {rows.length === 0 ? (
           <EmptyState
