@@ -12,15 +12,17 @@ import { CharacterLink } from '@/features/entities';
 import type { SrpClaimValues } from '../srpTypes';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
 import type { SrpAuditEntry, SrpClaim } from '../srpClaimTypes';
-import {
-  approveBlockedReason,
-  ownClaimReason,
-  type ClaimColumnsContext,
-} from './claimColumnsContext';
+import { ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
 import { DoctrineCheckView } from './DoctrineCheckView';
 import { AppraisalComparison } from './srpKillmailParts';
 import { useClaimValues } from './useClaimValues';
-import { ClaimStatePill, CopyAmount, DecideTip, TypeAmountField } from './OfficerClaimCells';
+import {
+  ClaimStatePill,
+  CopyAmount,
+  DecideTip,
+  PendingDecisionButtons,
+  TypeAmountField,
+} from './OfficerClaimCells';
 import { SrpAuditTrail } from './SrpAuditTrail';
 import { claimBasisLine } from './srpClaimText';
 
@@ -68,8 +70,6 @@ export function SrpClaimDetail({
   const at = (ms: number) => formatTimestamp(new Date(ms), ctx.zone);
   const hull = ctx.names.hull(claim.hullTypeId);
   const own = ownClaimReason(claim, ctx);
-  const approveReason = approveBlockedReason(claim, ctx);
-  const blocked = ctx.busy || approveReason !== undefined;
   return (
     <SlideOver
       open
@@ -102,13 +102,9 @@ export function SrpClaimDetail({
             )}
             <Row label={t('srp.officer.detail.killmail')}>
               {claim.killmailHash ? (
-                <button
-                  type="button"
-                  className={textActionClassName()}
-                  onClick={() => ctx.onKillmail(claim)}
-                >
+                <Button size="sm" onClick={() => ctx.onKillmail(claim)}>
                   {t('srpKillmail.openKillmail')}
-                </button>
+                </Button>
               ) : (
                 <ExternalLink href={killZkillUrl(claim.killmailId)}>
                   {t('srp.officer.detail.killmailLink', { id: claim.killmailId })}
@@ -189,25 +185,7 @@ export function SrpClaimDetail({
             )}
           >
             {claim.state === 'pending' ? (
-              <>
-                <DecideTip reason={own}>
-                  <Button
-                    aria-disabled={ctx.busy || own !== undefined || undefined}
-                    onClick={() => ctx.onReject(claim)}
-                  >
-                    {t('srp.officer.actions.reject')}
-                  </Button>
-                </DecideTip>
-                <DecideTip reason={approveReason}>
-                  <Button
-                    variant="success"
-                    aria-disabled={blocked || undefined}
-                    onClick={() => ctx.onApprove(claim)}
-                  >
-                    {t('srp.officer.actions.approve')}
-                  </Button>
-                </DecideTip>
-              </>
+              <PendingDecisionButtons claim={claim} ctx={ctx} />
             ) : (
               <>
                 <CopyAmount claim={claim} ctx={ctx} />

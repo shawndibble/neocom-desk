@@ -42,6 +42,14 @@ describe('doctrineMarks', () => {
     ]);
   });
 
+  it('never marks a charge listed on its own line', () => {
+    const loose: KillItemLine = { ...line(100, 20), isCharge: true };
+    const marks = doctrineMarks([{ key: 'high', lines: [loose] }], {
+      status: 'matched',
+    } as DoctrineCheckRecord);
+    expect(marks.has(loose)).toBe(false);
+  });
+
   it('spends each extra module once, across lines of the same type', () => {
     const marks = doctrineMarks(GROUPS, off([1, 1, 1, 1], [4]));
     expect(marks.get(launcher)).toBe(3);

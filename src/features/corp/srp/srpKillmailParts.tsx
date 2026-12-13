@@ -18,6 +18,23 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+export function HullFitRow({
+  hullValue,
+  fitValue,
+}: {
+  hullValue: number | null;
+  fitValue: number | null;
+}) {
+  const { t } = useTranslation();
+  if (hullValue === null && fitValue === null) return null;
+  const isk = (value: number | null) => (value === null ? '-' : formatIsk(value));
+  return (
+    <Row label={t('srpKillmail.hullFit')}>
+      {isk(hullValue)} / {isk(fitValue)}
+    </Row>
+  );
+}
+
 export function OffDoctrineLine({ check }: { check: DoctrineCheckRecord | undefined }) {
   const { t } = useTranslation();
   const count = offDoctrineCount(check);

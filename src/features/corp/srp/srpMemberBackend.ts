@@ -65,6 +65,7 @@ export function toMemberClaim(data: Record<string, unknown>): MemberClaim | null
     state,
     amount: num(data.amount) ? data.amount : null,
     basis: (data.basis as MemberClaim['basis']) ?? null,
+    doctrineCheck: data.doctrineCheck as MemberClaim['doctrineCheck'],
     rejectionReason: typeof data.rejectionReason === 'string' ? data.rejectionReason : null,
     refileCount: num(data.refileCount) ? data.refileCount : 0,
     fleetOrFc: typeof data.fleetOrFc === 'string' ? data.fleetOrFc : null,

@@ -10,6 +10,7 @@ export interface ItemCount {
 
 export interface KillItemLine extends ItemCount {
   charge?: ItemCount;
+  isCharge?: boolean;
 }
 
 export interface KillItemGroup {
@@ -72,7 +73,7 @@ export function killItemGroups(victim: KillmailVictim, slots: EftSlotLookup): Ki
     for (const module of modules.values()) {
       add(lines, `${module.typeId}:${charge?.typeId}`, { ...module, charge });
     }
-    for (const loose of loaded) add(lines, `${loose.typeId}:`, loose);
+    for (const loose of loaded) add(lines, `${loose.typeId}:`, { ...loose, isCharge: true });
   }
 
   return [

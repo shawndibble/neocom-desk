@@ -30,7 +30,6 @@ const REVIEWED = new Set<string>([
   'src/features/travel/KillReport.tsx',
   'src/features/travel/PilotShips.tsx',
   'src/features/travel/ZkillStatsSection.tsx',
-  'src/mockups/SrpKillmail.stories.tsx',
   'src/mockups/fleetOpsSharedParts.tsx',
 ]);
 

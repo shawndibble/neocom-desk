@@ -1,16 +1,11 @@
-import { Button } from '@/components/ui';
 import { formatIsk } from '@/lib/isk';
 import type { SrpClaimValues } from '../srpTypes';
 import type { SrpClaim } from '../srpClaimTypes';
-import {
-  approveBlockedReason,
-  ownClaimReason,
-  type ClaimColumnsContext,
-} from './claimColumnsContext';
+import type { ClaimColumnsContext } from './claimColumnsContext';
 import { DoctrineCheckView } from './DoctrineCheckView';
-import { DecideTip } from './OfficerClaimCells';
+import { PendingDecisionButtons, TypeAmountField } from './OfficerClaimCells';
 import { SrpKillmailDialog } from './SrpKillmailDialog';
-import { AppraisalComparison } from './srpKillmailParts';
+import { AppraisalComparison, HullFitRow } from './srpKillmailParts';
 import { useClaimValues } from './useClaimValues';
 
 export function OfficerKillmailModal({
@@ -26,47 +21,30 @@ export function OfficerKillmailModal({
 }) {
   const { t } = ctx;
   const values = useClaimValues(claim.killmailId, loadValues);
-  const own = ownClaimReason(claim, ctx);
-  const approveReason = approveBlockedReason(claim, ctx);
-  const decide = (action: (claim: SrpClaim) => void) => () => {
-    onClose();
-    action(claim);
-  };
   return (
     <SrpKillmailDialog
       killmailId={claim.killmailId}
       killmailHash={claim.killmailHash}
+      hullName={ctx.names.hull(claim.hullTypeId)}
       check={claim.doctrineCheck}
       onClose={onClose}
       actions={
         claim.state === 'pending' && (
-          <>
-            <DecideTip reason={own}>
-              <Button
-                aria-disabled={ctx.busy || own !== undefined || undefined}
-                onClick={ctx.busy || own !== undefined ? undefined : decide(ctx.onReject)}
-              >
-                {t('srp.officer.actions.reject')}
-              </Button>
-            </DecideTip>
-            <DecideTip reason={approveReason}>
-              <Button
-                variant="success"
-                aria-disabled={ctx.busy || approveReason !== undefined || undefined}
-                onClick={
-                  ctx.busy || approveReason !== undefined ? undefined : decide(ctx.onApprove)
-                }
-              >
-                {t('srp.officer.actions.approve')}
-              </Button>
-            </DecideTip>
-          </>
+          <PendingDecisionButtons claim={claim} ctx={ctx} onDecide={onClose} />
         )
       }
       summary={
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <AppraisalComparison values={values} />
+            {typeof values === 'object' && (
+              <dl>
+                <HullFitRow hullValue={values.hullValue} fitValue={values.fitValue} />
+              </dl>
+            )}
+            {claim.state === 'pending' && claim.amount === null ? (
+              <TypeAmountField claim={claim} ctx={ctx} />
+            ) : null}
             {claim.amount !== null && (
               <p className="flex items-baseline gap-2 text-sm tabular-nums">
                 <span className="text-text-dim">{t('srpKillmail.claimed')}</span>

@@ -167,3 +167,12 @@ export const DoctrineFromLostShip: Story = {
   },
 };
 export const DoctrineFromLostShipPhone: Story = { ...DoctrineFromLostShip, globals: phone };
+
+export const Killmail: Story = {
+  parameters: { ...granted, srp: { doctrine: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /^(Hurricane|#24702)$/ }));
+  },
+};
+export const KillmailPhone: Story = { ...Killmail, globals: phone };

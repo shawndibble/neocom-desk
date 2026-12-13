@@ -113,8 +113,10 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   ).filter((c) => !isOwn(c));
   const ticked = pruneSelection(selection, selectable);
   const owed = sumAmounts(split.owed);
-  const open = [...ready.claims, ...closed].find((c) => c.killmailId === openId) ?? null;
-  const killmailClaim = [...ready.claims, ...closed].find((c) => c.killmailId === killmailId);
+  const claimById = (id: number | null) =>
+    [...ready.claims, ...closed].find((c) => c.killmailId === id) ?? null;
+  const open = claimById(openId);
+  const killmailClaim = claimById(killmailId);
 
   const loadHistory = data.loadHistory;
   useEffect(() => {

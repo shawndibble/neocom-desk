@@ -148,10 +148,36 @@ describe('OfficerQueue killmail and appraisal', () => {
     const detail = await screen.findByRole('dialog');
     expect(await within(detail).findByText('+87.0%')).toBeInTheDocument();
     await userEvent.click(within(detail).getByRole('button', { name: 'Open killmail' }));
-    const killmail = await screen.findByRole('dialog', { name: 'Killmail' });
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
     expect(await within(killmail).findByText('Fit and cargo')).toBeInTheDocument();
     expect(within(killmail).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(within(killmail).queryByRole('button', { name: 'File claim' })).toBeNull();
+  });
+
+  it('approves from the killmail dialog and closes it', async () => {
+    const data = setup([claim(1, { killmailHash: HASH })]);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Killmail' })[0]!);
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
+    await userEvent.click(within(killmail).getByRole('button', { name: 'Approve' }));
+    expect(data.approve).toHaveBeenCalledWith({ killmailId: 1, expectedAmount: 1_000_000 });
+    expect(screen.queryByRole('dialog', { name: /^Killmail/ })).toBeNull();
+  });
+
+  it('takes a missing amount in the killmail dialog before Approve works', async () => {
+    const data = setup([claim(3, { killmailHash: HASH, amount: null })]);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Killmail' })[0]!);
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
+    expect(within(killmail).getByRole('button', { name: 'Approve' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    await userEvent.type(within(killmail).getByLabelText('Amount for Pilot3'), '2500000');
+    await userEvent.click(within(killmail).getByRole('button', { name: 'Approve' }));
+    expect(data.approve).toHaveBeenCalledWith({
+      killmailId: 3,
+      amount: 2_500_000,
+      expectedAmount: null,
+    });
   });
 
   it('says the doctrine value is unavailable when there is no doctrine to compare', async () => {

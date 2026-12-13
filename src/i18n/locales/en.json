@@ -23051,6 +23051,7 @@
     "offDoctrineMissing": "Your fit is missing doctrine modules. You can still file; an officer will see this.",
     "checkedAgainst": "Fit checked against {{name}}",
     "claimed": "Claimed",
+    "title": "Killmail · {{hull}}",
     "killmailValue": "Killmail value",
     "hullFit": "Hull / fit",
     "mark": {

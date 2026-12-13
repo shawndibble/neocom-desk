@@ -20,6 +20,7 @@ export function doctrineMarks(
     if (key === 'drones' || key === 'cargo' || key === 'other') continue;
     const extra = key === 'rig' ? rigs : modules;
     for (const line of lines) {
+      if (line.isCharge) continue;
       const off = Math.min(line.quantity, extra.get(line.typeId) ?? 0);
       extra.set(line.typeId, (extra.get(line.typeId) ?? 0) - off);
       marks.set(line, off);

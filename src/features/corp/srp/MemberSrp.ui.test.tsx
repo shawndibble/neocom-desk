@@ -335,7 +335,11 @@ describe('MemberSrp', () => {
     const claims = await screen.findByRole('table', { name: 'My SRP claims' });
     await userEvent.click(await within(claims).findByText('Cerberus'));
     expect(await screen.findByText('Waiting for an officer')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'View killmail' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'View killmail' }));
+    const killmail = await screen.findByRole('dialog', { name: /^Killmail/ });
+    expect(await within(killmail).findByText('Fit and cargo')).toBeTruthy();
+    expect(within(killmail).getByText('Pending')).toBeTruthy();
+    await userEvent.click(within(killmail).getByRole('button', { name: 'Close' }));
     const dialog = screen.getByRole('dialog');
     expect(
       within(dialog)

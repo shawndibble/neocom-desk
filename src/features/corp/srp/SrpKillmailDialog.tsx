@@ -23,7 +23,7 @@ function DoctrineMark({ off, quantity }: { off: number; quantity: number }) {
   }
   const label = t('srpKillmail.mark.doctrine');
   return (
-    <Tooltip content={label}>
+    <Tooltip content={label} openOnTap>
       <span role="img" aria-label={label} tabIndex={0} className="ml-auto shrink-0 text-success">
         <Icon.Done size={Icon.ICON_SIZE.sm} aria-hidden="true" />
       </span>
@@ -44,6 +44,7 @@ function doctrineItemMarks(check: DoctrineCheckRecord | undefined) {
 export function SrpKillmailDialog({
   killmailId,
   killmailHash,
+  hullName,
   check,
   summary,
   actions,
@@ -51,6 +52,7 @@ export function SrpKillmailDialog({
 }: {
   killmailId: number;
   killmailHash: string;
+  hullName: string;
   check: DoctrineCheckRecord | undefined;
   summary: ReactNode;
   actions?: ReactNode;
@@ -61,6 +63,7 @@ export function SrpKillmailDialog({
   return (
     <KillmailDialog
       request={{ killmailId, hash: killmailHash }}
+      title={t('srpKillmail.title', { hull: hullName })}
       onClose={onClose}
       onOpenFit={(fitting) => void fit.open(fitting)}
       openFailed={fit.failed}

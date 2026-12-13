@@ -1,3 +1,4 @@
+import { SAMPLE_CHARACTERS } from './sampleData';
 import type { SrpMemberBackend } from '@/features/corp/srp/srpMemberBackend';
 import type { LostLoss, MemberClaim } from '@/features/corp/srp/srpMemberModel';
 import type { SrpStatus } from '@/features/corp/srpTypes';
@@ -33,10 +34,52 @@ const PREVIEW_FACTS = {
 
 export const SRP_FIXTURE_CORPORATION_ID = 98765432;
 
+function sampleKillmail(url: URL) {
+  const item = (item_type_id: number, flag: number, quantity_destroyed = 1) => ({
+    item_type_id,
+    flag,
+    quantity_destroyed,
+    singleton: 0,
+  });
+  return {
+    killmail_id: Number(/killmails\/(\d+)/.exec(url.pathname)?.[1]),
+    killmail_time: '2026-12-12T20:14:00Z',
+    solar_system_id: 30000142,
+    victim: {
+      character_id: SAMPLE_CHARACTERS[0]!.characterId,
+      corporation_id: SRP_FIXTURE_CORPORATION_ID,
+      ship_type_id: 24702,
+      damage_taken: 48210,
+      items: [
+        item(2420, 27),
+        item(2420, 28),
+        item(519, 11),
+        item(519, 12),
+        item(31055, 92),
+        item(2488, 87, 5),
+        { item_type_id: 34, flag: 5, quantity_dropped: 1000, singleton: 0 },
+      ],
+    },
+    attackers: [
+      {
+        character_id: SAMPLE_CHARACTERS[1]!.characterId,
+        ship_type_id: 17715,
+        damage_done: 31200,
+        final_blow: true,
+      },
+      { ship_type_id: 11993, damage_done: 17010, final_blow: false },
+    ],
+  };
+}
+
 export function srpPublicInfoRoutes(
   corporationOf: (characterId: number) => number = () => SRP_FIXTURE_CORPORATION_ID
 ): FixtureRoute[] {
   return [
+    {
+      path: /^\/killmails\/\d+\/[0-9a-f]+\/?$/,
+      respond: ({ url }) => ({ body: sampleKillmail(url) }),
+    },
     {
       path: /^\/corporations\/\d+\/?$/,
       respond: () => ({

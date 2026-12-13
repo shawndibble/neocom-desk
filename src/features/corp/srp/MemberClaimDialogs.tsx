@@ -1,14 +1,6 @@
 import { useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import {
-  Button,
-  FieldError,
-  Modal,
-  TextArea,
-  TextInput,
-  Tooltip,
-  textActionClassName,
-} from '@/components/ui';
+import { Button, FieldError, Modal, TextArea, TextInput, Tooltip } from '@/components/ui';
 import { SystemLink } from '@/features/entities';
 import { formatIsk } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -184,9 +176,9 @@ export function ClaimDetailDialog({
             <li key={line}>{line}</li>
           ))}
         </ol>
-        <button type="button" className={textActionClassName()} onClick={onKillmail}>
+        <Button size="sm" onClick={onKillmail}>
           {t('srpMember.detail.viewKillmail')}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

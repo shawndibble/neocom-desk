@@ -335,7 +335,13 @@ function MemberSrpBody({ characterId, data, windowDays, fleetRequired, hullRules
           }}
         />
       ) : null}
-      {viewing ? <ClaimKillmailModal claim={viewing} onClose={() => setViewing(null)} /> : null}
+      {viewing ? (
+        <ClaimKillmailModal
+          claim={viewing}
+          hullName={data.names.hull(viewing.hullTypeId)}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
       {killmailRow ? (
         <MemberKillmailModal
           subject={killmailRow}

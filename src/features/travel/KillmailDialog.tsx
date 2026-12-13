@@ -30,6 +30,7 @@ export interface KillmailDialogProps {
   summary?: ReactNode;
   itemMarks?: (items: readonly KillItemGroup[]) => (line: KillItemLine) => ReactNode;
   actions?: ReactNode;
+  title?: string;
 }
 
 export function KillmailDialog({
@@ -46,6 +47,7 @@ export function KillmailDialog({
   summary,
   itemMarks,
   actions,
+  title,
 }: KillmailDialogProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
@@ -67,7 +69,7 @@ export function KillmailDialog({
       onClose={onClose}
       onBack={onBack}
       closeOnBack={closeOnBack}
-      title={t('travel.killReport.title')}
+      title={title ?? t('travel.killReport.title')}
       titleActions={titleActions}
       placement={phone ? 'sheet-full' : 'wide'}
       footer={

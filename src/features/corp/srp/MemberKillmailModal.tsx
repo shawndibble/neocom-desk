@@ -10,11 +10,12 @@ import { basisText } from './srpClaimText';
 import { esiKillmailLink, isUsablePreview, type MemberClaim } from './srpMemberModel';
 import { ClaimStatePill } from './MemberClaimsList';
 import { SrpKillmailDialog } from './SrpKillmailDialog';
-import { OffDoctrineLine, Row, type Read } from './srpKillmailParts';
+import { HullFitRow, OffDoctrineLine, Row, type Read } from './srpKillmailParts';
 
 export interface KillmailSubject {
   killmailId: number;
   killmailHash: string;
+  hullName: string;
 }
 
 interface Props {
@@ -46,17 +47,12 @@ function LossValueRows({ preview }: { preview: Read<DoctrinePreview> }) {
   const { t } = useTranslation();
   if (typeof preview !== 'object') return null;
   const { killmailValue, hullValue, fitValue } = preview.values;
-  const isk = (value: number | null) => (value === null ? '-' : formatIsk(value));
   return (
     <dl className="mt-2 max-w-sm space-y-1">
       {killmailValue !== null && (
         <Row label={t('srpKillmail.killmailValue')}>{formatIsk(killmailValue)}</Row>
       )}
-      {(hullValue !== null || fitValue !== null) && (
-        <Row label={t('srpKillmail.hullFit')}>
-          {isk(hullValue)} / {isk(fitValue)}
-        </Row>
-      )}
+      <HullFitRow hullValue={hullValue} fitValue={fitValue} />
     </dl>
   );
 }
@@ -104,6 +100,7 @@ export function MemberKillmailModal({
     <SrpKillmailDialog
       killmailId={subject.killmailId}
       killmailHash={subject.killmailHash}
+      hullName={subject.hullName}
       check={ready?.check}
       onClose={onClose}
       actions={
@@ -126,9 +123,11 @@ export function MemberKillmailModal({
 
 export function ClaimKillmailModal({
   claim,
+  hullName,
   onClose,
 }: {
   claim: MemberClaim;
+  hullName: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -136,7 +135,8 @@ export function ClaimKillmailModal({
     <SrpKillmailDialog
       killmailId={claim.killmailId}
       killmailHash={claim.killmailHash}
-      check={undefined}
+      hullName={hullName}
+      check={claim.doctrineCheck}
       onClose={onClose}
       summary={
         <p className="flex flex-wrap items-center gap-2 text-sm">
