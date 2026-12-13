@@ -253,6 +253,50 @@ describe('PopularFitsPanel', () => {
     );
   });
 
+  it('heads the killmail with the row price, not the loss total that counts cargo', async () => {
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: null,
+      detail: {
+        time: null,
+        systemId: null,
+        victim: {
+          ship_type_id: 626,
+          items: [{ item_type_id: 900, flag: 5, quantity_destroyed: 500 }],
+        },
+        victimParty: { characterId: null, corporationId: null, shipTypeId: null },
+        finalBlow: null,
+      },
+    });
+    const hubPrices = vi.fn<PopularFitsSources['hubPrices']>().mockResolvedValue(
+      new Map([
+        [626, { sellMin: 200_000_000, buyMax: null }],
+        [100, { sellMin: 40_000_000, buyMax: null }],
+        [900, { sellMin: 1_000_000, buyMax: null }],
+        [500, { sellMin: 2_000_000, buyMax: null }],
+      ])
+    );
+    render(
+      <MemoryRouter>
+        <PopularFitsPanel
+          shipTypeId={626}
+          hullName="Vexor"
+          onOpen={vi.fn()}
+          sources={sources({
+            popularFits: () => Promise.resolve({ ok: true, fits: [fit('a', 1)] }),
+            hubPrices,
+          })}
+        />
+      </MemoryRouter>
+    );
+    await screen.findByText('251M');
+    fireEvent.click(screen.getByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect((await dialog.findByText('Fit price')).parentElement?.textContent).toMatch(
+      /^Fit price251M /
+    );
+  });
+
   it('sorts loss fits by hub price under Cheapest, a partial total last', async () => {
     const user = userEvent.setup();
     const hubPrices: PopularFitsSources['hubPrices'] = () =>

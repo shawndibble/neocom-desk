@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, IconButton, LiveNote, Modal, Spinner } from '@/components/ui';
 import { ExternalLink } from '@/components/ui/ExternalLink';
@@ -21,6 +21,7 @@ import { cx } from '@/lib/cx';
 interface PopularFitKillmailModalProps {
   killmails: readonly KillmailRef[];
   pricing: LossPricing;
+  fitPrice?: ReactNode;
   onClose: () => void;
   onOpenFit: (fitting: Fitting) => void;
 }
@@ -28,6 +29,7 @@ interface PopularFitKillmailModalProps {
 export function PopularFitKillmailModal({
   killmails,
   pricing,
+  fitPrice,
   onClose,
   onOpenFit,
 }: PopularFitKillmailModalProps) {
@@ -106,6 +108,7 @@ export function PopularFitKillmailModal({
             detail={read.detail}
             fitting={read.fitting}
             pricing={pricing}
+            fitPrice={fitPrice}
             typeLabel={typeLabel}
           />
         )}
@@ -118,11 +121,13 @@ function KillmailReport({
   detail,
   fitting,
   pricing,
+  fitPrice,
   typeLabel,
 }: {
   detail: KillmailDetail;
   fitting: Fitting | null;
   pricing: LossPricing;
+  fitPrice: ReactNode;
   typeLabel: TypeLabel;
 }) {
   const { t } = useTranslation();
@@ -130,7 +135,7 @@ function KillmailReport({
   const cost = useNetLoss(detail, null, pricing);
   return (
     <div className="space-y-3">
-      <KillHero detail={detail} report={report} cost={cost} typeLabel={typeLabel} />
+      <KillHero detail={detail} report={report} fitPrice={fitPrice} typeLabel={typeLabel} />
       <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <KillAttackers detail={detail} report={report} typeLabel={typeLabel} />

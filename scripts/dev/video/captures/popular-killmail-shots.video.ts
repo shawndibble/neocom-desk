@@ -49,7 +49,7 @@ const ATTACKERS = [
 ];
 
 const NAMES: Record<number, string> = {
-  95000001: 'Arden Kessil',
+  95000009: 'Ilsa Morrow',
   95000002: 'Mira Talvos',
   95000003: 'Koro Vance',
   95000004: 'Sel Harrane',
@@ -66,7 +66,7 @@ const LOSSES = [0, 0, 0, 1].map((fit, index) => ({
   solar_system_id: 30000142,
   victim: {
     ship_type_id: DRAKE,
-    character_id: 95000001,
+    character_id: 95000009,
     corporation_id: 98000001,
     alliance_id: 99000001,
     damage_taken: 48210,

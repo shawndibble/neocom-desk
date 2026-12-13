@@ -18953,7 +18953,7 @@
   },
   "travel": {
     "killReport": {
-      "lost": "Lost",
+      "fitPrice": "Fit price",
       "damage": "Damage",
       "damageTaken": "{{amount}} damage taken",
       "dropped": "Dropped",

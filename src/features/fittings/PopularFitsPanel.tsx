@@ -119,7 +119,9 @@ export function PopularFitsPanel({
   const [flyOnly, setFlyOnly] = useState(false);
   const [sort, setSort] = useState<FitSort>('newest');
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [killmails, setKillmails] = useState<readonly KillmailRef[] | null>(null);
+  const [killmails, setKillmails] = useState<{ key: string; refs: readonly KillmailRef[] } | null>(
+    null
+  );
 
   const lossFits = losses?.ok ? losses.fits : null;
   const guideRows = guides.status === 'ready' ? guides.rows : null;
@@ -251,7 +253,7 @@ export function PopularFitsPanel({
         hub={hub.systemName}
         now={now}
         disabled={busy}
-        onKillmail={() => setKillmails(row.fit.killmails)}
+        onKillmail={() => setKillmails({ key: row.fit.key, refs: row.fit.killmails })}
         onOpen={() =>
           onOpen(
             popularFitLoad(row.fit, t('fittings.popular.fitName', { hullName, rank: row.rank }))
@@ -389,7 +391,11 @@ export function PopularFitsPanel({
       {filter !== 'loss' && guides.status === 'ready' && <OutOfDateNote list={guides} />}
       {killmails !== null && (
         <PopularFitKillmailModal
-          killmails={killmails}
+          killmails={killmails.refs}
+          fitPrice={(() => {
+            const price = lossPrices.get(killmails.key);
+            return price && <FitPrice price={price} />;
+          })()}
           pricing={{ hub, percent }}
           onClose={() => setKillmails(null)}
           onOpenFit={(fitting) => {

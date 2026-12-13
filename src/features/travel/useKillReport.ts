@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { ATTACKER_CAP, capAttackers } from '@/engine/route/recentKills';
 import { resolveNames } from '@/features/character/names';
+import { NO_NAMES } from '@/lib/emptyCollections';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { KillmailDetail } from '@/lib/zkillboard';
 import { loadMarketRegions } from '@/sde/loadMarketSde';
@@ -14,11 +15,11 @@ export function useKillReport(detail: KillmailDetail) {
     .filter((id): id is number => id != null)
     .join(',');
   const loadNames = useCallback(
-    () => (key === '' ? Promise.resolve(new Map()) : resolveNames(key.split(',').map(Number))),
+    () => (key === '' ? Promise.resolve(NO_NAMES) : resolveNames(key.split(',').map(Number))),
     [key]
   );
   const names: ReadonlyMap<number, string> =
-    useKeptLoad(useKeyedLoad(key, loadNames)).data ?? new Map();
+    useKeptLoad(useKeyedLoad(key, loadNames)).data ?? NO_NAMES;
 
   const { systemId } = detail;
   const loadPlace = useCallback(async () => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { TypeIconLabel } from '@/components/TypeIconLabel';
@@ -9,14 +10,12 @@ import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
 import { typeRenderUrl } from '@/lib/eveImages';
 import { formatCount } from '@/lib/formatCount';
-import { formatIskCompact } from '@/lib/isk';
 import { shareText } from '@/lib/share';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useNow } from '@/lib/useNow';
 import type { KillmailDetail } from '@/lib/zkillboard';
 import type { TypeLabel } from './KillmailBody';
-import type { NetLossState } from './useNetLoss';
 import { PilotAffiliation } from './PilotAffiliation';
 import type { KillReportData } from './useKillReport';
 
@@ -47,12 +46,12 @@ function Affiliation({
 export function KillHero({
   detail,
   report: { names, place },
-  cost,
+  fitPrice,
   typeLabel,
 }: {
   detail: KillmailDetail;
   report: KillReportData;
-  cost: NetLossState;
+  fitPrice?: ReactNode;
   typeLabel: TypeLabel;
 }) {
   const { t } = useTranslation();
@@ -88,12 +87,10 @@ export function KillHero({
         <Affiliation of={detail.victimParty} names={names} />
       </div>
       <div className="flex w-full items-end justify-between gap-4 md:w-auto md:flex-col md:items-end md:gap-2">
-        {cost.loss !== null && (
+        {fitPrice !== undefined && (
           <p className="md:text-right">
-            <span className={eyebrowClassName}>{t('travel.killReport.lost')}</span>
-            <span className="block text-xl font-semibold text-danger tabular-nums">
-              {formatIskCompact(cost.loss.lost)} ISK
-            </span>
+            <span className={eyebrowClassName}>{t('travel.killReport.fitPrice')}</span>
+            <span className="block text-xl font-semibold text-text tabular-nums">{fitPrice}</span>
           </p>
         )}
         <div className="text-right text-sm tabular-nums">
