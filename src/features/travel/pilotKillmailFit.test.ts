@@ -5,6 +5,11 @@ const mocks = vi.hoisted(() => ({
   getKillmail: vi.fn(),
   loadFittingSlots: vi.fn(),
   typeName: vi.fn(),
+  resolveTypeNames: vi.fn(),
+}));
+
+vi.mock('@/features/fittings/resolvedTypeNames', () => ({
+  resolveTypeNames: mocks.resolveTypeNames,
 }));
 
 vi.mock('@/esi/endpoints', () => ({ getKillmail: mocks.getKillmail }));
@@ -74,6 +79,13 @@ describe('loadKillmailFit', () => {
     expect(result.detail.systemId).toBe(30000142);
     expect(result.detail.finalBlow?.characterId).toBe(42);
     expect(result.fitting?.modules).toHaveLength(2);
+  });
+
+  it('asks for the name of everything on the kill, so one the SDE lacks is still named', async () => {
+    await loadKillmailFit(
+      entry({ ...DETAIL, attackers: [{ shipTypeId: 11, weaponTypeId: 12 }] } as never)
+    );
+    expect([...mocks.resolveTypeNames.mock.calls[0][0]]).toEqual([626, 100, 200, 11, 12]);
   });
 
   it('fails when ESI cannot supply the killmail', async () => {
