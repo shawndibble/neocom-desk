@@ -263,14 +263,14 @@ export function KillItems({
     >
       <TypeIconLabel typeId={typeId}>
         <ItemInfoLink typeId={typeId}>{typeLabel(typeId)}</ItemInfoLink>
+        {quantity > 1 && <span className="text-text-dim"> x{formatCount(quantity)}</span>}
+        {dropped > 0 && (
+          <span className="text-success">
+            {' '}
+            · {t('travel.killReport.droppedCount', { quantity: formatCount(dropped) })}
+          </span>
+        )}
       </TypeIconLabel>
-      {quantity > 1 && <span className="text-text-dim"> x{formatCount(quantity)}</span>}
-      {dropped > 0 && (
-        <span className="text-success">
-          {' '}
-          · {t('travel.killReport.droppedCount', { quantity: formatCount(dropped) })}
-        </span>
-      )}
     </div>
   );
   const anyDropped = groups.some(({ lines }) =>
