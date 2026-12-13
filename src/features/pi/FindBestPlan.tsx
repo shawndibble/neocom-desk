@@ -206,7 +206,12 @@ export function FindBestPlan({ snapshot, characterId }: Props) {
               onHighsecPick={setHighsecPick}
               onClose={() => setOpenId(null)}
               ownTemplate={
-                <OwnTemplate recipe={card.recipe} snapshot={snapshot} characterId={characterId} />
+                <OwnTemplate
+                  recipe={card.recipe}
+                  snapshot={snapshot}
+                  characterId={characterId}
+                  ccSkill={advice.rankingBasis.ccAssumed ? null : advice.rankingBasis.ccLevel}
+                />
               }
             />
           )}

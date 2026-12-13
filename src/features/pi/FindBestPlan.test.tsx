@@ -22,17 +22,14 @@ let mockOrigin: FinderOrigin = {
 };
 let mockFinder: FinderState = { status: 'loading' };
 let finderArgs: { highsecOnly: boolean } | null = null;
-vi.mock('./colonyBudget', async (original) => ({
-  ...(await original<typeof import('./colonyBudget')>()),
-  loadCommandCenterUpgrades: () => Promise.resolve(4),
-}));
 let mockRoster: unknown[] = [];
+const planetName = vi.fn((planetId: number) => Promise.resolve(`Alt planet ${planetId}`));
 vi.mock('./roster', () => ({
   loadPiRosterSnapshot: () => Promise.resolve({ colonies: mockRoster }),
 }));
 vi.mock('./names', async (original) => ({
   ...(await original<typeof import('./names')>()),
-  loadPlanetName: (planetId: number) => Promise.resolve(`Alt planet ${planetId}`),
+  loadPlanetName: (planetId: number) => planetName(planetId),
 }));
 vi.mock('./usePlanAdvice', () => ({ usePlanAdvice: () => mockState }));
 vi.mock('./AccountPlanSection', () => ({
@@ -125,6 +122,7 @@ beforeEach(() => {
   mockFinder = { status: 'loading' };
   finderArgs = null;
   mockRoster = [];
+  planetName.mockClear();
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -504,5 +502,48 @@ describe('FindBestPlan', () => {
     });
     await user.click(screen.getAllByRole('button', { name: /^Show me/ })[0]);
     expect(await screen.findByText('Layout from Alt planet 8 (Second Pilot)')).toBeInTheDocument();
+  });
+
+  it('offers no layout while the Command Center skill is unknown', async () => {
+    const user = userEvent.setup();
+    mockState = {
+      status: 'ready',
+      advice: advice({
+        rankingBasis: { rateSource: 'assumed', ccLevel: 5, ccAssumed: true, linkCost: 'assumed' },
+      }),
+      pricesFetchedAt: new Date(),
+      hubName: 'Jita',
+    };
+    mockRoster = [
+      {
+        characterId: 2,
+        characterName: 'Second Pilot',
+        planet: { planet_id: 8, planet_type: 'oceanic', upgrade_level: 1 },
+        detail: {
+          pins: [
+            {
+              pin_id: 1,
+              type_id: 2490,
+              latitude: 1.5,
+              longitude: 2.5,
+              extractor_details: { product_type_id: rawId('Felsic Magma'), heads: [] },
+            },
+            {
+              pin_id: 2,
+              type_id: 2490,
+              latitude: 1.5,
+              longitude: 2.5,
+              schematic_id: fixturePi.schematics[PROTEINS].schematicId,
+            },
+          ],
+          links: [],
+          routes: [],
+        },
+      },
+    ];
+    renderPlan({ ...snapshot(), details: new Map(), planetRadiusKm: new Map([[8, 5_000]]) });
+    await user.click(screen.getAllByRole('button', { name: /^Show me/ })[0]);
+    expect(planetName).not.toHaveBeenCalled();
+    expect(screen.queryByText(/^Layout from/)).not.toBeInTheDocument();
   });
 });

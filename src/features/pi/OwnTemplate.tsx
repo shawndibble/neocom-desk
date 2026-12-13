@@ -1,50 +1,43 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
-import { colonyTemplate, colonyTemplateJson } from '@/engine/pi/colonyTemplate';
 import type { RecipeRank } from '@/engine/pi/planRecipes';
 import { templateSources } from '@/engine/pi/templateSources';
 import { writeToClipboard } from '@/lib/clipboard';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { loadCommandCenterUpgrades } from './colonyBudget';
-import { downloadColonyTemplate } from './colonies/useColonyTemplate';
+import { colonyTemplateFile, downloadColonyTemplate } from './colonies/useColonyTemplate';
 import type { GoalPlannerSnapshot } from './goalPlannerSnapshot';
 import { loadPlanetName } from './names';
-import { PLANET_TYPE_ID } from './planetTypeIcons';
 import { loadPiRosterSnapshot } from './roster';
 
 async function loadOtherSources(characterId: number) {
-  const [ccSkill, roster] = await Promise.all([
-    loadCommandCenterUpgrades(characterId, Date.now()),
-    loadPiRosterSnapshot(characterId),
-  ]);
+  const { colonies } = await loadPiRosterSnapshot(characterId);
   const names = await Promise.all(
-    roster.colonies.map((colony) => loadPlanetName(colony.planet.planet_id))
+    colonies.map((colony) => loadPlanetName(colony.planet.planet_id).catch(() => null))
   );
-  return {
-    ccSkill,
-    colonies: roster.colonies.map((colony, i) => ({ ...colony, planetName: names[i] })),
-  };
+  return colonies.map((colony, i) => ({ ...colony, planetName: names[i] }));
 }
 
 export function OwnTemplate({
   recipe,
   snapshot,
   characterId,
+  ccSkill,
 }: {
   recipe: RecipeRank;
   snapshot: GoalPlannerSnapshot;
   characterId: number;
+  ccSkill: number | null;
 }) {
   const { t } = useTranslation();
   const mdUp = useMediaQuery('(min-width: 48rem)');
   const { copied, flash } = useCopyFeedback<'copied' | 'copyFailed'>(2000);
   const load = useCallback(() => loadOtherSources(characterId), [characterId]);
-  const { data } = useKeyedLoad(String(characterId), load);
+  const { data } = useKeyedLoad(ccSkill === null ? null : String(characterId), load);
   const { layout } = recipe;
-  if (!layout || !data || data.ccSkill === null) return null;
+  if (!layout || !data || ccSkill === null) return null;
 
   const candidates = [
     ...snapshot.colonies.map((planet) => ({
@@ -53,7 +46,7 @@ export function OwnTemplate({
       planetName: snapshot.planetNames.get(planet.planet_id),
       characterName: null,
     })),
-    ...data.colonies,
+    ...data,
   ].flatMap(({ planet, detail, planetName, characterName }) =>
     detail
       ? [
@@ -68,17 +61,16 @@ export function OwnTemplate({
       : []
   );
   const name = (level: number) => t('piColonies.template.name', { product: recipe.name, level });
-  const [best] = templateSources(candidates, layout, data.ccSkill, snapshot.pi).flatMap(
-    (source) => {
-      const template = colonyTemplate(source.detail, snapshot.pi, {
-        comment: name(source.level),
-        commandCenterLevel: source.level,
-        radiusKm: snapshot.planetRadiusKm.get(source.planet.planet_id) ?? null,
-        planetTypeId: PLANET_TYPE_ID[source.planet.planet_type],
-      });
-      return template ? [{ ...source, json: colonyTemplateJson(template) }] : [];
-    }
-  );
+  const [best] = templateSources(candidates, layout, ccSkill, snapshot.pi).flatMap((source) => {
+    const json = colonyTemplateFile({
+      planet: source.planet,
+      detail: source.detail,
+      pi: snapshot.pi,
+      radiusKm: snapshot.planetRadiusKm.get(source.planet.planet_id) ?? null,
+      name: name(source.level),
+    });
+    return json ? [{ ...source, json }] : [];
+  });
   if (!best) return null;
 
   return (
@@ -94,6 +86,7 @@ export function OwnTemplate({
       <div className="flex flex-wrap gap-2">
         <Button
           size={mdUp ? 'sm' : 'md'}
+          className="w-full md:w-auto"
           onClick={() =>
             void writeToClipboard(best.json).then(
               () => flash('copied'),
@@ -109,6 +102,7 @@ export function OwnTemplate({
         </Button>
         <Button
           size={mdUp ? 'sm' : 'md'}
+          className="w-full md:w-auto"
           onClick={() => downloadColonyTemplate(name(best.level), best.json)}
         >
           {t('piColonies.template.download')}
