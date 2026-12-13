@@ -134,7 +134,6 @@ function fit(key: string, count: number, extra: Partial<PopularFit> = {}): Popul
     key,
     count,
     lastSeen: null,
-    value: null,
     killmailIds: [1],
     parts: {
       hullTypeId: 626,
@@ -174,15 +173,14 @@ const priceBeside = (
 };
 
 describe('PopularFitsPanel', () => {
-  it('lists each fit with its count, last seen and value, and opens one', async () => {
+  it('lists each fit with its count, last seen and price, and opens one', async () => {
     const lastSeen = new Date(Date.now() - 3 * 86_400_000).toISOString();
     const onOpen = renderPanel({
       ok: true,
-      fits: [fit('a', 5, { lastSeen, value: 12_300_000 }), fit('b', 1)],
+      fits: [fit('a', 5, { lastSeen }), fit('b', 1)],
     });
     expect(await screen.findByText('5 losses')).toBeTruthy();
     expect(screen.getByText(/last seen 3d ago/)).toBeTruthy();
-    priceBeside(screen, '12.3M', '~');
     expect(screen.getByText('1 loss')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: '5 losses' }));
@@ -193,6 +191,36 @@ describe('PopularFitsPanel', () => {
       shipTypeId: 626,
       modules: [{ slot: 'high', typeId: 100, chargeTypeId: 900 }],
     });
+  });
+
+  it('prices a loss fit at the hub, hull, charges and drones included, as when opened', async () => {
+    useMarketHub.setState({ value: 'amarr' });
+    const hubPrices = vi.fn<PopularFitsSources['hubPrices']>().mockResolvedValue(
+      new Map([
+        [626, { sellMin: 200_000_000, buyMax: null }],
+        [100, { sellMin: 40_000_000, buyMax: null }],
+        [900, { sellMin: 1_000_000, buyMax: null }],
+        [500, { sellMin: 2_000_000, buyMax: null }],
+      ])
+    );
+    render(
+      <PopularFitsPanel
+        shipTypeId={626}
+        hullName="Vexor"
+        onOpen={vi.fn()}
+        sources={sources({
+          popularFits: () => Promise.resolve({ ok: true, fits: [fit('a', 5)] }),
+          hubPrices,
+        })}
+      />
+    );
+    await screen.findByText('251M');
+    priceBeside(screen, '251M', '~');
+    expect(hubPrices).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'amarr' }),
+      [100, 500, 626, 900]
+    );
+    useMarketHub.setState({ value: 'jita' });
   });
 
   it('opens from a click anywhere on the card, a module icon included, with a mouse', async () => {

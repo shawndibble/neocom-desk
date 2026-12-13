@@ -69,7 +69,6 @@ const HULL_LOSS_LIMIT = 40;
 export interface ZkillHullLoss {
   killmailId: number;
   hash: string;
-  value: number | null;
   time: string | null;
   victim: KillmailVictim | null;
 }
@@ -99,7 +98,6 @@ export function parseHullLosses(body: unknown, limit = HULL_LOSS_LIMIT): ZkillHu
     losses.push({
       killmailId: entry.killmail_id,
       hash: zkb.hash,
-      value: finiteOrNull(zkb.fittedValue) ?? finiteOrNull(zkb.totalValue),
       time: typeof entry.killmail_time === 'string' ? entry.killmail_time : null,
       victim: parseVictim(entry.victim),
     });

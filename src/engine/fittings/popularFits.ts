@@ -8,7 +8,6 @@ const MIN_FITTED_MODULES = 3;
 export interface HullLoss {
   killmailId: number;
   time: string | null;
-  value: number | null;
   victim: KillmailVictim;
 }
 
@@ -18,7 +17,6 @@ export interface PopularFit {
   key: string;
   count: number;
   lastSeen: string | null;
-  value: number | null;
   killmailIds: number[];
   parts: ResolvedParts;
 }
@@ -52,17 +50,13 @@ export function groupPopularFits(
     else groups.set(key, { losses: [loss], parts: { ...parts, cargo: [] } });
   }
 
-  const fits = [...groups].map(([key, group]): PopularFit => {
-    const values = group.losses.flatMap((loss) => (loss.value === null ? [] : [loss.value]));
-    return {
-      key,
-      count: group.losses.length,
-      lastSeen: group.losses.find((loss) => loss.time !== null)?.time ?? null,
-      value: values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length,
-      killmailIds: group.losses.map((loss) => loss.killmailId),
-      parts: group.parts,
-    };
-  });
+  const fits = [...groups].map(([key, group]): PopularFit => ({
+    key,
+    count: group.losses.length,
+    lastSeen: group.losses.find((loss) => loss.time !== null)?.time ?? null,
+    killmailIds: group.losses.map((loss) => loss.killmailId),
+    parts: group.parts,
+  }));
   return fits.sort((a, b) => b.count - a.count);
 }
 
