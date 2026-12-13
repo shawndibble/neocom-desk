@@ -19,6 +19,9 @@ interface JumpRangeSelectProps {
   className?: string;
   anyLabel?: string;
   active?: boolean;
+  label?: string;
+  systemLabel?: string;
+  ranges?: readonly JumpRange[];
 }
 
 export function JumpRangeSelect({
@@ -27,17 +30,29 @@ export function JumpRangeSelect({
   className = 'w-40',
   anyLabel,
   active,
+  label,
+  systemLabel,
+  ranges = JUMP_RANGES,
 }: JumpRangeSelectProps) {
   const { t } = useTranslation();
+  const optionText = (range: JumpRange) => {
+    if (range === 'any' && anyLabel !== undefined) return anyLabel;
+    if (range === 'system' && systemLabel !== undefined) return systemLabel;
+    return t(`jumpRange.option.${range}`);
+  };
   return (
     <Select value={value} onValueChange={(next) => onChange(next as JumpRange)}>
-      <SelectTrigger aria-label={t('jumpRange.label')} className={className} active={active}>
+      <SelectTrigger
+        aria-label={label ?? t('jumpRange.label')}
+        className={className}
+        active={active}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {JUMP_RANGES.map((range) => (
+        {ranges.map((range) => (
           <SelectItem key={range} value={range}>
-            {range === 'any' && anyLabel !== undefined ? anyLabel : t(`jumpRange.option.${range}`)}
+            {optionText(range)}
           </SelectItem>
         ))}
       </SelectContent>

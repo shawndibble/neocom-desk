@@ -9,8 +9,8 @@ import {
 } from './courierFilterPref';
 
 const NARROWED: StoredCourierFilter = {
-  originRegionId: 10000002,
-  destinationRegionId: 10000043,
+  fromSystemId: 30000142,
+  toSystemId: 30002187,
   destinationSpace: ['highsec', 'lowsec'],
   hideUncompletable: true,
   overRate: 'hide',
@@ -19,6 +19,7 @@ const NARROWED: StoredCourierFilter = {
   maxVolume: '5000',
   minDays: '2',
   maxPickupJumps: '5',
+  maxDeliveryJumps: '3',
 };
 
 beforeEach(async () => {
@@ -34,7 +35,39 @@ describe('parseStoredCourierFilter', () => {
   it('keeps a record saved before the max jumps to pickup existed, with no limit', () => {
     const older: Record<string, unknown> = { ...NARROWED };
     delete older.maxPickupJumps;
-    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: '' });
+    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: 'any' });
+  });
+
+  it('keeps a record saved before the Delivery Range existed, with no range', () => {
+    const older: Record<string, unknown> = { ...NARROWED };
+    delete older.maxDeliveryJumps;
+    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxDeliveryJumps: 'system' });
+  });
+
+  it.each([
+    ['7', '10'],
+    ['0', 'system'],
+    ['', 'any'],
+  ])('moves a typed Pickup Range of %j to %s without losing the record', (typed, range) => {
+    expect(parseStoredCourierFilter({ ...NARROWED, maxPickupJumps: typed })).toEqual({
+      ...NARROWED,
+      maxPickupJumps: range,
+    });
+  });
+
+  it('keeps a record saved before From and To system existed', () => {
+    const older: Record<string, unknown> = { ...NARROWED };
+    delete older.fromSystemId;
+    delete older.toSystemId;
+    expect(parseStoredCourierFilter(older)).toEqual({
+      ...NARROWED,
+      fromSystemId: null,
+      toSystemId: null,
+    });
+  });
+
+  it('forgets a region saved before From and To system replaced the region pickers', () => {
+    expect(parseStoredCourierFilter({ ...NARROWED, originRegionId: 10000002 })).toEqual(NARROWED);
   });
 
   it('rejects an unknown space kind', () => {

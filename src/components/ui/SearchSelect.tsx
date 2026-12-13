@@ -1,4 +1,3 @@
-import { LiveNote } from '@/components/ui/LiveStatus';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { cx } from '@/lib/cx';
 import { COARSE_POINTER_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
@@ -23,13 +22,6 @@ export interface SearchSelectOption<Id extends string | number = number> {
   readonly group?: string;
 }
 
-export interface SearchSelectShortcut<Id extends string | number = number> {
-  label: string;
-  disabled?: boolean;
-  note?: string | null;
-  onSelect: () => Promise<Id | null | undefined> | Id | null | undefined;
-}
-
 export interface SearchSelectProps<Id extends string | number = number> {
   options: readonly SearchSelectOption<Id>[];
   value: Id | null;
@@ -42,7 +34,6 @@ export interface SearchSelectProps<Id extends string | number = number> {
   className?: string;
   size?: ControlSize;
   active?: boolean;
-  shortcut?: SearchSelectShortcut<Id>;
 }
 
 interface Row<Id> {
@@ -63,7 +54,6 @@ export function SearchSelect<Id extends string | number = number>({
   className,
   size = 'md',
   active,
-  shortcut,
 }: SearchSelectProps<Id>) {
   const [open, setOpen] = useState(false);
   const coarse = useMediaQuery(COARSE_POINTER_QUERY);
@@ -112,15 +102,6 @@ export function SearchSelect<Id extends string | number = number>({
   function choose(row: Row<Id>) {
     onChange(row.id);
     setOpen(false);
-  }
-
-  async function runShortcut() {
-    if (!shortcut) return;
-    const id = await shortcut.onSelect();
-    if (id !== null && id !== undefined) {
-      onChange(id);
-      setOpen(false);
-    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -218,23 +199,6 @@ export function SearchSelect<Id extends string | number = number>({
             }
           />
         </div>
-        {shortcut && (
-          <div className="px-1 pb-1">
-            <button
-              type="button"
-              disabled={shortcut.disabled}
-              onClick={() => void runShortcut()}
-              className={`w-full rounded-xs px-2 py-1.5 text-left text-sm text-accent ${rowInteractiveClassName} disabled:cursor-not-allowed disabled:text-text-dim disabled:hover:bg-transparent`}
-            >
-              {shortcut.label}
-            </button>
-            {shortcut.note && (
-              <LiveNote as="span" className="block px-2 text-xs text-text-dim">
-                {shortcut.note}
-              </LiveNote>
-            )}
-          </div>
-        )}
         <div
           id={listId}
           role="listbox"

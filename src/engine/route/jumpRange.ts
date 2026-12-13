@@ -3,6 +3,15 @@ export type JumpRange = (typeof JUMP_RANGES)[number];
 
 export const DEFAULT_JUMP_RANGE: JumpRange = 'any';
 
+export function snapJumpRange(raw: string): JumpRange {
+  if ((JUMP_RANGES as readonly string[]).includes(raw)) return raw as JumpRange;
+  const jumps = raw.trim() === '' ? NaN : Number(raw);
+  if (Number.isNaN(jumps)) return DEFAULT_JUMP_RANGE;
+  if (jumps <= 0) return 'system';
+  const preset = JUMP_RANGES.find((range) => Number(range) >= jumps);
+  return preset ?? DEFAULT_JUMP_RANGE;
+}
+
 function maxJumps(range: Exclude<JumpRange, 'any'>): number {
   return range === 'system' ? 0 : Number(range);
 }
