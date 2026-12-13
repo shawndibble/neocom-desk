@@ -61,6 +61,13 @@ const NAMES: Record<number, string> = {
 
 const never = <T,>() => new Promise<T>(() => {});
 
+const { loadKillmailFitMock } = vi.hoisted(() => ({
+  loadKillmailFitMock: vi.fn((): Promise<unknown> => new Promise(() => {})),
+}));
+vi.mock('@/market/prices', () => ({ getHubPrices: () => Promise.resolve(new Map()) }));
+vi.mock('@/features/abyssal/mutaplasmidData', () => ({ useMutaplasmidLookup: () => null }));
+vi.mock('@/features/travel/pilotKillmailFit', () => ({ loadKillmailFit: loadKillmailFitMock }));
+
 const CRUISERS = 3335;
 const GUNNERY = 3300;
 const DRONES = 3436;
@@ -134,7 +141,7 @@ function fit(key: string, count: number, extra: Partial<PopularFit> = {}): Popul
     key,
     count,
     lastSeen: null,
-    killmailIds: [1],
+    killmails: [{ killmailId: 1, hash: 'h1', time: null }],
     parts: {
       hullTypeId: 626,
       modules: [{ slot: 'high', slotIndex: 0, typeId: 100, state: 'active', chargeTypeId: 900 }],
@@ -150,12 +157,14 @@ function renderPanel(result: PopularFitsResult | null, onOpen = vi.fn()) {
   const popularFits = () =>
     result === null ? never<PopularFitsResult>() : Promise.resolve(result);
   render(
-    <PopularFitsPanel
-      shipTypeId={626}
-      hullName="Vexor"
-      onOpen={onOpen}
-      sources={sources({ popularFits })}
-    />
+    <MemoryRouter>
+      <PopularFitsPanel
+        shipTypeId={626}
+        hullName="Vexor"
+        onOpen={onOpen}
+        sources={sources({ popularFits })}
+      />
+    </MemoryRouter>
   );
   return onOpen;
 }
@@ -269,6 +278,107 @@ describe('PopularFitsPanel', () => {
       '3 losses',
       '2 losses',
     ]);
+  });
+
+  it("opens the newest loss's killmail without opening the fit, and steps to older ones", async () => {
+    const user = userEvent.setup();
+    const onOpen = renderPanel({
+      ok: true,
+      fits: [
+        fit('a', 2, {
+          killmails: [
+            { killmailId: 22, hash: 'b', time: new Date(Date.now() - 2.5 * DAY_MS).toISOString() },
+            { killmailId: 11, hash: 'a', time: null },
+          ],
+        }),
+      ],
+    });
+    await user.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(dialog.getByText('1 of 2')).toBeTruthy();
+    expect(dialog.getByText('Lost 2d ago')).toBeTruthy();
+    const zkill = () => dialog.getByRole('link', { name: /zKillboard/ }).getAttribute('href');
+    expect(zkill()).toBe('https://zkillboard.com/kill/22/');
+    expect(loadKillmailFitMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ killmailId: 22, hash: 'b', side: 'loss' })
+    );
+
+    await user.click(dialog.getByRole('button', { name: 'Older loss' }));
+    expect(dialog.getByText('2 of 2')).toBeTruthy();
+    expect(zkill()).toBe('https://zkillboard.com/kill/11/');
+    expect(loadKillmailFitMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ killmailId: 11 })
+    );
+  });
+
+  it('prices the killmail at the fittings hub and opens its fit the way a row does', async () => {
+    useMarketHub.setState({ value: 'amarr' });
+    const fitting = { name: 'Vexor', shipTypeId: 626, modules: [], drones: [], cargo: [] };
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: { ...fitting, drones: [{ typeId: 500, quantity: 1, state: 'online' }] },
+      detail: {
+        time: null,
+        systemId: null,
+        victim: { ship_type_id: 626, items: [] },
+        victimParty: null,
+        finalBlow: null,
+      },
+    });
+    const onOpen = renderPanel({ ok: true, fits: [fit('a', 1)] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(await dialog.findByText('What it cost, at Amarr buy-now prices')).toBeTruthy();
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Open in Fittings' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'fitting',
+        fitting: expect.objectContaining({ shipTypeId: 626 }),
+      })
+    );
+  });
+
+  it('never opens the previous kill while the next one is still loading', async () => {
+    loadKillmailFitMock.mockResolvedValueOnce({
+      ok: true,
+      fitting: { name: 'Vexor', shipTypeId: 626, modules: [], drones: [], cargo: [] },
+      detail: {
+        time: null,
+        systemId: null,
+        victim: { ship_type_id: 626, items: [] },
+        victimParty: null,
+        finalBlow: null,
+      },
+    });
+    const onOpen = renderPanel({
+      ok: true,
+      fits: [
+        fit('a', 2, {
+          killmails: [
+            { killmailId: 22, hash: 'b', time: null },
+            { killmailId: 11, hash: 'a', time: null },
+          ],
+        }),
+      ],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await dialog.findByRole('button', { name: 'Open in Fittings' });
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Older loss' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Open in Fittings' }));
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('shows no stepper for a single loss', async () => {
+    renderPanel({ ok: true, fits: [fit('a', 1)] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Killmail' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('button', { name: 'Older loss' })).toBeNull();
   });
 
   it('opens from a click anywhere on the card, a module icon included, with a mouse', async () => {

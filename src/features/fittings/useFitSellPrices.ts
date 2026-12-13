@@ -19,7 +19,7 @@ export type HubPriceLoader = (
 export function useFitSellPrices(
   items: ReadonlyMap<string, ItemCounts> | null,
   hubPrices: HubPriceLoader
-): { hub: TradeHub; prices: ReadonlyMap<string, FitSellPrice> } {
+): { hub: TradeHub; percent: number; prices: ReadonlyMap<string, FitSellPrice> } {
   const { hubId, hydrated } = useHubFor('fittings');
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const percent = usePricePercentFor('fittings');
@@ -47,5 +47,5 @@ export function useFitSellPrices(
     return priced;
   }, [items, loaded, percent]);
 
-  return { hub, prices };
+  return { hub, percent, prices };
 }

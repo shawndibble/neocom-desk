@@ -17,12 +17,12 @@ import {
   Spinner,
 } from '@/components/ui';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { inlineLinkClassName, tappableRowClassName } from '@/components/ui/controlStyles';
 import { fittingItemCounts } from '@/engine/fittings/fittingExport';
 import type { FitSellPrice } from '@/engine/fittings/fitSellPrice';
 import type { FitSkillVerdict, MissingSkill } from '@/engine/fittings/fitSkillVerdict';
 import type { LoadedFitting } from '@/engine/fittings/load';
-import { popularFitLoad, type PopularFit } from '@/engine/fittings/popularFits';
+import { popularFitLoad, type KillmailRef, type PopularFit } from '@/engine/fittings/popularFits';
 import { fittingRequirementTypeIds } from '@/engine/fittings/skillGaps';
 import { formatAge } from '@/lib/age';
 import { cx } from '@/lib/cx';
@@ -53,6 +53,7 @@ import {
   type VerdictFit,
 } from './usePopularFitVerdicts';
 import { useModuleNames } from './useModuleNames';
+import { PopularFitKillmailModal } from './PopularFitKillmailModal';
 import { useFitSellPrices } from './useFitSellPrices';
 import { VirtualFitList } from './VirtualFitList';
 import {
@@ -118,6 +119,7 @@ export function PopularFitsPanel({
   const [flyOnly, setFlyOnly] = useState(false);
   const [sort, setSort] = useState<FitSort>('newest');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [killmails, setKillmails] = useState<readonly KillmailRef[] | null>(null);
 
   const lossFits = losses?.ok ? losses.fits : null;
   const guideRows = guides.status === 'ready' ? guides.rows : null;
@@ -130,7 +132,7 @@ export function PopularFitsPanel({
           ),
     [lossFits]
   );
-  const { hub, prices: lossPrices } = useFitSellPrices(lossItems, sources.hubPrices);
+  const { hub, percent, prices: lossPrices } = useFitSellPrices(lossItems, sources.hubPrices);
   const rows = useMemo(
     (): PanelRow[] => [
       ...(lossFits ?? []).map((fit, index): PanelRow => {
@@ -249,6 +251,7 @@ export function PopularFitsPanel({
         hub={hub.systemName}
         now={now}
         disabled={busy}
+        onKillmail={() => setKillmails(row.fit.killmails)}
         onOpen={() =>
           onOpen(
             popularFitLoad(row.fit, t('fittings.popular.fitName', { hullName, rank: row.rank }))
@@ -293,7 +296,7 @@ export function PopularFitsPanel({
         <InfoTooltip
           glyph="info"
           label={t('fittings.popular.sourcesLabel')}
-          content={t('fittings.popular.sources')}
+          content={t('fittings.popular.sources', { hub: hub.systemName })}
         />
       </div>
       <p className="text-xs text-text-dim">{t('fittings.popular.caption', { context: touch })}</p>
@@ -384,6 +387,18 @@ export function PopularFitsPanel({
         />
       )}
       {filter !== 'loss' && guides.status === 'ready' && <OutOfDateNote list={guides} />}
+      {killmails !== null && (
+        <PopularFitKillmailModal
+          killmails={killmails}
+          pricing={{ hub, percent }}
+          onClose={() => setKillmails(null)}
+          onOpenFit={(fitting) => {
+            if (busy) return;
+            setKillmails(null);
+            onOpen({ kind: 'fitting', source: 'text', fitting, unresolved: [] });
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -408,7 +423,13 @@ function LossFitRow({
   hub,
   disabled,
   onOpen,
-}: SourceRowProps & { fit: PopularFit; price: FitSellPrice | undefined; hub: string }) {
+  onKillmail,
+}: SourceRowProps & {
+  fit: PopularFit;
+  price: FitSellPrice | undefined;
+  hub: string;
+  onKillmail: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <PopularFitRow
@@ -419,6 +440,19 @@ function LossFitRow({
           : ` · ${t('fittings.popular.lastSeen', {
               age: formatAge(Math.max(0, now - Date.parse(fit.lastSeen)), t),
             })}`
+      }
+      action={
+        <button
+          type="button"
+          onClick={onKillmail}
+          className={cx(
+            inlineLinkClassName,
+            tappableRowClassName,
+            'inline-flex shrink-0 items-center'
+          )}
+        >
+          {t('fittings.popular.killmail.title')}
+        </button>
       }
       price={price === undefined ? undefined : <FitPrice price={price} />}
       modules={fit.parts.modules}

@@ -737,7 +737,7 @@
       "caption": "Click a fit to open it in the editor.",
       "caption_touch": "Tap a fit to open it in the editor.",
       "sourcesLabel": "Where these fits come from",
-      "sources": "Seen in losses: fits from recent losses on zKillboard. Guides: fits published on EVE Workbench.",
+      "sources": "Seen in losses: fits from recent losses on zKillboard. Guides: fits published on EVE Workbench. Prices are what each fit costs to buy at {{hub}}.",
       "verdict": {
         "canFly": "Can fly",
         "missing_one": "Missing {{count}} skill",
@@ -752,6 +752,14 @@
       "losses_one": "{{count}} loss",
       "losses_other": "{{count}} losses",
       "lastSeen": "last seen {{age}}",
+      "killmail": {
+        "title": "Killmail",
+        "position": "{{n}} of {{count}}",
+        "lost": "Lost {{age}}",
+        "newer": "Newer loss",
+        "older": "Older loss",
+        "zkill": "View on zKillboard"
+      },
       "price": "<isk/> ISK",
       "pricePartial": "≥ <isk/> ISK",
       "unpriced_one": "{{count}} item has no sell order at {{hub}}",
@@ -19811,6 +19819,7 @@
         "lossSummary": {
           "title": "Loss summary",
           "heading": "What it cost, at {{hub}} buy-now prices",
+          "headingPercent": "What it cost, at {{percent}}% of {{hub}} buy-now prices",
           "loading": "Pricing the loss…",
           "pricesFailed": "Market prices couldn't be loaded, so this loss can't be priced right now.",
           "hull": "Hull",

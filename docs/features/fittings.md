@@ -68,7 +68,7 @@ One list of every way into a Fitting: saved (My Fittings) + In-game rows.
 - Searching adds the matching hulls (at most 8) under a divider and a "New from hull" heading, each tagged New; only under the All sources filter, and only where `onStartHull` is given (the page and the editor's Open dialog, not the Compare picker). A click starts an empty fit.
 - The preview pane shows the hovered or focused hull: icon, class, fly status, Start empty fit.
 - Popular fits panel per hull (`PopularFitsPanel.tsx`): source tabs zKillboard / EVE Workbench.
-  - zKillboard: recent hull losses with full fit (`@/lib/zkillboard` `fetchHullLosses` + ESI `getKillmail`), loss count, last seen, price at the fittings hub (as the opened fit's), Open.
+  - zKillboard: recent hull losses with full fit (`@/lib/zkillboard` `fetchHullLosses` + ESI `getKillmail`), loss count, last seen, price at the fittings hub (as the opened fit's), Open, Killmail (`PopularFitKillmailModal.tsx`, steps through the group's losses).
   - EVE Workbench: fits from the R2 object `workbench-fits/<shipTypeId>.json` (GitHub Actions job `public-data-workbench-fits.yml`, every 12 h, `workbenchFits.ts`, checkpoint in R2 `workbench-fits-state/state.json`; no Firebase session), created age, price at the fittings hub (partial price flag, unpriced count), out-of-date check against current game (`WorkbenchOutOfDate`, `workbenchSightings`), sighting badge.
   - Failure/empty/loading states each have copy; "Everything else still works".
 
