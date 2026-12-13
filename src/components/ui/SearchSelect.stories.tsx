@@ -35,23 +35,6 @@ type Story = StoryObj<typeof meta>;
 /** @summary A type-to-filter region picker with an "All regions" row on top. */
 export const Default: Story = {};
 
-/** @summary A pinned shortcut row above the list that resolves to one region (open the picker to see it). */
-export const WithShortcut: Story = {
-  args: { shortcut: { label: 'From my region', onSelect: () => 10000002 } },
-};
-
-/** @summary The shortcut disabled, with the reason drawn under it. */
-export const ShortcutDisabledWithNote: Story = {
-  args: {
-    shortcut: {
-      label: 'From my region',
-      disabled: true,
-      note: 'Your current location is unavailable',
-      onSelect: () => null,
-    },
-  },
-};
-
 /** @summary Options with a `group` are headed by it, groups in the order given, names sorted within. */
 export const Grouped: Story = {
   args: {

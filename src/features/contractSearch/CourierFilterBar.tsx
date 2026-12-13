@@ -1,13 +1,10 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import {
   FilterBar,
   FilterChip,
   FilterField,
   IskInput,
-  SearchSelect,
-  type SearchSelectShortcut,
   Select,
   SelectContent,
   SelectItem,
@@ -20,79 +17,82 @@ import type { SpaceKind } from '@/engine/space';
 import {
   activeCourierFilters,
   type CourierUiFilter,
-  type MyRegion,
-  type RegionOption,
 } from '@/features/contractSearch/courierFilterHelpers';
+import { DELIVERY_RANGES, type DeliveryRange } from '@/features/contractSearch/courierFilterPref';
+import type { JumpRange } from '@/engine/route/jumpRange';
+import { JumpRangeSelect } from '@/features/route/JumpRangeControls';
 import { OVER_RATE_FILTERS, type OverRateFilter } from '@/features/contractSearch/overRateFilter';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { ROUTE_PREFERENCE_LABEL_KEYS, ROUTE_PREFERENCES } from '@/features/route/routePreferences';
+import { SolarSystemPicker } from '@/features/route/SolarSystemPicker';
+import { UseGameLocationButton } from '@/features/route/UseGameLocationButton';
+import { useSystemName } from '@/features/route/useSolarSystems';
 
-function RegionFilterField({
+function SystemField({
   label,
   value,
-  options,
+  shownValue,
+  placeholder,
+  clearLabel,
   onChange,
-  shortcut,
 }: {
   label: string;
   value: number | null;
-  options: RegionOption[];
-  onChange: (regionId: number | null) => void;
-  shortcut?: SearchSelectShortcut;
+  shownValue: number | null;
+  placeholder: string;
+  clearLabel: string;
+  onChange: (systemId: number | null) => void;
 }) {
-  const { t } = useTranslation();
   return (
     <FilterField captionInline label={label}>
-      <SearchSelect
-        options={options}
-        value={value}
+      <SolarSystemPicker
+        value={shownValue}
         onChange={onChange}
-        allLabel={t('contractSearch.allRegions')}
-        searchPlaceholder={t('common.searchRegions')}
-        noResultsLabel={t('common.noRegionMatches')}
-        aria-label={label}
+        ariaLabel={label}
+        placeholder={placeholder}
+        field
+        active={value !== null}
         className="w-44"
-        shortcut={shortcut}
+        footer={(close) =>
+          value !== null && (
+            <UseGameLocationButton
+              label={clearLabel}
+              onReset={() => onChange(null)}
+              close={close}
+            />
+          )
+        }
       />
     </FilterField>
   );
 }
 
-function myRegionShortcut({
-  t,
-  state,
-  pending,
-  options,
-  onResolve,
+function RangeField({
+  label,
+  value,
+  defaultValue,
+  ranges,
+  onChange,
 }: {
-  t: TFunction;
-  state: MyRegion;
-  pending: boolean;
-  options: RegionOption[];
-  onResolve: () => Promise<MyRegion>;
-}): SearchSelectShortcut {
-  const offered = (regionId: number) => options.some((option) => option.id === regionId);
-  const eligible = state.kind === 'region' && offered(state.regionId);
-  const disabled =
-    pending || state.kind === 'unavailable' || (state.kind === 'region' && !eligible);
-
-  const note =
-    state.kind === 'unavailable'
-      ? t('contractSearch.fromMyRegionUnavailable')
-      : state.kind === 'region' && !eligible
-        ? t('contractSearch.noHaulsFromMyRegion')
-        : null;
-
-  return {
-    label: t('contractSearch.fromMyRegion'),
-    disabled,
-    note,
-    onSelect: async () => {
-      if (state.kind === 'region') return state.regionId;
-      const resolved = await onResolve();
-      return resolved.kind === 'region' && offered(resolved.regionId) ? resolved.regionId : null;
-    },
-  };
+  label: string;
+  value: JumpRange;
+  defaultValue: JumpRange;
+  ranges?: readonly JumpRange[];
+  onChange: (range: JumpRange) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <FilterField captionInline label={label}>
+      <JumpRangeSelect
+        label={label}
+        value={value}
+        ranges={ranges}
+        systemLabel={t('contractSearch.thisSystemOnly')}
+        active={value !== defaultValue}
+        onChange={onChange}
+      />
+    </FilterField>
+  );
 }
 
 function IskFilterField({
@@ -176,11 +176,8 @@ function RoutePreferenceField({
 interface CourierFilterBarProps {
   filter: CourierUiFilter;
   onChange: (filter: CourierUiFilter) => void;
-  myRegion: MyRegion;
-  myRegionPending: boolean;
-  onResolveMyRegion: () => Promise<MyRegion>;
-  originRegions: RegionOption[];
-  destinationRegions: RegionOption[];
+  currentSystemId: number | null;
+  regionNames: ReadonlyMap<number, string>;
   spaceKinds: readonly SpaceKind[];
   preference: RoutePreferenceKind;
   onPreferenceChange: (preference: RoutePreferenceKind) => void;
@@ -191,11 +188,8 @@ interface CourierFilterBarProps {
 export function CourierFilterBar({
   filter,
   onChange,
-  myRegion,
-  myRegionPending,
-  onResolveMyRegion,
-  originRegions,
-  destinationRegions,
+  currentSystemId,
+  regionNames,
   spaceKinds,
   preference,
   onPreferenceChange,
@@ -203,6 +197,8 @@ export function CourierFilterBar({
   resultCount,
 }: CourierFilterBarProps) {
   const { t } = useTranslation();
+  const fromSystemName = useSystemName(filter.fromSystemId);
+  const toSystemName = useSystemName(filter.toSystemId);
   const spaceField = (draft: CourierUiFilter, setDraft: (next: CourierUiFilter) => void) =>
     spaceKinds.length > 0 && (
       <FilterField captionInline label={t('contractSearch.destinationSpaceLabel')} stretch={false}>
@@ -236,8 +232,9 @@ export function CourierFilterBar({
       inline={spaceField}
       onChange={onChange}
       active={activeCourierFilters(filter, t, {
-        originRegions,
-        destinationRegions,
+        fromSystemName,
+        toSystemName,
+        regionNames,
         spaceKinds,
       })}
       resultCount={resultCount}
@@ -255,25 +252,43 @@ export function CourierFilterBar({
     >
       {(draft, setDraft, surface) => (
         <>
-          <RegionFilterField
-            label={t('contractSearch.originRegionLabel')}
-            value={draft.originRegionId}
-            options={originRegions}
-            onChange={(originRegionId) => setDraft({ ...draft, originRegionId })}
-            shortcut={myRegionShortcut({
-              t,
-              state: myRegion,
-              pending: myRegionPending,
-              options: originRegions,
-              onResolve: onResolveMyRegion,
-            })}
+          <SystemField
+            label={t('contractSearch.fromSystemLabel')}
+            value={draft.fromSystemId}
+            shownValue={draft.fromSystemId ?? currentSystemId}
+            placeholder={t('contractSearch.currentSystem')}
+            clearLabel={t('contractSearch.useCurrentSystem')}
+            onChange={(fromSystemId) => setDraft({ ...draft, fromSystemId })}
           />
-          <RegionFilterField
-            label={t('contractSearch.destinationRegionLabel')}
-            value={draft.destinationRegionId}
-            options={destinationRegions}
-            onChange={(destinationRegionId) => setDraft({ ...draft, destinationRegionId })}
+          <RangeField
+            label={t('contractSearch.pickupRangeLabel')}
+            value={draft.maxPickupJumps}
+            defaultValue="any"
+            onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
           />
+          <SystemField
+            label={t('contractSearch.toSystemLabel')}
+            value={draft.toSystemId}
+            shownValue={draft.toSystemId}
+            placeholder={t('contractSearch.allSystems')}
+            clearLabel={t('contractSearch.allSystems')}
+            onChange={(toSystemId) =>
+              setDraft({
+                ...draft,
+                toSystemId,
+                maxDeliveryJumps: toSystemId === null ? 'system' : draft.maxDeliveryJumps,
+              })
+            }
+          />
+          {draft.toSystemId !== null && (
+            <RangeField
+              label={t('contractSearch.deliveryRangeLabel')}
+              value={draft.maxDeliveryJumps}
+              defaultValue="system"
+              ranges={DELIVERY_RANGES}
+              onChange={(range) => setDraft({ ...draft, maxDeliveryJumps: range as DeliveryRange })}
+            />
+          )}
           {surface === 'sheet' && spaceField(draft, setDraft)}
           <IskFilterField
             label={t('contractSearch.minRewardLabel')}
@@ -298,12 +313,6 @@ export function CourierFilterBar({
             value={draft.minDays}
             width="w-24"
             onChange={(minDays) => setDraft({ ...draft, minDays })}
-          />
-          <NumericFilterField
-            label={t('contractSearch.maxPickupJumpsLabel')}
-            value={draft.maxPickupJumps}
-            width="w-24"
-            onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
           />
           <RoutePreferenceField value={preference} onChange={onPreferenceChange} />
           <FilterField captionInline label={t('contractSearch.overRateLabel')}>

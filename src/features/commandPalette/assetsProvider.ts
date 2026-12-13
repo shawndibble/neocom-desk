@@ -4,6 +4,7 @@ import { readCachedRows } from '@/esi/cache';
 import type { CharacterAsset } from '@/esi/endpoints';
 import { requiredScopesForEndpoints } from '@/esi/registry';
 import { KEY as ASSETS_KEY } from '@/features/assets/assets';
+import { assetsSearchHref } from '@/features/assets/assetsSearchHref';
 import { readCachedTypeNames } from '@/features/character/typeNames';
 import { rankedSearch } from '@/lib/rankedSearch';
 import { GROUP_LIMIT, type PaletteProvider, type PaletteResult } from './types';
@@ -54,16 +55,6 @@ export function buildPaletteAssets(
       holders: all,
     };
   });
-}
-
-export function assetsHref(
-  name: string,
-  holderIds: readonly number[],
-  activeCharacterId: number | null
-): string {
-  const params = new URLSearchParams({ q: name });
-  if (holderIds.some((id) => id !== activeCharacterId)) params.set('chars', 'all');
-  return `/assets/items?${params.toString()}`;
 }
 
 const ASSETS_SCOPES = requiredScopesForEndpoints(['getCharacterAssets']);
@@ -141,10 +132,9 @@ export function createAssetsProvider({
         hint: quantityHint(a.quantity),
         run: () =>
           navigate(
-            assetsHref(
+            assetsSearchHref(
               a.name,
-              a.holders.map((holder) => holder.characterId),
-              activeCharacterId
+              a.holders.some((holder) => holder.characterId !== activeCharacterId)
             )
           ),
       })),

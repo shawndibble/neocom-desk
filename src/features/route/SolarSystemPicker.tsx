@@ -10,7 +10,13 @@ import {
 } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { useRetryFocus } from '@/lib/useRetryFocus';
-import { suggestionOptionClassName, tappableRowClassName } from '@/components/ui/controlStyles';
+import {
+  fieldBaseClassName,
+  fieldSizeClassName,
+  suggestionOptionClassName,
+  tappableRowClassName,
+} from '@/components/ui/controlStyles';
+import * as Icon from '@/components/ui/icons';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { useCombobox } from '@/lib/useCombobox';
 import type { PickedStation } from '@/features/places/placeSearch';
@@ -34,6 +40,9 @@ export interface SolarSystemPickerProps {
   showSecurity?: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
   places?: boolean;
+  field?: boolean;
+  active?: boolean;
+  className?: string;
 }
 
 export function SolarSystemPicker({
@@ -49,6 +58,9 @@ export function SolarSystemPicker({
   showSecurity = false,
   triggerRef,
   places = false,
+  field = false,
+  active,
+  className,
 }: SolarSystemPickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -93,14 +105,37 @@ export function SolarSystemPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          ref={triggerRef}
-          disabled={disabled}
-          aria-label={ariaLabel}
-          className="max-w-full min-w-0 whitespace-nowrap"
-        >
-          <span className="truncate">{shown}</span>
-        </Button>
+        {field ? (
+          <button
+            type="button"
+            ref={triggerRef}
+            disabled={disabled}
+            aria-label={typeof shown === 'string' ? `${ariaLabel}: ${shown}` : ariaLabel}
+            data-active={active || undefined}
+            className={cx(
+              fieldBaseClassName,
+              fieldSizeClassName.md,
+              'flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap data-[active]:border-accent',
+              className
+            )}
+          >
+            <span className="min-w-0 truncate">{shown}</span>
+            <Icon.Expanded
+              aria-hidden="true"
+              size={Icon.ICON_SIZE.md}
+              className="shrink-0 text-text-dim"
+            />
+          </button>
+        ) : (
+          <Button
+            ref={triggerRef}
+            disabled={disabled}
+            aria-label={ariaLabel}
+            className={cx('max-w-full min-w-0 whitespace-nowrap', className)}
+          >
+            <span className="truncate">{shown}</span>
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={ariaLabel} className="w-72 p-2">
         <div ref={bodyRef} tabIndex={-1} className="flex flex-col gap-2 focus:outline-none">
