@@ -33,6 +33,7 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { industryTabHref } from '@/features/industry/industryTabs';
+import { assetsSearchHref } from '@/features/assets/assetsSearchHref';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { orderBookFailedOffline } from '@/features/market/orderBookView';
@@ -806,6 +807,13 @@ export function Market() {
                                 ? t('industry.contextMenu.noBlueprintOptions')
                                 : t('industry.contextMenu.buildPlan')}
                           </DropdownMenuItem>
+                          {activeCharacterId !== null && (
+                            <DropdownMenuItem
+                              onSelect={() => navigate(assetsSearchHref(selectedItem.name, true))}
+                            >
+                              {t('market.itemDetail.findInAssets')}
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </span>
