@@ -86,3 +86,7 @@ export function colonyTemplate(
     R: routes,
   };
 }
+
+export function colonyTemplateJson(template: ColonyTemplate): string {
+  return JSON.stringify(template).replace(/(?<="(?:Diam|La|Lo)":)\d+(?=[,}])/g, '$&.0');
+}
