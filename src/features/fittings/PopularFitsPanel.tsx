@@ -95,6 +95,9 @@ const ROW_ESTIMATE = 104;
 
 const rowKey = (row: PanelRow) => row.key;
 
+const completeSell = (price: FitSellPrice | undefined) =>
+  price && !price.partial ? price.sell : null;
+
 const unusableOf = (verdict: FitSkillVerdict | undefined) =>
   verdict?.kind === 'missing' ? verdict.unusableTypeIds : undefined;
 
@@ -127,26 +130,29 @@ export function PopularFitsPanel({
           ),
     [lossFits]
   );
-  const { prices: lossPrices } = useFitSellPrices(lossItems, sources.hubPrices);
+  const { hub, prices: lossPrices } = useFitSellPrices(lossItems, sources.hubPrices);
   const rows = useMemo(
     (): PanelRow[] => [
-      ...(lossFits ?? []).map((fit, index): PanelRow => ({
-        key: `loss:${fit.key}`,
-        source: 'loss',
-        fit,
-        rank: index + 1,
-        price: lossPrices.get(fit.key),
-        newest: fit.lastSeen === null ? null : Date.parse(fit.lastSeen),
-        seen: fit.count,
-        isk: lossPrices.get(fit.key)?.sell ?? null,
-      })),
+      ...(lossFits ?? []).map((fit, index): PanelRow => {
+        const price = lossPrices.get(fit.key);
+        return {
+          key: `loss:${fit.key}`,
+          source: 'loss',
+          fit,
+          rank: index + 1,
+          price,
+          newest: fit.lastSeen === null ? null : Date.parse(fit.lastSeen),
+          seen: fit.count,
+          isk: completeSell(price),
+        };
+      }),
       ...(guideRows ?? []).map((row): PanelRow => ({
         key: `guide:${row.fit.id}`,
         source: 'guide',
         guide: row,
         newest: row.fit.dateAdded,
         seen: row.sighting?.count ?? 0,
-        isk: row.price?.sell ?? null,
+        isk: completeSell(row.price),
       })),
     ],
     [lossFits, lossPrices, guideRows]
@@ -240,7 +246,7 @@ export function PopularFitsPanel({
         shared={shared}
         fit={row.fit}
         price={row.price}
-        hub={guides.hub.systemName}
+        hub={hub.systemName}
         now={now}
         disabled={busy}
         onOpen={() =>
@@ -254,7 +260,7 @@ export function PopularFitsPanel({
         shared={shared}
         guide={row.guide}
         now={now}
-        hub={guides.hub.systemName}
+        hub={hub.systemName}
         disabled={busy || guides.loading}
         onOpen={() => void guides.load(row.guide.fit, onOpen)}
       />

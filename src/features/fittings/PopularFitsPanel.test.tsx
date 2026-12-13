@@ -173,6 +173,8 @@ const priceBeside = (
 };
 
 describe('PopularFitsPanel', () => {
+  afterEach(() => useMarketHub.setState({ value: 'jita' }));
+
   it('lists each fit with its count, last seen and price, and opens one', async () => {
     const lastSeen = new Date(Date.now() - 3 * 86_400_000).toISOString();
     const onOpen = renderPanel({
@@ -220,7 +222,53 @@ describe('PopularFitsPanel', () => {
       expect.objectContaining({ id: 'amarr' }),
       [100, 500, 626, 900]
     );
-    useMarketHub.setState({ value: 'jita' });
+  });
+
+  it('sorts loss fits by hub price under Cheapest, a partial total last', async () => {
+    const user = userEvent.setup();
+    const hubPrices: PopularFitsSources['hubPrices'] = () =>
+      Promise.resolve(
+        new Map(
+          [
+            [626, 1_000_000],
+            [100, 9_000_000],
+            [200, 2_000_000],
+          ].map(([typeId, sellMin]) => [typeId, { sellMin, buyMax: null }])
+        )
+      );
+    const only = (typeId: number) => ({
+      ...fit('x', 1).parts,
+      modules: [{ slot: 'high' as const, slotIndex: 0, typeId, state: 'active' as const }],
+      drones: [],
+    });
+    render(
+      <PopularFitsPanel
+        shipTypeId={626}
+        hullName="Vexor"
+        onOpen={vi.fn()}
+        sources={sources({
+          popularFits: () =>
+            Promise.resolve({
+              ok: true,
+              fits: [
+                fit('dear', 3, { parts: only(100) }),
+                fit('partial', 2, { parts: only(300) }),
+                fit('cheap', 1, { parts: only(200) }),
+              ],
+            }),
+          hubPrices,
+        })}
+      />
+    );
+    await screen.findByText('3M');
+    await user.click(screen.getByRole('combobox', { name: 'Sort' }));
+    await user.click(screen.getByRole('option', { name: 'Cheapest' }));
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows.map((text) => /\d+ loss(es)?/.exec(text ?? '')?.[0])).toEqual([
+      '1 loss',
+      '3 losses',
+      '2 losses',
+    ]);
   });
 
   it('opens from a click anywhere on the card, a module icon included, with a mouse', async () => {

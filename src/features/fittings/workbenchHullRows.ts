@@ -19,7 +19,6 @@ import {
   type WorkbenchSighting,
 } from '@/engine/fittings/workbenchSightings';
 import { loadItemNameMap } from '@/features/skills/typeCatalog';
-import type { TradeHub } from '@/market/hubs';
 import { useAsyncLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { getHubPrices } from '@/market/prices';
 import { loadFittingSlots, loadGameTypeNames, loadShipTree } from '@/sde/loadSde';
@@ -139,33 +138,30 @@ export async function checkWorkbenchFits(
 const NO_CHECKS: ReadonlyMap<string, WorkbenchFitCheck> = new Map();
 const NO_SIGHTINGS: ReadonlyMap<string, WorkbenchSighting> = new Map();
 
-type Ask<K, T> = (sources: WorkbenchHullSources, key: K, cancelled: () => boolean) => Promise<T>;
-
-function useAnswer<K, T>(sources: WorkbenchHullSources, key: K | null, ask: Ask<K, T>): T | null {
-  const [answer, setAnswer] = useState<{ key: K; value: T } | null>(null);
+function useWorkbenchChecks(
+  sources: WorkbenchHullSources,
+  fits: readonly WorkbenchFit[] | null
+): ReadonlyMap<string, WorkbenchFitCheck> | null {
+  const [answer, setAnswer] = useState<{
+    fits: readonly WorkbenchFit[];
+    checks: ReadonlyMap<string, WorkbenchFitCheck>;
+  } | null>(null);
   useEffect(() => {
-    if (key === null) return;
+    if (fits === null) return;
     let cancelled = false;
-    void ask(sources, key, () => cancelled).then((value) => {
-      if (!cancelled) setAnswer({ key, value });
-    });
+    void sources
+      .gameData()
+      .then((data) => checkWorkbenchFits(fits, data, () => cancelled))
+      .catch(() => NO_CHECKS)
+      .then((checks) => {
+        if (!cancelled) setAnswer({ fits, checks: checks ?? NO_CHECKS });
+      });
     return () => {
       cancelled = true;
     };
-  }, [sources, key, ask]);
-  return answer !== null && answer.key === key ? answer.value : null;
+  }, [sources, fits]);
+  return answer !== null && answer.fits === fits ? answer.checks : null;
 }
-
-const askChecks: Ask<readonly WorkbenchFit[], ReadonlyMap<string, WorkbenchFitCheck>> = (
-  sources,
-  fits,
-  cancelled
-) =>
-  sources
-    .gameData()
-    .then((data) => checkWorkbenchFits(fits, data, cancelled))
-    .catch(() => NO_CHECKS)
-    .then((checks) => checks ?? NO_CHECKS);
 
 export interface WorkbenchRow {
   fit: WorkbenchFit;
@@ -183,7 +179,6 @@ export interface WorkbenchHullRows {
   moduleTypeIds: readonly number[] | null;
   outOfDateCount: number;
   allOutOfDate: boolean;
-  hub: TradeHub;
   loading: boolean;
   load: (fit: WorkbenchFit, onOpen: (loaded: LoadedFitting) => void) => Promise<void>;
 }
@@ -195,7 +190,7 @@ export function useWorkbenchHullRows(
   const loadFits = useCallback(() => sources.workbenchFits(shipTypeId), [sources, shipTypeId]);
   const stored = useAsyncLoad(loadFits).data ?? null;
   const fits = stored?.ok ? stored.fits : null;
-  const checks = useAnswer(sources, fits, askChecks);
+  const checks = useWorkbenchChecks(sources, fits);
   const loadPopular = useCallback(
     () =>
       sources
@@ -237,7 +232,7 @@ export function useWorkbenchHullRows(
       listedChecks === null ? null : new Map(listedChecks.map(([id, check]) => [id, check.items])),
     [listedChecks]
   );
-  const { hub, prices: priceById } = useFitSellPrices(items, sources.hubPrices);
+  const { prices: priceById } = useFitSellPrices(items, sources.hubPrices);
 
   const moduleTypeIds = useMemo(() => {
     if (listedChecks === null) return null;
@@ -293,7 +288,6 @@ export function useWorkbenchHullRows(
     moduleTypeIds,
     outOfDateCount: outOfDate.length,
     allOutOfDate: outOfDate.length > 0 && current.length === 0,
-    hub,
     loading: loadingId !== null,
     load,
   };

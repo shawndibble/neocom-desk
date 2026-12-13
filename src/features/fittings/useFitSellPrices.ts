@@ -20,7 +20,7 @@ export function useFitSellPrices(
   items: ReadonlyMap<string, ItemCounts> | null,
   hubPrices: HubPriceLoader
 ): { hub: TradeHub; prices: ReadonlyMap<string, FitSellPrice> } {
-  const { hubId } = useHubFor('fittings');
+  const { hubId, hydrated } = useHubFor('fittings');
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const percent = usePricePercentFor('fittings');
 
@@ -32,7 +32,8 @@ export function useFitSellPrices(
   const load = useCallback(() => hubPrices(hub, typeIds), [hubPrices, hub, typeIds]);
   const loaded = useKeyedLoad(
     typeIds.length === 0 ? null : `${hub.id}:${typeIds.join(',')}`,
-    load
+    load,
+    !hydrated
   ).data;
 
   const prices = useMemo(() => {
