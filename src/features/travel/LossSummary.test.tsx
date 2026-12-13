@@ -4,6 +4,7 @@ import '@/i18n';
 import { LossSummary } from './LossSummary';
 import { useMarketHub } from '@/features/market/hub';
 import type { KillmailDetail } from '@/lib/zkillboard';
+import { getTradeHub } from '@/market/hubs';
 
 const prices = vi.hoisted(() => vi.fn());
 
@@ -33,5 +34,18 @@ describe('LossSummary', () => {
     useMarketHub.setState({ value: 'hek' });
     await screen.findByText('What it cost, at Jita buy-now prices');
     expect(prices).toHaveBeenCalledTimes(1);
+  });
+
+  it('prices at the hub and Price Percent a caller passes', async () => {
+    render(
+      <LossSummary
+        detail={detail}
+        zkbValue={null}
+        pricing={{ hub: getTradeHub('amarr')!, percent: 50 }}
+      />
+    );
+    expect(await screen.findByText('What it cost, at Amarr buy-now prices')).toBeTruthy();
+    expect(prices.mock.calls[0][0].id).toBe('amarr');
+    expect(screen.getAllByText('500,000').length).toBeGreaterThan(0);
   });
 });

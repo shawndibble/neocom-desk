@@ -40,6 +40,7 @@ const item = (typeId: number, flag: number, destroyed = 1): Item => ({
 });
 const loss = (killmailId: number, items: Item[], time: string | null = null): HullLoss => ({
   killmailId,
+  hash: `h${killmailId}`,
   time,
   victim: { ship_type_id: HULL, items },
 });

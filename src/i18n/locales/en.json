@@ -752,6 +752,13 @@
       "losses_one": "{{count}} loss",
       "losses_other": "{{count}} losses",
       "lastSeen": "last seen {{age}}",
+      "killmail": {
+        "title": "Killmail",
+        "position": "{{n}} of {{count}}",
+        "newer": "Newer loss",
+        "older": "Older loss",
+        "zkill": "View on zKillboard"
+      },
       "price": "<isk/> ISK",
       "pricePartial": "≥ <isk/> ISK",
       "unpriced_one": "{{count}} item has no sell order at {{hub}}",

@@ -7,17 +7,20 @@ const MIN_FITTED_MODULES = 3;
 
 export interface HullLoss {
   killmailId: number;
+  hash: string;
   time: string | null;
   victim: KillmailVictim;
 }
 
 type ResolvedParts = Extract<LoadParts, { hullTypeId: number }>;
 
+export type KillmailRef = Pick<HullLoss, 'killmailId' | 'hash'>;
+
 export interface PopularFit {
   key: string;
   count: number;
   lastSeen: string | null;
-  killmailIds: number[];
+  killmails: KillmailRef[];
   parts: ResolvedParts;
 }
 
@@ -54,7 +57,7 @@ export function groupPopularFits(
     key,
     count: group.losses.length,
     lastSeen: group.losses.find((loss) => loss.time !== null)?.time ?? null,
-    killmailIds: group.losses.map((loss) => loss.killmailId),
+    killmails: group.losses.map(({ killmailId, hash }) => ({ killmailId, hash })),
     parts: group.parts,
   }));
   return fits.sort((a, b) => b.count - a.count);

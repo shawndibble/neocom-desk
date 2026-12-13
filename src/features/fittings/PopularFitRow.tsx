@@ -13,6 +13,7 @@ interface PopularFitRowProps {
   source: FitSource;
   title: string;
   meta?: ReactNode;
+  action?: ReactNode;
   price?: ReactNode;
   verdict?: ReactNode;
   details?: ReactNode;
@@ -28,6 +29,7 @@ export function PopularFitRow({
   source,
   title,
   meta,
+  action,
   price,
   verdict,
   details,
@@ -57,17 +59,20 @@ export function PopularFitRow({
     >
       <div className="-mx-1 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/50 px-1 pt-1 pb-2">
         <Pill className="w-12 shrink-0 justify-center">{t(`fittings.popular.tag.${source}`)}</Pill>
-        <p className="-mx-1 min-w-0 flex-1 basis-40 truncate px-1 text-sm">
-          <button
-            type="button"
-            aria-disabled={disabled || undefined}
-            onClick={disabled ? undefined : onOpen}
-            className={entityLinkClassName(disabledClassName)}
-          >
-            {title}
-          </button>
-          <span className="text-text-dim">{meta}</span>
-        </p>
+        <div className="flex min-w-0 flex-1 basis-40 items-baseline gap-1 text-sm">
+          <p className="-mx-1 min-w-0 truncate px-1">
+            <button
+              type="button"
+              aria-disabled={disabled || undefined}
+              onClick={disabled ? undefined : onOpen}
+              className={entityLinkClassName(disabledClassName)}
+            >
+              {title}
+            </button>
+            <span className="text-text-dim">{meta}</span>
+          </p>
+          {action}
+        </div>
         {price !== undefined && (
           <span className="shrink-0 text-sm text-text tabular-nums">{price}</span>
         )}

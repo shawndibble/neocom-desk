@@ -46,7 +46,16 @@ describe('loadPopularFits', () => {
     expect(getKillmailMock).toHaveBeenCalledWith(1, 'a');
     expect(result).toMatchObject({
       ok: true,
-      fits: [{ count: 2, lastSeen: '2026-09-02T00:00:00Z', killmailIds: [2, 1] }],
+      fits: [
+        {
+          count: 2,
+          lastSeen: '2026-09-02T00:00:00Z',
+          killmails: [
+            { killmailId: 2, hash: 'b' },
+            { killmailId: 1, hash: 'a' },
+          ],
+        },
+      ],
     });
   });
 

@@ -38,10 +38,11 @@ const FIT_B: Item[] = [item(300, 11), item(300, 12), item(300, 13)];
 function loss(
   killmailId: number,
   items: Item[],
-  extra: Partial<Omit<HullLoss, 'killmailId' | 'victim'>> = {}
+  extra: Partial<Omit<HullLoss, 'killmailId' | 'hash' | 'victim'>> = {}
 ): HullLoss {
   return {
     killmailId,
+    hash: `h${killmailId}`,
     time: null,
     ...extra,
     victim: { ship_type_id: HULL, items },
@@ -54,10 +55,11 @@ describe('groupPopularFits', () => {
       [loss(1, FIT_A), loss(2, FIT_B), loss(3, FIT_A), loss(4, FIT_A)],
       SLOTS
     );
-    expect(fits.map((fit) => [fit.count, fit.killmailIds])).toEqual([
+    expect(fits.map((fit) => [fit.count, fit.killmails.map((k) => k.killmailId)])).toEqual([
       [3, [4, 3, 1]],
       [1, [2]],
     ]);
+    expect(fits[1].killmails).toEqual([{ killmailId: 2, hash: 'h2' }]);
   });
 
   it('ignores charges, cargo and the drone bay, and which slot a module sat in', () => {
@@ -88,7 +90,7 @@ describe('groupPopularFits', () => {
       ],
       SLOTS
     );
-    expect(fits.map((fit) => fit.killmailIds[0])).toEqual([5, 10]);
+    expect(fits.map((fit) => fit.killmails[0].killmailId)).toEqual([5, 10]);
     expect(fits[0].lastSeen).toBe('2026-09-20T00:00:00Z');
   });
 
