@@ -30,6 +30,7 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [vetting-zkill](vetting-zkill/README.md) | Request (no issue yet) | Not chosen yet: Kill history as a seventh Data we read source; three flags (Killed our members, Lost a ship to our members, Flew with the watchlist); empty and could-not-run states; consent row |
 | [plan-setup-sidebar](plan-setup-sidebar/README.md) | Owner request (no issue) | Chosen by Shawn (2026-12-03): Edit setup opens the Build Plan setup in a right SlideOver (Build at, Reactions at, Prices) instead of folding open in the hero; closed strip unchanged. Built without the "New plans start with these." line (decision `20261203-154025`) |
 | [invention-planning](invention-planning/README.md) | Owner request (no issue yet) | Not chosen yet: a single-page Invention Plan (inputs, costs, decryptor ranked for building or selling, who invents, contract asks, Invention Runs log), a "Your Invention Plan" row in the Build Plan's Blueprint picker, a Plan column on Industry Jobs |
+| [srp-killmail](srp-killmail/README.md) | Owner request (no issue yet) | Not chosen yet: SRP band, doctrine marks and claim actions inside the one Killmail dialog |
 | [fleet-ops](fleet-ops/README.md) | Owner request (no issue yet) | Not chosen yet: a Fleets section (ops, sign-ups, waitlist, attendance, stats, public link) and how Calendar, Ctrl+K, Show Info, Community, Payouts, SRP, alerts and Settings change |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
