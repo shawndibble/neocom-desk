@@ -71,3 +71,43 @@ describe('skill override edits', () => {
     expect(withSkillLevel(set, 3300, null).levels).toEqual({});
   });
 });
+
+describe('applySkillOverrides with a Skill Plan', () => {
+  const plan = new Map([
+    [3300, 2],
+    [3301, 4],
+    [3302, 1],
+  ]);
+
+  it('counts a plan as an override', () => {
+    expect(hasSkillOverrides({ base: 'character', levels: {}, planId: 'p1' })).toBe(true);
+  });
+
+  it('raises skills to the planned level and never lowers a trained one', () => {
+    const planned = applySkillOverrides(
+      pilot,
+      { base: 'character', levels: {}, planId: 'p1' },
+      ALL,
+      plan
+    );
+    expect([...planned.skillLevels]).toEqual([
+      [3300, 4],
+      [3301, 4],
+      [3302, 1],
+    ]);
+    expect([...pilot.skillLevels]).toEqual([
+      [3300, 4],
+      [3301, 2],
+    ]);
+  });
+
+  it('lets a level set by hand win over the plan', () => {
+    const planned = applySkillOverrides(
+      pilot,
+      { base: 'character', levels: { 3301: 1 }, planId: 'p1' },
+      ALL,
+      plan
+    );
+    expect(planned.skillLevels.get(3301)).toBe(1);
+  });
+});

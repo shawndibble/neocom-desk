@@ -19,10 +19,12 @@ import type { DogmaAssetProgress } from './dogmaFittingEngine';
 import { useDamageProfileName, type DamageProfiles } from './damageProfiles';
 import { StatNote, StatFields } from './StatFacts';
 import { SkillOverridesControl } from './SkillOverridesControl';
+import { AppliedPlanLine } from './AppliedPlanLine';
+import type { PlanEntry } from '@/engine/types';
 import { StatsToolbar } from './StatsToolbar';
 import { type GapCharacter } from './useCharacterGaps';
 import { ProjectedEffectsPanel } from './ProjectedEffectsPanel';
-import { useOverheatAll, useProjectedSources } from './statsConditions';
+import { useAppliedPlan, useOverheatAll, useProjectedSources } from './statsConditions';
 import type { TargetProfiles } from './targetProfiles';
 import type { OverlayFitting } from './useOverlayFitting';
 import { AbyssalRunPlanner, AbyssalWeatherMeta, type WeatherCompare } from './AbyssalRunPlanner';
@@ -46,7 +48,7 @@ interface FittingStatsSectionsProps {
   overlay?: OverlayFitting;
   pilot?: {
     characterName: string | null;
-    missingSkills?: number;
+    missing?: readonly PlanEntry[];
     skillsUnknown?: boolean;
     notes?: ReactNode;
     missingSkillsChip?: ReactNode;
@@ -139,12 +141,24 @@ export function FittingStatsSections({
     statsWeatherTypeId === undefined ? sessionWeather : statsWeatherTypeId
   );
   const pilotWarnings = [
-    pilot?.missingSkills && t('fittings.stats.pilot.missing', { count: pilot.missingSkills }),
+    pilot?.missing?.length && t('fittings.stats.pilot.missing', { count: pilot.missing.length }),
     (pilot?.skillsUnknown || (stats && !skillsKnown)) && t('fittings.stats.pilot.skillsUnknown'),
   ].filter(Boolean);
+  const appliedPlan = useAppliedPlan();
+  const pilotPlan = pilot ? appliedPlan : null;
   const pilotValue =
-    pilotWarnings.length > 0 ? (
-      <span className="text-warning">{pilotWarnings.join(' · ')}</span>
+    pilotPlan || pilotWarnings.length > 0 ? (
+      <>
+        {pilotWarnings.length > 0 && (
+          <span className="text-warning">{pilotWarnings.join(' · ')}</span>
+        )}
+        {pilotPlan && pilotWarnings.length > 0 && ' · '}
+        {pilotPlan && (
+          <span className="text-accent">
+            {t('fittings.stats.pilot.afterPlan', { plan: pilotPlan.name })}
+          </span>
+        )}
+      </>
     ) : null;
   const situationValue = (
     <>
@@ -293,6 +307,7 @@ export function FittingStatsSections({
                     {implants}
                     <SkillOverridesControl />
                   </div>
+                  {pilot && <AppliedPlanLine missing={pilot.missing ?? []} />}
                   {implantsNote}
                 </div>
               )}

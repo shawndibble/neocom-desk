@@ -116,7 +116,7 @@ export function FittingStatsColumn({
             ? undefined
             : {
                 characterName: characterName ?? null,
-                missingSkills: gaps?.missing.length,
+                missing: gaps?.missing,
                 skillsUnknown: gaps?.unknown === true,
                 notes: showSkillsUnknown ? <SkillsUnknownNote /> : undefined,
                 missingSkillsChip: showMissingSkills ? (
