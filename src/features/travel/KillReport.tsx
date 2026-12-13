@@ -98,7 +98,7 @@ export function KillHero({
             <span className="block text-xl font-semibold text-text tabular-nums">{fitPrice}</span>
           </p>
         )}
-        <div className="text-right text-sm tabular-nums">
+        <div className="ml-auto text-right text-sm tabular-nums">
           {systemName !== undefined && (
             <p>
               <SystemLink systemId={detail.systemId!}>{systemName}</SystemLink>{' '}

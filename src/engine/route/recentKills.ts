@@ -73,7 +73,12 @@ export interface RecentKillView extends RecentKill, KillTags {}
 
 export const SHIP_AND_POD_WINDOW_MS = 15 * MINUTE_MS;
 
-export function groupVictimKills<T extends RecentKill>(kills: readonly T[]): [T, ...T[]][] {
+type VictimLoss = {
+  time: number;
+  victim?: { characterId: number | null; shipTypeId: number | null };
+};
+
+export function groupVictimKills<T extends VictimLoss>(kills: readonly T[]): [T, ...T[]][] {
   const isPod = (kill: T) => isPodTypeId(kill.victim?.shipTypeId);
   const shipOf = (pod: T): T | undefined => {
     const pilot = pod.victim?.characterId ?? null;

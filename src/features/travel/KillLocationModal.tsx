@@ -69,7 +69,7 @@ function useKillFacts(kill: RecentKillView, now: number): string {
 }
 
 const killButtonClassName = cx(
-  'flex w-full flex-wrap gap-x-3 gap-y-1 px-3 text-left',
+  'flex w-full flex-wrap gap-x-3 gap-y-1 pr-3 text-left',
   rowInteractiveClassName,
   focusRingInsetClassName
 );
@@ -125,7 +125,7 @@ function KillRow({
       <button
         type="button"
         onClick={() => openKillmail(first.killmailId)}
-        className={cx(killButtonClassName, 'items-start py-2')}
+        className={cx(killButtonClassName, 'items-start py-2 pl-3')}
       >
         {shipTypeId !== null ? (
           <TypeIcon typeId={shipTypeId} size={64} className="mt-0.5 size-9 shrink-0 rounded-xs" />

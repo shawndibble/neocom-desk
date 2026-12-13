@@ -5,6 +5,7 @@ import { ExternalLink } from '@/components/ui/ExternalLink';
 import { InlineError } from '@/components/ui/InlineError';
 import type { Fitting } from '@/engine/fittings/types';
 import type { KillItemGroup } from '@/engine/losses/killItems';
+import { isPodTypeId } from '@/engine/podTypes';
 import { cx } from '@/lib/cx';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useIsPhone } from '@/lib/useIsPhone';
@@ -52,7 +53,7 @@ export function KillmailDialog({
   const read = shown?.result;
   const stale = shown !== undefined && shown.of !== killmailId;
   const typeLabel = useTypeLabel();
-  const fitting = read?.ok ? read.fitting : null;
+  const fitting = read?.ok && !isPodTypeId(read.detail.victim.ship_type_id) ? read.fitting : null;
 
   return (
     <Modal

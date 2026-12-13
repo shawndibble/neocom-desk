@@ -111,6 +111,7 @@ Shared with `PublicInfoModal`'s Character tab (`src/components/PublicInfoModal.t
 
 - Fetches kills and losses in parallel, merges newest first by killmail id, keeps `PILOT_KILLMAIL_LIMIT = 25`. Either list failing fails the whole answer ("couldn't be loaded", warning tone) - kills alone would misstate the record. Empty: "zKillboard lists no recent kills or losses." Header link "More on zKillboard".
 - Row (button): Kill (green) / Loss (red), timestamp (user time-zone setting), ship icon + hull name, system name, "Victim: <name>" (for kills) or "Final blow: <name>" (for losses) - pilot, else corporation, else NPC's ship type -, total value (`formatIskCompact`). Phone: party text takes its own last line.
+- A pod loss sits indented under the same pilot's ship loss (`groupVictimKills`, `recentKills.ts`).
 - A row opens the Killmail dialog (`?info=killmail-<id>-<hash>`, `KillmailDialog.tsx`), which reads the killmail then: attackers, cost, fit and cargo, zKillboard link, Open in Fittings. Back returns to the profile.
 - Names (pilots, corps, systems) resolved in one batched `resolveNames` as rows load.
 

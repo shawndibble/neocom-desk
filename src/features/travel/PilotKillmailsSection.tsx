@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, LiveNote, TypeIcon, Spinner } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
+import { parseInstant } from '@/engine/esiInstant';
+import { groupVictimKills } from '@/engine/route/recentKills';
 import { resolveNames } from '@/features/character/names';
 import { cx } from '@/lib/cx';
 import { useHighlightParam } from '@/lib/useHighlightParam';
@@ -33,6 +35,18 @@ function nameIds(detail: KillmailDetail | null): number[] {
   }
   if (detail.systemId !== null) ids.push(detail.systemId);
   return ids;
+}
+
+function groupPods(entries: readonly PilotKillmail[]): [PilotKillmail, ...PilotKillmail[]][] {
+  const losses = entries.map((entry) => ({
+    entry,
+    time: parseInstant(entry.detail?.time ?? undefined) ?? Number.NaN,
+    victim: entry.detail?.victimParty ?? undefined,
+  }));
+  return groupVictimKills(losses).map(([head, ...pods]) => [
+    head.entry,
+    ...pods.map((pod) => pod.entry),
+  ]);
 }
 
 export function PilotKillmailsSection({
@@ -129,14 +143,19 @@ export function PilotKillmailsSection({
           aria-labelledby={headingId}
           className="divide-y divide-line border border-line"
         >
-          {entries.map((entry) => (
-            <KillmailRow
-              key={entry.killmailId}
-              entry={entry}
-              names={names}
-              typeLabel={typeLabel}
-              highlighted={entry.killmailId === highlightId}
-            />
+          {groupPods(entries).map(([ship, ...pods]) => (
+            <li key={ship.killmailId}>
+              {[ship, ...pods].map((entry) => (
+                <KillmailRow
+                  key={entry.killmailId}
+                  entry={entry}
+                  names={names}
+                  typeLabel={typeLabel}
+                  highlighted={entry.killmailId === highlightId}
+                  nested={entry !== ship}
+                />
+              ))}
+            </li>
           ))}
         </ul>
       )}
@@ -154,9 +173,10 @@ interface KillmailRowProps {
   names: ReadonlyMap<number, string>;
   typeLabel: TypeLabel | null;
   highlighted: boolean;
+  nested: boolean;
 }
 
-function KillmailRow({ entry, names, typeLabel, highlighted }: KillmailRowProps) {
+function KillmailRow({ entry, names, typeLabel, highlighted, nested }: KillmailRowProps) {
   const { detail } = entry;
   const { t } = useTranslation();
   const timeZone = useTimeZone();
@@ -178,12 +198,13 @@ function KillmailRow({ entry, names, typeLabel, highlighted }: KillmailRowProps)
   const time = detail?.time ? new Date(detail.time) : null;
 
   return (
-    <li data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
+    <div data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
       <button
         type="button"
         onClick={() => openKillmail(entry.killmailId, entry.hash)}
         className={cx(
-          'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5 text-left text-sm md:min-h-0',
+          'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-2.5 text-left text-sm md:min-h-0',
+          nested ? 'pl-8' : 'pl-2.5',
           rowInteractiveClassName,
           focusRingInsetClassName
         )}
@@ -220,6 +241,6 @@ function KillmailRow({ entry, names, typeLabel, highlighted }: KillmailRowProps)
           {entry.value === null ? dash : formatIskCompact(entry.value)}
         </span>
       </button>
-    </li>
+    </div>
   );
 }
