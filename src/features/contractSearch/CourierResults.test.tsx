@@ -665,6 +665,21 @@ describe('CourierResults To pickup column', () => {
     expect(document.querySelector('tr[data-row-key="200"]')).toBeNull();
   });
 
+  it('keeps hauls arriving within the Delivery Range of the To system', async () => {
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [AMARR_SYSTEM, 2],
+        [30000142, 9],
+      ]),
+    });
+    renderPickup(NO_LOCATION, `/?courier.to=${HERE}&courier.maxDelivery=3`);
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull());
+    expect(document.querySelector('tr[data-row-key="200"]')).toBeNull();
+    const calls = vi.mocked(localJumpDistances).mock.calls;
+    expect(calls.every(([origin]) => origin === HERE)).toBe(true);
+  });
+
   it('drops the system filters when searching the reverse lane', async () => {
     const user = userEvent.setup();
     vi.mocked(localJumpDistances).mockResolvedValue({

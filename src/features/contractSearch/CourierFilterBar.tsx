@@ -6,7 +6,6 @@ import {
   FilterChip,
   FilterField,
   IskInput,
-  SearchSelect,
   Select,
   SelectContent,
   SelectItem,
@@ -19,7 +18,6 @@ import type { SpaceKind } from '@/engine/space';
 import {
   activeCourierFilters,
   type CourierUiFilter,
-  type SystemOption,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { OVER_RATE_FILTERS, type OverRateFilter } from '@/features/contractSearch/overRateFilter';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
@@ -27,24 +25,28 @@ import { ROUTE_PREFERENCE_LABEL_KEYS, ROUTE_PREFERENCES } from '@/features/route
 import { SolarSystemPicker } from '@/features/route/SolarSystemPicker';
 import { useSystemName } from '@/features/route/useSolarSystems';
 
-function FromSystemField({
+function SystemField({
+  label,
   value,
-  currentSystemId,
+  shownValue,
+  placeholder,
+  clearLabel,
   onChange,
 }: {
+  label: string;
   value: number | null;
-  currentSystemId: number | null;
+  shownValue: number | null;
+  placeholder: string;
+  clearLabel: string;
   onChange: (systemId: number | null) => void;
 }) {
-  const { t } = useTranslation();
-  const label = t('contractSearch.fromSystemLabel');
   return (
     <FilterField captionInline label={label}>
       <SolarSystemPicker
-        value={value ?? currentSystemId}
+        value={shownValue}
         onChange={onChange}
         ariaLabel={label}
-        placeholder={t('contractSearch.currentSystem')}
+        placeholder={placeholder}
         field
         className="w-44"
         footer={(close) =>
@@ -56,7 +58,7 @@ function FromSystemField({
                 close();
               }}
             >
-              {t('contractSearch.useCurrentSystem')}
+              {clearLabel}
             </Button>
           )
         }
@@ -93,16 +95,19 @@ function NumericFilterField({
   label,
   value,
   width,
+  disabled = false,
   onChange,
 }: {
   label: string;
   value: string;
   width: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   return (
     <FilterField captionInline label={label}>
       <TextInput
+        disabled={disabled}
         type="number"
         inputMode="numeric"
         min={0}
@@ -147,7 +152,6 @@ interface CourierFilterBarProps {
   filter: CourierUiFilter;
   onChange: (filter: CourierUiFilter) => void;
   currentSystemId: number | null;
-  toSystems: SystemOption[];
   regionNames: ReadonlyMap<number, string>;
   spaceKinds: readonly SpaceKind[];
   preference: RoutePreferenceKind;
@@ -160,7 +164,6 @@ export function CourierFilterBar({
   filter,
   onChange,
   currentSystemId,
-  toSystems,
   regionNames,
   spaceKinds,
   preference,
@@ -170,7 +173,7 @@ export function CourierFilterBar({
 }: CourierFilterBarProps) {
   const { t } = useTranslation();
   const fromSystemName = useSystemName(filter.fromSystemId);
-  const toSystemLabel = t('contractSearch.toSystemLabel');
+  const toSystemName = useSystemName(filter.toSystemId);
   const spaceField = (draft: CourierUiFilter, setDraft: (next: CourierUiFilter) => void) =>
     spaceKinds.length > 0 && (
       <FilterField captionInline label={t('contractSearch.destinationSpaceLabel')} stretch={false}>
@@ -205,7 +208,7 @@ export function CourierFilterBar({
       onChange={onChange}
       active={activeCourierFilters(filter, t, {
         fromSystemName,
-        toSystems,
+        toSystemName,
         regionNames,
         spaceKinds,
       })}
@@ -224,28 +227,40 @@ export function CourierFilterBar({
     >
       {(draft, setDraft, surface) => (
         <>
-          <FromSystemField
+          <SystemField
+            label={t('contractSearch.fromSystemLabel')}
             value={draft.fromSystemId}
-            currentSystemId={currentSystemId}
+            shownValue={draft.fromSystemId ?? currentSystemId}
+            placeholder={t('contractSearch.currentSystem')}
+            clearLabel={t('contractSearch.useCurrentSystem')}
             onChange={(fromSystemId) => setDraft({ ...draft, fromSystemId })}
           />
-          <FilterField captionInline label={toSystemLabel}>
-            <SearchSelect
-              options={toSystems}
-              value={draft.toSystemId}
-              onChange={(toSystemId) => setDraft({ ...draft, toSystemId })}
-              allLabel={t('contractSearch.allSystems')}
-              searchPlaceholder={t('jumpRange.searchPlaceholder')}
-              noResultsLabel={t('jumpRange.noMatch')}
-              aria-label={toSystemLabel}
-              className="w-44"
-            />
-          </FilterField>
           <NumericFilterField
             label={t('contractSearch.pickupRangeLabel')}
             value={draft.maxPickupJumps}
             width="w-32"
             onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
+          />
+          <SystemField
+            label={t('contractSearch.toSystemLabel')}
+            value={draft.toSystemId}
+            shownValue={draft.toSystemId}
+            placeholder={t('contractSearch.allSystems')}
+            clearLabel={t('contractSearch.allSystems')}
+            onChange={(toSystemId) =>
+              setDraft({
+                ...draft,
+                toSystemId,
+                maxDeliveryJumps: toSystemId === null ? '' : draft.maxDeliveryJumps,
+              })
+            }
+          />
+          <NumericFilterField
+            label={t('contractSearch.deliveryRangeLabel')}
+            value={draft.maxDeliveryJumps}
+            width="w-32"
+            disabled={draft.toSystemId === null}
+            onChange={(maxDeliveryJumps) => setDraft({ ...draft, maxDeliveryJumps })}
           />
           {surface === 'sheet' && spaceField(draft, setDraft)}
           <IskFilterField

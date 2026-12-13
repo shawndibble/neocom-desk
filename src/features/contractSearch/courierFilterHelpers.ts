@@ -9,7 +9,6 @@ import {
 import type { JumpDistances } from '@/features/route/currentSystem';
 import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact, parseIskAmount } from '@/lib/isk';
-import { endpointSystemName } from '@/features/contractSearch/courierEndpointNames';
 
 export interface CourierUiFilter extends StoredCourierFilter {
   routeQuery: string;
@@ -24,15 +23,16 @@ export const DEFAULT_COURIER_UI_FILTER: CourierUiFilter = {
   destinationRegionId: null,
 };
 
-export function withinPickupJumps(
+export function withinJumps(
   rows: readonly CourierRouteRow[],
+  end: 'origin' | 'destination',
   distances: JumpDistances,
   maxJumps: number | null
 ): CourierRouteRow[] {
   if (maxJumps === null || distances.jumpsStatus !== 'ready') return [...rows];
   return rows.filter((row) => {
-    const count =
-      row.origin.systemId === null ? undefined : distances.jumps?.get(row.origin.systemId);
+    const { systemId } = row[end];
+    const count = systemId === null ? undefined : distances.jumps?.get(systemId);
     return count !== undefined && count <= maxJumps;
   });
 }
@@ -56,31 +56,17 @@ export function regionLabel(
   return regionNames.get(regionId) ?? `#${regionId}`;
 }
 
-export interface SystemOption {
-  id: number;
-  name: string;
-}
-
-export function destinationSystemOptions(rows: readonly CourierRouteRow[]): SystemOption[] {
-  const names = new Map<number, string>();
-  for (const { destination } of rows) {
-    if (destination.systemId !== null)
-      names.set(destination.systemId, endpointSystemName(destination));
-  }
-  return [...names].map(([id, name]) => ({ id, name }));
-}
-
 export function activeCourierFilters(
   filter: CourierUiFilter,
   t: TFunction,
   {
     fromSystemName,
-    toSystems,
+    toSystemName,
     regionNames,
     spaceKinds,
   }: {
     fromSystemName: string | null;
-    toSystems: readonly SystemOption[];
+    toSystemName: string | null;
     regionNames: ReadonlyMap<number, string>;
     spaceKinds: readonly SpaceKind[];
   }
@@ -92,19 +78,23 @@ export function activeCourierFilters(
       value: fromSystemName ?? `#${filter.fromSystemId}`,
       clear: (value) => ({ ...value, fromSystemId: null }),
     });
-  if (filter.toSystemId !== null)
-    active.push({
-      label: t('contractSearch.toSystemLabel'),
-      value:
-        toSystems.find((option) => option.id === filter.toSystemId)?.name ??
-        `#${filter.toSystemId}`,
-      clear: (value) => ({ ...value, toSystemId: null }),
-    });
   if (filter.maxPickupJumps.trim() !== '')
     active.push({
       label: t('contractSearch.pickupRangeLabel'),
       value: boundText(filter.maxPickupJumps, formatCount),
       clear: (value) => ({ ...value, maxPickupJumps: '' }),
+    });
+  if (filter.toSystemId !== null)
+    active.push({
+      label: t('contractSearch.toSystemLabel'),
+      value: toSystemName ?? `#${filter.toSystemId}`,
+      clear: (value) => ({ ...value, toSystemId: null, maxDeliveryJumps: '' }),
+    });
+  if (filter.toSystemId !== null && filter.maxDeliveryJumps.trim() !== '')
+    active.push({
+      label: t('contractSearch.deliveryRangeLabel'),
+      value: boundText(filter.maxDeliveryJumps, formatCount),
+      clear: (value) => ({ ...value, maxDeliveryJumps: '' }),
     });
   if (filter.originRegionId !== null)
     active.push({

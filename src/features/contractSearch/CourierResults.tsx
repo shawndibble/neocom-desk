@@ -5,12 +5,11 @@ import * as Icon from '@/components/ui/icons';
 import { CourierFilterBar } from '@/features/contractSearch/CourierFilterBar';
 import {
   DEFAULT_COURIER_UI_FILTER,
-  destinationSystemOptions,
   narrowsSpace,
   offeredSpaceKinds,
   regionLabel,
   type CourierUiFilter,
-  withinPickupJumps,
+  withinJumps,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { JumpsLink } from '@/features/route/JumpsLink';
 import {
@@ -129,6 +128,7 @@ const COURIER_FILTER_PARAMS = {
   'courier.maxVolume': textParam(),
   'courier.minDays': textParam(),
   'courier.maxPickup': textParam(),
+  'courier.maxDelivery': textParam(),
   'courier.pref': optionalEnumParam(ROUTE_PREFERENCES),
 };
 const COURIER_SORT = { columnId: 'iskPerJump', direction: 'desc' } as const;
@@ -147,6 +147,7 @@ function rememberedParams(stored: StoredCourierFilter): Partial<CourierFilterPar
     'courier.maxVolume': stored.maxVolume,
     'courier.minDays': stored.minDays,
     'courier.maxPickup': stored.maxPickupJumps,
+    'courier.maxDelivery': stored.maxDeliveryJumps,
   };
 }
 
@@ -164,6 +165,8 @@ function storedPatch(patch: Partial<CourierFilterParams>): Partial<StoredCourier
   if (patch['courier.maxVolume'] !== undefined) result.maxVolume = patch['courier.maxVolume'];
   if (patch['courier.minDays'] !== undefined) result.minDays = patch['courier.minDays'];
   if (patch['courier.maxPickup'] !== undefined) result.maxPickupJumps = patch['courier.maxPickup'];
+  if (patch['courier.maxDelivery'] !== undefined)
+    result.maxDeliveryJumps = patch['courier.maxDelivery'];
   return result;
 }
 
@@ -332,6 +335,7 @@ export function CourierResults({
       maxVolume: params['courier.maxVolume'],
       minDays: params['courier.minDays'],
       maxPickupJumps: params['courier.maxPickup'],
+      maxDeliveryJumps: params['courier.maxDelivery'],
     }),
     [params]
   );
@@ -357,7 +361,15 @@ export function CourierResults({
     [clickedRow, rows]
   );
 
-  const toSystems = useMemo(() => destinationSystemOptions(rows), [rows]);
+  const toSystemId = uiFilter.toSystemId;
+  const maxDeliveryJumps = parseNumeric(uiFilter.maxDeliveryJumps);
+  const deliveryOriginId = maxDeliveryJumps !== null && maxDeliveryJumps > 0 ? toSystemId : null;
+  const deliveryOrigin = useMemo(
+    () => ({ systemId: deliveryOriginId, loaded: true }),
+    [deliveryOriginId]
+  );
+  const delivery = useJumpDistances(deliveryOrigin, routeQuery);
+  const deliveryRanged = delivery.jumpsStatus === 'ready';
   const spaceKinds = useMemo(() => offeredSpaceKinds(rows), [rows]);
 
   const filter = useMemo<CourierContractFilter>(
@@ -365,7 +377,7 @@ export function CourierResults({
       routeQuery: uiFilter.routeQuery,
       originRegionId: uiFilter.originRegionId,
       destinationRegionId: uiFilter.destinationRegionId,
-      destinationSystemId: uiFilter.toSystemId,
+      destinationSystemId: deliveryRanged ? null : uiFilter.toSystemId,
       destinationSpace: narrowsSpace(uiFilter.destinationSpace, spaceKinds)
         ? uiFilter.destinationSpace
         : null,
@@ -374,7 +386,7 @@ export function CourierResults({
       maxVolume: parseNumeric(uiFilter.maxVolume),
       minDaysToComplete: parseNumeric(uiFilter.minDays),
     }),
-    [uiFilter, spaceKinds]
+    [uiFilter, spaceKinds, deliveryRanged]
   );
 
   const maxPickupJumps = parseNumeric(uiFilter.maxPickupJumps);
@@ -386,12 +398,18 @@ export function CourierResults({
 
   const matchingRows = useMemo(
     () =>
-      withinPickupJumps(
-        narrowToCompletable(filterCourierContracts(rows, filter)),
-        pickup,
-        maxPickupJumps
+      withinJumps(
+        withinJumps(
+          narrowToCompletable(filterCourierContracts(rows, filter)),
+          'origin',
+          pickup,
+          maxPickupJumps
+        ),
+        'destination',
+        delivery,
+        maxDeliveryJumps
       ),
-    [rows, filter, narrowToCompletable, pickup, maxPickupJumps]
+    [rows, filter, narrowToCompletable, pickup, maxPickupJumps, delivery, maxDeliveryJumps]
   );
   const jumps = useJumpCounts(rows, routeQuery);
   const visibleColumns = useVisibleCourierColumns((state) => state.value);
@@ -481,6 +499,7 @@ export function CourierResults({
       'courier.maxVolume': next.maxVolume,
       'courier.minDays': next.minDays,
       'courier.maxPickup': next.maxPickupJumps,
+      'courier.maxDelivery': next.maxDeliveryJumps,
     });
   }
 
@@ -495,6 +514,7 @@ export function CourierResults({
       fromSystemId: null,
       toSystemId: null,
       maxPickupJumps: '',
+      maxDeliveryJumps: '',
       originRegionId: row.destination.regionId,
       destinationRegionId: row.origin.regionId,
     });
@@ -790,7 +810,6 @@ export function CourierResults({
         filter={uiFilter}
         onChange={changeFilter}
         currentSystemId={currentSystem.systemId}
-        toSystems={toSystems}
         regionNames={regionNames}
         spaceKinds={spaceKinds}
         resultCount={displayRows.length}

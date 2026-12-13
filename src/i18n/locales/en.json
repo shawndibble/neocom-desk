@@ -18629,6 +18629,7 @@
     "pickupJumpsUnavailableHint": "No stargate route from the From system to this pickup.",
     "pickupJumpsUnplacedHint": "We can't place this pickup, so we can't count the jumps to it.",
     "pickupRangeLabel": "Pickup Range",
+    "deliveryRangeLabel": "Delivery Range",
     "fromSystemLabel": "From system",
     "toSystemLabel": "To system",
     "allSystems": "All systems",

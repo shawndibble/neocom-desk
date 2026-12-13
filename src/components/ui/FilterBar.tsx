@@ -281,7 +281,10 @@ function CollapsibleFilterRow<T>({
       <Collapse open={open} id={groupId} className="pt-2">
         <div
           ref={boxRef}
-          className="flex flex-wrap items-center gap-2 rounded-xs border border-line bg-panel-2 p-2"
+          className={cx(
+            'flex flex-wrap gap-2 rounded-xs border border-line bg-panel-2 p-2',
+            ROW_ALIGN_CLASS[rowAlign]
+          )}
           aria-label={title ?? t('filters.title')}
           role="group"
         >
@@ -316,7 +319,10 @@ function FilterPopover<T>({
         <PopoverContent
           align="end"
           aria-label={title ?? t('filters.title')}
-          className="flex w-max max-w-[min(28rem,calc(100vw-2rem))] flex-wrap items-center gap-2 p-2 lg:max-w-[min(44rem,calc(100vw-2rem))]"
+          className={cx(
+            'flex w-max max-w-[min(28rem,calc(100vw-2rem))] flex-wrap gap-2 p-2 lg:max-w-[min(44rem,calc(100vw-2rem))]',
+            ROW_ALIGN_CLASS[rowAlign]
+          )}
         >
           {children(value, onChange, 'box')}
           <ClearAllButton value={value} onChange={onChange} active={active} />

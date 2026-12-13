@@ -19,6 +19,7 @@ const NARROWED: StoredCourierFilter = {
   maxVolume: '5000',
   minDays: '2',
   maxPickupJumps: '5',
+  maxDeliveryJumps: '3',
 };
 
 beforeEach(async () => {
@@ -35,6 +36,12 @@ describe('parseStoredCourierFilter', () => {
     const older: Record<string, unknown> = { ...NARROWED };
     delete older.maxPickupJumps;
     expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: '' });
+  });
+
+  it('keeps a record saved before the Delivery Range existed, with no range', () => {
+    const older: Record<string, unknown> = { ...NARROWED };
+    delete older.maxDeliveryJumps;
+    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxDeliveryJumps: '' });
   });
 
   it('keeps a record saved before From and To system existed', () => {
