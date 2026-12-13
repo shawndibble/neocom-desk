@@ -15,11 +15,13 @@ export function SetWaypointMenuItem({
   placeName,
   mode = 'set',
   withViewRoute = true,
+  withEvery = true,
 }: {
   locationId: number;
   placeName: string;
   mode?: 'set' | 'add';
   withViewRoute?: boolean;
+  withEvery?: boolean;
 }) {
   const { t } = useTranslation();
   const {
@@ -32,6 +34,7 @@ export function SetWaypointMenuItem({
     send,
     sendEvery,
     everyBlockedReason,
+    everyGrantGroups,
   } = useSetDestination(locationId, placeName, mode === 'set');
   const add = mode === 'add';
   const showViewRoute = !add && withViewRoute;
@@ -75,11 +78,18 @@ export function SetWaypointMenuItem({
     event.preventDefault();
     if (!sending) run();
   };
-  if (add) {
+  const single = (
+    <MenuItem aria-disabled={sending || undefined} onSelect={choice(send)}>
+      {content}
+    </MenuItem>
+  );
+  if (add) return single;
+  if (!withEvery) {
     return (
-      <MenuItem aria-disabled={sending || undefined} onSelect={choice(send)}>
-        {content}
-      </MenuItem>
+      <>
+        {single}
+        {showViewRoute && <ViewRouteMenuItem locationId={locationId} />}
+      </>
     );
   }
   return (
@@ -95,9 +105,12 @@ export function SetWaypointMenuItem({
               {t('travel.waypoints.everyItem')}
             </MenuItem>
           ) : (
-            <DisabledMenuItem reason={t('permissions.grantMissing')}>
-              {t('travel.waypoints.everyItem')}
-            </DisabledMenuItem>
+            <>
+              <DisabledMenuItem reason={everyBlockedReason}>
+                {t('travel.waypoints.everyItem')}
+              </DisabledMenuItem>
+              {everyGrantGroups.length > 0 && <GrantMissingMenuItem groups={everyGrantGroups} />}
+            </>
           )}
         </MenuSubContent>
       </MenuSub>

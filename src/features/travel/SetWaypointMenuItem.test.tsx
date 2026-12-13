@@ -11,6 +11,12 @@ import { useWaypointDestination } from '@/stores/waypointDestination';
 const postAutopilotWaypointMock = vi.hoisted(() => vi.fn());
 vi.mock('@/esi/endpoints', () => ({ postAutopilotWaypoint: postAutopilotWaypointMock }));
 
+const planMock = vi.hoisted(() => vi.fn());
+vi.mock('./everyStep', () => ({
+  LOCATION_ENDPOINTS: ['getCharacterLocation'],
+  planEveryStep: planMock,
+}));
+
 import { SetWaypointMenuItem } from './SetWaypointMenuItem';
 
 const ONE = 91;
@@ -79,6 +85,21 @@ describe('SetWaypointMenuItem', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(`Destination set to ${PLACE}`);
     expect(postAutopilotWaypointMock.mock.calls).toEqual([
       [ONE, JITA_4_4, { clearOtherWaypoints: true }],
+    ]);
+  });
+
+  it('sends the route system by system from the submenu', async () => {
+    await seed([WAYPOINT_SCOPE, 'esi-location.read_location.v1']);
+    planMock.mockResolvedValue({ kind: 'route', waypoints: [30000144, JITA_4_4], cutOff: null });
+    openMenu();
+
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set waypoint in game' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Every waypoint' }));
+
+    await waitFor(() => expect(postAutopilotWaypointMock).toHaveBeenCalledTimes(2));
+    expect(postAutopilotWaypointMock.mock.calls.map((call) => call[1])).toEqual([
+      30000144,
+      JITA_4_4,
     ]);
   });
 

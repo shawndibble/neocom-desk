@@ -28,7 +28,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { MESSAGE_MS } from '@/components/ui/useTimedToast';
 import { useWaypointsDismissed } from './waypointsDismissed';
-import { setWaypointsInGame } from './sendWaypoints';
+import { sendNextPart, type PendingParts } from './waypointStepper';
 import { waypointFailureText } from './waypointFailureText';
 import type { RouteSafetyLeg } from './useRouteSafety';
 import { WaypointSplitButton } from './WaypointSplitButton';
@@ -64,11 +64,14 @@ export function SetWaypoints({
     (holders === undefined || holders.size === 0 || lacksScope);
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [progress, setProgress] = useState({ key: '', next: 0 });
+  const [progress, setProgress] = useState<Record<'stops' | 'every', PendingParts | null>>({
+    stops: null,
+    every: null,
+  });
   const { waypoints, cutOff } = waypointSequence(legs);
   const parts = waypointParts(waypoints);
   const key = `${characterId}:${waypoints.join(',')}`;
-  const next = progress.key === key ? progress.next : 0;
+  const next = progress.stops?.key === key ? progress.stops.next : 0;
 
   const blockedReason =
     characterId === null
@@ -80,10 +83,9 @@ export function SetWaypoints({
           : null;
 
   async function send(id: number, everySystem = false) {
+    const mode = everySystem ? 'every' : 'stops';
     const sequence = everySystem ? waypointSequence(legs, { everySystem }) : { waypoints, cutOff };
-    const parts = waypointParts(sequence.waypoints);
-    const key = `${id}:${sequence.waypoints.join(',')}`;
-    const next = progress.key === key ? progress.next : 0;
+    const sendKey = `${id}:${sequence.waypoints.join(',')}`;
     setSending(true);
     setOutcome(null);
     try {
@@ -101,8 +103,23 @@ export function SetWaypoints({
         });
         return;
       }
-      const part = parts[next];
-      const result = await setWaypointsInGame(id, part);
+      const saved = progress[mode];
+      const sent = await sendNextPart(
+        id,
+        saved?.key === sendKey
+          ? saved
+          : {
+              key: sendKey,
+              parts: waypointParts(sequence.waypoints),
+              next: 0,
+              cutOff: sequence.cutOff,
+            }
+      );
+      const { result, part } = sent;
+      setProgress((now) => ({
+        stops: mode === 'stops' ? sent.pending : now.stops,
+        every: mode === 'every' ? sent.pending : null,
+      }));
       if (!result.ok) {
         setOutcome({
           tone: 'alert',
@@ -112,8 +129,7 @@ export function SetWaypoints({
         });
         return;
       }
-      const last = next === parts.length - 1;
-      setProgress({ key, next: last ? 0 : next + 1 });
+      const last = sent.pending === null;
       setOutcome({
         tone: 'status',
         text: last
@@ -142,6 +158,7 @@ export function SetWaypoints({
         if (blockedReason === null && characterId !== null) void send(characterId);
       }}
       everyReason={blockedReason}
+      tooltip={lacksScope ? null : blockedReason}
       onEvery={() => {
         if (characterId !== null) void send(characterId, true);
       }}
@@ -179,9 +196,7 @@ export function SetWaypoints({
                 </SelectContent>
               </Select>
             )}
-            <Tooltip content={lacksScope ? null : blockedReason}>
-              <span className="inline-flex max-sm:flex-1">{sendButton}</span>
-            </Tooltip>
+            {sendButton}
           </div>
         )}
       </div>

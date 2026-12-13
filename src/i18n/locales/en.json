@@ -1636,11 +1636,6 @@
         "noDownside": "No downside",
         "tradeOffs": "Trade-offs"
       },
-      "everyCutOff": {
-        "jump": "Every waypoint set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}.",
-        "hole": "Every waypoint set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}.",
-        "bridge": "Every waypoint set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}."
-      },
       "nothing": {
         "noModules": "Nothing could be added to this fit within the limits.",
         "overall": "No variation of a fitted module improves this fit overall.",
@@ -20281,12 +20276,18 @@
       "everyDone": "Every waypoint set, so your client follows this route.",
       "everyPartSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so set every waypoint again at {{system}} for the next part.",
       "noLocation": "No waypoints set: EVE did not say which system the character is in.",
-      "noRoute": "No waypoints set: your route rules find no stargate route there from the character's system.",
+      "noRouteData": "No waypoints set: the route data did not load. Try again.",
+      "noRoute": "No waypoints set: your route rules find no route there from the character's system.",
       "partSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so press again at {{system}} for the next part.",
       "cutOff": {
         "jump": "Waypoints set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "hole": "Waypoints set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "bridge": "Waypoints set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings."
+      },
+      "everyCutOff": {
+        "jump": "Every waypoint set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}.",
+        "hole": "Every waypoint set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}.",
+        "bridge": "Every waypoint set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}."
       },
       "nothing": {
         "jump": "No waypoints set: the trip leaves {{entrance}} by jump drive. Jump to {{exit}}, then set the rest from there.",

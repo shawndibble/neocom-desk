@@ -1,21 +1,28 @@
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GrantMissingMenuItem } from '@/app/GrantMissingLink';
 import {
   Button,
+  DisabledMenuItem,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
   IconButton,
   SplitButtonChevron,
+  Tooltip,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { MenuKindContext } from '@/components/ui/rowActionsContext';
+import type { ScopeGroup } from '@/esi/registry';
 import { cx } from '@/lib/cx';
 
 export function WaypointSplitButton({
   children,
   onEvery,
   everyReason = null,
+  grantGroups = [],
+  tooltip = null,
   variant = 'ghost',
   className,
   optionsLabel,
@@ -23,44 +30,47 @@ export function WaypointSplitButton({
 }: Omit<ComponentPropsWithoutRef<typeof Button>, 'size' | 'variant'> & {
   onEvery: () => void;
   everyReason?: string | null;
+  grantGroups?: readonly ScopeGroup[];
+  tooltip?: ReactNode;
   variant?: 'ghost' | 'primary';
   optionsLabel?: string;
 }) {
   const { t } = useTranslation();
   const label = optionsLabel ?? t('travel.waypoints.everyOptions');
+  const blocked = button.loading ? t('travel.waypoints.sending') : everyReason;
   return (
     <span className={cx('inline-flex', className)}>
-      <Button {...button} size="sm" variant={variant} className="grow rounded-r-none">
-        {children}
-      </Button>
+      <Tooltip content={tooltip}>
+        <Button {...button} size="sm" variant={variant} className="grow rounded-r-none">
+          {children}
+        </Button>
+      </Tooltip>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild disabled={button.loading}>
+        <DropdownMenuTrigger asChild>
           {variant === 'primary' ? (
-            <SplitButtonChevron label={label} size="sm" disabled={button.loading} />
+            <SplitButtonChevron label={label} size="sm" />
           ) : (
             <IconButton
               size="sm"
               className="-ml-px rounded-l-none"
               icon={<Icon.Expanded size={Icon.ICON_SIZE.sm} />}
               label={label}
-              disabled={button.loading}
             />
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            aria-disabled={everyReason !== null || undefined}
-            className={everyReason !== null ? 'flex-col items-start' : undefined}
-            onSelect={(event) => {
-              if (everyReason !== null) event.preventDefault();
-              else onEvery();
-            }}
-          >
-            <span>{t('travel.waypoints.everyAction')}</span>
-            {everyReason !== null && (
-              <span className="text-[0.6875rem] text-text-dim">{everyReason}</span>
+          <MenuKindContext.Provider value="dropdown">
+            {blocked === null ? (
+              <DropdownMenuItem onSelect={onEvery}>
+                {t('travel.waypoints.everyAction')}
+              </DropdownMenuItem>
+            ) : (
+              <DisabledMenuItem reason={blocked}>
+                {t('travel.waypoints.everyAction')}
+              </DisabledMenuItem>
             )}
-          </DropdownMenuItem>
+            {grantGroups.length > 0 && <GrantMissingMenuItem groups={grantGroups} />}
+          </MenuKindContext.Provider>
         </DropdownMenuContent>
       </DropdownMenu>
     </span>

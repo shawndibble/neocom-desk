@@ -19,6 +19,7 @@ export function SurveyWaypointButton({ location }: { location: { id: number; nam
       <div className={blockedButtonClassName}>
         <WaypointSplitButton
           everyReason={everyReason}
+          grantGroups={destination.everyGrantGroups}
           onEvery={sendEvery}
           aria-disabled={blockedReason !== null || undefined}
           aria-describedby={blockedReason !== null ? hintId : undefined}

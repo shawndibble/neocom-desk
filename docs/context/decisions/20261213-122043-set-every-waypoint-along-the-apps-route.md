@@ -15,10 +15,15 @@ _Recorded 2026-12-13._
   in-game avoid list would still deflect it.
 
 - **A single place or a haul is routed from the Character's in-game system,
-  by stargate only, under the app's route rules.** Not the hand-picked
-  Current System, because the autopilot flies from where the ship is. With
-  no route or no location it sets nothing and says why. This needs the
-  location scope; Route Safety does not, since its route is already drawn.
+  under the same rules, wormholes and jump bridges as the app's other
+  routes.** Not the hand-picked Current System, because the autopilot flies
+  from where the ship is. Waypoints stop at the first wormhole or bridge, as
+  Route Safety's do. With no route or no location it sets nothing and says
+  why. This needs the location scope; Route Safety does not.
+
+- **Route Safety's row menus set the destination only.** A row route would
+  be planned afresh and could contradict the route drawn on that page, whose
+  own button already sends it.
 
 - **Add waypoint and the command palette are unchanged.** Adding starts from
   the client's last waypoint, which the app cannot read. The Star Map action

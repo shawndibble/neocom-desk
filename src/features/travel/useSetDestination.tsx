@@ -6,9 +6,8 @@ import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { useHasDestination } from '@/stores/waypointDestination';
-import { LOCATION_ENDPOINTS, sendEveryStep, type PendingParts } from './everyStep';
 import { setWaypointsInGame } from './sendWaypoints';
-import { waypointFailureText } from './waypointFailureText';
+import { useEveryStep } from './useEveryStep';
 import type { ScopeGroup } from '@/esi/registry';
 import { WAYPOINT_ENDPOINTS, WAYPOINT_GROUPS, waypointOutcome } from './waypointOutcome';
 
@@ -22,6 +21,7 @@ interface SetDestination {
   send: () => void;
   sendEvery: () => void;
   everyBlockedReason: string | null;
+  everyGrantGroups: readonly ScopeGroup[];
 }
 
 export function useSetDestination(
@@ -40,8 +40,7 @@ export function useSetDestination(
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inFlight = useRef(false);
 
-  const lacksLocation = useCharacterLacksEndpoints(characterId, LOCATION_ENDPOINTS);
-  const pending = useRef<PendingParts | null>(null);
+  const every = useEveryStep(characterId);
 
   const blockedReason =
     characterId === null ? (
@@ -67,30 +66,12 @@ export function useSetDestination(
     }
   }
 
-  const everyBlockedReason =
-    characterId === null
-      ? t('travel.waypoints.needCharacter')
-      : lacksScope || lacksLocation
-        ? t('permissions.grantMissing')
-        : !online
-          ? t('common.needsConnection')
-          : null;
-
-  async function sendEveryFor(id: number) {
+  async function sendEvery() {
     inFlight.current = true;
     setSending(true);
     setOutcome(null);
     try {
-      const sent = await sendEveryStep(
-        id,
-        [locationId],
-        pending.current,
-        t,
-        (result, total) =>
-          waypointFailureText(t, result, total) ?? <GrantMissingLink groups={WAYPOINT_GROUPS} />
-      );
-      pending.current = sent.pending;
-      setOutcome({ tone: sent.tone, text: sent.text });
+      setOutcome(await every.send([locationId]));
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -98,11 +79,10 @@ export function useSetDestination(
   }
 
   return {
-    everyBlockedReason,
+    everyBlockedReason: every.reason,
+    everyGrantGroups: every.grantGroups,
     sendEvery: () => {
-      if (characterId !== null && everyBlockedReason === null && !inFlight.current) {
-        void sendEveryFor(characterId);
-      }
+      if (every.reason === null && !inFlight.current) void sendEvery();
     },
     blockedReason,
     offline: characterId !== null && !lacksScope && !online,

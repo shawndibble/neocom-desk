@@ -15,7 +15,7 @@ export function SetDestinationButton({
   routeLink?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { blockedReason, sending, outcome, send, sendEvery, everyBlockedReason } =
+  const { blockedReason, sending, outcome, send, sendEvery, everyBlockedReason, everyGrantGroups } =
     useSetDestination(locationId, placeName);
   const reasonId = useId();
 
@@ -23,6 +23,7 @@ export function SetDestinationButton({
     <span className="inline-flex flex-wrap items-center gap-2">
       <WaypointSplitButton
         everyReason={everyBlockedReason}
+        grantGroups={everyGrantGroups}
         onEvery={sendEvery}
         aria-disabled={blockedReason !== null || undefined}
         aria-describedby={blockedReason !== null ? reasonId : undefined}

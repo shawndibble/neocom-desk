@@ -1,3 +1,4 @@
+import type { ScopeGroup } from '@/esi/registry';
 import {
   type ComponentProps,
   type MouseEvent,
@@ -9,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { OutcomeNote, type Outcome } from '@/components/OutcomeNote';
 import { GrantCellMark } from '@/app/GrantCellMark';
 import { usePermissionMark } from '@/app/usePermissionMark';
-import { Popover, PopoverContent, PopoverTrigger, ProgressBar, Tooltip } from '@/components/ui';
+import { Popover, PopoverContent, PopoverTrigger, ProgressBar } from '@/components/ui';
 import {
   figureOpenerClassName,
   focusRingClassName,
@@ -52,6 +53,7 @@ export interface TurnInDestinationViewProps {
   onSend: () => void;
   onSendEvery: () => void;
   everyReason: string | null;
+  grantGroups?: readonly ScopeGroup[];
   mark?: ReactNode;
 }
 
@@ -64,6 +66,7 @@ export function TurnInDestinationView({
   onSend,
   onSendEvery,
   everyReason,
+  grantGroups,
   mark,
 }: TurnInDestinationViewProps) {
   const { t } = useTranslation();
@@ -82,7 +85,9 @@ export function TurnInDestinationView({
       aria-label={t('campaigns.turnIn.setDestinationTo', { system: systemName })}
       onClick={onSend}
       onEvery={onSendEvery}
-      everyReason={block.kind === 'ready' ? everyReason : (reason ?? everyReason)}
+      everyReason={reason ?? everyReason}
+      grantGroups={grantGroups}
+      tooltip={reason}
     >
       <Icon.Faction size={Icon.ICON_SIZE.sm} aria-hidden="true" />
       {t('campaigns.turnIn.setDestination')}
@@ -91,13 +96,7 @@ export function TurnInDestinationView({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        {reason ? (
-          <Tooltip content={reason}>
-            <span className="inline-flex">{button}</span>
-          </Tooltip>
-        ) : (
-          button
-        )}
+        {button}
         {block.kind === 'mark' && mark}
       </div>
       <OutcomeNote outcome={outcome} as="p" />
@@ -136,6 +135,7 @@ export function TurnInDestination({
       onSend={destination.send}
       onSendEvery={destination.sendEvery}
       everyReason={destination.everyBlockedReason}
+      grantGroups={destination.everyGrantGroups}
       mark={
         characterId !== null && (
           <GrantCellMark
