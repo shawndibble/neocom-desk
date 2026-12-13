@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   assembleOrderDetailView,
   keepPerUnit,
+  itemKey,
   type OrderDetailCacheContents,
   type OrderDetailSnapshot,
 } from './orderDetailView';
@@ -35,6 +36,7 @@ const SNAPSHOT: OrderDetailSnapshot = {
   stationsLoaded: true,
   stationPrices: new Map(),
   skillsByCharacter: new Map(),
+  openOrders: { entries: [], skipped: [] },
 };
 
 const NOTHING_LOADED: OrderDetailCacheContents = {
@@ -417,5 +419,66 @@ describe('Order Detail copy price and keep per unit', () => {
       verdict: { kind: 'raisePrice' as const, amount: 200, price: null },
     };
     expect(figures(row, advice).copyPrice).toBeNull();
+  });
+});
+
+describe('assembleOrderDetailView — room to raise (#7425)', () => {
+  const row = openOrderRow({
+    isBuyOrder: false,
+    price: 100,
+    volumeRemain: 1000,
+    feeRates: { brokerPct: 1.5, taxPct: 3.375, advancedBrokerRelationsLevel: 5 },
+  });
+  const ask = {
+    orderId: 999,
+    price: 150,
+    locationId: row.locationId,
+    systemId: JITA_SYSTEM,
+    volumeRemain: 5,
+    isBuyOrder: false,
+  };
+  const view = (truncated: boolean, over: Partial<typeof row> = {}, snapshot = SNAPSHOT) =>
+    assembleOrderDetailView(
+      { ...row, ...over },
+      snapshot,
+      caches({
+        regionBooks: new Map([
+          [itemKey(row.regionId, row.typeId), { competitors: [ask], fetchedAt: 0, truncated }],
+        ]),
+      })
+    );
+
+  it('reads the next seller off the loaded region book', () => {
+    expect(view(false).raise?.price).toBe(149.9);
+  });
+
+  it('stays silent without a whole book, for a buy order, or when the station price says beaten', () => {
+    expect(assembleOrderDetailView(row, SNAPSHOT, NOTHING_LOADED).raise).toBeNull();
+    expect(view(true).raise).toBeNull();
+    expect(view(false, { isBuyOrder: true }).raise).toBeNull();
+    expect(view(false, { stationName: null }).raise).toBeNull();
+    expect(
+      view(false, { station: { bestPrice: 90, beatsMe: true, gapIsk: 10, gapPct: 10 } }).raise
+    ).toBeNull();
+  });
+
+  it("does not count another of the player's Characters as the next seller", () => {
+    const snapshot: OrderDetailSnapshot = {
+      ...SNAPSHOT,
+      openOrders: {
+        entries: [
+          {
+            characterId: 2,
+            characterName: 'Beta',
+            fetchedAt: 0,
+            fromCache: false,
+            needsReauth: false,
+            orders: [{ order_id: ask.orderId } as never],
+          },
+        ],
+        skipped: [],
+      },
+    };
+    expect(view(false, {}, snapshot).raise).toBeNull();
   });
 });

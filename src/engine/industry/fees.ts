@@ -79,6 +79,18 @@ export function relistBrokerFeePct(
   return (brokerPct * (100 - discountPct)) / 100;
 }
 
+export function modifyOrderFee(
+  oldValue: number,
+  newValue: number,
+  brokerPct: number,
+  advancedBrokerRelationsLevel: number
+): number {
+  const discountPct = relistDiscountPct(advancedBrokerRelationsLevel);
+  const onNewValue = (newValue * brokerPct * (100 - discountPct)) / 10_000;
+  const onIncrease = (Math.max(0, newValue - oldValue) * brokerPct) / 100;
+  return Math.max(MIN_BROKER_FEE_ISK, onNewValue + onIncrease);
+}
+
 function breakEvenPriceAtRate(
   totalCost: number,
   quantity: number,

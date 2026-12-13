@@ -1,10 +1,11 @@
 import type { JumpsAwayResult } from '@/engine/clone/jumpsAway';
 import { salesTax } from '@/engine/industry/fees';
 import { netPerUnitAt } from '@/engine/market/orderFloor';
+import { raiseRoom, type RaiseRoom } from '@/engine/market/raiseRoom';
 import { COMPARED_HUBS } from '@/market/hubs';
 import type { ReprocessingType } from '@/sde/types';
 import type { OpenOrdersPageSnapshot } from './openOrdersPageSnapshot';
-import type { CharacterSkills, OpenOrderRow } from './openOrdersModel';
+import { ownOrderIdSet, type CharacterSkills, type OpenOrderRow } from './openOrdersModel';
 import type { RegionCompetition, StructureCompetition } from './orderCompetition';
 import type { OrderAdvice } from './orderAdvice';
 import type { HubBuyPrice, ReprocessingInput } from './orderExits';
@@ -13,7 +14,7 @@ import { stationPriceKey } from './stationPriceKey';
 
 export type OrderDetailSnapshot = Pick<
   OpenOrdersPageSnapshot,
-  'npcStations' | 'stationsLoaded' | 'stationPrices' | 'skillsByCharacter'
+  'npcStations' | 'stationsLoaded' | 'stationPrices' | 'skillsByCharacter' | 'openOrders'
 >;
 
 export type HubBids = Readonly<Record<string, number | null>>;
@@ -53,6 +54,7 @@ export interface OrderDetailView {
   hubsFailed: boolean;
   relistFees: RelistFees | null;
   accountingLevel?: number;
+  raise: RaiseRoom | null;
 }
 
 export function itemKey(regionId: number, typeId: number): string {
@@ -85,6 +87,17 @@ export function keepPerUnit(row: OpenOrderRow, verdict: OrderAdvice['verdict']):
   return netPerUnitAt(row.price, row.floor);
 }
 
+function raiseFor(
+  row: OpenOrderRow,
+  snapshot: OrderDetailSnapshot,
+  deep: RegionCompetition | null
+): RaiseRoom | null {
+  if (row.isBuyOrder || row.stationName === null || row.station.beatsMe || !row.feeRates)
+    return null;
+  if (!deep || deep.truncated) return null;
+  return raiseRoom(row, deep.competitors, ownOrderIdSet(snapshot.openOrders), row.feeRates);
+}
+
 export function assembleOrderDetailView(
   row: OpenOrderRow,
   snapshot: OrderDetailSnapshot,
@@ -98,8 +111,9 @@ export function assembleOrderDetailView(
   const byHub = caches.hubBids.get(row.typeId);
   const routeTo = (systemId: number) =>
     mySystemId === undefined ? undefined : caches.jumps.get(jumpsKey(mySystemId, systemId));
+  const deep = caches.regionBooks.get(item) ?? null;
   return {
-    deep: caches.regionBooks.get(item) ?? null,
+    deep,
     loadingDeep: caches.regionBooksLoading.has(item),
     history: caches.history.get(item) ?? null,
     stationChecked: snapshot.stationPrices.has(stationPriceKey(row.locationId, row.typeId)),
@@ -127,5 +141,6 @@ export function assembleOrderDetailView(
     hubsFailed: caches.hubBidsFailed.has(row.typeId),
     relistFees: relistFees(row, skills),
     accountingLevel: skills?.accountingLevel,
+    raise: raiseFor(row, snapshot, deep),
   };
 }
