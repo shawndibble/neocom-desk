@@ -192,10 +192,10 @@ function signUpColumns(
   state: 'planned' | 'live' | 'done'
 ): DataTableColumn<MockSignUp>[] {
   const mark = (s: MockSignUp) => (
-    <>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
       <DoctrineMark ship={s.ship} match={fitCheckFor(s.name).doctrine} />
       {phone && <SkillCheck result={fitCheckFor(s.name).skills} />}
-    </>
+    </span>
   );
   return [
     {

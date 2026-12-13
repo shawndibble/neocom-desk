@@ -85,10 +85,10 @@ function columns(
   phone: boolean
 ): DataTableColumn<MockWaiter>[] {
   const mark = (w: MockWaiter) => (
-    <>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
       <DoctrineMark ship={w.pilot.ship} match={fitCheckFor(w.pilot.name).doctrine} />
       {phone && <SkillCheck result={fitCheckFor(w.pilot.name).skills} />}
-    </>
+    </span>
   );
   return [
     {
