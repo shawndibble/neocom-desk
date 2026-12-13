@@ -8,7 +8,9 @@ import {
   SearchInput,
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectSeparator,
   SelectTrigger,
   SelectValue,
@@ -16,10 +18,20 @@ import {
 } from '@/components/ui';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
-import { withSkillLevel, type SkillBase } from '@/engine/fittings/skillOverrides';
+import {
+  hasSkillOverrides,
+  withSkillLevel,
+  type SkillBase,
+} from '@/engine/fittings/skillOverrides';
 import { loadSkills } from '@/sde/loadSde';
 import type { SkillType } from '@/sde/types';
-import { useSkillOverrides } from './statsConditions';
+import type { SkillPlanRecord } from '@/db';
+import { useTargetPlan } from '@/features/skills/useTargetPlan';
+import { useActiveCharacter } from '@/stores/activeCharacter';
+import { formatCountdown } from '@/lib/duration';
+import { planTraining } from './planTraining';
+import { useAppliedPlan, useSkillOverrides } from './statsConditions';
+import { useTrainingSchedule } from './useTrainingSchedule';
 
 const BASES: readonly SkillBase[] = ['character', 'all0', 'allV'];
 const LEVELS = [0, 1, 2, 3, 4, 5];
@@ -147,17 +159,59 @@ function CustomLevelsModal({ open, onClose }: { open: boolean; onClose: () => vo
 }
 
 const CUSTOM_ENTRY = 'custom';
+const PLAN_PREFIX = 'plan:';
+
+function PlanChoices({
+  characterId,
+  plans,
+}: {
+  characterId: number;
+  plans: readonly SkillPlanRecord[];
+}) {
+  const { t } = useTranslation();
+  const { scheduleEntriesFor } = useTrainingSchedule(characterId);
+  const sorted = useMemo(() => [...plans].sort((a, b) => a.name.localeCompare(b.name)), [plans]);
+  const detailOf = (plan: SkillPlanRecord) => {
+    const training = planTraining(plan, scheduleEntriesFor);
+    if (!training) return null;
+    if (training.levels === 0) return t('fittings.skillOverrides.planTrained');
+    return t('fittings.skillOverrides.planDetail', {
+      count: training.levels,
+      time: formatCountdown(training.seconds),
+    });
+  };
+
+  return (
+    <SelectGroup>
+      <SelectLabel>{t('fittings.skillOverrides.planGroup')}</SelectLabel>
+      {sorted.map((plan) => (
+        <SelectItem key={plan.id} value={`${PLAN_PREFIX}${plan.id}`} textValue={plan.name}>
+          <span className="flex items-baseline gap-4">
+            <span>{plan.name}</span>
+            <span className="text-xs text-text-dim">{detailOf(plan)}</span>
+          </span>
+        </SelectItem>
+      ))}
+    </SelectGroup>
+  );
+}
 
 export function SkillOverridesControl() {
   const { t } = useTranslation();
   const skills = useSkillOverrides((state) => state.skills);
   const setSkills = useSkillOverrides((state) => state.setSkills);
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const characterId = useActiveCharacter((state) => state.activeCharacterId);
+  const { plans } = useTargetPlan(characterId);
+  const plan = useAppliedPlan();
   const label = t('fittings.skillOverrides.label');
   const customCount = Object.keys(skills.levels).length;
-  const overridden = skills.base !== 'character' || customCount > 0;
+  const overridden = hasSkillOverrides(skills);
   const shown = [
-    t(`fittings.skillOverrides.base.${skills.base}`),
+    plan
+      ? t('fittings.skillOverrides.ownPlus', { plan: plan.name })
+      : t(`fittings.skillOverrides.base.${skills.base}`),
     customCount > 0 && t('fittings.skillOverrides.customCount', { count: customCount }),
   ]
     .filter(Boolean)
@@ -166,10 +220,18 @@ export function SkillOverridesControl() {
   return (
     <>
       <Select
-        value={skills.base}
+        open={open}
+        onOpenChange={setOpen}
+        value={skills.planId === undefined ? skills.base : `${PLAN_PREFIX}${skills.planId}`}
         onValueChange={(value) => {
           if (value === CUSTOM_ENTRY) setEditing(true);
-          else setSkills({ ...skills, base: value as SkillBase });
+          else if (value.startsWith(PLAN_PREFIX))
+            setSkills({
+              base: 'character',
+              levels: skills.levels,
+              planId: value.slice(PLAN_PREFIX.length),
+            });
+          else setSkills({ base: value as SkillBase, levels: skills.levels });
         }}
       >
         <SelectTrigger aria-label={label} size="sm" active={overridden} className="min-w-0 flex-1">
@@ -184,6 +246,12 @@ export function SkillOverridesControl() {
               {t(`fittings.skillOverrides.base.${base}`)}
             </SelectItem>
           ))}
+          {open && characterId !== null && plans && plans.length > 0 && (
+            <>
+              <SelectSeparator />
+              <PlanChoices characterId={characterId} plans={plans} />
+            </>
+          )}
           <SelectSeparator />
           <SelectItem value={CUSTOM_ENTRY}>{t('fittings.skillOverrides.custom')}</SelectItem>
         </SelectContent>

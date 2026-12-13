@@ -1445,7 +1445,7 @@ describe('FittingStatsSections — column and side panels', () => {
         damageProfiles={damageProfiles()}
         targetProfiles={targetProfiles()}
         typeName={typeName}
-        pilot={{ characterName: 'Test Pilot', missingSkills: 0 }}
+        pilot={{ characterName: 'Test Pilot', missing: [] }}
         whatToTrain={<span>Train list</span>}
         whatToTrainRequested
         onWhatToTrainShown={onShown}
@@ -1470,7 +1470,11 @@ describe('FittingStatsSections — column and side panels', () => {
         typeName={typeName}
         pilot={{
           characterName: 'Test Pilot',
-          missingSkills: 3,
+          missing: [
+            { skillTypeID: 3300, targetLevel: 1 },
+            { skillTypeID: 3301, targetLevel: 1 },
+            { skillTypeID: 3302, targetLevel: 1 },
+          ],
           missingSkillsChip: <span>Missing chip</span>,
         }}
         tacticalMode={<span>Mode picker</span>}

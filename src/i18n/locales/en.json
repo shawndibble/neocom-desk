@@ -1135,6 +1135,7 @@
       "ehpColumn": "EHP",
       "incomplete": "incomplete",
       "headingCharacter": {
+        "plan": "{{name}}, after {{plan}}",
         "character": "{{name}}, own skills",
         "allV": "{{name}}, all skills V",
         "all0": "{{name}}, all skills 0"
@@ -1151,6 +1152,7 @@
       },
       "pilot": {
         "label": "Pilot",
+        "afterPlan": "after {{plan}}",
         "missing_one": "{{count}} missing",
         "missing_other": "{{count}} missing",
         "skillsUnknown": "skills unknown"
@@ -2448,6 +2450,18 @@
         "allV": "All V"
       },
       "custom": "Custom levels",
+      "planGroup": "Own skills plus a plan",
+      "ownPlus": "Own + {{plan}}",
+      "planDetail_one": "{{count}} level · {{time}}",
+      "planDetail_other": "{{count}} levels · {{time}}",
+      "planTrained": "all trained",
+      "planAdds_one": "{{count}} level added, {{time}} of training.",
+      "planAdds_other": "{{count}} levels added, {{time}} of training.",
+      "planAddsNothing": "Every level in this plan is already trained.",
+      "covers_one": "Covers the missing skill.",
+      "covers_other": "Covers all {{count}} missing skills.",
+      "coversSome": "Covers {{covered}} of {{count}} missing skills.",
+      "openPlan": "Open plan",
       "customCount_one": "{{count}} level set",
       "customCount_other": "{{count}} levels set",
       "customTitle": "Skill levels for these stats",

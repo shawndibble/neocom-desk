@@ -6,12 +6,17 @@ export type SkillBase = 'character' | 'all0' | 'allV';
 export interface SkillOverrides {
   base: SkillBase;
   levels: Readonly<Record<number, number>>;
+  planId?: string;
 }
 
 export const NO_SKILL_OVERRIDES: SkillOverrides = { base: 'character', levels: {} };
 
 export function hasSkillOverrides(overrides: SkillOverrides): boolean {
-  return overrides.base !== 'character' || Object.keys(overrides.levels).length > 0;
+  return (
+    overrides.base !== 'character' ||
+    overrides.planId !== undefined ||
+    Object.keys(overrides.levels).length > 0
+  );
 }
 
 function clampLevel(level: number): number {
@@ -21,7 +26,8 @@ function clampLevel(level: number): number {
 export function applySkillOverrides(
   profile: PilotProfile,
   overrides: SkillOverrides,
-  allSkillTypeIds: readonly number[]
+  allSkillTypeIds: readonly number[],
+  planLevels: ReadonlyMap<number, number> = new Map()
 ): PilotProfile {
   if (!hasSkillOverrides(overrides)) return profile;
   const skillLevels =
@@ -30,6 +36,9 @@ export function applySkillOverrides(
       : overrides.base === 'allV'
         ? allVSkillLevels(allSkillTypeIds)
         : new Map<number, number>();
+  for (const [typeId, level] of planLevels) {
+    skillLevels.set(typeId, Math.max(skillLevels.get(typeId) ?? 0, clampLevel(level)));
+  }
   for (const [typeId, level] of Object.entries(overrides.levels)) {
     const clamped = clampLevel(level);
     if (clamped === 0) skillLevels.delete(Number(typeId));
