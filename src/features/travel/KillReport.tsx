@@ -17,9 +17,9 @@ import { cx } from '@/lib/cx';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useNow } from '@/lib/useNow';
 import type { KillmailDetail } from '@/lib/zkillboard';
-import type { TypeLabel } from './KillmailBody';
 import { PilotAffiliation } from './PilotAffiliation';
 import type { KillReportData } from './useKillReport';
+import type { TypeLabel } from './useTypeLabel';
 
 type Names = ReadonlyMap<number, string>;
 
@@ -98,7 +98,12 @@ export function KillHero({
             <span className="block text-xl font-semibold text-text tabular-nums">{fitPrice}</span>
           </p>
         )}
-        <div className="text-right text-sm tabular-nums">
+        <div
+          className={cx(
+            'text-sm tabular-nums',
+            fitPrice === undefined ? 'md:ml-auto md:text-right' : 'ml-auto text-right'
+          )}
+        >
           {systemName !== undefined && (
             <p>
               <SystemLink systemId={detail.systemId!}>{systemName}</SystemLink>{' '}

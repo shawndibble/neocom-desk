@@ -34,6 +34,7 @@ import { signedIsk } from '@/lib/signedIsk';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly, formatTimestamp } from '@/lib/timestamp';
 import { SkillLink } from '@/features/entities';
+import { openKillmail } from '@/stores/entityInfoNavigator';
 import { useKillNames } from './useKillNames';
 import { VettingEntity } from './VettingEntity';
 import type { RawRows } from './useVettingRawRows';
@@ -588,6 +589,12 @@ export function VettingRawTable({
           responsive="table"
           virtualize="auto"
           rowClassName={(item) => (item.flag ? 'bg-warning/10' : undefined)}
+          onRowClick={
+            source === 'kills'
+              ? (item) => item.row.killmailId !== undefined && openKillmail(item.row.killmailId)
+              : undefined
+          }
+          rowClickable={(item) => item.row.killmailId !== undefined}
         />
       </TableScroll>
     );

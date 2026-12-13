@@ -365,7 +365,7 @@ describe('PopularFitsPanel', () => {
     const zkill = () => dialog.getByRole('link', { name: /zKillboard/ }).getAttribute('href');
     expect(zkill()).toBe('https://zkillboard.com/kill/22/');
     expect(loadKillmailFitMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ killmailId: 22, hash: 'b', side: 'loss' })
+      expect.objectContaining({ killmailId: 22, hash: 'b' })
     );
 
     await user.click(dialog.getByRole('button', { name: 'Older loss' }));

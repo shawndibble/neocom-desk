@@ -138,3 +138,42 @@ for (const [label, viewport] of [
     await page.screenshot({ path: `${OUT}/killmail-${label}.png`, scale: 'css' });
   });
 }
+
+test('back walks the killmail chain one dialog at a time', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await hideSandboxNoise(page);
+  await openWorld(page, './ships/fittings', { warm: false, before: installLosses });
+  await page.getByPlaceholder('Search by name or hull…').first().fill('Drake');
+  await page
+    .getByRole('button', { name: /^Drake\b/ })
+    .first()
+    .hover();
+  await page.getByRole('button', { name: 'Killmail' }).first().click();
+  const dialog = page.getByRole('dialog').last();
+  const back = dialog.getByRole('button', { name: 'Back', exact: true });
+  const state = async (step: string) => {
+    await page.waitForTimeout(2500);
+    const titles = await page.getByRole('dialog').locator('header h2').allInnerTexts();
+    const arrow = await back.count();
+    const url = new URL(page.url());
+    console.log(step, JSON.stringify({ titles, arrow, path: url.pathname + url.search }));
+    await page.screenshot({ path: `${OUT}/back-${step}.png`, scale: 'css' });
+  };
+  await dialog.getByRole('button', { name: 'Open in Fittings' }).waitFor({ timeout: 60_000 });
+  await state('1-popular-killmail');
+  await dialog.locator('a[href*="info=character-"]').first().click();
+  await state('2-pilot');
+  const list = page.getByRole('list', { name: 'Recent kills and losses' });
+  await list.getByRole('button').first().click({ timeout: 60_000 });
+  await state('3-their-killmail');
+  for (const step of ['4-back-to-pilot', '5-back-to-popular']) {
+    await back.click();
+    await state(step);
+  }
+  await dialog.locator('a[href*="info=character-"]').first().click();
+  await state('6-pilot-again');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await state('7-closed-pilot');
+  await page.goBack();
+  await state('8-one-back-closes-popular');
+});

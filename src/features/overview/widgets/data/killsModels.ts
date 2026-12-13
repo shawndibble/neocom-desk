@@ -2,12 +2,12 @@ import { formatIskCompact } from '@/lib/isk';
 import { eveToday, rangeDates, type MiningYieldRange } from '@/engine/miningTax/yieldRange';
 import { utcDay } from '@/engine/localDay';
 import { DAY_MS } from '@/lib/age';
-import { ageText, blank, count, joinNotes, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { blank, count, joinNotes, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { killsCharts, killWhen } from './killsCharts';
 import { topShipsTable } from './killsShips';
 import { dayTitle } from './chartTips';
 import type { KillmailEntry, KillmailNames } from './killmailFeed';
-import type { RowDetailModel, TableCell, TableModel } from './types';
+import type { TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
 const D = 'overview.widgets.data';
@@ -91,7 +91,7 @@ export const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacter
       tone: 'clear',
     },
     rows: [],
-    table: killmailTable(t, now, inRange.slice(0, KILLS_TABLE_ROWS), data),
+    table: killmailTable(t, inRange.slice(0, KILLS_TABLE_ROWS), data),
     belowTables: ships && { F: ships },
     summary,
     charts: killsCharts({
@@ -142,7 +142,6 @@ export const nameIn = (names: ReadonlyMap<number, string>) => (id: number | null
 
 export function killmailTable(
   t: Translate,
-  now: number,
   entries: readonly KillmailEntry[],
   names: KillmailNames
 ): TableModel {
@@ -168,30 +167,11 @@ export function killmailTable(
           : { text: t(`${W}.kills.side.kill`), tone: 'good' },
         killWhen(entry.timeMs),
       ];
-      const detail: RowDetailModel = {
-        title: shipName(entry.shipTypeId),
-        status:
-          entry.side === 'loss'
-            ? { badge: t(`${W}.kills.side.loss`), tone: 'danger' }
-            : { badge: t(`${W}.kills.side.kill`), tone: 'success' },
-        facts: [
-          { label: t(`${W}.kills.col.system`), value: systemName(entry.systemId) },
-          {
-            label: t(`${W}.kills.col.value`),
-            value: entry.value === null ? UNKNOWN : formatIskCompact(entry.value),
-          },
-          {
-            label: t('overview.widgets.kills.detail.when'),
-            value: ageText(t, now, entry.timeMs),
-          },
-          { label: t('overview.widgets.kills.detail.killmail'), value: `#${entry.killmailId}` },
-        ],
-        place:
-          entry.systemId !== null && names.systemNames.has(entry.systemId)
-            ? { systemId: entry.systemId, name: systemName(entry.systemId) }
-            : undefined,
+      return {
+        key: `${entry.killmailId}:${entry.side}`,
+        cells,
+        killmail: { killmailId: entry.killmailId },
       };
-      return { key: `${entry.killmailId}:${entry.side}`, cells, detail };
     }),
   };
 }

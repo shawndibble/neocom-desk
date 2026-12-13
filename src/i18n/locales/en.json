@@ -756,8 +756,7 @@
         "title": "Killmail",
         "position": "{{n}} of {{count}}",
         "newer": "Newer loss",
-        "older": "Older loss",
-        "zkill": "View on zKillboard"
+        "older": "Older loss"
       },
       "price": "<isk/> ISK",
       "pricePartial": "≥ <isk/> ISK",
@@ -6547,10 +6546,6 @@
         "side": {
           "kill": "Kill",
           "loss": "Loss"
-        },
-        "detail": {
-          "when": "When",
-          "killmail": "Killmail"
         },
         "ships": {
           "col": {
@@ -18953,6 +18948,8 @@
   },
   "travel": {
     "killReport": {
+      "title": "Killmail",
+      "zkill": "View on zKillboard",
       "fitPrice": "Fit price",
       "damage": "Damage",
       "damageTaken": "{{amount}} damage taken",
@@ -20083,11 +20080,9 @@
         "minutesAgo": "{{time}} ago",
         "attackers_one": "{{count}} attacker",
         "attackers_other": "{{count}} attackers",
-        "attackersShown": "{{shown}} of {{total}} attackers",
         "attackersMore_one": "and {{count}} more",
         "attackersMore_other": "and {{count}} more",
         "finalBlow": "Final blow",
-        "killmail": "Killmail on zKillboard",
         "systemOnZkill": "System on zKillboard"
       }
     },

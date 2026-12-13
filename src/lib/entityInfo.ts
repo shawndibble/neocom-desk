@@ -1,27 +1,30 @@
 import { isId, isPlainRecord } from '@/engine/guards';
 
 export type EntityInfoKind =
-  'character' | 'corporation' | 'alliance' | 'faction' | 'skill' | 'type' | 'place';
+  'character' | 'corporation' | 'alliance' | 'faction' | 'skill' | 'type' | 'place' | 'killmail';
 
 export interface EntityInfoTarget {
   kind: EntityInfoKind;
   id: number;
   itemId?: number;
+  hash?: string;
 }
 
 const ENTITY_INFO_PARAM = 'info';
 const INFO_TAB_PARAM = 'infoTab';
 const INFO_TAB_PATTERN = /^[a-z]+$/;
 
-const INFO_PATTERN = /^(character|corporation|alliance|faction|skill|type|place)-(\d+)(?:-(\d+))?$/;
+const INFO_PATTERN =
+  /^(character|corporation|alliance|faction|skill|type|place|killmail)-(\d+)(?:-([A-Za-z0-9]+))?$/;
 
 function positiveId(raw: string): number | null {
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-export function formatEntityInfo({ kind, id, itemId }: EntityInfoTarget): string {
-  return kind === 'type' && itemId !== undefined ? `${kind}-${id}-${itemId}` : `${kind}-${id}`;
+export function formatEntityInfo({ kind, id, itemId, hash }: EntityInfoTarget): string {
+  const suffix = kind === 'type' ? itemId : kind === 'killmail' ? hash : undefined;
+  return suffix === undefined ? `${kind}-${id}` : `${kind}-${id}-${suffix}`;
 }
 
 export function parseEntityInfo(search: string): EntityInfoTarget | null {
@@ -32,6 +35,7 @@ export function parseEntityInfo(search: string): EntityInfoTarget | null {
   const id = positiveId(match[2]!);
   if (id === null) return null;
   if (match[3] === undefined) return { kind, id };
+  if (kind === 'killmail') return { kind, id, hash: match[3] };
   const itemId = kind === 'type' ? positiveId(match[3]) : null;
   return itemId === null ? null : { kind, id, itemId };
 }
@@ -54,13 +58,20 @@ export function infoDepth(state: unknown): number {
     : 1;
 }
 
+export function openedInApp(state: unknown): boolean {
+  return isPlainRecord(state) && state.infoPageLoad === PAGE_LOAD && state.infoInApp === true;
+}
+
 export function entityInfoNavigation(
   location: { pathname: string; search: string; state: unknown },
   target: EntityInfoTarget
 ): { to: string; state: unknown; replace: boolean } {
   const to = entityInfoHref(location, target);
   const open = parseEntityInfo(location.search);
-  if (open === null) return { to, state: undefined, replace: false };
+  if (open === null) {
+    const state = { infoPageLoad: PAGE_LOAD, infoDepth: 1, infoInApp: true };
+    return { to, state, replace: false };
+  }
   if (formatEntityInfo(open) === formatEntityInfo(target)) {
     return { to, state: location.state, replace: true };
   }

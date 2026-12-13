@@ -14,6 +14,7 @@ export interface Interaction {
   state?: string;
   stateTone?: InteractionTone;
   characterId?: number;
+  killmailId?: number;
   to: string;
 }
 
