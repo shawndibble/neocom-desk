@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@/i18n';
@@ -18,6 +18,7 @@ import type { VettingReviewSummary } from '@/engine/vetting';
 import { searchPayeeEntitiesPublic } from '@/features/miningTax/payeeEntitySearch';
 import { VettingPage } from './VettingPage';
 import { setVettingBackendOverride } from './vettingBackend';
+import { useVettingHasDecided } from './vettingDecidedStore';
 
 vi.mock('@/features/miningTax/payeeEntitySearch', async (original) => ({
   ...(await original<typeof import('@/features/miningTax/payeeEntitySearch')>()),
@@ -601,5 +602,7 @@ describe('VettingPage tab strip', () => {
   it('offers the Decided tab once there is a decision', async () => {
     await setup();
     expect(await screen.findByRole('tab', { name: 'Decided' })).toBeInTheDocument();
+    const { result } = renderHook(() => useVettingHasDecided());
+    await waitFor(() => expect(result.current).toBe(true));
   });
 });

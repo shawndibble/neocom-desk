@@ -1,9 +1,12 @@
 import { create } from 'zustand';
+import { registerTestReset } from '@/lib/testResets';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
-export const useVettingDecidedStore = create<{ characterIds: ReadonlySet<number> }>(() => ({
+const useVettingDecidedStore = create<{ characterIds: ReadonlySet<number> }>(() => ({
   characterIds: new Set(),
 }));
+
+registerTestReset(() => useVettingDecidedStore.setState({ characterIds: new Set() }));
 
 export function setVettingHasDecided(characterId: number, hasDecided: boolean): void {
   const { characterIds } = useVettingDecidedStore.getState();

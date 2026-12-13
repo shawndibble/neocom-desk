@@ -76,18 +76,18 @@ export function VettingPage() {
   const canConfigure = state.status === 'ready' && state.overview.canConfigure;
   const shown: VettingTabId = tab === 'settings' ? 'open' : tab;
   const settingsOpen = tab === 'settings' && canConfigure;
-  const decidedCount =
+  const reviews =
     state.status === 'ready' && characterId !== null
-      ? visibleReviews(state.overview.reviews, characterId).filter((review) =>
-          isDecided(review.state)
-        ).length
-      : null;
+      ? visibleReviews(state.overview.reviews, characterId)
+      : [];
+  const decided = reviews.filter((review) => isDecided(review.state));
+  const decidedCount = state.status === 'ready' ? decided.length : null;
   useEffect(() => {
     if (characterId !== null && decidedCount !== null) {
       setVettingHasDecided(characterId, decidedCount > 0);
     }
   }, [characterId, decidedCount]);
-  const hasTabs = shown === 'decided' || (decidedCount ?? 0) > 0;
+  const hasTabs = shown === 'decided' || decided.length > 0;
   const panel = useTabPanelProps(phone || !hasTabs ? null : tabsId, shown);
 
   if (data !== null && characterId !== null && corporationId !== null) {
@@ -146,9 +146,7 @@ export function VettingPage() {
   }
 
   const { overview } = state;
-  const reviews = visibleReviews(overview.reviews, characterId);
   const open = reviews.filter((review) => !isDecided(review.state));
-  const decided = reviews.filter((review) => isDecided(review.state));
   const yours = open.filter(needsYours).length;
   const on = overview.settings.on;
   const tabs: { id: VettingTabId; label: string; count?: number; countTone?: 'warning' }[] = [
