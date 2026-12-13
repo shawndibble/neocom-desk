@@ -31,6 +31,7 @@ import { useWaypointsDismissed } from './waypointsDismissed';
 import { setWaypointsInGame } from './sendWaypoints';
 import { waypointFailureText } from './waypointFailureText';
 import type { RouteSafetyLeg } from './useRouteSafety';
+import { WaypointSplitButton } from './WaypointSplitButton';
 
 const ENDPOINTS: readonly EsiEndpointId[] = ['postAutopilotWaypoint'];
 
@@ -78,17 +79,22 @@ export function SetWaypoints({
           ? t('common.needsConnection')
           : null;
 
-  async function send(id: number) {
+  async function send(id: number, everySystem = false) {
+    const sequence = everySystem ? waypointSequence(legs, { everySystem }) : { waypoints, cutOff };
+    const parts = waypointParts(sequence.waypoints);
+    const key = `${id}:${sequence.waypoints.join(',')}`;
+    const next = progress.key === key ? progress.next : 0;
     setSending(true);
     setOutcome(null);
     try {
-      const cutOffText = (group: 'nothing' | 'cutOff') =>
+      const { cutOff } = sequence;
+      const cutOffText = (group: 'nothing' | 'cutOff' | 'everyCutOff') =>
         cutOff &&
         t(`travel.waypoints.${group}.${cutOff.kind}`, {
           entrance: nameOf(cutOff.entrance),
           exit: nameOf(cutOff.exit),
         });
-      if (waypoints.length === 0) {
+      if (sequence.waypoints.length === 0) {
         setOutcome({
           tone: 'status',
           text: cutOffText('nothing') ?? t('travel.waypoints.nothingToSet'),
@@ -111,8 +117,11 @@ export function SetWaypoints({
       setOutcome({
         tone: 'status',
         text: last
-          ? (cutOffText('cutOff') ?? t('travel.waypoints.done'))
-          : t('travel.waypoints.partSet', { system: nameOf(part[part.length - 1]) }),
+          ? (cutOffText(everySystem ? 'everyCutOff' : 'cutOff') ??
+            t(everySystem ? 'travel.waypoints.everyDone' : 'travel.waypoints.done'))
+          : t(everySystem ? 'travel.waypoints.everyPartSet' : 'travel.waypoints.partSet', {
+              system: nameOf(part[part.length - 1]),
+            }),
       });
     } finally {
       setSending(false);
@@ -125,17 +134,20 @@ export function SetWaypoints({
       ? t('travel.waypoints.actionPart', { part: next + 1, total: parts.length })
       : t('travel.waypoints.action');
   const sendButton = (
-    <Button
-      size="sm"
+    <WaypointSplitButton
       className="max-sm:flex-1"
       aria-disabled={blockedReason !== null || undefined}
       loading={sending}
       onClick={() => {
         if (blockedReason === null && characterId !== null) void send(characterId);
       }}
+      everyReason={blockedReason}
+      onEvery={() => {
+        if (characterId !== null) void send(characterId, true);
+      }}
     >
       {label}
-    </Button>
+    </WaypointSplitButton>
   );
   return (
     <div className="space-y-2">
@@ -167,7 +179,9 @@ export function SetWaypoints({
                 </SelectContent>
               </Select>
             )}
-            <Tooltip content={lacksScope ? null : blockedReason}>{sendButton}</Tooltip>
+            <Tooltip content={lacksScope ? null : blockedReason}>
+              <span className="inline-flex max-sm:flex-1">{sendButton}</span>
+            </Tooltip>
           </div>
         )}
       </div>

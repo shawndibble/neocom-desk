@@ -39,6 +39,10 @@ describe('waypointSequence', () => {
     expect(waypointSequence([docked], { everySystem: true }).waypoints).toEqual([B, 60003760]);
   });
 
+  it('sets a station in the system the trip already starts in', () => {
+    expect(waypointSequence([{ ...leg([A]), to: 60003760 }]).waypoints).toEqual([60003760]);
+  });
+
   it('stops every system at the entrance of a non-gate hop', () => {
     expect(waypointSequence([leg([A, B, C, X], [[C, X, 'hole']])], { everySystem: true })).toEqual({
       waypoints: [B, C],

@@ -9,14 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { OutcomeNote, type Outcome } from '@/components/OutcomeNote';
 import { GrantCellMark } from '@/app/GrantCellMark';
 import { usePermissionMark } from '@/app/usePermissionMark';
-import {
-  Button,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  ProgressBar,
-  Tooltip,
-} from '@/components/ui';
+import { Popover, PopoverContent, PopoverTrigger, ProgressBar, Tooltip } from '@/components/ui';
 import {
   figureOpenerClassName,
   focusRingClassName,
@@ -25,6 +18,7 @@ import {
 import * as Icon from '@/components/ui/icons';
 import { PERMISSIONS } from '@/esi/registry';
 import { useSetDestination } from '@/features/travel/useSetDestination';
+import { WaypointSplitButton } from '@/features/travel/WaypointSplitButton';
 import { WAYPOINT_ENDPOINTS, WAYPOINT_GROUPS } from '@/features/travel/waypointOutcome';
 import { cx } from '@/lib/cx';
 import {
@@ -56,6 +50,8 @@ export interface TurnInDestinationViewProps {
   sending: boolean;
   outcome: Outcome | null;
   onSend: () => void;
+  onSendEvery: () => void;
+  everyReason: ReactNode;
   mark?: ReactNode;
 }
 
@@ -66,6 +62,8 @@ export function TurnInDestinationView({
   sending,
   outcome,
   onSend,
+  onSendEvery,
+  everyReason,
   mark,
 }: TurnInDestinationViewProps) {
   const { t } = useTranslation();
@@ -78,21 +76,28 @@ export function TurnInDestinationView({
           ? t('common.needsConnection')
           : t('campaigns.turnIn.needsPermission', { permission: permissionLabel });
   const button = (
-    <Button
-      size="sm"
+    <WaypointSplitButton
       aria-disabled={block.kind !== 'ready' || undefined}
       loading={sending}
       aria-label={t('campaigns.turnIn.setDestinationTo', { system: systemName })}
       onClick={onSend}
+      onEvery={onSendEvery}
+      everyReason={block.kind === 'ready' ? everyReason : (reason ?? everyReason)}
     >
       <Icon.Faction size={Icon.ICON_SIZE.sm} aria-hidden="true" />
       {t('campaigns.turnIn.setDestination')}
-    </Button>
+    </WaypointSplitButton>
   );
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        {reason ? <Tooltip content={reason}>{button}</Tooltip> : button}
+        {reason ? (
+          <Tooltip content={reason}>
+            <span className="inline-flex">{button}</span>
+          </Tooltip>
+        ) : (
+          button
+        )}
         {block.kind === 'mark' && mark}
       </div>
       <OutcomeNote outcome={outcome} as="p" />
@@ -129,6 +134,8 @@ export function TurnInDestination({
       sending={destination.sending}
       outcome={destination.outcome}
       onSend={destination.send}
+      onSendEvery={destination.sendEvery}
+      everyReason={destination.everyBlockedReason}
       mark={
         characterId !== null && (
           <GrantCellMark

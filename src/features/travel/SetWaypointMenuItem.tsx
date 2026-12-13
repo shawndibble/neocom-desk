@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { GrantMissingMenuItem } from '@/app/GrantMissingLink';
-import { DisabledMenuItem, MenuItem } from '@/components/ui';
+import {
+  DisabledMenuItem,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+} from '@/components/ui';
 import { useSetDestination } from './useSetDestination';
 import { ViewRouteMenuItem } from './ViewRouteMenuItem';
 
@@ -16,8 +22,17 @@ export function SetWaypointMenuItem({
   withViewRoute?: boolean;
 }) {
   const { t } = useTranslation();
-  const { blockedReason, offline, missingGroups, sending, outcome, hasDestination, send } =
-    useSetDestination(locationId, placeName, mode === 'set');
+  const {
+    blockedReason,
+    offline,
+    missingGroups,
+    sending,
+    outcome,
+    hasDestination,
+    send,
+    sendEvery,
+    everyBlockedReason,
+  } = useSetDestination(locationId, placeName, mode === 'set');
   const add = mode === 'add';
   const showViewRoute = !add && withViewRoute;
   const labelKey = add
@@ -56,17 +71,36 @@ export function SetWaypointMenuItem({
       </>
     );
   }
-  return (
-    <>
-      <MenuItem
-        aria-disabled={sending || undefined}
-        onSelect={(event) => {
-          event.preventDefault();
-          if (!sending) send();
-        }}
-      >
+  const choice = (run: () => void) => (event: Event) => {
+    event.preventDefault();
+    if (!sending) run();
+  };
+  if (add) {
+    return (
+      <MenuItem aria-disabled={sending || undefined} onSelect={choice(send)}>
         {content}
       </MenuItem>
+    );
+  }
+  return (
+    <>
+      <MenuSub>
+        <MenuSubTrigger>{content}</MenuSubTrigger>
+        <MenuSubContent>
+          <MenuItem aria-disabled={sending || undefined} onSelect={choice(send)}>
+            {t('travel.waypoints.destinationItem')}
+          </MenuItem>
+          {everyBlockedReason === null ? (
+            <MenuItem aria-disabled={sending || undefined} onSelect={choice(sendEvery)}>
+              {t('travel.waypoints.everyItem')}
+            </MenuItem>
+          ) : (
+            <DisabledMenuItem reason={t('permissions.grantMissing')}>
+              {t('travel.waypoints.everyItem')}
+            </DisabledMenuItem>
+          )}
+        </MenuSubContent>
+      </MenuSub>
       {showViewRoute && <ViewRouteMenuItem locationId={locationId} />}
     </>
   );

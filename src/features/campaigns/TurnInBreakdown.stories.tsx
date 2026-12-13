@@ -65,6 +65,8 @@ function Breakdown({
           sending={false}
           outcome={null}
           onSend={() => {}}
+          onSendEvery={() => {}}
+          everyReason={null}
           mark={
             <TurnInSampleMark
               character={CHARACTER}

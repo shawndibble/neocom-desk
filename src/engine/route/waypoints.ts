@@ -37,7 +37,7 @@ export function waypointSequence(
       }
       if (everySystem && index < rows.length - 1) add(exit);
     }
-    if (rows.length > 1) add(leg.to);
+    if (rows.length > 1 || (rows.length === 1 && rows[0].systemId !== leg.to)) add(leg.to);
   }
   return { waypoints, cutOff: null };
 }

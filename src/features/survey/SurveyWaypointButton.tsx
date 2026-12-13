@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OutcomeNote } from '@/components/OutcomeNote';
-import { Button } from '@/components/ui';
 import { useSetDestination } from '@/features/travel/useSetDestination';
+import { WaypointSplitButton } from '@/features/travel/WaypointSplitButton';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { blockedButtonClassName, blockedReasonClassName } from './blockedActionStyles';
 
@@ -11,14 +11,15 @@ export function SurveyWaypointButton({ location }: { location: { id: number; nam
   const hintId = useId();
   const loggedOut = useActiveCharacter((s) => (s.hydrated ? s.activeCharacterId : null)) === null;
   const destination = useSetDestination(location.id, location.name);
-  const { sending, outcome, send } = destination;
+  const { sending, outcome, send, sendEvery } = destination;
+  const everyReason = loggedOut ? t('survey.info.needLogin') : destination.everyBlockedReason;
   const blockedReason = loggedOut ? t('survey.info.needLogin') : destination.blockedReason;
   return (
     <>
       <div className={blockedButtonClassName}>
-        <Button
-          size="sm"
-
+        <WaypointSplitButton
+          everyReason={everyReason}
+          onEvery={sendEvery}
           aria-disabled={blockedReason !== null || undefined}
           aria-describedby={blockedReason !== null ? hintId : undefined}
           loading={sending}
@@ -26,7 +27,7 @@ export function SurveyWaypointButton({ location }: { location: { id: number; nam
           onClick={send}
         >
           {t('survey.info.setWaypoint')}
-        </Button>
+        </WaypointSplitButton>
         {blockedReason !== null && (
           <span id={hintId} className={blockedReasonClassName}>
             {blockedReason}

@@ -3,10 +3,13 @@ import { useTranslation } from 'react-i18next';
 import type { Outcome } from '@/components/OutcomeNote';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
+import { permissionsForEndpoints } from '@/esi/registry';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { useHasDestination } from '@/stores/waypointDestination';
+import { LOCATION_ENDPOINTS, sendEveryStep, type PendingParts } from './everyStep';
 import { setWaypointsInGame } from './sendWaypoints';
+import { waypointFailureText } from './waypointFailureText';
 import type { ScopeGroup } from '@/esi/registry';
 import { WAYPOINT_ENDPOINTS, WAYPOINT_GROUPS, waypointOutcome } from './waypointOutcome';
 
@@ -18,6 +21,8 @@ interface SetDestination {
   outcome: Outcome | null;
   hasDestination: boolean;
   send: () => void;
+  sendEvery: () => void;
+  everyBlockedReason: ReactNode;
 }
 
 export function useSetDestination(
@@ -35,6 +40,9 @@ export function useSetDestination(
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inFlight = useRef(false);
+
+  const lacksLocation = useCharacterLacksEndpoints(characterId, LOCATION_ENDPOINTS);
+  const pending = useRef<PendingParts | null>(null);
 
   const blockedReason =
     characterId === null ? (
@@ -60,7 +68,40 @@ export function useSetDestination(
     }
   }
 
+  const everyBlockedReason =
+    blockedReason ??
+    (lacksLocation ? (
+      <GrantMissingLink groups={permissionsForEndpoints(LOCATION_ENDPOINTS)} />
+    ) : null);
+
+  async function sendEveryFor(id: number) {
+    inFlight.current = true;
+    setSending(true);
+    setOutcome(null);
+    try {
+      const sent = await sendEveryStep(
+        id,
+        [locationId],
+        pending.current,
+        t,
+        (result, total) =>
+          waypointFailureText(t, result, total) ?? <GrantMissingLink groups={WAYPOINT_GROUPS} />
+      );
+      pending.current = sent.pending;
+      setOutcome({ tone: sent.tone, text: sent.text });
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+    }
+  }
+
   return {
+    everyBlockedReason,
+    sendEvery: () => {
+      if (characterId !== null && everyBlockedReason === null && !inFlight.current) {
+        void sendEveryFor(characterId);
+      }
+    },
     blockedReason,
     offline: characterId !== null && !lacksScope && !online,
     missingGroups: lacksScope && characterId !== null ? WAYPOINT_GROUPS : [],

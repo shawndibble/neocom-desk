@@ -135,6 +135,21 @@ describe('SetWaypoints', () => {
     ]);
   });
 
+  it('sets every system from the button’s menu', async () => {
+    await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
+    show([leg([JITA, PERIMETER, UEDAMA])]);
+
+    const options = await screen.findByRole('button', { name: 'More waypoint options' });
+    await userEvent.click(options);
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set every waypoint' }));
+
+    await waitFor(() => expect(postAutopilotWaypointMock).toHaveBeenCalledTimes(2));
+    expect(postAutopilotWaypointMock.mock.calls.map((call) => call[1])).toEqual([
+      PERIMETER,
+      UEDAMA,
+    ]);
+  });
+
   it('sets a trip that repeats a Stop in parts, then starts again at part 1', async () => {
     await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
     show(repeating());
