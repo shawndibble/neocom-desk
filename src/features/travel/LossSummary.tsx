@@ -6,12 +6,14 @@ import { computeNetLoss, matchInsurance, type LossInsurance } from '@/engine/los
 import { useMutaplasmidLookup } from '@/features/abyssal/mutaplasmidData';
 import { loadWalletJournal } from '@/features/character/wallet';
 import { formatIsk } from '@/lib/isk';
+import { formatList } from '@/lib/listFormat';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { KillmailDetail } from '@/lib/zkillboard';
 import { getHubPricesAt } from '@/features/market/hubPricesAtPercent';
 import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
 import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { useTypeLabel } from './useTypeLabel';
 
 interface LossSummaryProps {
   detail: KillmailDetail;
@@ -37,6 +39,7 @@ export function LossSummary({ detail, zkbValue, pricing = JITA_PRICING }: LossSu
   const { hub, percent } = pricing;
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const mutaplasmids = useMutaplasmidLookup();
+  const typeLabel = useTypeLabel();
 
   const typeKey = useMemo(() => {
     const ids = new Set([detail.victim.ship_type_id]);
@@ -149,9 +152,12 @@ export function LossSummary({ detail, zkbValue, pricing = JITA_PRICING }: LossSu
           {t('travel.pilot.recent.lossSummary.dropped', { value: formatIsk(loss.dropped) })}
         </p>
       )}
-      {loss.unpricedTypes.length > 0 && (
+      {loss.unpricedTypes.length > 0 && typeLabel !== null && (
         <p className="text-warning">
-          {t('travel.pilot.recent.lossSummary.unpriced', { count: loss.unpricedTypes.length })}
+          {t('travel.pilot.recent.lossSummary.unpriced', {
+            count: loss.unpricedTypes.length,
+            names: formatList(loss.unpricedTypes.map(typeLabel)),
+          })}
         </p>
       )}
       {loss.abyssalItems > 0 && (
