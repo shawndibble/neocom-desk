@@ -84,12 +84,12 @@ for (const [label, viewport] of [
     await list.scrollIntoViewIfNeeded();
     await page.waitForTimeout(3000);
     await page.screenshot({ path: `${OUT}/pilot-list-${label}.png`, scale: 'css' });
-    await list.getByRole('button').nth(1).click();
+    await list.getByRole('button').nth(0).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Open in Fittings' }).waitFor({
       timeout: 60_000,
     });
     await page.waitForTimeout(3000);
-    await page.screenshot({ path: `${OUT}/killmail-${label}.png`, scale: 'css' });
+    await page.screenshot({ path: `${OUT}/pilot-killmail-${label}.png`, scale: 'css' });
   });
 
   test(`route safety kills, ${label}`, async ({ page }) => {

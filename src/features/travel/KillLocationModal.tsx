@@ -94,7 +94,7 @@ function PodRow({
       {shipTypeId != null && (
         <TypeIcon typeId={shipTypeId} size={32} className="size-5 rounded-xs" />
       )}
-      {shipTypeId != null && <span className="text-text-dim">{typeLabel(shipTypeId)}</span>}
+      {shipTypeId != null && <span className="text-accent">{typeLabel(shipTypeId)}</span>}
       <span className="ml-auto text-right tabular-nums text-text-dim">
         {kill.value != null && (
           <span className="text-text">{formatIskCompact(kill.value)} ISK · </span>
@@ -133,11 +133,11 @@ function KillRow({
           <span className="size-9 shrink-0" aria-hidden />
         )}
         <span className="min-w-0 flex-1">
-          {pilot !== undefined && <span className="block font-semibold text-text">{pilot}</span>}
+          {pilot !== undefined && <span className="block font-semibold text-accent">{pilot}</span>}
           {shipTypeId !== null && (
             <span
               className={
-                pilot === undefined ? 'block font-semibold text-text' : 'block text-text-dim'
+                pilot === undefined ? 'block font-semibold text-accent' : 'block text-text-dim'
               }
             >
               {typeLabel(shipTypeId)}

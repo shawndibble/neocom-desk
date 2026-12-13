@@ -179,6 +179,8 @@ function KillmailRow({ entry, names, typeLabel, highlighted, nested }: KillmailR
   const other =
     detail === null ? null : entry.side === 'kill' ? detail.victimParty : detail.finalBlow;
   const time = detail?.time ? new Date(detail.time) : null;
+  const timestamp =
+    time === null || Number.isNaN(time.getTime()) ? dash : formatTimestamp(time, timeZone);
 
   return (
     <div data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
@@ -187,42 +189,62 @@ function KillmailRow({ entry, names, typeLabel, highlighted, nested }: KillmailR
         onClick={() => openKillmail(entry.killmailId, entry)}
         className={cx(
           'flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-2.5 text-left text-sm md:min-h-0',
-          nested ? 'pl-8' : 'pl-2.5',
+          nested ? 'pl-15.5' : 'pl-2.5',
           rowInteractiveClassName,
           focusRingInsetClassName
         )}
       >
-        <span
-          className={cx(
-            'w-10 text-xs font-semibold uppercase',
-            entry.side === 'kill' ? 'text-success' : 'text-danger'
-          )}
-        >
-          {t(entry.side === 'kill' ? 'travel.pilot.recent.kill' : 'travel.pilot.recent.loss')}
-        </span>
-        <span className="text-xs text-text-dim tabular-nums">
-          {time === null || Number.isNaN(time.getTime()) ? dash : formatTimestamp(time, timeZone)}
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5">
+        {!nested && (
+          <>
+            <span
+              className={cx(
+                'w-10 text-xs font-semibold uppercase',
+                entry.side === 'kill' ? 'text-success' : 'text-danger'
+              )}
+            >
+              {t(entry.side === 'kill' ? 'travel.pilot.recent.kill' : 'travel.pilot.recent.loss')}
+            </span>
+            <span className="text-xs text-text-dim tabular-nums">{timestamp}</span>
+          </>
+        )}
+        <span className="flex min-w-0 items-center gap-1.5 max-sm:order-2">
           {shipTypeId !== null && <TypeIcon typeId={shipTypeId} size={32} width={20} height={20} />}
-          <span className="text-text">
+          <span className="text-accent">
             {shipTypeId === null || typeLabel === null ? dash : typeLabel(shipTypeId)}
           </span>
         </span>
-        <span className="text-text-dim">
-          {detail?.systemId == null ? dash : (names.get(detail.systemId) ?? `#${detail.systemId}`)}
-        </span>
-        <span className="min-w-0 flex-1 truncate max-sm:order-last max-sm:basis-full">
-          <span className="text-text-dim">
-            {t(
-              entry.side === 'kill' ? 'travel.pilot.recent.victim' : 'travel.pilot.recent.finalBlow'
-            )}{' '}
-          </span>
-          <span className="text-text">{partyName(other)}</span>
-        </span>
-        <span className="text-text tabular-nums">
+        {nested ? (
+          <span className="text-xs text-text-dim tabular-nums max-sm:order-2">{timestamp}</span>
+        ) : (
+          <>
+            <span className="text-text-dim max-sm:order-2">
+              {detail?.systemId == null
+                ? dash
+                : (names.get(detail.systemId) ?? `#${detail.systemId}`)}
+            </span>
+            <span className="min-w-0 flex-1 truncate max-sm:order-last max-sm:basis-full">
+              <span className="text-text-dim">
+                {t(
+                  entry.side === 'kill'
+                    ? 'travel.pilot.recent.victim'
+                    : 'travel.pilot.recent.finalBlow'
+                )}{' '}
+              </span>
+              <span className="text-text">{partyName(other)}</span>
+            </span>
+          </>
+        )}
+        <span
+          className={cx(
+            'ml-auto text-text tabular-nums',
+            nested ? 'max-sm:order-2' : 'max-sm:order-1'
+          )}
+        >
           {entry.value === null ? dash : formatIskCompact(entry.value)}
         </span>
+        {!nested && (
+          <span aria-hidden className="hidden max-sm:order-1 max-sm:block max-sm:basis-full" />
+        )}
       </button>
     </div>
   );
