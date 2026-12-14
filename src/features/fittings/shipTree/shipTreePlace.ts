@@ -1,5 +1,5 @@
 import { readLocal, writeLocal } from '@/lib/safeLocalStorage';
-import type { CameraPlace } from './mapCamera';
+import { MAX_ZOOM, MIN_ZOOM, type CameraPlace } from './mapCamera';
 
 const FACTION_KEY = 'shipTreeFaction';
 const CAMERA_KEY = 'shipTreeCamera';
@@ -21,7 +21,8 @@ export function readShipTreeCamera(): ShipTreeCamera | null {
   try {
     const stored = JSON.parse(readLocal(CAMERA_KEY) ?? 'null') as ShipTreeCamera | null;
     const numbers = [stored?.factionID, stored?.cx, stored?.cy, stored?.zoom];
-    return numbers.every((n) => Number.isFinite(n)) ? stored : null;
+    if (!stored || !numbers.every((n) => Number.isFinite(n))) return null;
+    return { ...stored, zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, stored.zoom)) };
   } catch {
     return null;
   }
