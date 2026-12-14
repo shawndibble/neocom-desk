@@ -50,13 +50,16 @@ const SHIPS_TO_SHOOT = [
   ['megathron-bare', 'Megathron', eft('Megathron', [])],
   ['raven-bare', 'Raven', eft('Raven', [])],
   ['rifter-bare', 'Rifter', eft('Rifter', [])],
+  ['hulk', 'Hulk', eft('Hulk', ['Modulated Strip Miner II', 'Modulated Strip Miner II'])],
+  ['hulk-bare', 'Hulk', eft('Hulk', [])],
 ] as const;
+const SHOWN = process.env.SHIPS_SHOWN?.split(',');
 
 for (const [suffix, size] of [
   ['desktop', { width: 1440, height: 960 }],
   ['mobile', { width: 390, height: 844 }],
 ] as const) {
-  for (const [file, ship, eft] of SHIPS_TO_SHOOT) {
+  for (const [file, ship, eft] of SHIPS_TO_SHOOT.filter(([f]) => !SHOWN || SHOWN.includes(f))) {
     test(`turrets: ${file} (${suffix})`, async ({ page }) => {
       const shot = async (name: string, settle = 2500) => {
         await page.waitForTimeout(settle);
@@ -98,6 +101,10 @@ for (const [suffix, size] of [
       await page.mouse.up();
       await page.mouse.wheel(0, -600);
       await shot(`${file}-turned`, 4000);
+      if (await warp.isVisible()) {
+        await warp.click();
+        await shot(`${file}-turned-warp`, 4000);
+      }
     });
   }
 }
