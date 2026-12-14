@@ -32,6 +32,9 @@ const highSlotTypes = (modules: readonly FittingModule[]) => {
   return Array.from(slots, (typeId) => typeId ?? null);
 };
 
+const subsystemTypes = (modules: readonly FittingModule[]) =>
+  modules.filter(({ slot }) => slot === 'subsystem').map(({ typeId }) => typeId);
+
 export function ShipHologram({
   typeId,
   name,
@@ -55,6 +58,8 @@ export function ShipHologram({
   const stanceNow = useRef(stance);
   const highSlotsKey = JSON.stringify(highSlotTypes(modules));
   const highSlotsNow = useRef<(number | null)[]>(JSON.parse(highSlotsKey));
+  const subsystemsKey = JSON.stringify(subsystemTypes(modules));
+  const subsystemsNow = useRef<number[]>(JSON.parse(subsystemsKey));
   const [warp, setWarp] = useState(false);
   const [warpable, setWarpable] = useState<number | null>(null);
   const canWarp = warpable === typeId;
@@ -90,6 +95,12 @@ export function ShipHologram({
     shownShip.current?.setHighSlots(slots);
   }, [highSlotsKey]);
 
+  useEffect(() => {
+    const ids: number[] = JSON.parse(subsystemsKey);
+    subsystemsNow.current = ids;
+    shownShip.current?.setSubsystems(ids);
+  }, [subsystemsKey]);
+
   useEffect(
     () => () => {
       warpNow.current = false;
@@ -114,6 +125,7 @@ export function ShipHologram({
     const controller = new AbortController();
     const { signal } = controller;
     const sentHighSlots = highSlotsNow.current;
+    const sentSubsystems = subsystemsNow.current;
     loadHologram()
       .then((hologram) =>
         Promise.all([
@@ -122,6 +134,7 @@ export function ShipHologram({
             stance: stanceNow.current,
             warp: warpNow.current,
             highSlots: sentHighSlots,
+            subsystems: sentSubsystems,
             animate: animate.current,
             glide: false,
             compact,
@@ -141,6 +154,7 @@ export function ShipHologram({
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
         if (warpNow.current) shown.setWarp(true, false);
         if (highSlotsNow.current !== sentHighSlots) shown.setHighSlots(highSlotsNow.current);
+        if (subsystemsNow.current !== sentSubsystems) shown.setSubsystems(subsystemsNow.current);
         if (expandedNow.current) shown.setExpanded(true);
       })
       .catch(() => {

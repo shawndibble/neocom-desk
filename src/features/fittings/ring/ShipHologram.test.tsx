@@ -8,6 +8,7 @@ const setStance = vi.fn();
 const setExpanded = vi.fn();
 const setWarp = vi.fn();
 const setHighSlots = vi.fn();
+const setSubsystems = vi.fn();
 const setSkin = vi.fn();
 const hasWarp = vi.fn(() => Promise.resolve(false));
 const skinsFor = vi.fn(() => Promise.resolve<SkinChoice[]>([]));
@@ -21,6 +22,7 @@ afterEach(() => {
   setExpanded.mockReset();
   setWarp.mockReset();
   setHighSlots.mockReset();
+  setSubsystems.mockReset();
   setSkin.mockReset();
   hasWarp.mockReset();
   hasWarp.mockResolvedValue(false);
@@ -31,7 +33,7 @@ afterEach(() => {
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance, setExpanded, setWarp, setHighSlots, setSkin });
+  show.mockResolvedValue({ setStance, setExpanded, setWarp, setHighSlots, setSubsystems, setSkin });
 }
 
 const MEGATHRON_SKINS: SkinChoice[] = [
@@ -102,6 +104,28 @@ describe('ShipHologram', () => {
       expect(setHighSlots).not.toHaveBeenCalled();
       rerender(<ShipHologram typeId={587} name="Rifter" modules={fit({ 0: 486, 2: 486 })} />);
       expect(setHighSlots).toHaveBeenLastCalledWith([486, null, 486]);
+      expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes the fit’s subsystems to the view and follows each refit without reloading', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const fit = (ids: number[]) =>
+        ids.map((typeId, slotIndex) => ({
+          slot: 'subsystem' as const,
+          slotIndex,
+          typeId,
+          state: 'online' as const,
+        }));
+      const { rerender } = render(
+        <ShipHologram typeId={29984} name="Tengu" modules={fit([1, 2, 3, 4])} />
+      );
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+      expect((show.mock.calls[0] as ShowCall)[2].subsystems).toEqual([1, 2, 3, 4]);
+      await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      expect(setSubsystems).not.toHaveBeenCalled();
+      rerender(<ShipHologram typeId={29984} name="Tengu" modules={fit([1, 2, 3, 5])} />);
+      expect(setSubsystems).toHaveBeenLastCalledWith([1, 2, 3, 5]);
       expect(show).toHaveBeenCalledTimes(1);
     });
 
