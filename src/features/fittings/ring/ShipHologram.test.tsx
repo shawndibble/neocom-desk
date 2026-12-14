@@ -83,8 +83,10 @@ describe('ShipHologram', () => {
       const { rerender } = render(
         <ShipHologram typeId={587} name="Rifter" modules={[...fit({ 1: 486 }), midSlot]} />
       );
-      await waitFor(() => expect(setHighSlots).toHaveBeenCalledWith([null, 486]));
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
       expect((show.mock.calls[0] as ShowCall)[2].highSlots).toEqual([null, 486]);
+      await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      expect(setHighSlots).not.toHaveBeenCalled();
       rerender(<ShipHologram typeId={587} name="Rifter" modules={fit({ 0: 486, 2: 486 })} />);
       expect(setHighSlots).toHaveBeenLastCalledWith([486, null, 486]);
       expect(show).toHaveBeenCalledTimes(1);
@@ -124,6 +126,7 @@ describe('ShipHologram', () => {
       shows();
       render(<ShipHologram typeId={587} name="Rifter" />);
       await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      expect(setHighSlots).not.toHaveBeenCalled();
       expect(screen.queryByRole('button', { name: 'fittings.ring.warpShip' })).toBeNull();
     });
 

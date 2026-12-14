@@ -7,13 +7,15 @@ import type { ShipView } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
 import type { TacticalModeKind } from '@/engine/fittings/tacticalModes';
 import type { FittingModule } from '@/engine/fittings/types';
+import { MAX_SLOTS_PER_CATEGORY } from '@/engine/fittings/fittingShare';
 import { ShipRender } from './Readout';
 
 type Status = 'loading' | 'shown' | 'failed';
 
 const highSlotTypes = (modules: readonly FittingModule[]) => {
   const slots: (number | null)[] = [];
-  for (const { slot, slotIndex, typeId } of modules) if (slot === 'high') slots[slotIndex] = typeId;
+  for (const { slot, slotIndex, typeId } of modules)
+    if (slot === 'high' && slotIndex < MAX_SLOTS_PER_CATEGORY) slots[slotIndex] = typeId;
   return Array.from(slots, (typeId) => typeId ?? null);
 };
 
@@ -88,6 +90,7 @@ export function ShipHologram({
     setCanvas(drawn);
     const controller = new AbortController();
     const { signal } = controller;
+    const sentHighSlots = highSlotsNow.current;
     loadHologram()
       .then((hologram) =>
         Promise.all([
@@ -95,7 +98,7 @@ export function ShipHologram({
             signal,
             stance: stanceNow.current,
             warp: warpNow.current,
-            highSlots: highSlotsNow.current,
+            highSlots: sentHighSlots,
             animate: animate.current,
             glide: false,
             compact,
@@ -111,7 +114,7 @@ export function ShipHologram({
         setStatus('shown');
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
         if (warpNow.current) shown.setWarp(true, false);
-        shown.setHighSlots(highSlotsNow.current);
+        if (highSlotsNow.current !== sentHighSlots) shown.setHighSlots(highSlotsNow.current);
         if (expandedNow.current) shown.setExpanded(true);
       })
       .catch(() => {
