@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Modal } from '@/components/ui';
-import { Fullscreen } from '@/components/ui/icons';
+import { Fullscreen, Warp } from '@/components/ui/icons';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import type { ShipView } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
@@ -29,6 +29,10 @@ export function ShipHologram({
   const shownShip = useRef<ShipView | null>(null);
   const expandedNow = useRef(false);
   const stanceNow = useRef(stance);
+  const [warpOf, setWarpOf] = useState<number | null>(null);
+  const [warpable, setWarpable] = useState<number | null>(null);
+  const warp = warpOf === typeId;
+  const warpNow = useRef(warp);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
   useEffect(() => {
@@ -46,6 +50,11 @@ export function ShipHologram({
   }, [stance]);
 
   useEffect(() => {
+    warpNow.current = warp;
+    shownShip.current?.setWarp(warp, animate.current);
+  }, [warp]);
+
+  useEffect(() => {
     const host = holder.current;
     if (!host || unavailable) return;
     const drawn = document.createElement('canvas');
@@ -56,18 +65,23 @@ export function ShipHologram({
     const { signal } = controller;
     loadHologram()
       .then((hologram) =>
-        hologram.show(drawn, typeId, {
-          signal,
-          stance: stanceNow.current,
-          animate: animate.current,
-          glide: false,
-          compact,
-          onLost: () => setStatus('failed'),
-        })
+        Promise.all([
+          hologram.show(drawn, typeId, {
+            signal,
+            stance: stanceNow.current,
+            warp: warpNow.current,
+            animate: animate.current,
+            glide: false,
+            compact,
+            onLost: () => setStatus('failed'),
+          }),
+          hologram.hasWarp(typeId),
+        ])
       )
-      .then((shown) => {
+      .then(([shown, hasWarp]) => {
         if (signal.aborted) return;
         shownShip.current = shown;
+        setWarpable(hasWarp ? typeId : null);
         setStatus('shown');
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
         if (expandedNow.current) shown.setExpanded(true);
@@ -93,6 +107,16 @@ export function ShipHologram({
   }, [canvas, open, fullHost]);
 
   if (unavailable) return <ShipRender typeId={typeId} />;
+  const warpButton = warpable === typeId && (
+    <IconButton
+      icon={<Warp />}
+      label={t('fittings.ring.warpShip')}
+      pressed={warp}
+      size="sm"
+      className="bg-bg/70"
+      onClick={() => setWarpOf(warp ? null : typeId)}
+    />
+  );
   return (
     <>
       <div
@@ -101,17 +125,23 @@ export function ShipHologram({
         className={`absolute inset-0 transition-opacity duration-150 motion-reduce:transition-none ${status === 'shown' ? 'opacity-100' : 'opacity-0'}`}
       />
       {status === 'shown' && (
-        <IconButton
-          icon={<Fullscreen />}
-          label={t('fittings.ring.expandShip')}
-          size="sm"
-          aria-haspopup="dialog"
-          className="absolute bottom-[6%] left-1/2 -translate-x-1/2 bg-bg/70"
-          onClick={() => setExpanded(true)}
-        />
+        <div className="absolute bottom-[6%] left-1/2 flex -translate-x-1/2 gap-1">
+          {warpButton}
+          <IconButton
+            icon={<Fullscreen />}
+            label={t('fittings.ring.expandShip')}
+            size="sm"
+            aria-haspopup="dialog"
+            className="bg-bg/70"
+            onClick={() => setExpanded(true)}
+          />
+        </div>
       )}
       <Modal open={open} onClose={() => setExpanded(false)} title={name} placement="full">
         <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
+        {warpButton && (
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2">{warpButton}</div>
+        )}
       </Modal>
     </>
   );

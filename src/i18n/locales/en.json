@@ -458,6 +458,7 @@
     "ring": {
       "title": "Ring",
       "expandShip": "Expand the 3D ship",
+      "warpShip": "Warp pose",
       "slotFitted": "{{rack}} {{index}}: {{name}}, {{state}}",
       "slotEmpty": "{{rack}} {{index}}, empty",
       "tooltipFitted": "{{rack}} {{index}}: {{name}} ({{state}})",

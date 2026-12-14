@@ -5,18 +5,23 @@ import { ShipHologram } from './ShipHologram';
 const show = vi.fn();
 const setStance = vi.fn();
 const setExpanded = vi.fn();
+const setWarp = vi.fn();
+const hasWarp = vi.fn(() => Promise.resolve(false));
 vi.mock('./hologramRuntime', () => ({
-  loadHologram: () => Promise.resolve({ show }),
+  loadHologram: () => Promise.resolve({ show, hasWarp }),
 }));
 
 afterEach(() => {
   show.mockReset();
   setStance.mockReset();
   setExpanded.mockReset();
+  setWarp.mockReset();
+  hasWarp.mockReset();
+  hasWarp.mockResolvedValue(false);
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance, setExpanded });
+  show.mockResolvedValue({ setStance, setExpanded, setWarp });
 }
 
 type ShowCall = [HTMLCanvasElement, number, { signal: AbortSignal } & Record<string, unknown>];
@@ -55,6 +60,29 @@ describe('ShipHologram', () => {
       rerender(<ShipHologram typeId={34828} name="Rifter" stance="propulsion" />);
       expect(setStance).toHaveBeenLastCalledWith('propulsion', true);
       expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers the warp pose only for a ship that has one, and moves it there and back', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      hasWarp.mockResolvedValue(true);
+      render(<ShipHologram typeId={17480} name="Procurer" />);
+      const toggle = await screen.findByRole('button', { name: 'fittings.ring.warpShip' });
+      expect((show.mock.calls[0] as ShowCall)[2].warp).toBe(false);
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(toggle);
+      expect(setWarp).toHaveBeenLastCalledWith(true, true);
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(toggle);
+      expect(setWarp).toHaveBeenLastCalledWith(false, true);
+    });
+
+    it('offers no warp control for a ship without a warp pose', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      render(<ShipHologram typeId={587} name="Rifter" />);
+      await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      expect(screen.queryByRole('button', { name: 'fittings.ring.warpShip' })).toBeNull();
     });
 
     it('draws no picture while it loads, and the canvas appears without gliding', async () => {
