@@ -4,7 +4,7 @@ The Fitting Ring's centre ship is drawn by
 [`@neocomdesk/eve-ship-hologram`](https://github.com/neocomdesk/eve-ship-hologram), installed from a git tag
 (`package.json`). Its files (hulls, normal maps, skins and the two indexes, `ships.json` and `skins.json`) are
 built by that repository's pipeline and hosted by us in the `neocom-snapshots` R2 bucket under
-`hologram-skins/v3/`, served from `data.neocomdesk.com` (`src/features/fittings/ring/skinsUrl.ts`). The nebula
+`hologram-skins/v4/`, served from `data.neocomdesk.com` (`src/features/fittings/ring/skinsUrl.ts`). The nebula
 and grid behind the ship are the seven files in `public/hologram/`. A new ship or a CCP retexture needs a
 rebuild, by hand, a few times a year at most; CI never does it.
 
@@ -14,12 +14,12 @@ Needs: what the package's [building guide](https://github.com/neocomdesk/eve-shi
 lists (Node 22.18+, `uv`, about 6 GB of disk), and a logged-in wrangler (`npx wrangler@4 whoami` prints your
 email; if not, `npx wrangler@4 login`).
 
-1. Build every hull in a clone of the package at `v0.1.4`. Its pipeline keeps converted textures and hull
+1. Build every hull in a clone of the package at `v0.1.6`. Its pipeline keeps converted textures and hull
    shading between runs, and writes the same format as the viewer `package.json` names:
 
    ```sh
    git clone https://github.com/neocomdesk/eve-ship-hologram.git ../eve-ship-hologram
-   cd ../eve-ship-hologram && git checkout v0.1.4 && npm ci
+   cd ../eve-ship-hologram && git checkout v0.1.6 && npm ci
    node pipeline/build.mjs --out ../neocom-desk/.cache/hologram-skins
    ```
 
@@ -42,6 +42,6 @@ email; if not, `npx wrangler@4 login`).
 **Never upload a partial build.** `--only <hulls>` writes indexes with just those hulls, and uploading them drops
 every other ship.
 
-The files under `hologram-skins/v3/` keep their format and names. A package version that changes the file
-format moves to a new prefix (`v4/`) together with the client change that reads it; never overwrite `v3/`
-with it.
+The files under `hologram-skins/v4/` keep their format and names. A package version that changes the file
+format moves to a new prefix (`v5/`) together with the client change that reads it; never overwrite a prefix
+that a production release reads. `v3/` stays as it is for clients on package 0.1.4 or older.
