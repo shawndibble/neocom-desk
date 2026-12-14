@@ -40,6 +40,7 @@ import { ChangeAmountDialog, RejectClaimDialog } from './OfficerDialogs';
 import { SrpActivityFeed } from './SrpActivityFeed';
 import { SrpBulkBar } from './SrpBulkBar';
 import { SrpExportButton } from './SrpExportControls';
+import { useClaimOpFlag, useTrackedLoss } from '@/features/fleets/useSrpFleetOps';
 import { OfficerKillmailModal } from './OfficerKillmailModal';
 import { SrpClaimDetail } from './SrpClaimDetail';
 import { OfficerRowMenu } from './OfficerRowMenu';
@@ -85,6 +86,8 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   const panelRef = useRef<HTMLDivElement>(null);
   const zone = useTimeZone();
   const names = useSrpClaimNames();
+  const trackedLoss = useTrackedLoss();
+  const opFlag = useClaimOpFlag();
   const { copied, flash } = useCopyFeedback<number>(COPIED_MS);
   const [{ tab, claim: openId }, setView] = useUrlParams(QUEUE_PARAMS);
   const [selection, setSelection] = useState<number[]>([]);
@@ -250,6 +253,8 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
     onCopy: copy,
     copiedId: copied,
     busy,
+    trackedLoss,
+    opFlag,
   };
 
   const picking = tab === 'pending' && !phone;

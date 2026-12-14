@@ -69,6 +69,15 @@ function netIsk(totalIsk: number, holdBackPct: number): number {
   return Math.floor((totalIsk * (100 - holdBackPct)) / 100);
 }
 
+export function clampHoldBack(pct: number): number {
+  return Math.min(MAX_HOLD_BACK_PCT, Math.max(0, Math.round(pct)));
+}
+
+export function parseHoldBack(text: string): number {
+  const parsed = text.trim() === '' ? NaN : Number(text);
+  return Number.isFinite(parsed) ? clampHoldBack(parsed) : DEFAULT_HOLD_BACK_PCT;
+}
+
 export function holdBackIsk(totalIsk: number, holdBackPct: number): number {
   return totalIsk - netIsk(totalIsk, holdBackPct);
 }

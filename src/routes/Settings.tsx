@@ -30,8 +30,10 @@ import { BpcSourcingDefaultsPanel } from '@/features/settings/BpcSourcingDefault
 import { PiDefaultsPanel } from '@/features/settings/PiDefaultsPanel';
 import { MarketDefaultsPanel } from '@/features/settings/MarketDefaultsPanel';
 import { MiningTaxDefaultsPanel } from '@/features/settings/MiningTaxDefaultsPanel';
+import { FleetDefaultsPanel } from '@/features/settings/FleetDefaultsPanel';
 import { CharacterDefaultsPanel } from '@/features/settings/CharacterDefaultsPanel';
 import { CorpDefaultsPanel } from '@/features/settings/CorpDefaultsPanel';
+import { CorpWatchlistPanel } from '@/features/settings/CorpWatchlistPanel';
 import { FONT_SCALE_LABEL_KEYS } from '@/features/settings/fontScaleLabelKeys';
 import { usePhoneSummaries } from '@/features/settings/usePhoneSummaries';
 import { useHydratedStore } from '@/lib/useHydratedStore';
@@ -192,8 +194,14 @@ export function Settings() {
           {section === 'pi' && <PiDefaultsPanel />}
           {section === 'market' && <MarketDefaultsPanel />}
           {section === 'miningTax' && <MiningTaxDefaultsPanel />}
+          {section === 'fleets' && <FleetDefaultsPanel />}
           {section === 'characters' && <CharacterDefaultsPanel />}
-          {section === 'corporation' && <CorpDefaultsPanel />}
+          {section === 'corporation' && (
+            <>
+              <CorpDefaultsPanel />
+              <CorpWatchlistPanel />
+            </>
+          )}
           {section === 'travel' && <TravelSettingsPanel />}
           {section === 'notifications' && <NotificationsPanel />}
           {section === 'app' && (

@@ -148,7 +148,7 @@ export function createTabLeader(env: {
   };
 }
 
-export type TabJob = 'poller' | 'sweep';
+export type TabJob = 'poller' | 'sweep' | 'fleet';
 
 export interface TabElectionEnv {
   locks: LocksLike | undefined;
@@ -177,7 +177,7 @@ export function createTabElections(env: TabElectionEnv): TabElections {
           leader: createTabLeader({
             ...env,
             lockName: `neocom:leader:${job}`,
-            keepWhileHidden: job === 'poller',
+            keepWhileHidden: job !== 'sweep',
           }),
           seats: 0,
         };

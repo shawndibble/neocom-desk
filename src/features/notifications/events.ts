@@ -280,6 +280,11 @@ const CATALOG = [
     defaultChannels: 'feedOnly',
   },
   {
+    id: 'fleetOpStarting',
+    labelKey: 'settings.notifications.event.fleetOpStarting',
+    defaultChannels: 'both',
+  },
+  {
     id: 'vettingShared',
     labelKey: 'settings.notifications.event.vettingShared',
     defaultChannels: 'both',

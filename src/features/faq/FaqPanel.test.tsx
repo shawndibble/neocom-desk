@@ -28,7 +28,7 @@ const functionsFile = (file: string) =>
 const daysIn = (source: string, name: string) =>
   Number(new RegExp(`${name} = (\\d+) \\* DAY_MS`).exec(source)?.[1]);
 
-const QUESTIONS = 26;
+const QUESTIONS = 27;
 
 function renderFaq(initialEntry = '/help/faq') {
   const result = render(
@@ -64,6 +64,8 @@ const SETTING_KEY_TO_PHRASE: Readonly<Record<string, RegExp>> = {
   'sync.moonsHiddenCorps': /corporations you hid/i,
   'sync.corpDarkAfterDays': /dark threshold/i,
   'sync.defaultCharacterFilter': /default characters shown/i,
+  'sync.fleetPayoutDefaults': /fleet payout defaults/i,
+  'sync.fleetReimbursement': /reimbursement rule sets/i,
   'sync.spExtractionMonitoringEnabled': /SP Extraction monitoring/i,
   'sync.spExtractionThresholdSp': /SP Extraction monitoring and its threshold/i,
   'sync.spFarmCharacters': /marked as SP Farm/i,

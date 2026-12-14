@@ -41,7 +41,7 @@ export const Live: Story = {
 
 export const Past: Story = {
   render: () => <FleetOpsList initialTab="past" />,
-  parameters: summary('Finished and cancelled ops, counted by attendance.'),
+  parameters: summary('Finished ops, counted by attendance.'),
 };
 
 export const Empty: Story = {

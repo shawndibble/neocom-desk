@@ -12,7 +12,6 @@ import {
   entityLinkClassName,
   FilterChip,
   MenuItem,
-  MenuSeparator,
   PageHeader,
   Panel,
   RowActionsMenu,
@@ -44,7 +43,7 @@ const AUDIENCES: readonly { id: OpAudience; label: string }[] = [
 const TAB_STATES: Record<ListTab, readonly MockOp['state'][]> = {
   upcoming: ['planned'],
   live: ['live'],
-  past: ['done', 'cancelled'],
+  past: ['done'],
 };
 
 const PAST_OPS: readonly MockOp[] = [
@@ -53,10 +52,10 @@ const PAST_OPS: readonly MockOp[] = [
     ...OPS[1]!,
     id: 'op-6',
     title: 'Saturday ice belt',
-    state: 'cancelled',
+    state: 'done',
     startsAt: 'Sat 28 Nov 16:00 EVE',
     signedUp: 3,
-    attended: 0,
+    attended: 3,
   },
 ];
 
@@ -304,12 +303,6 @@ export function FleetOpsList({
                       {op.creator === VIEWER && <MenuItem>Edit</MenuItem>}
                       <MenuItem>Duplicate</MenuItem>
                       <MenuItem>Copy link</MenuItem>
-                      {op.creator === VIEWER && (op.state === 'planned' || op.state === 'live') && (
-                        <>
-                          <MenuSeparator />
-                          <MenuItem className="text-danger">Cancel op</MenuItem>
-                        </>
-                      )}
                     </>
                   }
                 >

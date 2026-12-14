@@ -29,6 +29,7 @@ import {
 } from './communityRequests.js';
 
 import { FLEET_PAYOUTS_COLLECTION } from './communityFleetPayouts.js';
+import { deleteFleetOpsOfAudience } from './fleetOpsDocs.js';
 import { ADMITTED_FROM_REQUEST } from './communityPush.js';
 
 const LIBRARY_COLLECTION = 'library';
@@ -642,6 +643,7 @@ export async function deleteCommunityData(
     await db.recursiveDelete(memberRef(db, communityId, adminUid).collection(LIBRARY_COLLECTION));
   }
   await db.recursiveDelete(ref);
+  await deleteFleetOpsOfAudience(db, `community:${communityId}`);
   if (adminUid) await indexCollection(db, adminUid).doc(communityId).delete();
 }
 

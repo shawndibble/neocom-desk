@@ -41,14 +41,12 @@ const STATE_HINT: Record<MockOp['state'], string> = {
   live: 'Live',
   planned: 'Planned',
   done: 'Done',
-  cancelled: 'Cancelled',
 };
 
 const STATE_ORDER: Record<MockOp['state'], number> = {
   live: 0,
   planned: 1,
   done: 2,
-  cancelled: 3,
 };
 
 const OP_ROWS: readonly Row[] = OPS.filter((op) => op.state === 'live' || op.state === 'planned')

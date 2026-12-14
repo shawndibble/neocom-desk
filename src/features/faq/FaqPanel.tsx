@@ -355,6 +355,11 @@ export function FaqPanel() {
       answer: <StoreGroup group={storeGroup('corpRecords')} />,
     },
     {
+      id: 'fleet-ops',
+      questionKey: 'settings.faq.q.fleetOps',
+      answer: <p>{t('settings.faq.store.notes.fleetOps')}</p>,
+    },
+    {
       id: 'share-links',
       questionKey: 'settings.faq.q.shareLinks',
       answer: <p>{t('settings.faq.store.notes.shareLinks')}</p>,

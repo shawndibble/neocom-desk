@@ -36,6 +36,7 @@ export const LANDING_SCOPE_GROUPS: readonly { id: string; rows: readonly ScopeRo
     rows: [
       { kind: 'group', group: 'mail' },
       { kind: 'group', group: 'calendar' },
+      { kind: 'group', group: 'fleets' },
       { kind: 'group', group: 'notifications' },
     ],
   },

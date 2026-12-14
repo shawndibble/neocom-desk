@@ -1194,6 +1194,10 @@ service cloud.firestore {
       }
     }
 
+    match /fleetOps/{document=**} {
+      allow read, write: if false;
+    }
+
     // Pledges across a Community (issue #3808): the board reads every Pledge of
     // one Community with a single collection-group query filtered by
     // `communityId`. A write rule above binds that field to the path, so the

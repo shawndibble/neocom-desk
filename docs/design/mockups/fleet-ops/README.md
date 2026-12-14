@@ -24,7 +24,7 @@ Research: [docs/research/fleet-ops.md](../../../research/fleet-ops.md). Status: 
 
 | Word | Meaning |
 |---|---|
-| Fleet Op | One planned or run fleet. State: planned, live, done, or cancelled. |
+| Fleet Op | One planned or run fleet. State: planned, live, or done. |
 | Creator | The Character who made the op and manages it. |
 | Boss | The Character who is fleet boss in game. Only the boss can read membership. |
 | Audience | Who can see the op: Private (only you), a Community, a corp, an alliance, or anyone with the link. |
@@ -142,8 +142,8 @@ Rest of the app
 
 Design these when their slice is built.
 
-- The op as an ordinary member sees it (not the creator): no End op, Edit, Cancel or Public checks.
-- A planned op and a cancelled op.
+- The op as an ordinary member sees it (not the creator): no End op, Edit, Delete or Public checks.
+- A planned op.
 - Widening a Private op to a corp or Community, with its warning.
 - Attendance showing a tracking gap apart from a pilot leaving.
 - Deleting a corp book or a Community that has ops.

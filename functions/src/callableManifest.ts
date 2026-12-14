@@ -128,6 +128,19 @@ export const CALLABLE_ACTIONS = {
     'createVettingInviteCallable',
     'revokeVettingInviteCallable',
   ],
+  fleet: [
+    'publishFleetOpCallable',
+    'closeFleetOpCallable',
+    'setFleetEntryCallable',
+    'manageFleetEntryCallable',
+    'uploadFleetAttendanceCallable',
+    'listFleetOpsCallable',
+    'readLinkFleetOpCallable',
+    'purgeMyFleetOpsCallable',
+    'fileFleetClaimCallable',
+    'addFleetClaimCallable',
+    'decideFleetClaimCallable',
+  ],
 } as const;
 
 export type CallableGroup = keyof typeof CALLABLE_ACTIONS;
@@ -138,6 +151,7 @@ export const ROUTER_FUNCTIONS = {
   alerts: 'alertsCall',
   community: 'communityCall',
   corpTaxBook: 'corpTaxBookCall',
+  fleet: 'fleetCall',
   vetting: 'vettingCall',
 } as const satisfies Record<CallableGroup, string>;
 

@@ -133,9 +133,13 @@ const RailPage = memo(function RailPage({
   const listId = useId();
   const label = t(page.labelKey);
   const pageHidden = hidden.has(page.path);
-  const shownViews = editing
+  const visibleViews = editing
     ? views
     : views.filter((view) => !hidden.has(view.path) || view.path === activeViewPath);
+  const shownViews =
+    page.selfViewLabelKey && visibleViews.length > 0
+      ? [{ path: page.path, label: t(page.selfViewLabelKey), locked: false }, ...visibleViews]
+      : visibleViews;
 
   return (
     <div>
@@ -207,7 +211,7 @@ const RailPage = memo(function RailPage({
             return (
               <li key={view.path} className="flex items-center">
                 {view.locked ? <Tooltip content={t('reauth.navLocked')}>{link}</Tooltip> : link}
-                {editing && (
+                {editing && view.path !== page.path && (
                   <NavHideToggle path={view.path} label={view.label} hidden={viewHidden} />
                 )}
               </li>

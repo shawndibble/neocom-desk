@@ -39,6 +39,8 @@ import { useUrlParams } from '@/lib/useUrlState';
 import { RequestsTab } from './RequestsTab';
 import { FleetPayoutsTab } from './FleetPayoutsTab';
 import { useFleetPayouts } from './useFleetPayouts';
+import { CommunityFleetOpsTab } from '@/features/fleets/CommunityFleetOpsTab';
+import { useFleetOps } from '@/features/fleets/fleetStore';
 import { fleetPayoutProgress, isExpired } from '@/engine/communities/fleetPayouts';
 import { markRequestsSeen, watchRequestsViewed } from './requestBadge';
 import { useCommunityRequests } from './useCommunityRequests';
@@ -111,6 +113,9 @@ export function CommunityDetail({
   const [payoutsOpened, setPayoutsOpened] = useState(tab === 'payouts');
   if (tab === 'payouts' && !payoutsOpened) setPayoutsOpened(true);
   const fleet = useFleetPayouts(characterId, community.id, payoutsOpened);
+  const communityOps = (useFleetOps() ?? []).filter(
+    (op) => op.audience.kind === 'community' && op.audience.id === community.id
+  );
   const myOpenPayouts = fleet.payouts?.filter(
     (p) => p.ownerUid === myUid && !fleetPayoutProgress(p).done && !isExpired(p, now)
   ).length;
@@ -278,6 +283,11 @@ export function CommunityDetail({
               count: myOpenPayouts || undefined,
             },
             {
+              id: 'ops',
+              label: t('fleets.integrations.opsGroup'),
+              count: communityOps.length || undefined,
+            },
+            {
               id: 'members',
               label: t('communities.members'),
               count: members?.length ?? community.memberCount,
@@ -331,6 +341,8 @@ export function CommunityDetail({
               now={now}
               onReload={fleet.reload}
             />
+          ) : tab === 'ops' ? (
+            <CommunityFleetOpsTab community={community} ops={communityOps} />
           ) : (
             <Panel>
               {membersCached && <CachedNotice className="mb-2" fetchedAt={null} />}

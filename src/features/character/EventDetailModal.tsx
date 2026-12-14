@@ -18,6 +18,7 @@ import {
   respondToCalendarEvent,
   type RsvpResult,
 } from '@/features/character/calendar';
+import { CalendarEventFleetOp } from '@/features/fleets/CalendarEventFleetOp';
 import { RESPONSE_BADGE_TONE, RESPONSE_ICON, RESPONSE_KEY } from './calendarResponseTone';
 import { stripEveMarkup } from '@/features/skills/typeDisplay';
 import { buildIcsFile, googleCalendarUrl, type CalendarExportEvent } from '@/lib/calendarExport';
@@ -253,6 +254,12 @@ export function EventDetailModal({
               </Button>
             </div>
           </div>
+          <CalendarEventFleetOp
+            eventId={event.event_id}
+            title={state.detail.data.title}
+            startsAt={Date.parse(state.detail.data.date)}
+            onLeave={onClose}
+          />
         </div>
       )}
     </Modal>

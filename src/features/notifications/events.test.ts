@@ -54,6 +54,7 @@ describe('NOTIFICATION_EVENTS', () => {
       'communityJoinRequest',
       'communityMemberJoined',
       'communityRequestPledged',
+      'fleetOpStarting',
       'vettingShared',
       'corpTaxBookSyncStopped',
     ]);

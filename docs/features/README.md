@@ -10,7 +10,7 @@ Part indexes: [A](README-A.md) · [B](README-B.md) · [C](README-C.md).
 | -------------- | ------------------------------------------------------------------------------------- |
 | Account, shell | auth-login, characters, app-shell, settings, sync-backup, share-links, entities-share |
 | Home, feed     | overview, alerts, notifications, command-palette, calendar                            |
-| Character      | clones, employment-history, skills, ships, fittings, mining, contacts, mail           |
+| Character      | clones, employment-history, skills, ships, fittings, mining, contacts, mail, fleets   |
 | Economy        | wallet, assets, contracts, market                                                     |
 | Industry       | industry-plans, industry-records-sourcing, planetary-industry                         |
 | Corp           | corp                                                                                  |

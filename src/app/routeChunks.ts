@@ -107,6 +107,11 @@ export const loadPlanetaryIndustry = named(
 export const loadAssets = named(() => import('@/routes/Assets'), 'Assets');
 export const loadMail = named(() => import('@/routes/Mail'), 'Mail');
 export const loadCalendar = named(() => import('@/routes/Calendar'), 'Calendar');
+export const loadFleets = named(() => import('@/routes/Fleets'), 'Fleets');
+export const loadFleetStats = named(() => import('@/routes/FleetStats'), 'FleetStats');
+export const loadFleetPayouts = named(() => import('@/routes/FleetPayouts'), 'FleetPayouts');
+export const loadFleetOpPage = named(() => import('@/routes/FleetOpPage'), 'FleetOpPage');
+export const loadSharedFleetOp = named(() => import('@/routes/SharedFleetOp'), 'SharedFleetOp');
 export const loadContracts = named(() => import('@/routes/Contracts'), 'Contracts');
 export const loadCommunities = named(() => import('@/routes/Communities'), 'Communities');
 export const loadContacts = named(() => import('@/routes/Contacts'), 'Contacts');
@@ -181,6 +186,10 @@ const PRELOADERS: Record<AppRoutePath, () => Promise<RouteModule>> = {
   '/assets': loadAssets,
   '/mail': loadMail,
   '/calendar': loadCalendar,
+  '/fleets': loadFleets,
+  '/fleets/stats': loadFleetStats,
+  '/fleets/payouts': loadFleetPayouts,
+  '/fleets/:opId': loadFleetOpPage,
   '/communities': loadCommunities,
   '/contracts': loadContracts,
   '/bpc-contracts': loadIndustry,

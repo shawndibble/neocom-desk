@@ -700,12 +700,8 @@ export function FleetOpDetail({
               <DropdownMenuItem>Edit</DropdownMenuItem>
               <DropdownMenuItem>Duplicate</DropdownMenuItem>
               <DropdownMenuItem>Copy link</DropdownMenuItem>
-              {!ended && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-danger">Cancel op</DropdownMenuItem>
-                </>
-              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-danger">Delete op</DropdownMenuItem>
             </HeaderMoreMenu>
           </>
         }

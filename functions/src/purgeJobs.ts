@@ -4,6 +4,7 @@ import { characterIdForUid } from './verifyEveToken.js';
 import { deleteAlertGrant as deleteAlertGrantFor, type AlertGrantDeps } from './alertGrant.js';
 import { deleteCorpSyncGrantsHeldBy, type CorpSyncDeps } from './corpSyncGrant.js';
 import { purgeCharacterCommunities } from './communitiesStore.js';
+import { purgeOwnFleetOps } from './fleetOpsStore.js';
 import { unlinkPlayerCharacter } from './playerLayer.js';
 import { firestorePlayerLayerStore } from './playerLayerStore.js';
 import {
@@ -149,6 +150,16 @@ export async function runPurgeStaleAccounts({
       }
     } catch (err) {
       logWarn('Stale account purge: Player link cleanup failed, will retry', {
+        uid: ref.id,
+        error: err instanceof Error ? err.name : 'unknown',
+      });
+      continue;
+    }
+
+    try {
+      await purgeOwnFleetOps(db, ref.id, Date.now());
+    } catch (err) {
+      logWarn('Stale account purge: Fleet Op cleanup failed, will retry', {
         uid: ref.id,
         error: err instanceof Error ? err.name : 'unknown',
       });

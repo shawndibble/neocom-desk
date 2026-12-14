@@ -17,6 +17,7 @@ import { useColumnVisibility } from '@/lib/columnVisibility';
 import { isEmptyRosterDiff, type MemberStanding, type RosterDiff } from '@/engine/corp/members';
 import { useDarkThreshold } from './darkThreshold';
 import { CharacterRowMenu } from './corpRowMenus';
+import { FleetPilotMenuItems } from '@/features/fleets/FleetPilotMenuItems';
 import { useRosterColumns } from './useRosterColumns';
 import {
   CORP_ROSTER_COLUMN_IDS,
@@ -143,18 +144,21 @@ export function CorpRosterTable({
         characterId={row.characterId}
         name={row.name}
         extraItems={
-          onGroupWith && (
-            <>
-              <MenuItem onSelect={() => onGroupWith(row)}>
-                {t('corpTaxBook.moons.grouping.menu')}
-              </MenuItem>
-              {onShowInPlayers && row.group && (
-                <MenuItem onSelect={() => onShowInPlayers(row)}>
-                  {t('corp.members.players.showInPlayers')}
+          <>
+            <FleetPilotMenuItems characterId={row.characterId} name={row.name} />
+            {onGroupWith && (
+              <>
+                <MenuItem onSelect={() => onGroupWith(row)}>
+                  {t('corpTaxBook.moons.grouping.menu')}
                 </MenuItem>
-              )}
-            </>
-          )
+                {onShowInPlayers && row.group && (
+                  <MenuItem onSelect={() => onShowInPlayers(row)}>
+                    {t('corp.members.players.showInPlayers')}
+                  </MenuItem>
+                )}
+              </>
+            )}
+          </>
         }
       >
         {tr}

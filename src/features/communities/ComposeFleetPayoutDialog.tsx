@@ -7,7 +7,6 @@ import {
   FieldError,
   InfoTooltip,
   Modal,
-  NativeSelect,
   SegmentedControl,
   Spinner,
   TextArea,
@@ -16,36 +15,30 @@ import {
   Field,
   Fields,
 } from '@/components/ui';
-import { parsePercent } from '@/lib/parsePercent';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import {
-  DEFAULT_HOLD_BACK_PCT,
   MAX_FLEET_SHARES,
   MAX_HOLD_BACK_PCT,
-  MAX_PAYOUT_ISK,
   MAX_PAYOUT_NAME_LENGTH,
   MAX_PILOT_NAME_LENGTH,
   MAX_SHARE_WEIGHT,
   fleetNames,
   holdBackIsk,
+  parseHoldBack,
   splitIsk,
   type SplitRule,
 } from '@/engine/communities/fleetPayouts';
-import { useMarketHub } from '@/features/market/hub';
-import { appraisePaste, type AppraisalOutcome } from '@/features/market/appraisalData';
-import { isValidPricePercent, useMarketPricePercent } from '@/features/market/pricePercent';
-import { useHydratedStore } from '@/lib/useHydratedStore';
 import { formatIsk } from '@/lib/isk';
-import { TRADE_HUBS, getTradeHub, type TradeHub } from '@/market/hubs';
 import { callableErrorReason } from './callableError';
+import { LootPriceFields } from './LootPriceFields';
+import { useSavedPayoutDefaults } from '@/features/fleets/fleetSettings';
+import { useLootPricing } from './useLootPricing';
 import { createFleetPayout } from './fleetPayoutStore';
 import { resolveFleetRoster, type RosterRow } from './fleetRoster';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 
 const DEBOUNCE_MS = 400;
-
-type Basis = 'buy' | 'sell';
 
 interface Pilot extends RosterRow {
   key: string;
@@ -60,8 +53,6 @@ function parseWeight(text: string | undefined): number | null {
   const value = Number(trimmed);
   return value >= 1 && value <= MAX_SHARE_WEIGHT ? value : null;
 }
-
-const clampHoldBack = (pct: number) => Math.min(MAX_HOLD_BACK_PCT, Math.max(0, Math.round(pct)));
 
 export function ComposeFleetPayoutDialog({
   characterId,
@@ -83,22 +74,15 @@ export function ComposeFleetPayoutDialog({
   const [lootText, setLootText] = useState('');
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [weights, setWeights] = useState<Record<string, string>>({});
+  const defaults = useSavedPayoutDefaults();
   const [rule, setRule] = useState<SplitRule>('equal');
-  const [holdText, setHoldText] = useState(String(DEFAULT_HOLD_BACK_PCT));
-  const [basis, setBasis] = useState<Basis>('buy');
-  const [hubPick, setHubPick] = useState<TradeHub['id'] | null>(null);
-  const [percentPick, setPercentPick] = useState<string | null>(null);
+  const [holdPick, setHoldText] = useState<string | null>(null);
+  const holdText = holdPick ?? String(defaults.holdBackPct);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
-
-  const savedHub = useMarketHub((state) => state.value);
-  const savedPercent = useMarketPricePercent((state) => state.value);
-  useHydratedStore(useMarketHub, useMarketPricePercent);
-  const hub = getTradeHub(hubPick ?? savedHub) ?? TRADE_HUBS[0];
-  const percentText = percentPick ?? String(savedPercent);
-  const percent = parsePercent(percentText) ?? NaN;
-  const percentValid = isValidPricePercent(percent);
+  const loot = useLootPricing(lootText);
+  const { pile } = loot;
 
   const names = useMemo(() => fleetNames(fleetText), [fleetText]);
   const overLimit = names.length > MAX_FLEET_SHARES;
@@ -144,41 +128,7 @@ export function ComposeFleetPayoutDialog({
     return out;
   }, [names.length, overLimit, roster, namesKey]);
 
-  const priceKey = `${lootText}|${hub.id}|${percent}`;
-  const wantsPrice = lootText.trim() !== '' && percentValid;
-  const [priced, setPriced] = useState<{
-    key: string;
-    outcome: AppraisalOutcome | null;
-  } | null>(null);
-  useEffect(() => {
-    if (!wantsPrice) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      appraisePaste(lootText, hub, percent, null, { textQuantityAsOne: true }).then(
-        (outcome) => !cancelled && setPriced({ key: priceKey, outcome }),
-        () => !cancelled && setPriced({ key: priceKey, outcome: null })
-      );
-    }, DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [priceKey, wantsPrice]);
-  const pricing = wantsPrice && priced?.key !== priceKey;
-  const outcome = wantsPrice && priced?.key === priceKey ? priced.outcome : null;
-  const priceFailed = wantsPrice && priced?.key === priceKey && priced.outcome === null;
-  const pile = outcome
-    ? Math.min(
-        MAX_PAYOUT_ISK,
-        Math.floor(basis === 'buy' ? outcome.appraisal.totals.buy : outcome.appraisal.totals.sell)
-      )
-    : 0;
-
-  const holdParsed = holdText.trim() === '' ? NaN : Number(holdText);
-  const holdBackPct = Number.isFinite(holdParsed)
-    ? clampHoldBack(holdParsed)
-    : DEFAULT_HOLD_BACK_PCT;
+  const holdBackPct = parseHoldBack(holdText);
 
   const ticked = pilots.filter((p) => !unticked.has(p.key));
   const weightOf = (p: Pilot) => (rule === 'equal' ? 1 : parseWeight(weights[p.key]));
@@ -237,7 +187,6 @@ export function ComposeFleetPayoutDialog({
       else next.add(key);
       return next;
     });
-  const unreadable = outcome?.unmatched.length ?? 0;
 
   return (
     <Modal
@@ -308,77 +257,11 @@ export function ComposeFleetPayoutDialog({
             />
           </Field>
         </Fields>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1">
-            <span className="block text-xs text-text-dim">
-              {t('communities.payouts.compose.hub')}
-            </span>
-            <NativeSelect
-              size="sm"
-              value={hub.id}
-              onChange={(e) => setHubPick(e.target.value as TradeHub['id'])}
-            >
-              {TRADE_HUBS.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.systemName}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="space-y-1">
-            <span className="block text-xs text-text-dim">
-              {t('communities.payouts.compose.percent')}
-            </span>
-            <TextInput
-              size="sm"
-              inputMode="decimal"
-              aria-invalid={!percentValid || undefined}
-              aria-describedby={!percentValid ? `${id}-percent-error` : undefined}
-              className="w-20 text-right"
-              value={percentText}
-              onChange={(e) => setPercentPick(e.target.value)}
-            />
-            {!percentValid && (
-              <FieldError id={`${id}-percent-error`} className="block text-xs">
-                {t('communities.payouts.compose.percentInvalid')}
-              </FieldError>
-            )}
-          </label>
-          <SegmentedControl
-            size="sm"
-            label={t('communities.payouts.compose.basis')}
-            value={basis}
-            onChange={(next) => {
-              setBasis(next);
-              setTouched(true);
-            }}
-            options={[
-              { value: 'buy', label: t('communities.payouts.compose.basisBuy') },
-              { value: 'sell', label: t('communities.payouts.compose.basisSell') },
-            ]}
-          />
-        </div>
-        <div id={`${id}-loot`} className="space-y-1 text-xs" role="status">
-          {pricing && <Spinner size="sm" label={t('communities.payouts.compose.pricing')} />}
-          {priceFailed && (
-            <p role="alert" className="text-danger">
-              {t('communities.payouts.compose.priceFailed')}
-            </p>
-          )}
-          {outcome?.pricesUnreachable && (
-            <p className="text-warning">{t('communities.payouts.compose.pricesUnreachable')}</p>
-          )}
-          {outcome && !outcome.pricesUnreachable && (
-            <p className="text-sm font-medium tabular-nums">
-              {t('communities.payouts.compose.pileValue', { isk: formatIsk(pile) })}
-            </p>
-          )}
-          {unreadable > 0 && (
-            <p className="text-warning">
-              {t('communities.payouts.compose.unreadable', { count: unreadable })}
-            </p>
-          )}
-        </div>
+        <LootPriceFields
+          pricing={loot}
+          statusId={`${id}-loot`}
+          onBasisChange={() => setTouched(true)}
+        />
 
         <div className="flex flex-wrap items-end gap-3">
           <SegmentedControl

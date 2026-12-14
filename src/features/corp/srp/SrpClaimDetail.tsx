@@ -12,6 +12,9 @@ import { CharacterLink } from '@/features/entities';
 import type { SrpClaimValues } from '../srpTypes';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
 import type { SrpAuditEntry, SrpClaim } from '../srpClaimTypes';
+import { Link } from 'react-router-dom';
+import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
+import { claimOp } from '@/engine/fleets/lossOp';
 import { ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
 import { DoctrineCheckView } from './DoctrineCheckView';
 import { AppraisalComparison } from './srpKillmailParts';
@@ -21,7 +24,8 @@ import {
   CopyAmount,
   DecideTip,
   PendingDecisionButtons,
-  TypeAmountField,
+  AmountInput,
+  OpFlagLine,
 } from './OfficerClaimCells';
 import { SrpAuditTrail } from './SrpAuditTrail';
 import { claimBasisLine } from './srpClaimText';
@@ -70,6 +74,7 @@ export function SrpClaimDetail({
   const at = (ms: number) => formatTimestamp(new Date(ms), ctx.zone);
   const hull = ctx.names.hull(claim.hullTypeId);
   const own = ownClaimReason(claim, ctx);
+  const op = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null);
   return (
     <SlideOver
       open
@@ -116,6 +121,31 @@ export function SrpClaimDetail({
             </Row>
             <Row label={t('srp.officer.detail.lost')}>{at(claim.killedAt)}</Row>
             <Row label={t('srp.officer.detail.filed')}>{at(claim.filedAt)}</Row>
+            {op && (
+              <Row label={t('fleets.integrations.srp.fleetOp')}>
+                {op === 'untracked' ? (
+                  <span className="block text-xs text-warning">
+                    {t('fleets.integrations.srp.noneAt', { when: at(claim.killedAt) })}
+                  </span>
+                ) : (
+                  <>
+                    <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
+                      {op.name}
+                    </Link>
+                    <OpFlagLine claim={claim} ctx={ctx} />
+                    {op.span && (
+                      <span className="block text-xs text-text-dim">
+                        {t('fleets.integrations.srp.onOp', {
+                          from: at(op.span.from),
+                          to: at(op.span.to),
+                          hull: ctx.names.hull(op.span.shipTypeId),
+                        })}
+                      </span>
+                    )}
+                  </>
+                )}
+              </Row>
+            )}
             <Row label={t('srp.officer.detail.fleetOrFc')}>
               {claim.fleetOrFc ?? <span className="text-text-faint">-</span>}
             </Row>
@@ -132,10 +162,7 @@ export function SrpClaimDetail({
             )}
             <Row label={t('srp.officer.detail.amount')}>
               {claim.state === 'pending' && claim.amount === null ? (
-                <span className="block space-y-1">
-                  <TypeAmountField claim={claim} ctx={ctx} />
-                  <span className="block text-xs text-warning">{claimBasisLine(t, claim)}</span>
-                </span>
+                <AmountInput claim={claim} ctx={ctx} />
               ) : (
                 <span className="block tabular-nums">
                   <span className="text-base font-semibold">

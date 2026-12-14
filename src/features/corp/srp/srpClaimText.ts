@@ -1,6 +1,5 @@
 import type { TFunction } from 'i18next';
 import { callableErrorReason } from '@/lib/callableError';
-import { formatIsk } from '@/lib/isk';
 import type { SrpClaim } from '../srpClaimTypes';
 import type { SrpClaimBasis } from '../srpTypes';
 
@@ -17,13 +16,7 @@ export function basisText(t: TFunction, basis: SrpClaimBasis): string {
 
 export function claimBasisLine(t: TFunction, claim: SrpClaim): string {
   if (claim.basis) return basisText(t, claim.basis);
-  if (claim.amount !== null) return '';
-  return claim.suggested
-    ? t('srp.officer.basis.suggested', {
-        isk: formatIsk(claim.suggested.isk),
-        basis: basisText(t, claim.suggested.basis),
-      })
-    : t('srp.officer.basis.none');
+  return claim.amount === null && !claim.suggested ? t('srp.officer.basis.none') : '';
 }
 
 export function failureText(t: TFunction, error: unknown): string {

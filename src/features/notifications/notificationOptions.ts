@@ -53,6 +53,7 @@ export const NOTIFICATION_ROUTES: Record<NotificationEventId, string> = {
   communityJoinRequest: '/communities',
   communityMemberJoined: '/communities',
   communityRequestPledged: '/communities',
+  fleetOpStarting: '/fleets',
   vettingShared: '/corp/vetting/open',
   corpTaxBookSyncStopped: '/corp/moons/overview',
 };
@@ -75,6 +76,9 @@ export function notificationUrlFor(eventId: string): string {
 }
 
 export function occurrencePath(eventId: string, occurrenceKey: string): string | undefined {
+  if (eventId === 'fleetOpStarting') {
+    return `/fleets/${occurrenceKey.split(':').slice(2, -1).join(':')}`;
+  }
   if (eventId !== 'sharedMoonPop') return undefined;
   const popId = sharedPopIdOfOccurrenceKey(occurrenceKey);
   return popId === undefined ? undefined : sharedMoonPopPath(popId);

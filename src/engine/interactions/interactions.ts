@@ -1,4 +1,4 @@
-export type InteractionKind = 'wallet' | 'contract' | 'mail' | 'kill' | 'book';
+export type InteractionKind = 'wallet' | 'contract' | 'mail' | 'kill' | 'book' | 'fleet';
 
 export type InteractionTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 

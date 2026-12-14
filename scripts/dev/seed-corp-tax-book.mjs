@@ -438,6 +438,62 @@ for (let i = 0; i < 14; i++) {
   if (decided) entry(filedAt + 2 * HOUR, state === 'rejected' ? 'rejectClaim' : 'approveClaim');
   if (state === 'paid') entry(filedAt + 6 * HOUR, 'markClaimPaid');
 }
+const fleetOpId = (n) => `f1ee7000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const FLEET_CLAIMS = [
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_003, 'Dara Lindqvist', 16227, 'pending', 9],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_004, 'Edda Voss', 11978, 'approved', 9],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_005, 'Finn Maru', 16227, 'pending', 9],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_035, 'Sela Corro', 16227, 'pending', 9],
+  [fleetOpId(2), 'Saturday stratop', 91_000_006, 'Gale Idris', 16227, 'paid', 5],
+  [fleetOpId(2), 'Saturday stratop', 91_000_007, 'Hana Brandt', 16227, 'rejected', 5],
+  [fleetOpId(4), 'Roam to Curse', 91_000_004, 'Edda Voss', 16227, 'paid', 16],
+];
+FLEET_CLAIMS.forEach(([opId, opName, pilotId, pilotName, hullTypeId, state, daysAgo], i) => {
+  const killmailId = 130_100_001 + i;
+  const killedAt = NOW - daysAgo * DAY + 30 * 60_000;
+  const filedAt = killedAt + 2 * HOUR;
+  const amount = state === 'pending' ? null : 36_000_000 + i * 4_000_000;
+  const claim = {
+    killmailId,
+    killmailHash: `dev${String(killmailId).padStart(37, '0')}`,
+    corporationId: CORP,
+    characterId: pilotId,
+    characterName: pilotName,
+    uid: `char:${pilotId}`,
+    ownerHash: args['owner-hash'],
+    hullTypeId,
+    solarSystemId: 30002813,
+    killedAt,
+    filedAt,
+    state,
+    amount,
+    basis: amount === null ? null : { step: 'killmail-percent', percent: 60 },
+    suggested:
+      amount === null
+        ? { isk: 42_000_000, basis: { step: 'killmail-percent', percent: 60 } }
+        : null,
+    fleetOrFc: opName,
+    fleetOp: { id: opId, name: opName },
+    note: null,
+    refileCount: 0,
+  };
+  if (state !== 'pending') {
+    claim.decidedAt = filedAt + 2 * HOUR;
+    claim.decidedBy = OFFICER;
+    claim.decidedByName = args['officer-name'];
+  }
+  if (state === 'rejected') {
+    claim.rejectionReason = 'Not a doctrine fit';
+    claim.closedAt = filedAt + 2 * HOUR;
+  }
+  if (state === 'paid') {
+    claim.paidAt = filedAt + 6 * HOUR;
+    claim.paidBy = OFFICER;
+    claim.paidByName = args['officer-name'];
+    claim.closedAt = filedAt + 6 * HOUR;
+  }
+  put(book.collection('srpClaims').doc(String(killmailId)), claim);
+});
 
 function audit(at, action, detail) {
   put(sub('audit').doc(`${String(at).padStart(15, '0')}~${randomBytes(6).toString('base64url')}`), {

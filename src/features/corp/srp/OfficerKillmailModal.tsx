@@ -3,7 +3,7 @@ import type { SrpClaimValues } from '../srpTypes';
 import type { SrpClaim } from '../srpClaimTypes';
 import type { ClaimColumnsContext } from './claimColumnsContext';
 import { DoctrineCheckView } from './DoctrineCheckView';
-import { PendingDecisionButtons, TypeAmountField } from './OfficerClaimCells';
+import { OpFlagLine, PendingDecisionButtons, TypeAmountField } from './OfficerClaimCells';
 import { SrpKillmailDialog } from './SrpKillmailDialog';
 import { AppraisalComparison, HullFitRows } from './srpKillmailParts';
 import { useClaimValues } from './useClaimValues';
@@ -36,6 +36,7 @@ export function OfficerKillmailModal({
       summary={
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
+            <OpFlagLine claim={claim} ctx={ctx} />
             <AppraisalComparison values={values} />
             {typeof values === 'object' && (
               <dl>

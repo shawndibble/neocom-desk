@@ -37,6 +37,7 @@ import { RequireCharacter } from './RequireCharacter';
 import { routePatternFor } from './pageTabs';
 import { configureAppEsi, featureRouteElement, useAppStateHydration } from './appWiring';
 import { InfoModals } from './InfoModals';
+import { FleetCommandHost } from '@/features/fleets/FleetCommandHost';
 import { AuthFailureRedirect } from './AuthFailureNotice';
 import { LegacyPathRedirect } from './LegacyPathRedirect';
 import { AlertsRedirect } from './AlertsRedirect';
@@ -82,6 +83,11 @@ const PlanetaryIndustry = lazy(routeChunks.loadPlanetaryIndustry);
 const Assets = lazy(routeChunks.loadAssets);
 const Mail = lazy(routeChunks.loadMail);
 const Calendar = lazy(routeChunks.loadCalendar);
+const Fleets = lazy(routeChunks.loadFleets);
+const FleetStats = lazy(routeChunks.loadFleetStats);
+const FleetPayouts = lazy(routeChunks.loadFleetPayouts);
+const FleetOpPage = lazy(routeChunks.loadFleetOpPage);
+const SharedFleetOp = lazy(routeChunks.loadSharedFleetOp);
 const Contracts = lazy(routeChunks.loadContracts);
 const Communities = lazy(routeChunks.loadCommunities);
 const CommunityJoin = lazy(routeChunks.loadCommunityJoin);
@@ -163,6 +169,10 @@ const ROUTE_ELEMENTS = {
   '/assets': <Assets />,
   '/mail': <Mail />,
   '/calendar': <Calendar />,
+  '/fleets': <Fleets />,
+  '/fleets/stats': <FleetStats />,
+  '/fleets/payouts': <FleetPayouts />,
+  '/fleets/:opId': <FleetOpPage />,
   '/communities': <Communities />,
   '/contracts': <Contracts />,
   '/bpc-contracts': <Navigate to={industryTabHref('sourcing')} replace />,
@@ -277,6 +287,7 @@ export function App() {
               <Route path="/survey" element={<SurveyStart />} />
               <Route path="/apply/:corpId" element={<Apply />} />
               <Route path="/communities/join/:code" element={<CommunityJoin />} />
+              <Route path="/share/fleet/:opId" element={<SharedFleetOp />} />
               <Route path="/share/:shareId" element={<SharedLink />} />
               <Route path="/corp-tax-book/verify/:token" element={<CorpTaxBookVerify />} />
               <Route path="/corp-tax-book/remove-now/:code" element={<CorpTaxBookRemoveNow />} />
@@ -285,6 +296,7 @@ export function App() {
           </Suspense>
           <ReloadPrompt />
           <InfoModals />
+          <FleetCommandHost />
         </BrowserRouter>
       </TooltipProvider>
     </ErrorBoundary>

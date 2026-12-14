@@ -48,6 +48,7 @@ const ALL_IDS = [
   'kills',
   'omega',
   'eveTime',
+  'fleetOps',
   'comingUp',
   'contracts',
   'mail',
@@ -68,6 +69,8 @@ const CORP_IDS = [
   'corpJobs',
   'corpMining',
   'corpKills',
+  'corpFleetOps',
+  'corpFleetRoles',
   'corpContracts',
   'corpAssets',
   'corpSrp',
@@ -102,7 +105,7 @@ describe('widget kind catalogue', () => {
   });
 
   it('gates every available corp kind on a capability, and only corp kinds', () => {
-    const UNGATED = new Set(['corpKills']);
+    const UNGATED = new Set(['corpKills', 'corpFleetOps', 'corpFleetRoles']);
     for (const k of boardKinds('corp')) {
       if (!UNGATED.has(k.id)) {
         expect(k.capabilities.length, k.id).toBeGreaterThan(0);

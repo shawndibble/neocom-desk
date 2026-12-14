@@ -44,6 +44,8 @@ import type {
   WalletArchiveCoverageRecord,
   WalletJournalArchiveRecord,
   WalletTransactionArchiveRecord,
+  FleetOpRecord,
+  FleetPilotRecord,
 } from './records';
 
 export * from './records';
@@ -90,6 +92,8 @@ export const db = new Dexie('neocom') as Dexie & {
   routeSnapshots: Dexie.Table<RouteSnapshotRecord, [number, string]>;
   netWorthAssetLocations: EntityTable<SnapshotAssetLocations, 'id'>;
   corpLogins: Dexie.Table<CorpLoginRecord, [number, number, number]>;
+  fleetOps: EntityTable<FleetOpRecord, 'id'>;
+  fleetPilots: EntityTable<FleetPilotRecord, 'pilotId'>;
 };
 
 db.use(esiCacheMetaMiddleware);
@@ -256,4 +260,9 @@ db.version(36).stores({
 
 db.version(37).stores({
   corpLogins: '[corporationId+characterId+logonMs], corporationId, logonMs',
+});
+
+db.version(38).stores({
+  fleetOps: 'id, characterId',
+  fleetPilots: 'pilotId',
 });

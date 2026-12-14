@@ -364,6 +364,7 @@ const SPECS = {
     endpoints: [],
   },
   eveTime: { category: 'travel', views: N, view: 'number', size: 'S', endpoints: [] },
+  fleetOps: { category: 'messages', views: NCT, view: 'table', size: 'M', endpoints: [] },
   comingUp: {
     category: 'messages',
     views: NCT,
@@ -507,6 +508,8 @@ const SPECS = {
     endpoints: ['getCorporationMiningObservers', 'getCorporationMiningObserver'],
   },
   corpKills: { corp: 'corpOps', views: NCT, view: 'number', size: 'S', endpoints: [] },
+  corpFleetOps: { corp: 'corpOps', views: NCT, view: 'table', size: 'L', endpoints: [] },
+  corpFleetRoles: { corp: 'corpOps', views: NT, view: 'table', size: 'M', endpoints: [] },
   corpContracts: {
     corp: 'corpOps',
     capabilities: ['canReadContracts'],

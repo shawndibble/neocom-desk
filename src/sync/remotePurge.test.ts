@@ -34,6 +34,11 @@ vi.mock('firebase/firestore/lite', () => ({
 
 vi.mock('./firebaseApp', () => ({ getSyncFirestore: () => ({}) }));
 
+const callRoutedMock = vi.fn();
+vi.mock('./routedCallable', () => ({
+  callRouted: (...args: unknown[]) => callRoutedMock(...args) as unknown,
+}));
+
 const ensureSignedInMock = vi.fn(async (characterId: number) => `char:${characterId}`);
 vi.mock('./syncAuth', () => ({
   ensureSignedIn: (characterId: number) => ensureSignedInMock(characterId),
@@ -74,5 +79,11 @@ describe('purgeCharacterRemoteData', () => {
 
     await expect(purgeCharacterRemoteData(1)).rejects.toThrow('refresh failed');
     expect(remoteStore.get('characters/char:1/plans')?.size).toBe(1);
+  });
+
+  it('asks the server to remove the Fleet Ops this Character ran for itself', async () => {
+    await purgeCharacterRemoteData(95000001);
+
+    expect(callRoutedMock).toHaveBeenCalledWith('purgeMyFleetOpsCallable', {}, 95000001);
   });
 });

@@ -13,6 +13,7 @@ export const CHARACTER_BOARD_ITEM_KINDS = [
   'skyhookRaid',
   'contractExpiry',
   'orderExpiry',
+  'fleetOp',
 ] as const;
 
 export type CharacterBoardItemKind = (typeof CHARACTER_BOARD_ITEM_KINDS)[number];
@@ -42,6 +43,7 @@ export interface BoardClockSource {
   characterId?: number;
   sharedBy?: BoardCorporation;
   extra?: { detail: string; atMs?: number };
+  note?: string;
   pastLabelKey?: string;
   muted?: boolean;
   detailId?: string;
@@ -77,6 +79,7 @@ export interface CharacterBoardSources {
   contractExpiries?: readonly BoardClockSource[];
   orderExpiries?: readonly BoardClockSource[];
   accelerator?: readonly BoardClockSource[];
+  fleetOps?: readonly BoardClockSource[];
 }
 
 const SOURCE_KEY = {
@@ -94,6 +97,7 @@ const SOURCE_KEY = {
   skyhookRaid: 'skyhookRaids',
   contractExpiry: 'contractExpiries',
   orderExpiry: 'orderExpiries',
+  fleetOp: 'fleetOps',
 } as const satisfies Record<CharacterBoardItemKind, keyof CharacterBoardSources>;
 
 const KIND_RANK = new Map<CharacterBoardItemKind, number>(
@@ -134,6 +138,7 @@ function toItem(
     ...(source.characterName ? { characterName: source.characterName } : {}),
     ...(source.characterId !== undefined ? { characterId: source.characterId } : {}),
     ...(source.extra ? { extra: source.extra } : {}),
+    ...(source.note ? { note: source.note } : {}),
     ...(source.pastLabelKey ? { pastLabelKey: source.pastLabelKey } : {}),
     ...(source.muted ? { muted: true } : {}),
     ...(source.detailId ? { detailId: source.detailId } : {}),

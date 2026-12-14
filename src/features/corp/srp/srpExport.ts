@@ -25,6 +25,7 @@ export interface SrpExportNames {
   type: (typeId: number) => string;
   system: (systemId: number) => string;
   describe: (entry: SrpAuditEntry) => string;
+  fleetOp: (claim: SrpClaim) => string | null;
 }
 
 const PREFIX = 'srp.export';
@@ -117,6 +118,7 @@ export function srpExportSheets(
         ['basis', (c) => basisText(c.basis, t)],
         ['computedAmount', (c) => c.computedAmount],
         ['suggested', (c) => c.suggested?.isk],
+        ['fleetOp', (c) => names.fleetOp(c)],
         ['fleetOrFc', (c) => c.fleetOrFc],
         ['note', (c) => c.note],
         ['refiled', (c) => c.refileCount],

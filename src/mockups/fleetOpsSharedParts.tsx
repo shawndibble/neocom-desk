@@ -11,12 +11,11 @@ export type Tracking = 'running' | 'server' | 'paused-tab' | 'paused-boss' | 'of
 
 const STATE_PILL: Record<
   MockOp['state'],
-  { tone: 'accent' | 'success' | 'neutral' | 'danger'; label: string }
+  { tone: 'accent' | 'success' | 'neutral'; label: string }
 > = {
   planned: { tone: 'accent', label: 'Planned' },
   live: { tone: 'success', label: 'Live' },
   done: { tone: 'neutral', label: 'Done' },
-  cancelled: { tone: 'danger', label: 'Cancelled' },
 };
 
 export function StatePill({ state }: { state: MockOp['state'] }) {

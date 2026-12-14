@@ -234,6 +234,7 @@ describe('domain.diff: events derived from their entries (issue #1285)', () => {
       mercenaryDens: ['mercenaryDenReinforced', 'mercenaryDenAnarchy'],
       skyhooks: ['skyhookRaidable'],
       communities: ['communityJoinRequest', 'communityMemberJoined', 'communityRequestPledged'],
+      fleetOps: ['fleetOpStarting'],
       sharedMoonPops: ['sharedMoonPop'],
     });
   });

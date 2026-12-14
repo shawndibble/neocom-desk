@@ -6,6 +6,7 @@ import {
   corpKillInteractions,
   corpWalletInteractions,
 } from './corpOtherInteractions';
+import { corpFleetSource } from './fleetSource';
 import type { CorpSource } from './sourceTypes';
 
 const corpBookSource: CorpSource = async (q) => {
@@ -31,6 +32,7 @@ export const corpSources: readonly CorpSource[] = [
   corpWalletSource,
   corpContractSource,
   corpKillSource,
+  corpFleetSource,
 ];
 
 export async function loadCorpSummary(q: Parameters<CorpSource>[0], now = Date.now()) {
