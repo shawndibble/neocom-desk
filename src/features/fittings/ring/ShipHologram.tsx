@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Modal } from '@/components/ui';
 import { Fullscreen, Warp } from '@/components/ui/icons';
@@ -137,28 +137,32 @@ export function ShipHologram({
     else home.append(canvas);
   }, [canvas, open, fullHost]);
 
-  const held = useRef<Animation | null>(null);
+  const held = useRef<Animation[]>([]);
   const sweep = (reverse: boolean, done?: () => void) => {
     const home = holder.current?.getBoundingClientRect();
     const dialog = fullHost?.closest('dialog');
-    if (!home || !dialog || reducedMotion || typeof dialog.animate !== 'function') {
+    if (!home || !fullHost || !dialog || reducedMotion || typeof dialog.animate !== 'function') {
       done?.();
       return;
     }
-    const at = `at ${home.left + home.width / 2}px ${home.top + home.height / 2}px`;
+    const [cx, cy] = [home.left + home.width / 2, home.top + home.height / 2];
+    const at = `at ${cx}px ${cy}px`;
     const from = `circle(${Math.min(home.width, home.height) / 2}px ${at})`;
     const to = `circle(${Math.hypot(window.innerWidth, window.innerHeight)}px ${at})`;
-    held.current?.cancel();
-    const run = dialog.animate(
-      { clipPath: reverse ? [to, from] : [from, to] },
-      {
-        duration: 380,
-        easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
-        fill: reverse ? 'forwards' : 'none',
-      }
-    );
-    held.current = reverse ? run : null;
-    if (done) run.onfinish = done;
+    const full = fullHost.getBoundingClientRect();
+    const small = `translate(${cx - full.left - full.width / 2}px, ${cy - full.top - full.height / 2}px) scale(${home.height / full.height})`;
+    const timing: KeyframeAnimationOptions = {
+      duration: reverse ? 380 : 560,
+      easing: reverse ? 'cubic-bezier(0.32, 0.72, 0, 1)' : 'cubic-bezier(0.45, 0, 0.2, 1)',
+      fill: reverse ? 'forwards' : 'none',
+    };
+    held.current.forEach((run) => run.cancel());
+    const runs = [
+      dialog.animate({ clipPath: reverse ? [to, from] : [from, to] }, timing),
+      fullHost.animate({ transform: reverse ? ['none', small] : [small, 'none'] }, timing),
+    ];
+    held.current = reverse ? runs : [];
+    if (done) runs[0].onfinish = done;
   };
   const closing = useRef(false);
   const collapse = () => {
@@ -169,7 +173,7 @@ export function ShipHologram({
       setExpanded(false);
     });
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open && fullHost) sweep(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, fullHost]);
