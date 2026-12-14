@@ -10,6 +10,7 @@ export const useCalendarCorpFilter = createLocalSetting<CorpEventFilter>({
   key: CALENDAR_CORP_FILTER_KEY,
   defaultValue: DEFAULT_CORP_FILTER,
   parse: (raw) => (raw === 'none' ? raw : parseOneOrAll(raw)),
+  internal: true,
 });
 
 function parseOneOrAll(raw: unknown): CorpEventFilter | null {
@@ -22,6 +23,7 @@ export const useCalendarSharingCorpFilter = createLocalSetting<CorpEventFilter>(
   key: CALENDAR_SHARING_CORP_FILTER_KEY,
   defaultValue: DEFAULT_CORP_FILTER,
   parse: parseOneOrAll,
+  internal: true,
 });
 
 export function activeCorpFilter(

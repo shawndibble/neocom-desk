@@ -79,4 +79,5 @@ export const useCourierFilterPref = createLocalSetting<StoredCourierFilter>({
   key: COURIER_FILTER_SETTING_KEY,
   defaultValue: DEFAULT_COURIER_FILTER,
   parse: parseStoredCourierFilter,
+  internal: true,
 });

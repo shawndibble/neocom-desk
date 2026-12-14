@@ -34,6 +34,7 @@ export function createPollerStateStore<TSnapshot>(
     key,
     defaultValue: {},
     parse: (raw) => (isPollerState(raw, isSnapshot) ? raw : null),
+    internal: true,
   });
 }
 

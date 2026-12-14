@@ -118,6 +118,7 @@ const useImproveSort = createLocalSetting<ImproveSort>({
     typeof raw === 'string' && (IMPROVE_SORTS as readonly string[]).includes(raw)
       ? (raw as ImproveSort)
       : 'gain',
+  internal: true,
 });
 
 const useImproveNoPropulsion = createLocalSetting<boolean>({

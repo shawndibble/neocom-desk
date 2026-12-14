@@ -16,4 +16,5 @@ export const useSpaceFilter = createLocalSetting<readonly SpaceKind[]>({
     if (!Array.isArray(raw) || raw.length === 0) return null;
     return raw.every(isSpaceKind) ? (raw as SpaceKind[]) : null;
   },
+  internal: true,
 });

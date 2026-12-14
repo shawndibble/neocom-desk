@@ -20,4 +20,5 @@ export const useStationSort = createLocalSetting<StationSortField>({
   key: STATION_SORT_SETTING_KEY,
   defaultValue: DEFAULT_STATION_SORT,
   parse: (raw) => (isStationSortField(raw) ? raw : null),
+  internal: true,
 });

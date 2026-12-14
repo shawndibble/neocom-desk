@@ -16,4 +16,5 @@ export const useAssetSort = createLocalSetting<AssetSortField>({
   key: ASSET_SORT_SETTING_KEY,
   defaultValue: DEFAULT_ASSET_SORT,
   parse: (raw) => (isAssetSortField(raw) ? raw : null),
+  internal: true,
 });

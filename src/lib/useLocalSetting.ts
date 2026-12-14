@@ -9,6 +9,7 @@ export interface LocalSettingOptions<T> {
   defaultValue: T;
   parse?: (raw: unknown) => T | null;
   onApply?: (value: T) => void;
+  internal?: boolean;
 }
 
 export type LocalSettingStore<T> = SettingStore<T>;
@@ -24,7 +25,7 @@ export function settingCoercer<T>(
 }
 
 export function createLocalSetting<T>(options: LocalSettingOptions<T>): LocalSettingStore<T> {
-  const { key, defaultValue, parse, onApply } = options;
+  const { key, defaultValue, parse, onApply, internal = false } = options;
 
   if (key.startsWith(SYNCED_PREFIX)) {
     throw new Error(
@@ -39,6 +40,7 @@ export function createLocalSetting<T>(options: LocalSettingOptions<T>): LocalSet
     read: () => db.settings.get(key),
     write: async (value) => {
       await db.settings.put({ key, value });
+      if (internal) return;
       reportUsage('setting_changed', {
         setting: key,
         ...(typeof value === 'boolean' ? { enabled: value } : {}),

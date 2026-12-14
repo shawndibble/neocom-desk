@@ -30,6 +30,7 @@ export const useSeenEveTypesStore = createLocalSetting<SeenEveTypes>({
   key: 'notifications.seenEveTypes',
   defaultValue: {},
   parse: parseSeenEveTypes,
+  internal: true,
 });
 
 export async function recordSeenEveTypes(
