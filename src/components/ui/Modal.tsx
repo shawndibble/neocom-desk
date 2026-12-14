@@ -22,7 +22,16 @@ import { useSheetSwipe } from './useSheetSwipe';
 import { useDiscardGuard } from './useDiscardGuard';
 
 export type ModalPlacement =
-  'center' | 'top' | 'sheet' | 'sheet-full' | 'medium' | 'detail' | 'wide' | 'page' | 'media';
+  | 'center'
+  | 'top'
+  | 'sheet'
+  | 'sheet-full'
+  | 'medium'
+  | 'detail'
+  | 'wide'
+  | 'page'
+  | 'media'
+  | 'full';
 
 interface ModalProps {
   open: boolean;
@@ -85,7 +94,40 @@ const PLACEMENT_CLASSES: Record<ModalPlacement, { dialogClass: string; heightCla
     dialogClass: 'motion-dialog m-auto w-fit max-w-[95vw]',
     heightClass: 'h-fit max-h-[95dvh]',
   },
+  full: {
+    dialogClass: 'motion-fade m-0 w-full max-w-none rounded-none border-0',
+    heightClass: 'h-dvh max-h-dvh',
+  },
 };
+
+function useNativeFullscreen(layer: HTMLElement | null, close: () => void) {
+  const closeNow = useRef(close);
+  useEffect(() => {
+    closeNow.current = close;
+  });
+  useEffect(() => {
+    if (!layer || typeof layer.requestFullscreen !== 'function') return;
+    let live = true;
+    const leave = () => {
+      if (document.fullscreenElement === layer) void document.exitFullscreen().catch(() => {});
+    };
+    const left = () => {
+      if (!document.fullscreenElement) closeNow.current();
+    };
+    document.addEventListener('fullscreenchange', left);
+    void layer.requestFullscreen().then(
+      () => {
+        if (!live) leave();
+      },
+      () => undefined
+    );
+    return () => {
+      live = false;
+      document.removeEventListener('fullscreenchange', left);
+      leave();
+    };
+  }, [layer]);
+}
 
 export function Modal({
   open,
@@ -116,6 +158,8 @@ export function Modal({
       : requestedPlacement;
   const isSheet = placement.startsWith('sheet');
   useOverlayHistory(open, requestClose, closeOnBack);
+  const [fullLayer, setFullLayer] = useState<HTMLDivElement | null>(null);
+  useNativeFullscreen(open && placement === 'full' ? fullLayer : null, requestClose);
   const swipe = useSheetSwipe(dialogRef, requestClose, isSheet, open);
   const titleId = useId();
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
@@ -192,7 +236,10 @@ export function Modal({
       >
         {open && (
           <PortalContainerProvider value={portalContainer}>
-            <div className={`flex ${heightClass} flex-col`}>
+            <div
+              ref={placement === 'full' ? setFullLayer : undefined}
+              className={`flex ${heightClass} flex-col`}
+            >
               <div {...swipe} className={isSheet ? 'touch-none bg-panel-2' : undefined}>
                 {isSheet && (
                   <div aria-hidden="true" className="flex justify-center pt-2">
@@ -224,7 +271,7 @@ export function Modal({
                 <div
                   ref={bodyRef}
                   tabIndex={-1}
-                  className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 outline-none${bodyBottomClass}`}
+                  className={`min-h-0 flex-1 outline-none ${placement === 'full' ? 'relative overflow-hidden' : 'overflow-y-auto overscroll-contain p-3'}${bodyBottomClass}`}
                 >
                   {children}
                 </div>

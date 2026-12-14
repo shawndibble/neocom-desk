@@ -10,6 +10,7 @@ import { ArrowLineDown } from '@phosphor-icons/react/dist/csr/ArrowLineDown';
 import { ArrowLineUp } from '@phosphor-icons/react/dist/csr/ArrowLineUp';
 import { ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight';
 import { CastleTurret } from '@phosphor-icons/react/dist/csr/CastleTurret';
+import { CornersOut } from '@phosphor-icons/react/dist/csr/CornersOut';
 import { DiscordLogo } from '@phosphor-icons/react/dist/csr/DiscordLogo';
 import { GithubLogo } from '@phosphor-icons/react/dist/csr/GithubLogo';
 import { ArrowSquareOut } from '@phosphor-icons/react/dist/csr/ArrowSquareOut';
@@ -250,6 +251,7 @@ export const ScheduledPush = withWeight(Broadcast);
 export const PriceAlert = withWeight(Target);
 export const StockTargets = withWeight(Target);
 export const ExpandAll = withWeight(CaretDoubleDown);
+export const Fullscreen = withWeight(CornersOut);
 export const CollapseAll = withWeight(CaretDoubleUp);
 
 export const Skills = withWeight(GraduationCap);

@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { IconButton, Modal } from '@/components/ui';
+import { Fullscreen } from '@/components/ui/icons';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import type { ShipView } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
@@ -9,15 +12,22 @@ type Status = 'loading' | 'shown' | 'failed';
 
 export function ShipHologram({
   typeId,
+  name,
   compact = false,
   stance,
 }: {
   typeId: number;
+  name: string;
   compact?: boolean;
   stance?: TacticalModeKind;
 }) {
+  const { t } = useTranslation();
   const holder = useRef<HTMLDivElement>(null);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [fullHost, setFullHost] = useState<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const shownShip = useRef<ShipView | null>(null);
+  const expandedNow = useRef(false);
   const stanceNow = useRef(stance);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
@@ -28,6 +38,7 @@ export function ShipHologram({
     typeof WebGL2RenderingContext === 'undefined' ? 'failed' : 'loading'
   );
   const unavailable = status === 'failed';
+  const open = expanded && !unavailable;
 
   useEffect(() => {
     stanceNow.current = stance;
@@ -37,14 +48,15 @@ export function ShipHologram({
   useEffect(() => {
     const host = holder.current;
     if (!host || unavailable) return;
-    const canvas = document.createElement('canvas');
-    canvas.className = 'block h-full w-full cursor-grab active:cursor-grabbing';
-    host.append(canvas);
+    const drawn = document.createElement('canvas');
+    drawn.className = 'block h-full w-full cursor-grab active:cursor-grabbing';
+    host.append(drawn);
+    setCanvas(drawn);
     const controller = new AbortController();
     const { signal } = controller;
     loadHologram()
       .then((hologram) =>
-        hologram.show(canvas, typeId, {
+        hologram.show(drawn, typeId, {
           signal,
           stance: stanceNow.current,
           animate: animate.current,
@@ -58,6 +70,7 @@ export function ShipHologram({
         shownShip.current = shown;
         setStatus('shown');
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
+        if (expandedNow.current) shown.setExpanded(true);
       })
       .catch(() => {
         if (!signal.aborted) setStatus((now) => (now === 'shown' ? now : 'failed'));
@@ -65,9 +78,19 @@ export function ShipHologram({
     return () => {
       controller.abort();
       shownShip.current = null;
-      canvas.remove();
+      drawn.remove();
+      setCanvas(null);
     };
   }, [typeId, unavailable, compact]);
+
+  useEffect(() => {
+    expandedNow.current = open;
+    shownShip.current?.setExpanded(open);
+    const home = holder.current;
+    if (!canvas || !home) return;
+    if (open && fullHost) fullHost.append(canvas);
+    else home.append(canvas);
+  }, [canvas, open, fullHost]);
 
   if (unavailable) return <ShipRender typeId={typeId} />;
   return (
@@ -77,6 +100,19 @@ export function ShipHologram({
         aria-hidden="true"
         className={`absolute inset-0 transition-opacity duration-150 motion-reduce:transition-none ${status === 'shown' ? 'opacity-100' : 'opacity-0'}`}
       />
+      {status === 'shown' && (
+        <IconButton
+          icon={<Fullscreen />}
+          label={t('fittings.ring.expandShip')}
+          size="sm"
+          aria-haspopup="dialog"
+          className="absolute bottom-[6%] left-1/2 -translate-x-1/2 bg-bg/70"
+          onClick={() => setExpanded(true)}
+        />
+      )}
+      <Modal open={open} onClose={() => setExpanded(false)} title={name} placement="full">
+        <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
+      </Modal>
     </>
   );
 }
