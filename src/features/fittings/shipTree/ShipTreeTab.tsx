@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { Button, EmptyState, SegmentedControl, Spinner } from '@/components/ui';
 import { enumParam, enumSetParam, intParam, optionalIdParam } from '@/lib/urlState';
 import { useRetryFocus } from '@/lib/useRetryFocus';
@@ -20,6 +21,7 @@ import {
   resolveFactionID,
   type ShipTreeFilter,
 } from './shipTreeModel';
+import { readShipTreeFaction, writeShipTreeFaction } from './shipTreePlace';
 import {
   resolveShipTreeView,
   useShipTreeViewPreference,
@@ -83,7 +85,18 @@ export function ShipTreeTab() {
 function ShipTree({ source }: { source: ShipTreeSource }) {
   const { t } = useTranslation();
   const [params, setParams] = useUrlParams(TREE_PARAMS);
+  const { search } = useLocation();
   const factionID = resolveFactionID(source.data, params.faction);
+  const [entry] = useState(() => {
+    const query = new URLSearchParams(search);
+    return { bare: !query.has('faction') && !query.has('ship'), faction: readShipTreeFaction() };
+  });
+  useLayoutEffect(() => {
+    if (entry.bare && entry.faction !== null)
+      setParams({ faction: resolveFactionID(source.data, entry.faction) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restores once, on arrival
+  }, []);
+  useEffect(() => writeShipTreeFaction(factionID), [factionID]);
   const masteriesLoaded = source.masteriesStatus === 'loaded';
   const filter = useMemo<ShipTreeFilter>(
     () => ({

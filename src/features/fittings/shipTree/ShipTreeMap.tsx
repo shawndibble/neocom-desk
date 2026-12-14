@@ -23,6 +23,7 @@ import {
   initialCamera,
   shipTreeZoomBounds,
 } from './mapCamera';
+import { readShipTreeCamera, writeShipTreeCamera } from './shipTreePlace';
 import { factionEmblemUrl } from './shipTreeAssets';
 import { factionNameOf, flyableCount } from './shipTreeModel';
 import type { FactionTree } from './useFactionTree';
@@ -66,9 +67,7 @@ export function ShipTreeMap({
       ? FACTION_PANEL_SPACE
       : 0;
   const scale = useFontScale((state) => state.value);
-  const [moved, setMoved] = useState<{ factionID: number; scale: number; cam: Camera } | null>(
-    null
-  );
+  const [moved, setMoved] = useState(readShipTreeCamera);
   const [focus, setFocus] = useState<{ factionID: number; typeID: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
 
@@ -84,12 +83,18 @@ export function ShipTreeMap({
   }, [focusShip, data, nodeById]);
 
   const initial = initialCamera(world, viewport, fitInset, scale);
-  const cam =
+  const chosen =
     moved?.factionID === factionID && moved.scale === scale
       ? moved.cam
       : focusNode
         ? focusCamera(focusNode, viewport, initial.z, scale, rightInset)
-        : initial;
+        : null;
+  const cam = chosen ?? initial;
+  const { x: chosenX, y: chosenY, z: chosenZ } = chosen ?? {};
+  useEffect(() => {
+    if (chosenX === undefined || chosenY === undefined || chosenZ === undefined) return;
+    writeShipTreeCamera({ factionID, scale, cam: { x: chosenX, y: chosenY, z: chosenZ } });
+  }, [factionID, scale, chosenX, chosenY, chosenZ]);
 
   useObservedMeasure(
     () => (viewportRef.current ? [viewportRef.current] : null),

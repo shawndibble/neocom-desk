@@ -94,6 +94,7 @@ const tile = (container: HTMLElement, typeID: number) =>
   container.querySelector<HTMLElement>(`[data-ship="${typeID}"]`)!;
 
 beforeEach(async () => {
+  localStorage.clear();
   clearShipTreeCatalogCache();
   skills.known = true;
   useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
@@ -626,6 +627,54 @@ describe('ShipTreeTab — ladder', () => {
     renderTab();
     await user.click(await screen.findByRole('button', { name: /Merlin/ }));
     expect(await screen.findByRole('dialog', { name: 'Merlin' })).toBeVisible();
+  });
+});
+
+describe('ShipTreeTab — where the reader left off', () => {
+  const guristas = () => screen.findByRole('button', { name: /Guristas Pirates/ });
+
+  it('reopens on the last faction, unless the link names one', async () => {
+    const user = userEvent.setup();
+    const first = renderTab();
+    await user.click(await guristas());
+    await screen.findByRole('region', { name: 'Guristas Pirates ship tree' });
+    first.unmount();
+
+    const second = renderTab();
+    expect(await screen.findByRole('region', { name: 'Guristas Pirates ship tree' })).toBeVisible();
+    expect(screen.getByTestId('location')).toHaveTextContent('faction=500010');
+    second.unmount();
+
+    renderTab('/ships/tree?faction=500004');
+    expect(
+      await screen.findByRole('region', { name: 'Gallente Federation ship tree' })
+    ).toBeVisible();
+  });
+
+  it('lets the reader go back to Caldari and stay there', async () => {
+    const user = userEvent.setup();
+    const first = renderTab('/ships/tree?faction=500010');
+    await user.click(await screen.findByRole('button', { name: 'Switch to Caldari State' }));
+    await screen.findByRole('region', { name: 'Caldari State ship tree' });
+    first.unmount();
+
+    renderTab();
+    expect(await screen.findByRole('region', { name: 'Caldari State ship tree' })).toBeVisible();
+  });
+
+  it('reopens the map at the zoom and position it was left at', async () => {
+    const first = renderTab();
+    const map = await screen.findByTestId('ship-tree-map');
+    fireEvent.wheel(map, { deltaY: -300 });
+    const zoom = map.getAttribute('data-zoom');
+    const position = map.style.backgroundPosition;
+    expect(zoom).not.toBe('1.00');
+    first.unmount();
+
+    renderTab();
+    const reopened = await screen.findByTestId('ship-tree-map');
+    expect(reopened).toHaveAttribute('data-zoom', zoom);
+    expect(reopened.style.backgroundPosition).toBe(position);
   });
 });
 

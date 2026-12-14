@@ -1,0 +1,40 @@
+import type { Camera } from '@/engine/mapCamera';
+import { readLocal, writeLocal } from '@/lib/safeLocalStorage';
+
+const FACTION_KEY = 'shipTreeFaction';
+const CAMERA_KEY = 'shipTreeCamera';
+
+export interface ShipTreeCamera {
+  factionID: number;
+  scale: number;
+  cam: Camera;
+}
+
+export function readShipTreeFaction(): number | null {
+  const id = Number(readLocal(FACTION_KEY));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+export function writeShipTreeFaction(factionID: number): void {
+  writeLocal(FACTION_KEY, String(factionID));
+}
+
+export function readShipTreeCamera(): ShipTreeCamera | null {
+  try {
+    const stored = JSON.parse(readLocal(CAMERA_KEY) ?? 'null') as ShipTreeCamera | null;
+    const numbers = [
+      stored?.factionID,
+      stored?.scale,
+      stored?.cam?.x,
+      stored?.cam?.y,
+      stored?.cam?.z,
+    ];
+    return numbers.every((n) => Number.isFinite(n)) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeShipTreeCamera(camera: ShipTreeCamera): void {
+  writeLocal(CAMERA_KEY, JSON.stringify(camera));
+}
