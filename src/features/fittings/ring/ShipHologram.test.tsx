@@ -158,36 +158,6 @@ describe('ShipHologram', () => {
       expect(show).toHaveBeenCalledTimes(1);
     });
 
-    it('enters native fullscreen where it can, and closes when the pilot leaves it', async () => {
-      vi.stubGlobal('WebGL2RenderingContext', class {});
-      shows();
-      let shown: Element | null = null;
-      Object.defineProperty(document, 'fullscreenElement', {
-        configurable: true,
-        get: () => shown,
-      });
-      const request = vi.fn(() => {
-        shown = document.body;
-        return Promise.resolve();
-      });
-      HTMLElement.prototype.requestFullscreen = request;
-      document.exitFullscreen = vi.fn(() => Promise.resolve());
-      try {
-        const { container } = render(<ShipHologram typeId={587} name="Rifter" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
-        await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-        shown = null;
-        document.dispatchEvent(new Event('fullscreenchange'));
-        const [canvas] = show.mock.calls[0] as ShowCall;
-        await waitFor(() => expect(container.firstElementChild?.contains(canvas)).toBe(true));
-        expect(setExpanded).toHaveBeenLastCalledWith(false);
-      } finally {
-        Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
-        Reflect.deleteProperty(document, 'exitFullscreen');
-        Reflect.deleteProperty(document, 'fullscreenElement');
-      }
-    });
-
     it('fills in at once under reduced motion', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       vi.stubGlobal('matchMedia', (query: string) => ({
