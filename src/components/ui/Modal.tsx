@@ -22,7 +22,16 @@ import { useSheetSwipe } from './useSheetSwipe';
 import { useDiscardGuard } from './useDiscardGuard';
 
 export type ModalPlacement =
-  'center' | 'top' | 'sheet' | 'sheet-full' | 'medium' | 'detail' | 'wide' | 'page' | 'media';
+  | 'center'
+  | 'top'
+  | 'sheet'
+  | 'sheet-full'
+  | 'medium'
+  | 'detail'
+  | 'wide'
+  | 'page'
+  | 'media'
+  | 'full';
 
 interface ModalProps {
   open: boolean;
@@ -84,6 +93,10 @@ const PLACEMENT_CLASSES: Record<ModalPlacement, { dialogClass: string; heightCla
   media: {
     dialogClass: 'motion-dialog m-auto w-fit max-w-[95vw]',
     heightClass: 'h-fit max-h-[95dvh]',
+  },
+  full: {
+    dialogClass: 'motion-fade m-0 w-full max-w-none rounded-none border-0',
+    heightClass: 'h-dvh max-h-dvh',
   },
 };
 
@@ -224,7 +237,7 @@ export function Modal({
                 <div
                   ref={bodyRef}
                   tabIndex={-1}
-                  className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 outline-none${bodyBottomClass}`}
+                  className={`min-h-0 flex-1 outline-none ${placement === 'full' ? 'relative overflow-hidden' : 'overflow-y-auto overscroll-contain p-3'}${bodyBottomClass}`}
                 >
                   {children}
                 </div>

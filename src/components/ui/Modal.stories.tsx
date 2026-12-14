@@ -101,6 +101,15 @@ export const Media: Story = {
   },
 };
 
+/** @summary `full`: one canvas over the whole viewport, edge to edge with no padding (the Fitting Ring's expanded ship). */
+export const Full: Story = {
+  args: {
+    placement: 'full',
+    title: 'Rifter',
+    children: <div className="absolute inset-0 bg-bg" role="img" aria-label="Sample canvas" />,
+  },
+};
+
 /** @summary `titleActions`: a control beside the title, outside the heading that names the dialog. */
 export const WithTitleActions: Story = {
   args: { titleActions: <Button size="sm">More</Button> },

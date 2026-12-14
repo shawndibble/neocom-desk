@@ -23,6 +23,7 @@ import { Broadcast } from '@phosphor-icons/react/dist/csr/Broadcast';
 import { Buildings } from '@phosphor-icons/react/dist/csr/Buildings';
 import { CalendarBlank } from '@phosphor-icons/react/dist/csr/CalendarBlank';
 import { CaretDoubleDown } from '@phosphor-icons/react/dist/csr/CaretDoubleDown';
+import { CornersOut } from '@phosphor-icons/react/dist/csr/CornersOut';
 import { CaretDoubleUp } from '@phosphor-icons/react/dist/csr/CaretDoubleUp';
 import { CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown';
 import { CaretLeft } from '@phosphor-icons/react/dist/csr/CaretLeft';
@@ -250,6 +251,7 @@ export const ScheduledPush = withWeight(Broadcast);
 export const PriceAlert = withWeight(Target);
 export const StockTargets = withWeight(Target);
 export const ExpandAll = withWeight(CaretDoubleDown);
+export const Fullscreen = withWeight(CornersOut);
 export const CollapseAll = withWeight(CaretDoubleUp);
 
 export const Skills = withWeight(GraduationCap);

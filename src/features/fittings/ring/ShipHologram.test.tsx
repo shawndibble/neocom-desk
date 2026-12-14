@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ShipHologram } from './ShipHologram';
 
 const show = vi.fn();
 const setStance = vi.fn();
+const setExpanded = vi.fn();
 vi.mock('./hologramRuntime', () => ({
   loadHologram: () => Promise.resolve({ show }),
 }));
@@ -11,10 +12,11 @@ vi.mock('./hologramRuntime', () => ({
 afterEach(() => {
   show.mockReset();
   setStance.mockReset();
+  setExpanded.mockReset();
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance });
+  show.mockResolvedValue({ setStance, setExpanded });
 }
 
 type ShowCall = [HTMLCanvasElement, number, { signal: AbortSignal } & Record<string, unknown>];
@@ -59,13 +61,28 @@ describe('ShipHologram', () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
       const { container } = render(<ShipHologram typeId={587} />);
-      await waitFor(() => expect(container.lastElementChild).toHaveClass('opacity-100'));
+      await waitFor(() => expect(container.firstElementChild).toHaveClass('opacity-100'));
       expect(container.querySelector('img')).toBeNull();
       expect((show.mock.calls[0] as ShowCall)[2]).toMatchObject({
         glide: false,
         compact: false,
         animate: true,
       });
+    });
+
+    it('moves the one canvas into a full-page view and back, telling the ship each time', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const { container } = render(<ShipHologram typeId={587} name="Rifter" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      const dialog = screen.getByRole('dialog', { name: 'Rifter' });
+      const [canvas] = show.mock.calls[0] as ShowCall;
+      expect(dialog.contains(canvas)).toBe(true);
+      expect(setExpanded).toHaveBeenLastCalledWith(true);
+      fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+      await waitFor(() => expect(container.firstElementChild?.contains(canvas)).toBe(true));
+      expect(setExpanded).toHaveBeenLastCalledWith(false);
+      expect(show).toHaveBeenCalledTimes(1);
     });
 
     it('fills in at once under reduced motion', async () => {
