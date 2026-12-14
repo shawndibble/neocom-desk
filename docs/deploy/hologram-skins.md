@@ -14,12 +14,12 @@ Needs: what the package's [building guide](https://github.com/neocomdesk/eve-shi
 lists (Node 22.18+, `uv`, about 6 GB of disk), and a logged-in wrangler (`npx wrangler@4 whoami` prints your
 email; if not, `npx wrangler@4 login`).
 
-1. Build every hull in a clone of the package at `v0.1.5`. Its pipeline keeps converted textures and hull
+1. Build every hull in a clone of the package at `v0.1.6`. Its pipeline keeps converted textures and hull
    shading between runs, and writes the same format as the viewer `package.json` names:
 
    ```sh
    git clone https://github.com/neocomdesk/eve-ship-hologram.git ../eve-ship-hologram
-   cd ../eve-ship-hologram && git checkout v0.1.5 && npm ci
+   cd ../eve-ship-hologram && git checkout v0.1.6 && npm ci
    node pipeline/build.mjs --out ../neocom-desk/.cache/hologram-skins
    ```
 
@@ -43,5 +43,5 @@ email; if not, `npx wrangler@4 login`).
 every other ship.
 
 The files under `hologram-skins/v4/` keep their format and names. A package version that changes the file
-format moves to a new prefix (`v5/`) together with the client change that reads it; never overwrite `v4/`
-with it. `v3/` stays as it is for clients on package 0.1.4 or older.
+format moves to a new prefix (`v5/`) together with the client change that reads it; never overwrite a prefix
+that a production release reads. `v3/` stays as it is for clients on package 0.1.4 or older.
