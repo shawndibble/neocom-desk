@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton, Popover, PopoverContent, PopoverTrigger } from '@/components/ui';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import * as Icon from '@/components/ui/icons';
+import { cx } from '@/lib/cx';
 import { Pill } from '@/components/ui/Pill';
 import type { FleetFitMatch } from '@/engine/fleets/fits';
 import type { FleetOp, FleetPilotShip, FleetSkillReport } from '@/engine/fleets/types';
@@ -35,6 +36,7 @@ export function DoctrineMark({
   typeName: (typeId: number) => string;
 }) {
   const { t } = useTranslation();
+  const phone = useIsPhone();
   const { label, icon: Glyph, className } = MATCH[match.state];
   const name = t('fleets.fit.markLabel', { ship, mark: t(label) });
   const lines = (ids: readonly number[], heading: string, tone: string) =>
@@ -51,7 +53,22 @@ export function DoctrineMark({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <IconButton size="sm" variant="plain" label={name} icon={<Glyph className={className} />} />
+        {phone ? (
+          <button
+            type="button"
+            aria-label={name}
+            className={plainTextActionClassName(cx('py-1', className))}
+          >
+            {t(label)}
+          </button>
+        ) : (
+          <IconButton
+            size="sm"
+            variant="plain"
+            label={name}
+            icon={<Glyph className={className} />}
+          />
+        )}
       </PopoverTrigger>
       <PopoverContent
         collisionPadding={8}
@@ -74,19 +91,7 @@ export function DoctrineMark({
 
 export function CanFlyMark() {
   const { t } = useTranslation();
-  const phone = useIsPhone();
-  const label = t('fleets.fit.canFly');
-  if (!phone) return <Pill tone="success">{label}</Pill>;
-  return (
-    <IconButton
-      size="sm"
-      variant="plain"
-      label={label}
-      tooltip={label}
-      openOnTap
-      icon={<Icon.Ships className="text-success" />}
-    />
-  );
+  return <Pill tone="success">{t('fleets.fit.canFly')}</Pill>;
 }
 
 export function AddSkills({
@@ -131,24 +136,14 @@ export function MissingSkillsMark({
   skills: FleetSkillReport['missing'];
 }) {
   const { t } = useTranslation();
-  const phone = useIsPhone();
   const names = useTypeNames(skills.map((s) => s.skillTypeId));
   const label = t('fleets.fit.short', { count: skills.length });
   return (
     <Popover>
       <PopoverTrigger asChild>
-        {phone ? (
-          <IconButton
-            size="sm"
-            variant="plain"
-            label={label}
-            icon={<Icon.Skills className="text-warning" />}
-          />
-        ) : (
-          <button type="button" className={plainTextActionClassName('py-1 text-xs text-warning')}>
-            {label}
-          </button>
-        )}
+        <button type="button" className={plainTextActionClassName('py-1 text-xs text-warning')}>
+          {label}
+        </button>
       </PopoverTrigger>
       <PopoverContent
         collisionPadding={8}

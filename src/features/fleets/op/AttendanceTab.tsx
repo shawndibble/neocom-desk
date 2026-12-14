@@ -94,7 +94,7 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
       sortValue: (row) => row.firstSeenAt,
       render: (row) => <Timeline pilot={nameOf(row)} row={row} gaps={gaps} window={window} />,
     },
-    ...(op.fits.length > 0
+    ...(op.fits.length > 0 && rows.some((row) => !roleByHull.has(row.shipTypeId))
       ? [
           {
             id: 'doctrine',
@@ -102,9 +102,7 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
             sortValue: (row: AttendanceRow) => (roleByHull.has(row.shipTypeId) ? 1 : 0),
             render: (row: AttendanceRow) =>
               roleByHull.has(row.shipTypeId) ? (
-                <span data-dense-omit="">
-                  <Pill tone="success">{t('fleets.attendance.onDoctrine')}</Pill>
-                </span>
+                <span data-dense-omit="" />
               ) : (
                 <Pill>{t('fleets.attendance.notListed')}</Pill>
               ),
@@ -113,7 +111,7 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
       : []),
   ];
 
-  const { shown, bar, searchable } = useRosterFilter(
+  const { shown, bar } = useRosterFilter(
     rows,
     nameOf,
     (row) => roleByHull.get(row.shipTypeId) ?? null
@@ -142,7 +140,7 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
     <Panel
       title={t(current ? 'fleets.attendance.titleLive' : 'fleets.attendance.titleLast')}
       meta={rows.length > 0 ? meta : undefined}
-      actions={searchable ? undefined : picker}
+      actions={picker}
       padded={false}
     >
       {gaps.length > 0 && (
@@ -150,7 +148,7 @@ export function AttendanceTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer
           {t('fleets.attendance.gapNote', { times: clock.ranges(gaps) })}
         </p>
       )}
-      {bar(picker)}
+      {bar(null)}
       {rows.length === 0 ? (
         <EmptyState title={t('fleets.attendance.empty')} hint={t('fleets.attendance.emptyHint')} />
       ) : (

@@ -7,6 +7,7 @@ import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { claimOp } from '@/engine/fleets/lossOp';
+import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
 import { killZkillUrl } from '@/lib/zkillboard';
 import type { SrpClaim } from '../srpClaimTypes';
@@ -97,17 +98,25 @@ export function OpFlagLine({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsC
   );
 }
 
-export function FleetOpCell({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContext }) {
+export function FleetOpCell({
+  claim,
+  ctx,
+  stacked,
+}: {
+  claim: SrpClaim;
+  ctx: ClaimColumnsContext;
+  stacked?: boolean;
+}) {
   const op = namedOp(claim, ctx);
   const untracked = claimOp(claim.fleetOp, ctx.trackedLoss?.(claim) ?? null) === 'untracked';
   return (
-    <span className="block min-w-0 wrap-anywhere">
+    <span className={cx('min-w-0 wrap-anywhere', stacked ? 'inline' : 'block')}>
       {op ? (
         <Link to={`/fleets/${op.id}`} className={entityLinkClassName()}>
           {op.name}
         </Link>
       ) : (
-        <span className="text-text-faint">-</span>
+        !untracked && !stacked && <span className="text-text-faint">-</span>
       )}
       <OpFlagLine claim={claim} ctx={ctx} />
       {untracked && (

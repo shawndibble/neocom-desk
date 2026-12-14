@@ -60,7 +60,7 @@ export function SignUpsTab({
     ) : undefined;
   };
   const presence = (id: number) => {
-    if (present.has(id)) return <Pill tone="success">{t('fleets.signups.inFleet')}</Pill>;
+    if (present.has(id)) return <span data-dense-omit="" />;
     const left = leftAt.get(id);
     return (
       <Pill>
@@ -87,7 +87,9 @@ export function SignUpsTab({
           detail={
             phone ? (
               <>
-                {t(`fleets.op.role.${s.role}`)} · {ship(s)}
+                <span className="basis-full">
+                  {t(`fleets.op.role.${s.role}`)} · {ship(s)}
+                </span>
                 <FitMarks op={op} pilot={s} />
                 <SkillCheck op={op} pilot={s} own={mine.has(s.characterId)} />
               </>
@@ -115,7 +117,7 @@ export function SignUpsTab({
         </span>
       ),
     },
-    ...(started
+    ...(started && op.signUps.some((s) => !present.has(s.characterId))
       ? [
           {
             id: 'present',
@@ -153,7 +155,7 @@ export function SignUpsTab({
     },
   ];
 
-  const { shown, bar, searchable } = useRosterFilter(
+  const { shown, bar } = useRosterFilter(
     op.signUps,
     (s) => s.name,
     (s) => s.role
@@ -176,13 +178,8 @@ export function SignUpsTab({
   return (
     <div className="space-y-4">
       {started && waitlist}
-      <Panel
-        title={t('fleets.signups.title')}
-        meta={meta}
-        actions={searchable ? undefined : picker}
-        padded={false}
-      >
-        {bar(picker)}
+      <Panel title={t('fleets.signups.title')} meta={meta} actions={picker} padded={false}>
+        {bar(null)}
         {total === 0 ? (
           <EmptyState
             title={t('fleets.signups.empty')}

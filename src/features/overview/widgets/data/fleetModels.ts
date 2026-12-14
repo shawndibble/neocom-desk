@@ -35,7 +35,15 @@ function whenCell(op: FleetOp, t: Translate): TableCell {
 function opTable(t: Translate, ops: readonly FleetOp[], extra: readonly Extra[]): TableModel {
   const column = (key: string) => t(`overview.widgets.fleetOps.col.${key}`);
   const columns: TableColumn[] = [
-    { key: 'op', label: column('op'), nameFloor: true, grow: true, priority: 0, minWidth: 112 },
+    {
+      key: 'op',
+      label: column('op'),
+      nameFloor: true,
+      wrap: true,
+      grow: true,
+      priority: 0,
+      minWidth: 112,
+    },
     { key: 'when', label: column('when'), priority: 1, minWidth: 104 },
     ...extra.map((key) => ({ key, label: column(key), priority: 3, minWidth: 120 })),
     { key: 'signed', label: column('signed'), align: 'end', priority: 2 },

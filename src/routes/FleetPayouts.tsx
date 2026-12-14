@@ -26,6 +26,7 @@ import { FleetPayoutDetail } from '@/features/communities/FleetPayoutDetail';
 import { useMyFleetShare } from '@/features/communities/useMyFleetShare';
 import { useFleetOps } from '@/features/fleets/fleetStore';
 import { LocalPayoutDetail } from '@/features/fleets/LocalPayoutDetail';
+import { LocalPayoutWalletSync } from '@/features/fleets/LocalPayoutWalletSync';
 import { usePhoneTable } from '@/features/fleets/op/usePhoneTable';
 import { SplitPayoutDialog } from '@/features/fleets/SplitPayoutDialog';
 import { useFleetPayoutRows, type FleetPayoutRow } from '@/features/fleets/useFleetPayoutRows';
@@ -112,12 +113,15 @@ export function FleetPayouts() {
     {
       id: 'amount',
       header: t('fleets.payouts.column.amount'),
+      align: 'right',
       sortValue: (row) => row.payout.totalIsk,
       render: (row) =>
         row.kind === 'community' && !row.mine && characterId !== null ? (
           <MemberCell characterId={characterId} row={row} part="amount" />
         ) : (
-          t('fleets.payouts.toSplit', { isk: formatIsk(row.payout.totalIsk) })
+          <span className="tabular-nums">
+            {t('communities.payouts.isk', { isk: formatIsk(row.payout.totalIsk) })}
+          </span>
         ),
     },
     {
@@ -219,6 +223,11 @@ export function FleetPayouts() {
             onRowClick={(row) => showPayout(row.payout.id)}
           />
         </Panel>
+      )}
+      {rows.map((row) =>
+        row.kind === 'local' && row.key !== open?.key ? (
+          <LocalPayoutWalletSync key={row.key} op={row.op} ops={ops ?? []} payout={row.payout} />
+        ) : null
       )}
       {open?.kind === 'local' && (
         <LocalPayoutDetail

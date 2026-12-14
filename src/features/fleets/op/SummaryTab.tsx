@@ -27,6 +27,8 @@ import { writeToClipboard } from '@/lib/clipboard';
 import { downloadCsv } from '@/lib/downloadCsv';
 import { formatIsk } from '@/lib/isk';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { useFleetOps } from '../fleetStore';
+import { LocalPayoutWalletSync } from '../LocalPayoutWalletSync';
 import { toDateTimeInput } from '../opText';
 import { ReimbursementPanel } from '../reimbursement/ReimbursementPanel';
 import { SplitPayoutDialog } from '../SplitPayoutDialog';
@@ -37,39 +39,56 @@ import { SrpClaimsPanel } from './SrpClaimsPanel';
 import { useHullNames, usePilotNames, useSystemNames } from './useOpData';
 import { StatCallouts } from '../StatCallouts';
 
-function Payouts({ op }: { op: FleetOp }) {
+function Payouts({ op, onSplit }: { op: FleetOp; onSplit: (() => void) | null }) {
   const { t } = useTranslation();
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
+  const stored = useFleetOps();
   const ops = useMemo(() => [op], [op]);
   const rows = useFleetPayoutRows(characterId, ops).rows.filter((row) => row.op?.id === op.id);
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !onSplit) return null;
   return (
-    <Panel title={t('fleets.payouts.title')}>
-      <ul className="space-y-2 text-sm">
-        {rows.map((row) => {
-          const { paid, total } =
-            row.kind === 'local'
-              ? {
-                  paid: row.payout.shares.filter((share) => share.paid).length,
-                  total: row.payout.shares.length,
-                }
-              : fleetPayoutProgress(row.payout);
-          return (
-            <li key={row.key} className="flex flex-wrap justify-between gap-2">
-              <Link
-                to={`/fleets/payouts?${new URLSearchParams({ payout: row.payout.id })}`}
-                className={entityLinkClassName()}
-              >
-                {row.name}
-              </Link>
-              <span className="text-text-dim tabular-nums">
-                {t('fleets.payouts.toSplit', { isk: formatIsk(row.payout.totalIsk) })} ·{' '}
-                {t('communities.payouts.paidOf', { paid, total })}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+    <Panel
+      title={t('fleets.payouts.title')}
+      actions={
+        onSplit && (
+          <Button size="sm" onClick={onSplit}>
+            {t('fleets.summary.split')}
+          </Button>
+        )
+      }
+    >
+      {rows.length === 0 ? (
+        <p className="text-sm text-text-dim">{t('fleets.summary.noPayouts')}</p>
+      ) : (
+        <ul className="space-y-2 text-sm">
+          {rows.map((row) => {
+            const { paid, total } =
+              row.kind === 'local'
+                ? {
+                    paid: row.payout.shares.filter((share) => share.paid).length,
+                    total: row.payout.shares.length,
+                  }
+                : fleetPayoutProgress(row.payout);
+            return (
+              <li key={row.key} className="flex flex-wrap justify-between gap-2">
+                <Link
+                  to={`/fleets/payouts?${new URLSearchParams({ payout: row.payout.id })}`}
+                  className={entityLinkClassName()}
+                >
+                  {row.name}
+                </Link>
+                <span className="text-text-dim tabular-nums">
+                  {t('communities.payouts.isk', { isk: formatIsk(row.payout.totalIsk) })} ·{' '}
+                  {t('communities.payouts.paidOf', { paid, total })}
+                </span>
+                {row.kind === 'local' && stored && (
+                  <LocalPayoutWalletSync op={row.op} ops={stored} payout={row.payout} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Panel>
   );
 }
@@ -165,17 +184,12 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
     <div className="space-y-4">
       <StatCallouts items={callouts} />
       <ReimbursementPanel op={op} />
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <p className="mr-auto w-full text-xs text-text-dim sm:w-auto">
+      <div className="flex items-center justify-end gap-2">
+        <p className="mr-auto min-w-0 text-xs text-text-dim">
           {t('fleets.attendance.kept', {
             date: clock.day(op.endedAt! + ATTENDANCE_KEEP_DAYS * DAY_MS),
           })}
         </p>
-        {viewer.creator && rows.length > 0 && (
-          <Button variant="primary" onClick={() => setSplitting(true)}>
-            {t('fleets.summary.split')}
-          </Button>
-        )}
         <IconButton
           icon={<Icon.CopyToClipboard />}
           label={t('fleets.summary.copy')}
@@ -188,8 +202,11 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
           disabled={roster.length === 0}
         />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Payouts op={op} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Payouts
+          op={op}
+          onSplit={viewer.creator && rows.length > 0 ? () => setSplitting(true) : null}
+        />
         <SrpClaimsPanel op={op} pilotName={pilotName} />
         {hulls.length > 0 && (
           <Panel title={t('fleets.summary.hulls')}>
@@ -226,10 +243,14 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
                   outcome === 'no-show' ? 'fleets.summary.noShows' : 'fleets.summary.notInvited'
                 )}
               >
-                <ul className="space-y-2 text-sm">
+                <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   {missed.map(({ characterId }) => (
                     <li key={characterId}>
-                      <PilotName characterId={characterId} name={pilotName(characterId)} />
+                      <PilotName
+                        characterId={characterId}
+                        name={pilotName(characterId)}
+                        portrait={false}
+                      />
                     </li>
                   ))}
                 </ul>

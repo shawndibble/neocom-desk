@@ -4,6 +4,7 @@ import { Button, IskInput } from '@/components/ui';
 import { Pill, type PillTone } from '@/components/ui/Pill';
 import { claimFlags, type LossClaim, type LossClaimState } from '@/engine/fleets/reimbursement';
 import type { FleetOp } from '@/engine/fleets/types';
+import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
 import { RejectClaimDialog } from './RejectClaimDialog';
 import type { ClaimDecision } from './useClaimDecision';
@@ -18,15 +19,17 @@ const STATE_TONE: Record<LossClaimState, PillTone> = {
 export function ClaimState({ claim }: { claim: LossClaim }) {
   const { t } = useTranslation();
   return (
-    <span className="flex flex-wrap items-baseline justify-end gap-2">
-      <Pill tone={STATE_TONE[claim.state]}>{t(`fleets.reimbursement.state.${claim.state}`)}</Pill>
-      {claim.state === 'rejected' && claim.reason !== null && (
-        <span className="min-w-0 text-xs break-words">
-          {t('fleets.reimbursement.claim.because', { reason: claim.reason })}
-        </span>
-      )}
-    </span>
+    <Pill tone={STATE_TONE[claim.state]}>{t(`fleets.reimbursement.state.${claim.state}`)}</Pill>
   );
+}
+
+export function ClaimReason({ claim, className }: { claim: LossClaim; className?: string }) {
+  const { t } = useTranslation();
+  return claim.state === 'rejected' && claim.reason !== null ? (
+    <span className={cx('min-w-0 text-xs break-words', className)}>
+      {t('fleets.reimbursement.claim.because', { reason: claim.reason })}
+    </span>
+  ) : null;
 }
 
 export function ClaimMarks({
@@ -123,7 +126,7 @@ export function ClaimButtons({ claim, decision }: { claim: LossClaim; decision: 
       <>
         <Button
           size="sm"
-          variant="primary"
+          variant="success"
           aria-label={named('approveNamed')}
           aria-disabled={!decision.ready || undefined}
           onClick={decision.approve}
@@ -163,7 +166,7 @@ export function ClaimButtons({ claim, decision }: { claim: LossClaim; decision: 
       {claim.state === 'approved' && (
         <Button
           size="sm"
-          variant="primary"
+          variant="success"
           aria-label={named('markPaidNamed')}
           onClick={() => decision.setPaid(true)}
         >

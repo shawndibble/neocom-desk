@@ -438,14 +438,15 @@ for (let i = 0; i < 14; i++) {
   if (decided) entry(filedAt + 2 * HOUR, state === 'rejected' ? 'rejectClaim' : 'approveClaim');
   if (state === 'paid') entry(filedAt + 6 * HOUR, 'markClaimPaid');
 }
+const fleetOpId = (n) => `f1ee7000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const FLEET_CLAIMS = [
-  ['past-3', 'Home defence: Ferox roam', 91_000_003, 'Cato Reyes', 16227, 'pending', 9],
-  ['past-3', 'Home defence: Ferox roam', 91_000_004, 'Dara Lindqvist', 11978, 'approved', 9],
-  ['past-3', 'Home defence: Ferox roam', 91_000_005, 'Edda Voss', 16227, 'pending', 9],
-  ['past-3', 'Home defence: Ferox roam', 91_000_035, 'Orin Falk', 16227, 'pending', 9],
-  ['past-2', 'Saturday stratop', 91_000_006, 'Finn Maru', 16227, 'paid', 5],
-  ['past-2', 'Saturday stratop', 91_000_007, 'Gale Idris', 16227, 'rejected', 5],
-  ['past-4', 'Roam to Curse', 91_000_004, 'Dara Lindqvist', 16227, 'paid', 16],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_003, 'Dara Lindqvist', 16227, 'pending', 9],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_004, 'Edda Voss', 11978, 'approved', 9],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_005, 'Finn Maru', 16227, 'pending', 9],
+  [fleetOpId(3), 'Home defence: Ferox roam', 91_000_035, 'Sela Corro', 16227, 'pending', 9],
+  [fleetOpId(2), 'Saturday stratop', 91_000_006, 'Gale Idris', 16227, 'paid', 5],
+  [fleetOpId(2), 'Saturday stratop', 91_000_007, 'Hana Brandt', 16227, 'rejected', 5],
+  [fleetOpId(4), 'Roam to Curse', 91_000_004, 'Edda Voss', 16227, 'paid', 16],
 ];
 FLEET_CLAIMS.forEach(([opId, opName, pilotId, pilotName, hullTypeId, state, daysAgo], i) => {
   const killmailId = 130_100_001 + i;

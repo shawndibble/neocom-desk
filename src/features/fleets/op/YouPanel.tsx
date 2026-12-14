@@ -18,7 +18,9 @@ export function YouPanel({
   shipName: (typeId: number) => string;
 }) {
   const { t } = useTranslation();
-  const { primary, withdraw, dialog, signUp, canSignUp } = useShipActions(op, mine);
+  const { primary, withdraw, dialog, signUp, canSignUp } = useShipActions(op, mine, {
+    quiet: viewer.boss,
+  });
   const state = opState(op);
   const rows = attendanceRows(op).filter((row) => mine.has(row.characterId));
   const flew = Math.max(0, ...rows.map((row) => row.ms));

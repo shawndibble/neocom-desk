@@ -15,6 +15,16 @@ import type {
 import { nameFor } from './socialEsi';
 import { DOCTRINE_EFT, OFF_DOCTRINE, PARTIAL_EFT } from './fleetFitSamples';
 
+export const seededOpId = (n: number) => `f1ee7000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const SEEDED_OP = {
+  live: seededOpId(101),
+  sunday: seededOpId(102),
+  stratop: seededOpId(103),
+  incursion: seededOpId(104),
+  notBoss: seededOpId(105),
+  memberView: seededOpId(106),
+  privatePlanned: seededOpId(107),
+};
 const FLEET_ID = 1_100_000_000_001;
 const PILOT = (n: number) => 91_000_000 + n;
 const FIRST = ['Kess', 'Orin', 'Tavi', 'Mira', 'Bram', 'Sela', 'Dray', 'Nils', 'Vara', 'Holt'];
@@ -339,7 +349,7 @@ export function fleetOps(now: number): FleetOp[] {
   const past = (n: number, days: number, title: string, size: number, patch = {}) => {
     const from = at(-days);
     const to = from + 94 * MINUTE_MS;
-    return base(`past-${n}`, {
+    return base(seededOpId(n), {
       name: title,
       startsAt: from,
       startedAt: from,
@@ -355,7 +365,7 @@ export function fleetOps(now: number): FleetOp[] {
   };
 
   return [
-    base('live-home', {
+    base(SEEDED_OP.live, {
       name: 'Home defence: Ferox roam',
       briefing: 'Form up on the Keepstar. Bring Nanite paste.',
       startsAt: now - 40 * MINUTE_MS,
@@ -366,7 +376,7 @@ export function fleetOps(now: number): FleetOp[] {
       signUps: signUps(24, FEROX_DOCTRINE, 2, now - DAY_MS),
       waiting: signUps(3, FEROX_DOCTRINE, 34, now - 5 * MINUTE_MS),
     }),
-    base('mine-sunday', {
+    base(SEEDED_OP.sunday, {
       name: 'Sunday moon mining',
       type: 'mining',
       audience: { kind: 'community', id: 'night-shift', name: 'Night Shift Miners' },
@@ -376,7 +386,7 @@ export function fleetOps(now: number): FleetOp[] {
       fits: MINING_FITS,
       signUps: signUps(9, MINING_FITS, 5, now - HOUR_MS * 8),
     }),
-    base('stratop', {
+    base(SEEDED_OP.stratop, {
       ...otherBoss,
       name: 'Alliance stratop: structure timer',
       audience: { kind: 'alliance', id: '99000001', name: 'Test Alliance' },
@@ -403,7 +413,7 @@ export function fleetOps(now: number): FleetOp[] {
         },
       ],
     }),
-    base('incursion', {
+    base(SEEDED_OP.incursion, {
       name: 'Open incursion night',
       audience: { kind: 'link', id: null, name: '' },
       startsAt: at(5),
@@ -414,7 +424,7 @@ export function fleetOps(now: number): FleetOp[] {
       pilotLimit: 10,
       signUps: signUps(5, FEROX_DOCTRINE, 11, now - HOUR_MS * 3),
     }),
-    base('not-boss', {
+    base(SEEDED_OP.notBoss, {
       name: 'Wormhole hauling run',
       type: 'hauling',
       bossId: PILOT(4),
@@ -424,13 +434,13 @@ export function fleetOps(now: number): FleetOp[] {
       trackStatus: 'not-boss',
       fits: [fit(SHIP.bustard, 'Bustard Haul', 'hauler', 4, 'Bustard')],
     }),
-    base('member-view', {
+    base(SEEDED_OP.memberView, {
       ...otherBoss,
       name: 'Kade’s Friday roam',
       startsAt: at(3),
       signUps: signUps(12, FEROX_DOCTRINE, 8, now - HOUR_MS * 20),
     }),
-    base('private-planned', {
+    base(SEEDED_OP.privatePlanned, {
       name: 'Scouting with alts',
       audience: PRIVATE,
       takesSignUps: false,

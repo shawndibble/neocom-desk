@@ -43,6 +43,7 @@ export function useRosterFilter<T>(
             <SearchInput
               aria-label={t('fleets.signups.search')}
               placeholder={t('fleets.signups.search')}
+              className="min-w-0 flex-1"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />

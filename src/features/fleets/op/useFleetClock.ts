@@ -21,6 +21,7 @@ export function useFleetClock() {
     t(timeZone === 'UTC' ? 'fleets.list.eveTime' : 'fleets.list.localTime', { time: text });
   return {
     when: (ms: number) => formatOpStart(ms, zone, t),
+    time: (ms: number) => formatTimeOfDay(new Date(ms), zone),
     day: (ms: number) => formatDateOnly(new Date(ms), zone),
     ranges: (windows: readonly TimeWindow[]) =>
       t('fleets.list.bothTimes', {

@@ -96,7 +96,9 @@ export function Waitlist({
             detail={
               phone ? (
                 <>
-                  {t(`fleets.op.role.${w.role}`)} · {ship(w)}
+                  <span className="basis-full">
+                    {t(`fleets.op.role.${w.role}`)} · {ship(w)}
+                  </span>
                   <FitMarks op={op} pilot={w} />
                   <SkillCheck op={op} pilot={w} own={mine.has(w.characterId)} />
                 </>
@@ -162,7 +164,7 @@ export function Waitlist({
         ]
       : []),
   ];
-  const { shown, bar, searchable } = useRosterFilter(
+  const { shown, bar } = useRosterFilter(
     waiting,
     (w) => w.name,
     (w) => w.role
@@ -176,13 +178,13 @@ export function Waitlist({
     <Panel
       title={t('fleets.waitlist.title')}
       meta={t('fleets.waitlist.meta', { count: waiting.length, longest: waited(oldest) })}
-      actions={searchable ? undefined : picker}
+      actions={picker}
       padded={false}
     >
       {viewer.boss && (
         <p className="px-3 py-2 text-xs text-text-dim">{t('fleets.waitlist.inviteHint')}</p>
       )}
-      {bar(picker)}
+      {bar(null)}
       <DataTable
         {...table}
         label={t('fleets.waitlist.title')}

@@ -315,7 +315,12 @@ export function FleetStats() {
             </Panel>
           )}
           {stats.bosses.length > 0 && (
-            <Panel title={t('fleets.stats.fcs')} actions={bosses.picker} padded={false}>
+            <Panel
+              title={t('fleets.stats.fcs')}
+              meta={t('fleets.stats.fcsMeta')}
+              actions={bosses.picker}
+              padded={false}
+            >
               <DataTable
                 {...bosses.table}
                 label={t('fleets.stats.fcs')}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GrantBanner } from '@/app/GrantNote';
+import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import { Button } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
@@ -8,11 +9,15 @@ import { trackingView } from '@/engine/fleets/opView';
 import type { FleetOp } from '@/engine/fleets/types';
 import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
-import { changeOp, reopenOp, startTracking } from '../fleetStore';
+import { useHydratedStore } from '@/lib/useHydratedStore';
+import { useNeedsLogin } from '@/stores/authFailure';
+import { changeOp, startTracking } from '../fleetStore';
 import { readLiveFleets } from '../readLiveFleets';
 import { TrackFleetDialog } from '../TrackFleetDialog';
 import { TRACKING_TONE } from '../trackingTone';
 import { useFleetClock } from './useFleetClock';
+
+const FLEET_ENDPOINTS = ['getCharacterFleet', 'getFleetMembers'] as const;
 
 async function resume(opId: string) {
   await startTracking(opId, Date.now());
@@ -24,17 +29,14 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
   const now = useTicker(MINUTE_MS / 4);
   const clock = useFleetClock();
   const [starting, setStarting] = useState(false);
+  useHydratedStore(useNeedsLogin);
+  const loginRefused = useNeedsLogin((store) => store.value.includes(op.bossId));
+  const lacksScope = useCharacterLacksEndpoints(op.bossId, FLEET_ENDPOINTS);
+  const needsGrant = lacksScope || loginRefused || op.trackStatus === 'no-access';
   const state = opState(op);
-  if (state !== 'live' && !viewer.creator && !viewer.boss) return null;
-  if (state === 'done') {
-    return (
-      <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
-        <span>{t('fleets.op.tracking.detail.done')}</span>
-        <Button size="sm" onClick={() => void reopenOp(op.id)}>
-          {t('fleets.op.tracking.reopen')}
-        </Button>
-      </div>
-    );
+  const notice = t(`fleets.op.notice.${state === 'done' ? 'recorded' : 'tracked'}`);
+  if (state === 'done' || (state !== 'live' && !viewer.creator && !viewer.boss)) {
+    return <p className="text-xs text-text-dim">{notice}</p>;
   }
 
   const view = state === 'planned' ? 'off' : trackingView(op, now, viewer.boss);
@@ -59,7 +61,9 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
       <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
         <p className="flex flex-wrap items-center gap-2" role="status">
           <Pill tone={TRACKING_TONE[view]}>{t(`fleets.op.tracking.label.${view}`)}</Pill>
-          <span>{detail}</span>
+          <span>
+            {detail} {notice}
+          </span>
         </p>
         {view !== 'running' && viewer.boss && (
           <Button
@@ -76,8 +80,8 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
           </Button>
         )}
       </div>
-      {viewer.boss && (
-        <GrantBanner characterId={op.bossId} endpoints={['getCharacterFleet', 'getFleetMembers']} />
+      {viewer.boss && needsGrant && (
+        <GrantBanner variant="ghost" characterId={op.bossId} endpoints={FLEET_ENDPOINTS} />
       )}
       <TrackFleetDialog open={starting} onClose={() => setStarting(false)} op={op} />
     </div>

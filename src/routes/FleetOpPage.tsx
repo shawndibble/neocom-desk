@@ -8,6 +8,7 @@ import {
   TabPanel,
   Tabs,
   useTabsId,
+  type TabItem,
 } from '@/components/ui';
 import { opRoster } from '@/engine/fleets/opView';
 import { opState, signUpQueue, viewerOf } from '@/engine/fleets/ops';
@@ -23,6 +24,7 @@ import { SummaryTab } from '@/features/fleets/op/SummaryTab';
 import { SyncRefusalNote } from '@/features/fleets/op/SyncRefusalNote';
 import { TrackingStatus } from '@/features/fleets/op/TrackingStatus';
 import { enumParam } from '@/lib/urlState';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { useUrlParam } from '@/lib/useUrlState';
 
 type OpTab = 'overview' | 'signups' | 'attendance' | 'roster' | 'summary';
@@ -35,6 +37,7 @@ const TAB_PARAM = enumParam<OpTab>(
 function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   const { t } = useTranslation();
   const tabsId = useTabsId();
+  const phone = useIsPhone();
   const [chosen, setTab] = useUrlParam('tab', TAB_PARAM);
   const state = opState(op);
   const viewer = viewerOf(op, mine);
@@ -43,16 +46,24 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   const waiting = state === 'planned' || state === 'live' ? queue.waiting : 0;
   const signUps = !done && (op.takesSignUps || op.signUps.length > 0 || op.hasWaitlist);
   const count = waiting > 0 ? queue.signedUp : op.signUps.length;
-  const tabs: { id: OpTab; label: string }[] = [
+  const tabs: TabItem[] = [
     { id: 'overview', label: t('fleets.op.tabs.overview') },
     ...(signUps
       ? [
           {
             id: 'signups' as const,
-            label:
-              waiting > 0
-                ? t('fleets.op.tabs.signUpsWaiting', { count, waiting })
-                : t('fleets.op.tabs.signUps', { count }),
+            ...(phone
+              ? {
+                  label: t('fleets.op.tabs.signUpsShort'),
+                  count: waiting > 0 ? waiting : count,
+                  countTone: waiting > 0 ? ('warning' as const) : undefined,
+                }
+              : {
+                  label:
+                    waiting > 0
+                      ? t('fleets.op.tabs.signUpsWaiting', { count, waiting })
+                      : t('fleets.op.tabs.signUps', { count }),
+                }),
           },
         ]
       : []),
@@ -71,20 +82,19 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
   ];
   const wanted = done && (chosen === 'signups' || chosen === 'attendance') ? 'roster' : chosen;
   const tab = tabs.some((entry) => entry.id === wanted) ? wanted : 'overview';
-  const notice = state === 'done' ? 'recorded' : 'tracked';
 
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 pt-4 pb-8">
       <OpHeader op={op} mine={mine} viewer={viewer} />
       <SyncRefusalNote op={op} />
       <TrackingStatus op={op} viewer={viewer} />
-      <p className="text-xs text-text-dim">{t(`fleets.op.notice.${notice}`)}</p>
       <Tabs
         tabsId={tabsId}
         label={t('fleets.op.tabs.label')}
         value={tab}
         onChange={(id) => setTab(id as OpTab)}
         tabs={tabs}
+        className="max-md:[&_[role=tab]]:px-2"
       />
       <TabPanel tabsId={tabsId} tabId={tab}>
         {tab === 'overview' && <OverviewTab op={op} mine={mine} viewer={viewer} />}

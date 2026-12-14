@@ -20,7 +20,7 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetAudience, FleetOp } from '@/engine/fleets/types';
 import { writeToClipboard } from '@/lib/clipboard';
-import { changeOp, deleteOp, endOp } from '../fleetStore';
+import { changeOp, deleteOp, endOp, reopenOp } from '../fleetStore';
 import { draftOfOp } from '../opDraft';
 import { FleetOpDialog } from '../FleetOpDialog';
 import { shareLinkFor } from '../opText';
@@ -103,6 +103,7 @@ export function OpHeader({
   const { primary, dialog } = useShipActions(op, mine);
   const state = opState(op);
   const open = state === 'planned' || state === 'live';
+  const reopens = state === 'done' && (viewer.creator || viewer.boss);
   const close = () => setAsk(null);
   const choose = (next: Ask) => () => afterMenu.run(() => setAsk(next), { keepFocus: true });
   const copyLink = () =>
@@ -125,8 +126,13 @@ export function OpHeader({
             {viewer.creator && state === 'live' && (
               <Button onClick={() => setAsk('end')}>{t('fleets.op.actions.end')}</Button>
             )}
-            {(viewer.creator || op.audience.kind === 'link') && (
+            {(viewer.creator || reopens || op.audience.kind === 'link') && (
               <HeaderMoreMenu onCloseAutoFocus={afterMenu.onCloseAutoFocus}>
+                {reopens && (
+                  <DropdownMenuItem onSelect={() => void reopenOp(op.id)}>
+                    {t('fleets.op.tracking.reopen')}
+                  </DropdownMenuItem>
+                )}
                 {viewer.creator && open && (
                   <DropdownMenuItem onSelect={choose('edit')}>
                     {t('fleets.op.actions.edit')}

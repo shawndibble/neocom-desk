@@ -325,6 +325,7 @@ export function Fleets() {
               {...table}
               label={t('fleets.list.tableLabel')}
               stackLayout="dense"
+              className="dt-actions-pinned-only"
               rowKey={(op) => op.id}
               rowHref={hrefFor}
               onRowClick={(op) => void navigate(hrefFor(op))}

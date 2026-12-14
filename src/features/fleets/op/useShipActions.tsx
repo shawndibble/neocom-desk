@@ -12,7 +12,11 @@ import { FleetShipDialog } from '../FleetShipDialog';
 export const isFull = (op: FleetOp) =>
   op.signUps.filter((s) => s.answer === 'coming').length >= op.pilotLimit;
 
-export function useShipActions(op: FleetOp, mine: ReadonlySet<number>) {
+export function useShipActions(
+  op: FleetOp,
+  mine: ReadonlySet<number>,
+  { quiet = false }: { quiet?: boolean } = {}
+) {
   const { t } = useTranslation();
   const active = useActiveCharacter((s) => s.activeCharacterId);
   const [mode, setMode] = useState<'signup' | 'waitlist' | null>(null);
@@ -30,13 +34,13 @@ export function useShipActions(op: FleetOp, mine: ReadonlySet<number>) {
   const primary = (
     <>
       {canXUp && (
-        <Button variant="primary" onClick={() => setMode('waitlist')}>
+        <Button variant={quiet ? undefined : 'primary'} onClick={() => setMode('waitlist')}>
           {t(waiting ? 'fleets.op.you.changeXUp' : 'fleets.op.you.xUp')}
         </Button>
       )}
       {canSignUp && (
         <Button
-          variant={signUp || canXUp ? undefined : 'primary'}
+          variant={quiet || signUp || canXUp ? undefined : 'primary'}
           onClick={() => (!signUp && isFull(op) ? setWarning(true) : setMode('signup'))}
         >
           {t(signUp ? 'fleets.op.you.changeSignUp' : 'fleets.op.you.signUp')}

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { entityLinkClassName, Panel, textActionClassName } from '@/components/ui';
+import { Button, entityLinkClassName, Panel } from '@/components/ui';
 import { RejectionReason, SrpClaimKillmail } from './SrpClaimKillmail';
 import { claimOp } from '@/engine/fleets/lossOp';
 import type { FleetOp } from '@/engine/fleets/types';
@@ -9,11 +9,12 @@ import { useActiveCorporationId } from '@/features/corp/owner';
 import { ClaimStatePill } from '@/features/corp/srp/MemberClaimsList';
 import { srpMemberBackend } from '@/features/corp/srp/srpMemberBackend';
 import { verifySrpOfficer } from '@/features/corp/srpClient';
-import { readAllSrpClaims } from '@/features/corp/srpOfficerClient';
+import { getSrpClaimValues, readAllSrpClaims } from '@/features/corp/srpOfficerClient';
 import { useTypeNames } from '@/features/character/useTypeNames';
 import { useClaimOpFlag, useTrackedLoss } from '@/features/fleets/useSrpFleetOps';
 import { formatIsk } from '@/lib/isk';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { cx } from '@/lib/cx';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
 async function loadClaims(characterId: number, corporationId: number) {
@@ -66,21 +67,20 @@ export function SrpClaimsPanel({
   const open = claims.find((claim) => claim.killmailId === openId);
   return (
     <Panel title={t('fleets.summary.srp')}>
-      <ul className="space-y-2 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {claims.map((claim) => {
           const flag = 'characterName' in claim ? opFlag(claim) : null;
           return (
-            <li key={claim.killmailId} className="flex flex-wrap items-center gap-2">
-              <Link to={page} className={entityLinkClassName()}>
+            <li key={claim.killmailId} className="flex flex-wrap items-center gap-2 py-2">
+              <Link to={page} className={cx('max-md:-order-1', entityLinkClassName())}>
                 {'characterName' in claim
                   ? claim.characterName
                   : (pilotName(characterId!) ?? t('fleets.op.unnamedPilot'))}
               </Link>
-              <span className="min-w-0 flex-1 basis-32 break-words">
+              <span className="min-w-0 flex-1 basis-32 break-words max-md:basis-full">
                 {claim.killmailHash ? (
-                  <button
-                    type="button"
-                    className={textActionClassName()}
+                  <Button
+                    size="sm"
                     aria-label={t('fleets.reimbursement.claim.openKillmail', {
                       ship: hullName(claim.hullTypeId),
                       name:
@@ -90,15 +90,19 @@ export function SrpClaimsPanel({
                     })}
                     onClick={() => setOpenId(claim.killmailId)}
                   >
-                    {hullName(claim.hullTypeId)}
-                  </button>
+                    {t('fleets.reimbursement.claim.killmail', {
+                      ship: hullName(claim.hullTypeId),
+                    })}
+                  </Button>
                 ) : (
                   hullName(claim.hullTypeId)
                 )}
               </span>
-              <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
+              <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap max-md:-order-1">
                 {claim.amount !== null && (
-                  <span className="text-text-dim tabular-nums">{formatIsk(claim.amount)}</span>
+                  <span className="text-text-dim tabular-nums">
+                    {t('communities.payouts.isk', { isk: formatIsk(claim.amount) })}
+                  </span>
                 )}
                 <ClaimStatePill state={claim.state} />
               </span>
@@ -118,6 +122,7 @@ export function SrpClaimsPanel({
           killmailHash={open.killmailHash}
           hullName={hullName(open.hullTypeId)}
           officer={loaded.officer}
+          loadValues={(killmailId) => getSrpClaimValues(characterId!, corporationId!, killmailId)}
           onClose={() => setOpenId(null)}
         />
       )}

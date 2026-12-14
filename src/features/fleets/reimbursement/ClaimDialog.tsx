@@ -10,6 +10,7 @@ import {
   ClaimAmountInput,
   ClaimButtons,
   ClaimMarks,
+  ClaimReason,
   ClaimState,
   SuggestionNote,
 } from './ClaimParts';
@@ -47,7 +48,10 @@ export function ClaimDialog({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <PilotName characterId={claim.characterId} name={claim.name} />
-              <ClaimState claim={claim} />
+              <span className="flex flex-wrap items-baseline gap-2">
+                <ClaimState claim={claim} />
+                <ClaimReason claim={claim} />
+              </span>
             </div>
             <ClaimMarks op={op} claim={claim} creator={creator} now={now} />
             <ValueList>

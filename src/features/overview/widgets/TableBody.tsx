@@ -189,6 +189,7 @@ function Row({
               column.align === 'end' && 'text-right',
               Cell === 'th' && 'text-left',
               first && 'font-semibold',
+              first && column.wrap && '[&_a]:whitespace-normal',
               !first && column.align !== 'end' && !toneClass && 'text-text-dim',
               !first &&
                 column.align === 'end' &&

@@ -1,12 +1,14 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
+import { ESI_REGISTRY } from '@/esi/registry';
+import { useNeedsLogin } from '@/stores/authFailure';
 import { EMPTY_ATTENDANCE } from '@/engine/fleets/attendance';
 import { opFixture, signUpFixture } from '@/engine/fleets/testOps';
 import type { FleetOp } from '@/engine/fleets/types';
 import { renderPageRoute } from '@/test/renderPage';
-import { seedCharacter } from '@/test/seed';
+import { seedCharacter, seedGrant } from '@/test/seed';
 import { FleetOpPage } from './FleetOpPage';
 
 const show = async (patch: Partial<FleetOp>, search = '') => {
@@ -108,9 +110,52 @@ describe('FleetOpPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('too many open ops');
   });
 
+  it('keeps reopening a finished op in the more actions menu', async () => {
+    const user = userEvent.setup();
+    await show({ startedAt: 0, endedAt: 3_600_000 });
+    expect(screen.queryByRole('button', { name: 'Reopen op' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Reopen op' }));
+    await waitFor(async () => {
+      expect((await db.fleetOps.get('op-1'))!.endedAt).toBeNull();
+    });
+  });
+
   it('sums up a finished op', async () => {
     await show({ startedAt: 0, endedAt: 3_600_000, attendance: seen }, '?tab=summary');
     expect(screen.getByRole('button', { name: 'Copy report' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Split payout' })).toBeInTheDocument();
+  });
+
+  describe('fleet boss login prompt', () => {
+    const scopes = [ESI_REGISTRY.getCharacterFleet.scope, ESI_REGISTRY.getFleetMembers.scope];
+    const loginPrompt = () => screen.queryByRole('button', { name: /^(Log in|Grant in EVE)$/ });
+
+    beforeEach(async () => {
+      await db.tokens.clear();
+      await useNeedsLogin.getState().setValue([]);
+    });
+
+    it('is absent while the saved login works', async () => {
+      await seedGrant(1, scopes);
+      await show({});
+      expect(loginPrompt()).not.toBeInTheDocument();
+    });
+
+    it('asks for a missing fleet permission', async () => {
+      await seedGrant(1, []);
+      await show({});
+      expect(await screen.findByRole('button', { name: 'Grant in EVE' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['EVE refused the fleet read', { startedAt: RECENT, trackStatus: 'no-access' as const }, []],
+      ['EVE refused the saved login', {}, [1]],
+    ])('asks to log in again when %s', async (_case, patch, needsLogin) => {
+      await seedGrant(1, scopes);
+      await useNeedsLogin.getState().setValue(needsLogin);
+      await show(patch);
+      expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    });
   });
 });

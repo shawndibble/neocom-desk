@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
@@ -12,14 +12,9 @@ import {
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { InlineError } from '@/components/ui/InlineError';
-import { autoTickKey, sentShareLinks } from '@/engine/communities/fleetShareWallet';
-import { localLinkWindow, markPaid, walletShares } from '@/engine/fleets/payout';
+import { autoTickKey } from '@/engine/communities/fleetShareWallet';
 import type { FleetOp, FleetOpPayout } from '@/engine/fleets/types';
-import {
-  rememberTouchedShares,
-  useAutoTickShares,
-  useOwnWalletJournal,
-} from '@/features/communities/fleetShareWalletLinks';
+import { rememberTouchedShares } from '@/features/communities/fleetShareWalletLinks';
 import {
   PayoutOpenInEvePrompt,
   PayoutShareActions,
@@ -29,6 +24,7 @@ import { formatIsk } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
 import { changeOp } from './fleetStore';
 import { formatOpStart } from './opText';
+import { useLocalPayoutWallet } from './useLocalPayoutWallet';
 
 export function LocalPayoutDetail({
   op,
@@ -46,27 +42,11 @@ export function LocalPayoutDetail({
   const [removing, setRemoving] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [failed, setFailed] = useState(false);
-  const change = (next: (current: FleetOpPayout[]) => FleetOpPayout[]) =>
-    changeOp(op.id, (current) => ({ payouts: next(current.payouts ?? []) }));
-  const setPaid = (characterIds: number[] | null, paid: boolean) =>
-    change((payouts) => markPaid(payouts, payout.id, characterIds, paid));
-
-  const journal = useOwnWalletJournal(op.characterId, true);
-  const shares = useMemo(() => walletShares(payout), [payout]);
-  const { from, until } = localLinkWindow(ops, op, payout);
-  const links = useMemo(
-    () => sentShareLinks({ from, until }, op.characterId, shares, journal ?? []),
-    [from, until, op.characterId, shares, journal]
-  );
-  useAutoTickShares({
-    owner: `${op.id}:${payout.id}`,
-    payoutId: payout.id,
-    shares,
-    links,
-    setPaid: (shareId) => setPaid([Number(shareId)], true),
-    onTicked: () => undefined,
-    onFailed: () => setFailed(true),
-  });
+  const { links, setPaid } = useLocalPayoutWallet(op, ops, payout, () => setFailed(true));
+  const removePayout = () =>
+    changeOp(op.id, (current) => ({
+      payouts: (current.payouts ?? []).filter((entry) => entry.id !== payout.id),
+    }));
 
   const toggle = async (characterId: number, paid: boolean) => {
     setFailed(false);
@@ -170,7 +150,7 @@ export function LocalPayoutDetail({
         actionLabel={t('fleets.payouts.remove')}
         onClose={() => setRemoving(false)}
         onConfirm={async () => {
-          await change((payouts) => payouts.filter((entry) => entry.id !== payout.id));
+          await removePayout();
           onClose();
         }}
       />

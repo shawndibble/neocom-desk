@@ -78,7 +78,11 @@ export function OverviewTab({
           <ValueList>
             <ValueRow
               label={t('fleets.op.details.starts')}
-              value={formatOpStart(op.startsAt, zone, t)}
+              value={
+                <span className="block max-w-56 text-right sm:max-w-none">
+                  {formatOpStart(op.startsAt, zone, t)}
+                </span>
+              }
             />
             {op.formUp && <ValueRow label={t('fleets.op.details.formUp')} value={op.formUp} />}
             <ValueRow label={t('fleets.op.details.type')} value={t(`fleets.op.type.${op.type}`)} />

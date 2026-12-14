@@ -6,7 +6,7 @@ import {
   RowActionsMenu,
   type DataTableColumn,
 } from '@/components/ui';
-import { Pill, type PillTone } from '@/components/ui/Pill';
+import { Pill } from '@/components/ui/Pill';
 import { ATTENDANCE_KEEP_DAYS } from '@/engine/fleets/attendance';
 import {
   attendanceWindow,
@@ -14,7 +14,6 @@ import {
   opRoster,
   ROSTER_OUTCOMES,
   trackingGaps,
-  type RosterOutcome,
   type RosterRow,
 } from '@/engine/fleets/opView';
 import type { FleetViewer } from '@/engine/fleets/ops';
@@ -29,14 +28,6 @@ import { useFleetClock } from './useFleetClock';
 import { useHullNames, usePilotNames, useStandings, useSystemNames } from './useOpData';
 import { usePhoneTable } from './usePhoneTable';
 import { useRosterFilter } from './useRosterFilter';
-
-const TONE: Record<RosterOutcome, PillTone> = {
-  attended: 'success',
-  'walk-in': 'accent',
-  'no-show': 'danger',
-  'not-invited': 'warning',
-  maybe: 'neutral',
-};
 
 const NONE = '—';
 
@@ -67,10 +58,10 @@ export function RosterTab({
   const roleOf = (row: RosterRow) =>
     row.entry?.role ?? (row.flown && roleByHull.get(row.flown.shipTypeId)) ?? null;
   const outcomeLabel = (row: RosterRow) => t(`fleets.roster.outcomes.${row.outcome}`);
-  const outcome = (row: RosterRow) => <Pill tone={TONE[row.outcome]}>{outcomeLabel(row)}</Pill>;
+  const none = phone ? null : NONE;
   const signedShip = (row: RosterRow) =>
     row.signedShipTypeId === null ? (
-      NONE
+      none
     ) : (
       <ShipName
         typeId={row.signedShipTypeId}
@@ -80,7 +71,7 @@ export function RosterTab({
     );
   const flownShip = (row: RosterRow) =>
     row.flown === null ? (
-      NONE
+      none
     ) : (
       <span className="inline-flex flex-wrap items-center gap-1.5">
         <ShipName
@@ -93,9 +84,9 @@ export function RosterTab({
         )}
       </span>
     );
-  const left = (row: RosterRow) => (row.flown?.leftAt ? clock.when(row.flown.leftAt) : NONE);
+  const left = (row: RosterRow) => (row.flown?.leftAt ? clock.time(row.flown.leftAt) : none);
   const system = (row: RosterRow) =>
-    row.flown ? (systems?.get(row.flown.systemId) ?? `#${row.flown.systemId}`) : NONE;
+    row.flown ? (systems?.get(row.flown.systemId) ?? `#${row.flown.systemId}`) : none;
 
   const columns: DataTableColumn<RosterRow>[] = [
     {
@@ -120,7 +111,7 @@ export function RosterTab({
                     </span>
                   )}
                 {row.flown?.leftAt && (
-                  <span>{t('fleets.signups.left', { time: clock.when(row.flown.leftAt) })}</span>
+                  <span>{t('fleets.signups.left', { time: clock.time(row.flown.leftAt) })}</span>
                 )}
               </>
             ) : undefined
@@ -129,14 +120,8 @@ export function RosterTab({
       ),
     },
     {
-      id: 'outcome',
-      header: t('fleets.roster.outcome'),
-      phoneHidden: true,
-      sortValue: (row) => ROSTER_OUTCOMES.indexOf(row.outcome),
-      render: outcome,
-    },
-    {
       id: 'signed',
+      className: 'whitespace-nowrap',
       header: t('fleets.roster.signedUp'),
       phoneHidden: true,
       sortValue: (row) => (row.signedShipTypeId === null ? '' : shipName(row.signedShipTypeId)),
@@ -156,10 +141,11 @@ export function RosterTab({
       cardCorner: true,
       sortValue: (row) => row.flown?.ms ?? -1,
       render: (row) =>
-        row.flown ? <span className="whitespace-nowrap">{fleetLength(row.flown.ms)}</span> : NONE,
+        row.flown ? <span className="whitespace-nowrap">{fleetLength(row.flown.ms)}</span> : none,
     },
     {
       id: 'left',
+      className: 'whitespace-nowrap',
       header: t('fleets.roster.left'),
       phoneHidden: true,
       sortValue: (row) => row.flown?.leftAt ?? 0,
@@ -167,13 +153,15 @@ export function RosterTab({
     },
     {
       id: 'system',
+      className: 'whitespace-nowrap',
       header: t('fleets.attendance.lastSystem'),
       phoneHidden: true,
-      sortValue: system,
+      sortValue: (row) => system(row) ?? '',
       render: system,
     },
     {
       id: 'timeline',
+      className: 'whitespace-nowrap',
       header: clock.ranges([window]),
       stackEdge: 'below',
       sortValue: (row) => row.flown?.firstSeenAt ?? 0,
@@ -184,7 +172,7 @@ export function RosterTab({
     },
   ];
 
-  const { shown, bar, searchable } = useRosterFilter(rows, nameOf, roleOf);
+  const { shown, bar } = useRosterFilter(rows, nameOf, roleOf);
   const { table, picker } = usePhoneTable(columns, shown, {
     columnId: 'time',
     direction: 'desc',
@@ -197,11 +185,12 @@ export function RosterTab({
         rows.length > 0
           ? t('fleets.roster.meta', {
               count: rows.length,
+              flew: rows.filter((row) => row.flown !== null).length,
               length: fleetLength(window.to - window.from),
             })
           : undefined
       }
-      actions={searchable ? undefined : picker}
+      actions={picker}
       padded={false}
     >
       {op.endedAt !== null && rows.length > 0 && (
@@ -216,7 +205,7 @@ export function RosterTab({
           {t('fleets.attendance.gapNote', { times: clock.ranges(gaps) })}
         </p>
       )}
-      {bar(picker)}
+      {bar(null)}
       {rows.length === 0 ? (
         <EmptyState title={t('fleets.roster.empty')} hint={t('fleets.roster.emptyHint')} />
       ) : (

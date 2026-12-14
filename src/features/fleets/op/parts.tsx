@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { CharacterAvatar, entityLinkClassName, IconButton } from '@/components/ui';
-import * as Icon from '@/components/ui/icons';
+import { CharacterAvatar, entityLinkClassName } from '@/components/ui';
 import { Pill, type PillTone } from '@/components/ui/Pill';
 import { StandingTag } from '@/features/character/StandingTag';
 import type { EffectiveStanding } from '@/features/character/contactStandings';
@@ -104,7 +103,7 @@ export function PilotName({
     <span className="inline-flex items-center gap-2">
       {portrait && <CharacterAvatar characterId={characterId} size={detail ? 'md' : 'sm'} />}
       <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:whitespace-nowrap">
           <CharacterLink id={characterId}>{name ?? t('fleets.op.unnamedPilot')}</CharacterLink>
           {standing && <StandingTag standing={standing} />}
           {mark}
@@ -131,21 +130,7 @@ export function SkillCheck({
   const { t } = useTranslation();
   const phone = useIsPhone();
   const report = pilot.skills;
-  if (report === null) {
-    const label = t('fleets.signups.skillsNotShared');
-    return phone ? (
-      <IconButton
-        size="sm"
-        variant="plain"
-        label={label}
-        tooltip={label}
-        openOnTap
-        icon={<Icon.Skills className="text-text-dim" />}
-      />
-    ) : (
-      <Pill>{label}</Pill>
-    );
-  }
+  if (report === null) return <Pill>{t('fleets.signups.skillsNotShared')}</Pill>;
   if (report.missing.length === 0) return <CanFlyMark />;
   const canFly = op.fits
     .filter((fit) => report.canFlyFitIds.includes(fit.id))

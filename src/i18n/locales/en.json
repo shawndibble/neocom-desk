@@ -25219,7 +25219,7 @@
         "linkNote_other": "The zKillboard or ESI link to your own loss during this op, within {{count}} days.",
         "add": "Add claim",
         "addNote": "A zKillboard or ESI link to any pilot's loss, even one tracking missed.",
-        "openKillmail": "Open killmail: {{ship}} lost by {{name}}",
+        "openKillmail": "Open {{ship}} killmail, lost by {{name}}",
         "appraisal": "Jita Appraisal",
         "yourCall": "Your call on this hull",
         "yourCallHint": "Your call on this hull. By percent: {{isk}} ISK",
@@ -25231,7 +25231,8 @@
         "undoPaid": "Undo paid",
         "undoPaidNamed": "Undo paid for {{name}}",
         "edit": "Edit",
-        "editNamed": "Edit the claim of {{name}}"
+        "editNamed": "Edit the claim of {{name}}",
+        "killmail": "{{ship}} killmail"
       },
       "state": {
         "pending": "Pending",
@@ -25310,7 +25311,8 @@
         "signUpsWaiting": "Sign-ups ({{count}}) · {{waiting}} waiting",
         "roster": "Pilots ({{count}})",
         "attendance": "Attendance",
-        "summary": "Summary"
+        "summary": "Summary",
+        "signUpsShort": "Sign-ups"
       },
       "notice": {
         "tracked": "Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.",
@@ -25376,7 +25378,6 @@
           "fleet-gone": "EVE did not find your fleet. The op ends if the next reads do not find it either.",
           "stopped": "Attendance up to {{time}} is recorded. Nothing more is recorded until you resume.",
           "offLive": "Nothing is recorded until you resume.",
-          "done": "Ended too soon? Reopen it, then resume tracking.",
           "paused": "No reads since {{time}}. Attendance has a gap from then.",
           "noReads": "No reads yet.",
           "boss-changed": "Fleet boss changed. The new boss has to start tracking to carry on.",
@@ -25484,7 +25485,8 @@
       "archive": "Archive",
       "restore": "Restore {{count}} archived",
       "empty": "No finished ops yet",
-      "emptyHint": "Stats appear once a tracked op has ended."
+      "emptyHint": "Stats appear once a tracked op has ended.",
+      "fcsMeta": "Last 90 days"
     },
     "payouts": {
       "title": "Fleet payouts",
@@ -25517,7 +25519,9 @@
         "byMinutes": "By minutes",
         "create": "Create payout",
         "noPilots": "No pilots were seen in this op."
-      }
+      },
+      "actionsFor": "More actions for {{name}}",
+      "copied": "Copied"
     },
     "list": {
       "new": "New fleet op",
@@ -25755,7 +25759,6 @@
       "gapTimes": "Not tracked {{times}}",
       "gapNote": "No reads {{times}}. Nobody is counted for that time, and it does not mean they left.",
       "doctrine": "Doctrine",
-      "onDoctrine": "On doctrine",
       "notListed": "Not listed",
       "noSignUp": "No sign-up",
       "kept": "Saved on this device until {{date}}.",
@@ -25779,13 +25782,13 @@
         "not-invited": "Not invited",
         "maybe": "Maybe, did not come"
       },
-      "meta_one": "{{count}} pilot over {{length}}",
-      "meta_other": "{{count}} pilots over {{length}}",
+      "meta_one": "{{count}} pilot listed, {{flew}} flew, over {{length}}",
+      "meta_other": "{{count}} pilots listed, {{flew}} flew, over {{length}}",
       "empty": "Nobody to list",
       "emptyHint": "No sign-ups, waitlist or attendance for this op."
     },
     "summary": {
-      "pilots": "Pilots",
+      "pilots": "Flew",
       "turnedOut": "Turned out",
       "ofSignedUp": "of {{count}} signed up",
       "walkIns": "Walk-ins",
@@ -25817,7 +25820,9 @@
         "walkIns": "Walk-ins: {{count}}",
         "length": "Length: {{length}}",
         "line": "{{pilot}}, {{ship}}, {{time}}"
-      }
+      },
+      "noPayouts": "Not split yet.",
+      "srpSuggests": "Rules suggest"
     },
     "fit": {
       "full": "Full doctrine",

@@ -84,9 +84,11 @@ const phoneOp = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
   stackEdge: 'below',
   className: undefined,
   render: (row) => (
-    <span className="flex gap-1 text-[0.6875rem]">
-      <span className="shrink-0 text-text-dim">{ctx.t('fleets.integrations.srp.fleetOp')}</span>
-      <FleetOpCell claim={row} ctx={ctx} />
+    <span className="block text-[0.6875rem]">
+      {namedOp(row, ctx) && (
+        <span className="mr-1 text-text-dim">{ctx.t('fleets.integrations.srp.fleetOp')}</span>
+      )}
+      <FleetOpCell claim={row} ctx={ctx} stacked />
     </span>
   ),
 });
