@@ -1,0 +1,87 @@
+import { test, type Page } from '@playwright/test';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { hideSandboxNoise } from '../kit/recorder';
+import { openWorld } from '../world/world';
+
+test.setTimeout(420_000);
+test.use({
+  launchOptions: { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] },
+});
+const OUT = process.env.VIDEO_OUT ?? 'test-results/t7468-shots';
+const SHIPS = process.env.HOLOGRAM_LOCAL;
+if (!SHIPS) throw new Error('Set HOLOGRAM_LOCAL to a folder built by eve-ship-hologram');
+mkdirSync(OUT, { recursive: true });
+
+const SHIPS_SHOWN = (process.env.SHIPS_SHOWN ?? 'Manticore,Hawk,Astero').split(',');
+const SIZES = (process.env.SIZES ?? 'desktop,mobile').split(',');
+
+const TYPES: Record<string, string> = {
+  '.json': 'application/json',
+  '.webp': 'image/webp',
+  '.hull': 'application/octet-stream',
+};
+
+const localHologram = async (page: Page) => {
+  await page.route('https://data.neocomdesk.com/hologram-skins/v4/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/hologram-skins/v4/', '');
+    const file = join(SHIPS, path);
+    try {
+      await route.fulfill({
+        body: readFileSync(file),
+        headers: {
+          'content-type': TYPES[path.slice(path.lastIndexOf('.'))] ?? 'application/octet-stream',
+          'access-control-allow-origin': '*',
+        },
+      });
+    } catch {
+      await route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } });
+    }
+  });
+};
+
+const sizes = {
+  desktop: { width: 1440, height: 960 },
+  mobile: { width: 390, height: 844 },
+} as const;
+
+for (const suffix of SIZES as (keyof typeof sizes)[]) {
+  for (const ship of SHIPS_SHOWN) {
+    test(`${ship} finish (${suffix})`, async ({ page }) => {
+      const shot = async (name: string, settle = 2500) => {
+        await page.waitForTimeout(settle);
+        await page.screenshot({
+          path: `${OUT}/${ship}-${name}-${suffix}.png`,
+          scale: 'css',
+          timeout: 60_000,
+        });
+      };
+      await page.setViewportSize(sizes[suffix]);
+      await hideSandboxNoise(page);
+      await openWorld(page, './ships/fittings', { warm: false, before: localHologram });
+      await page.getByRole('button', { name: 'Import', exact: true }).first().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Link or text').fill(`[${ship}, Finish]`);
+      await dialog
+        .getByRole('button', { name: /^(Load|Open|Import)/ })
+        .last()
+        .click();
+      if (suffix === 'mobile') await page.getByRole('tab', { name: 'Ring' }).click();
+      const expand = page.getByRole('button', { name: 'Expand the 3D ship' });
+      await expand.waitFor({ timeout: 120_000 });
+      await expand.scrollIntoViewIfNeeded();
+      await shot('ring', 4000);
+      await expand.click();
+      await page.getByRole('dialog', { name: ship }).waitFor();
+      await shot('front', 4000);
+      const box = page.viewportSize()!;
+      await page.mouse.move(box.width / 2, box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.width / 2 + box.width / 4, box.height / 2 - box.height / 10, {
+        steps: 12,
+      });
+      await page.mouse.up();
+      await shot('turned', 3000);
+    });
+  }
+}
