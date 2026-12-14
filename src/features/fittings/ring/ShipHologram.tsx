@@ -137,6 +137,43 @@ export function ShipHologram({
     else home.append(canvas);
   }, [canvas, open, fullHost]);
 
+  const held = useRef<Animation | null>(null);
+  const sweep = (reverse: boolean, done?: () => void) => {
+    const home = holder.current?.getBoundingClientRect();
+    const dialog = fullHost?.closest('dialog');
+    if (!home || !dialog || reducedMotion || typeof dialog.animate !== 'function') {
+      done?.();
+      return;
+    }
+    const at = `at ${home.left + home.width / 2}px ${home.top + home.height / 2}px`;
+    const from = `circle(${Math.min(home.width, home.height) / 2}px ${at})`;
+    const to = `circle(${Math.hypot(window.innerWidth, window.innerHeight)}px ${at})`;
+    held.current?.cancel();
+    const run = dialog.animate(
+      { clipPath: reverse ? [to, from] : [from, to] },
+      {
+        duration: 380,
+        easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+        fill: reverse ? 'forwards' : 'none',
+      }
+    );
+    held.current = reverse ? run : null;
+    if (done) run.onfinish = done;
+  };
+  const closing = useRef(false);
+  const collapse = () => {
+    if (closing.current) return;
+    closing.current = true;
+    sweep(true, () => {
+      closing.current = false;
+      setExpanded(false);
+    });
+  };
+  useEffect(() => {
+    if (open && fullHost) sweep(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, fullHost]);
+
   if (unavailable) return <ShipRender typeId={typeId} />;
   const warpButton = (size: 'sm' | 'md') => (
     <IconButton
@@ -168,7 +205,7 @@ export function ShipHologram({
           />
         </div>
       )}
-      <Modal open={open} onClose={() => setExpanded(false)} title={name} placement="full">
+      <Modal open={open} onClose={collapse} title={name} placement="full">
         <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
         {canWarp && (
           <div className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2">

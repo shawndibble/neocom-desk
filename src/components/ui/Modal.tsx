@@ -100,35 +100,6 @@ const PLACEMENT_CLASSES: Record<ModalPlacement, { dialogClass: string; heightCla
   },
 };
 
-function useNativeFullscreen(layer: HTMLElement | null, close: () => void) {
-  const closeNow = useRef(close);
-  useEffect(() => {
-    closeNow.current = close;
-  });
-  useEffect(() => {
-    if (!layer || typeof layer.requestFullscreen !== 'function') return;
-    let live = true;
-    const leave = () => {
-      if (document.fullscreenElement === layer) void document.exitFullscreen().catch(() => {});
-    };
-    const left = () => {
-      if (!document.fullscreenElement) closeNow.current();
-    };
-    document.addEventListener('fullscreenchange', left);
-    void layer.requestFullscreen().then(
-      () => {
-        if (!live) leave();
-      },
-      () => undefined
-    );
-    return () => {
-      live = false;
-      document.removeEventListener('fullscreenchange', left);
-      leave();
-    };
-  }, [layer]);
-}
-
 export function Modal({
   open,
   id,
@@ -158,8 +129,6 @@ export function Modal({
       : requestedPlacement;
   const isSheet = placement.startsWith('sheet');
   useOverlayHistory(open, requestClose, closeOnBack);
-  const [fullLayer, setFullLayer] = useState<HTMLDivElement | null>(null);
-  useNativeFullscreen(open && placement === 'full' ? fullLayer : null, requestClose);
   const swipe = useSheetSwipe(dialogRef, requestClose, isSheet, open);
   const titleId = useId();
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
@@ -236,10 +205,7 @@ export function Modal({
       >
         {open && (
           <PortalContainerProvider value={portalContainer}>
-            <div
-              ref={placement === 'full' ? setFullLayer : undefined}
-              className={`flex ${heightClass} flex-col`}
-            >
+            <div className={`flex ${heightClass} flex-col`}>
               <div {...swipe} className={isSheet ? 'touch-none bg-panel-2' : undefined}>
                 {isSheet && (
                   <div aria-hidden="true" className="flex justify-center pt-2">
