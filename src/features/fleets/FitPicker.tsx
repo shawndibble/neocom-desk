@@ -171,7 +171,7 @@ export function FitPicker({
                       onChange={() => onChange({ ...choice, fitId: fit.id })}
                     />
                     <span className="min-w-0 flex-1">
-                      <ShipName typeId={fit.shipTypeId} name={catalog.typeName(fit.shipTypeId)} />
+                      {catalog.typeName(fit.shipTypeId)}
                       <span className="block text-xs text-text-dim">
                         {fit.name} · {t(`fleets.op.role.${fit.role}`)}
                       </span>

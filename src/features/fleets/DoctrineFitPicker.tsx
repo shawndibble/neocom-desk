@@ -29,7 +29,6 @@ import { cx } from '@/lib/cx';
 import { toggleInSet } from '@/lib/sets';
 import { fittingFromCode, type FleetCatalog } from './fleetFits';
 import { SEARCH_FROM_FITS } from './fitSearch';
-import { ShipName } from './op/parts';
 
 type Adding = 'corp' | 'saved' | 'paste' | null;
 
@@ -121,7 +120,7 @@ export function DoctrineFitPicker({
                 >
                   <Checkbox checked={chosen.has(fit.id)} onChange={() => toggle(fit.id)} />
                   <span className="min-w-0">
-                    <ShipName typeId={fit.shipTypeId} name={hull} />
+                    {hull}
                     <span className="block text-xs text-text-dim">{fit.name}</span>
                   </span>
                 </label>

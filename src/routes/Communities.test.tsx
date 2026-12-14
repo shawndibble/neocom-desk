@@ -312,6 +312,7 @@ describe('Communities page', () => {
         c.tabs.plans,
         c.tabs.requests,
         c.tabs.payouts,
+        en.fleets.integrations.opsGroup,
         `${c.members} 2`,
       ]);
       expect(await screen.findByText(c.sharing.blueprintsNone)).toBeInTheDocument();

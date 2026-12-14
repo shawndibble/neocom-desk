@@ -123,10 +123,11 @@ describe('countsByDay', () => {
       contractExpiries: [clock('contract', day)],
       orderExpiries: [clock('order', day)],
       accelerator: [clock('accelerator', day)],
+      fleetOps: [clock('fleetOp', day)],
     });
 
     expect(countsByDay(board).get(local(2026, 9, 11, 0, 0))).toEqual({
-      count: 14,
+      count: 15,
       kinds: [...CHARACTER_BOARD_ITEM_KINDS],
     });
   });

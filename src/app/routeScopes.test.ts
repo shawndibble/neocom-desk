@@ -114,6 +114,7 @@ describe('every route must declare its scope requirement', () => {
       '/share/appraisal',
       '/share/dscan',
       '/share/fitting',
+      '/share/fleet/:opId',
       '/share/local',
       '/share/map',
       '/survey',

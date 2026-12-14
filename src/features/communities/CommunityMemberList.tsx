@@ -68,7 +68,6 @@ export function CommunityMemberList({
             const stale = isLibraryStale(member.libraryAsOf, now);
             const characterId = characterIdForUid(member.uid);
             const canManage = isAdmin && !isAdminRow && online;
-            const hasMenu = !isSelf && (characterId !== null || canManage);
             const row = (
               <li
                 key={member.uid}
@@ -90,30 +89,31 @@ export function CommunityMemberList({
                 </span>
                 {stale && <Pill className="shrink-0">{t('communities.staleBadge')}</Pill>}
                 {isAdminRow && <Pill className="shrink-0">{t('communities.adminBadge')}</Pill>}
-                {hasMenu && <RowMoreActions />}
+                {canManage && <RowMoreActions />}
               </li>
             );
-            return hasMenu ? (
+            return canManage ? (
               <RowActionsMenu
                 key={member.uid}
                 name={member.characterName}
                 items={
                   <>
                     {characterId !== null && (
-                      <FleetPilotMenuItems characterId={characterId} name={member.characterName} />
-                    )}
-                    {canManage && (
                       <>
-                        {characterId !== null && <MenuSeparator />}
-                        <MenuItem onSelect={() => onMakeAdmin(member)}>
-                          {t('communities.makeAdminMenu', { name: member.characterName })}
-                        </MenuItem>
+                        <FleetPilotMenuItems
+                          characterId={characterId}
+                          name={member.characterName}
+                        />
                         <MenuSeparator />
-                        <MenuItem className="text-danger" onSelect={() => onRemove(member)}>
-                          {t('communities.removeMenu', { name: member.characterName })}
-                        </MenuItem>
                       </>
                     )}
+                    <MenuItem onSelect={() => onMakeAdmin(member)}>
+                      {t('communities.makeAdminMenu', { name: member.characterName })}
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem className="text-danger" onSelect={() => onRemove(member)}>
+                      {t('communities.removeMenu', { name: member.characterName })}
+                    </MenuItem>
                   </>
                 }
               >

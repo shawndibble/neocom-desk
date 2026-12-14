@@ -72,7 +72,7 @@ export function CalendarEventFleetOp({
       {linked.length === 0 && linking && (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={picked} onValueChange={setPicked}>
-            <SelectTrigger aria-label={t('fleets.integrations.linkPick')}>
+            <SelectTrigger size="sm" aria-label={t('fleets.integrations.linkPick')}>
               <SelectValue placeholder={t('fleets.integrations.linkPick')} />
             </SelectTrigger>
             <SelectContent>
