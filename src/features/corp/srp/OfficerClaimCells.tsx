@@ -144,6 +144,7 @@ export function Pilot({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContex
         {claim.killmailHash ? (
           <button
             type="button"
+            aria-haspopup="dialog"
             className={inlineLinkClassName}
             onClick={() => ctx.onKillmail(claim)}
           >

@@ -203,17 +203,6 @@ describe('OfficerQueue pending', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
-  it('leaves out the Fleet op column when no pending claim has an op', () => {
-    setup(pendingSet());
-    expect(screen.queryByRole('columnheader', { name: 'Fleet op' })).toBeNull();
-  });
-
-  it('shows the Fleet op column with the op when a pending claim has one', () => {
-    setup([claim(1), claim(2, { fleetOp: { id: 'op-1', name: 'Op Alpha' } })]);
-    expect(screen.getByRole('columnheader', { name: 'Fleet op' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Op Alpha' })).toBeInTheDocument();
-  });
-
   it('approves a row at its own amount, sending no amount', async () => {
     const data = setup(pendingSet());
     await userEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]!);
@@ -701,6 +690,18 @@ describe('OfficerQueue fleet op column', () => {
       '/fleets/gone'
     );
     expect(within(table).getByText('-')).toBeInTheDocument();
+  });
+
+  it('leaves the column out when no pending claim has an op', () => {
+    setup([claim(1), claim(2)]);
+    expect(screen.queryByRole('columnheader', { name: /Fleet op/ })).toBeNull();
+  });
+
+  it('keeps the column for a loss no tracked op covers', async () => {
+    await db.fleetOps.put(stratop());
+    setup([claim(2)]);
+    expect(await screen.findByText('Not on a tracked op')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Fleet op/ })).toBeInTheDocument();
   });
 
   it('names the op in the flag, in the row, the side panel and the killmail dialog', async () => {
