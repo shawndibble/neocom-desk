@@ -3,7 +3,10 @@ import { mkdirSync } from 'node:fs';
 import { hideSandboxNoise } from '../kit/recorder';
 import { openWorld } from '../world/world';
 
-test.setTimeout(900_000);
+test.setTimeout(420_000);
+test.use({
+  launchOptions: { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] },
+});
 const OUT = process.env.VIDEO_OUT ?? 'test-results/t7464-shots';
 mkdirSync(OUT, { recursive: true });
 
@@ -22,7 +25,13 @@ const FIT = [
 ].join('\n');
 
 const realHologram = async (page: Page) => {
-  await page.route('https://data.neocomdesk.com/hologram-skins/**', (route) => route.continue());
+  await page.route('https://data.neocomdesk.com/hologram-skins/**', async (route) => {
+    const response = await route.fetch({ headers: {} });
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'access-control-allow-origin': '*' },
+    });
+  });
 };
 
 for (const [suffix, size] of [
@@ -32,7 +41,11 @@ for (const [suffix, size] of [
   test(`expand the Ring ship (${suffix})`, async ({ page }) => {
     const shot = async (name: string) => {
       await page.waitForTimeout(2500);
-      await page.screenshot({ path: `${OUT}/${name}-${suffix}.png`, scale: 'css' });
+      await page.screenshot({
+        path: `${OUT}/${name}-${suffix}.png`,
+        scale: 'css',
+        timeout: 60_000,
+      });
     };
     await page.setViewportSize(size);
     await hideSandboxNoise(page);
@@ -44,6 +57,7 @@ for (const [suffix, size] of [
       .getByRole('button', { name: /^(Load|Open|Import)/ })
       .last()
       .click();
+    if (suffix === 'mobile') await page.getByRole('tab', { name: 'Ring' }).click();
     const expand = page.getByRole('button', { name: 'Expand the 3D ship' });
     await expand.waitFor({ timeout: 120_000 });
     await expand.scrollIntoViewIfNeeded();
