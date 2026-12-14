@@ -82,8 +82,8 @@ export function SlideOver({
         <DialogPrimitive.Content
           onInteractOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
-            const dialog = document.querySelector('dialog[open]');
-            if ((dialog && !dialog.contains(container)) || escapeBelongsToField(event.target)) {
+            const top = [...document.querySelectorAll('dialog[open]')].at(-1);
+            if ((top && !top.contains(container)) || escapeBelongsToField(event.target)) {
               event.preventDefault();
             }
           }}

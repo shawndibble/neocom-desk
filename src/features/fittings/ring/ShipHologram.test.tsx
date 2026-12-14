@@ -26,6 +26,7 @@ afterEach(() => {
   hasWarp.mockResolvedValue(false);
   skinsFor.mockReset();
   skinsFor.mockResolvedValue([]);
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -182,12 +183,27 @@ describe('ShipHologram', () => {
       rerender(<ShipHologram typeId={24690} name="Hyperion" />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
       expect((show.mock.calls[1] as ShowCall)[2].skin).toBeNull();
+      expect(screen.queryByRole('radiogroup')).toBeNull();
       rerender(<ShipHologram typeId={641} name="Megathron" />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(3));
       expect((show.mock.calls[2] as ShowCall)[2].skin).toBe(101);
-      await waitFor(() =>
-        expect(screen.getByRole('radio', { name: 'Federal Police' })).toBeChecked()
-      );
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      expect(screen.getByRole('radio', { name: 'Federal Police' })).toBeChecked();
+    });
+
+    it('keeps the picked SKIN when the view is drawn again, even if this device cannot store it', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      const { rerender } = render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Quafe' }));
+      rerender(<ShipHologram typeId={641} name="Megathron" compact />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
+      expect((show.mock.calls[1] as ShowCall)[2].skin).toBe(102);
     });
 
     it('marks Default when the remembered SKIN is no longer offered', async () => {

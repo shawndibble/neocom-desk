@@ -65,6 +65,7 @@ export function ShipHologram({
   const [picked, setPicked] = useState<{ typeId: number; skin: number | null } | null>(null);
   const wanted = picked?.typeId === typeId ? picked.skin : readSkin(typeId);
   const skin = skins.some((choice) => choice.materialSetId === wanted) ? wanted : null;
+  const pickedNow = useRef(picked);
   const [skinOpen, setSkinOpen] = useState(false);
   const warpNow = useRef(warp);
   const reducedMotion = usePrefersReducedMotion();
@@ -93,6 +94,7 @@ export function ShipHologram({
     () => () => {
       warpNow.current = false;
       setWarp(false);
+      setSkinOpen(false);
     },
     [typeId]
   );
@@ -124,7 +126,7 @@ export function ShipHologram({
             glide: false,
             compact,
             onLost: () => setStatus('failed'),
-            skin: readSkin(typeId),
+            skin: pickedNow.current?.typeId === typeId ? pickedNow.current.skin : readSkin(typeId),
           }),
           hologram.hasWarp(typeId).catch(() => false),
           hologram.skinsFor(typeId).catch(() => []),
@@ -200,7 +202,8 @@ export function ShipHologram({
   }, [open, fullHost]);
 
   const pickSkin = (materialSetId: number | null) => {
-    setPicked({ typeId, skin: materialSetId });
+    pickedNow.current = { typeId, skin: materialSetId };
+    setPicked(pickedNow.current);
     if (materialSetId === null) removeLocal(skinKey(typeId));
     else writeLocal(skinKey(typeId), String(materialSetId));
     shownShip.current?.setSkin(materialSetId);
