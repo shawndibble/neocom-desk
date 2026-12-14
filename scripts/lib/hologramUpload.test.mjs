@@ -31,6 +31,8 @@ describe('skinFiles', () => {
     await put('occlusion', 'hull.ee.webp');
     await put('stances', 'ade3_t3.ab.json');
     await put('warps', 'oreba1_t1.cd.json');
+    await put('turrets', 'index.ef.json');
+    await put('turrets', 'auto_200mm_t1.fa.hull');
     await put('other', 'stray.webp');
     expect(await skinFiles(dir)).toEqual([
       'sets/hull.aa.webp',
@@ -42,6 +44,8 @@ describe('skinFiles', () => {
       'normals/mf4_ngm-123456.aa.webp',
       'stances/ade3_t3.ab.json',
       'warps/oreba1_t1.cd.json',
+      'turrets/auto_200mm_t1.fa.hull',
+      'turrets/index.ef.json',
     ]);
   });
 

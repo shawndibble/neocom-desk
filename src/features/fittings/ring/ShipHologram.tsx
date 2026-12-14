@@ -6,20 +6,29 @@ import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import type { ShipView } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
 import type { TacticalModeKind } from '@/engine/fittings/tacticalModes';
+import type { FittingModule } from '@/engine/fittings/types';
 import { ShipRender } from './Readout';
 
 type Status = 'loading' | 'shown' | 'failed';
+
+const highSlotTypes = (modules: readonly FittingModule[]) => {
+  const slots: (number | null)[] = [];
+  for (const { slot, slotIndex, typeId } of modules) if (slot === 'high') slots[slotIndex] = typeId;
+  return Array.from(slots, (typeId) => typeId ?? null);
+};
 
 export function ShipHologram({
   typeId,
   name,
   compact = false,
   stance,
+  modules = [],
 }: {
   typeId: number;
   name: string;
   compact?: boolean;
   stance?: TacticalModeKind;
+  modules?: readonly FittingModule[];
 }) {
   const { t } = useTranslation();
   const holder = useRef<HTMLDivElement>(null);
@@ -29,6 +38,8 @@ export function ShipHologram({
   const shownShip = useRef<ShipView | null>(null);
   const expandedNow = useRef(false);
   const stanceNow = useRef(stance);
+  const highSlotsKey = JSON.stringify(highSlotTypes(modules));
+  const highSlotsNow = useRef<(number | null)[]>(JSON.parse(highSlotsKey));
   const [warp, setWarp] = useState(false);
   const [warpable, setWarpable] = useState<number | null>(null);
   const canWarp = warpable === typeId;
@@ -48,6 +59,12 @@ export function ShipHologram({
     stanceNow.current = stance;
     if (stance) shownShip.current?.setStance(stance, animate.current);
   }, [stance]);
+
+  useEffect(() => {
+    const slots: (number | null)[] = JSON.parse(highSlotsKey);
+    highSlotsNow.current = slots;
+    shownShip.current?.setHighSlots(slots);
+  }, [highSlotsKey]);
 
   useEffect(
     () => () => {
@@ -78,6 +95,7 @@ export function ShipHologram({
             signal,
             stance: stanceNow.current,
             warp: warpNow.current,
+            highSlots: highSlotsNow.current,
             animate: animate.current,
             glide: false,
             compact,
@@ -93,6 +111,7 @@ export function ShipHologram({
         setStatus('shown');
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
         if (warpNow.current) shown.setWarp(true, false);
+        shown.setHighSlots(highSlotsNow.current);
         if (expandedNow.current) shown.setExpanded(true);
       })
       .catch(() => {

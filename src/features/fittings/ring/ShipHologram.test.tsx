@@ -6,6 +6,7 @@ const show = vi.fn();
 const setStance = vi.fn();
 const setExpanded = vi.fn();
 const setWarp = vi.fn();
+const setHighSlots = vi.fn();
 const hasWarp = vi.fn(() => Promise.resolve(false));
 vi.mock('./hologramRuntime', () => ({
   loadHologram: () => Promise.resolve({ show, hasWarp }),
@@ -16,12 +17,13 @@ afterEach(() => {
   setStance.mockReset();
   setExpanded.mockReset();
   setWarp.mockReset();
+  setHighSlots.mockReset();
   hasWarp.mockReset();
   hasWarp.mockResolvedValue(false);
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance, setExpanded, setWarp });
+  show.mockResolvedValue({ setStance, setExpanded, setWarp, setHighSlots });
 }
 
 type ShowCall = [HTMLCanvasElement, number, { signal: AbortSignal } & Record<string, unknown>];
@@ -59,6 +61,32 @@ describe('ShipHologram', () => {
       expect((show.mock.calls[0] as ShowCall)[2].stance).toBe('defense');
       rerender(<ShipHologram typeId={34828} name="Rifter" stance="propulsion" />);
       expect(setStance).toHaveBeenLastCalledWith('propulsion', true);
+      expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('mounts the fit’s high slot modules by slot and follows each refit without reloading', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const fit = (typeIds: Record<number, number>) =>
+        Object.entries(typeIds).map(([slotIndex, typeId]) => ({
+          slot: 'high' as const,
+          slotIndex: Number(slotIndex),
+          typeId,
+          state: 'online' as const,
+        }));
+      const midSlot = {
+        slot: 'medium' as const,
+        slotIndex: 0,
+        typeId: 3841,
+        state: 'online' as const,
+      };
+      const { rerender } = render(
+        <ShipHologram typeId={587} name="Rifter" modules={[...fit({ 1: 486 }), midSlot]} />
+      );
+      await waitFor(() => expect(setHighSlots).toHaveBeenCalledWith([null, 486]));
+      expect((show.mock.calls[0] as ShowCall)[2].highSlots).toEqual([null, 486]);
+      rerender(<ShipHologram typeId={587} name="Rifter" modules={fit({ 0: 486, 2: 486 })} />);
+      expect(setHighSlots).toHaveBeenLastCalledWith([486, null, 486]);
       expect(show).toHaveBeenCalledTimes(1);
     });
 
