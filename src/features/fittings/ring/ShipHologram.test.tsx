@@ -6,6 +6,7 @@ const show = vi.fn();
 const setStance = vi.fn();
 const setExpanded = vi.fn();
 const setWarp = vi.fn();
+const setHighSlots = vi.fn();
 const hasWarp = vi.fn(() => Promise.resolve(false));
 vi.mock('./hologramRuntime', () => ({
   loadHologram: () => Promise.resolve({ show, hasWarp }),
@@ -16,12 +17,13 @@ afterEach(() => {
   setStance.mockReset();
   setExpanded.mockReset();
   setWarp.mockReset();
+  setHighSlots.mockReset();
   hasWarp.mockReset();
   hasWarp.mockResolvedValue(false);
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance, setExpanded, setWarp });
+  show.mockResolvedValue({ setStance, setExpanded, setWarp, setHighSlots });
 }
 
 type ShowCall = [HTMLCanvasElement, number, { signal: AbortSignal } & Record<string, unknown>];
@@ -62,6 +64,34 @@ describe('ShipHologram', () => {
       expect(show).toHaveBeenCalledTimes(1);
     });
 
+    it('mounts the fit’s high slot modules by slot and follows each refit without reloading', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const fit = (typeIds: Record<number, number>) =>
+        Object.entries(typeIds).map(([slotIndex, typeId]) => ({
+          slot: 'high' as const,
+          slotIndex: Number(slotIndex),
+          typeId,
+          state: 'online' as const,
+        }));
+      const midSlot = {
+        slot: 'medium' as const,
+        slotIndex: 0,
+        typeId: 3841,
+        state: 'online' as const,
+      };
+      const { rerender } = render(
+        <ShipHologram typeId={587} name="Rifter" modules={[...fit({ 1: 486 }), midSlot]} />
+      );
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+      expect((show.mock.calls[0] as ShowCall)[2].highSlots).toEqual([null, 486]);
+      await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      expect(setHighSlots).not.toHaveBeenCalled();
+      rerender(<ShipHologram typeId={587} name="Rifter" modules={fit({ 0: 486, 2: 486 })} />);
+      expect(setHighSlots).toHaveBeenLastCalledWith([486, null, 486]);
+      expect(show).toHaveBeenCalledTimes(1);
+    });
+
     it('offers the warp pose only for a ship that has one, and moves it there and back', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
@@ -96,6 +126,7 @@ describe('ShipHologram', () => {
       shows();
       render(<ShipHologram typeId={587} name="Rifter" />);
       await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      expect(setHighSlots).not.toHaveBeenCalled();
       expect(screen.queryByRole('button', { name: 'fittings.ring.warpShip' })).toBeNull();
     });
 
