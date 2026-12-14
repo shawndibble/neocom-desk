@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Modal } from '@/components/ui';
 import { Fullscreen } from '@/components/ui/icons';
@@ -10,24 +10,6 @@ import { ShipRender } from './Readout';
 
 type Status = 'loading' | 'shown' | 'failed';
 
-function useNativeFullscreen(host: HTMLElement | null, close: () => void) {
-  useEffect(() => {
-    const layer = host?.closest('dialog')?.firstElementChild;
-    if (!(layer instanceof HTMLElement) || typeof layer.requestFullscreen !== 'function') return;
-    const left = () => {
-      if (!document.fullscreenElement) close();
-    };
-    void layer.requestFullscreen().then(
-      () => document.addEventListener('fullscreenchange', left),
-      () => undefined
-    );
-    return () => {
-      document.removeEventListener('fullscreenchange', left);
-      if (document.fullscreenElement === layer) void document.exitFullscreen().catch(() => {});
-    };
-  }, [host, close]);
-}
-
 export function ShipHologram({
   typeId,
   name,
@@ -35,7 +17,7 @@ export function ShipHologram({
   stance,
 }: {
   typeId: number;
-  name?: string;
+  name: string;
   compact?: boolean;
   stance?: TacticalModeKind;
 }) {
@@ -44,7 +26,6 @@ export function ShipHologram({
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [fullHost, setFullHost] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const collapse = useCallback(() => setExpanded(false), []);
   const shownShip = useRef<ShipView | null>(null);
   const expandedNow = useRef(false);
   const stanceNow = useRef(stance);
@@ -111,8 +92,6 @@ export function ShipHologram({
     else home.append(canvas);
   }, [canvas, open, fullHost]);
 
-  useNativeFullscreen(open ? fullHost : null, collapse);
-
   if (unavailable) return <ShipRender typeId={typeId} />;
   return (
     <>
@@ -131,7 +110,7 @@ export function ShipHologram({
           onClick={() => setExpanded(true)}
         />
       )}
-      <Modal open={open} onClose={collapse} title={name ?? ''} placement="full">
+      <Modal open={open} onClose={() => setExpanded(false)} title={name} placement="full">
         <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
       </Modal>
     </>

@@ -27,7 +27,7 @@ function posterOf(container: HTMLElement) {
 
 describe('ShipHologram', () => {
   it("shows CCP's render where the browser has no WebGL 2", () => {
-    const { container } = render(<ShipHologram typeId={587} />);
+    const { container } = render(<ShipHologram typeId={587} name="Rifter" />);
     expect(posterOf(container)).toContain('images.evetech.net/types/587/render');
     expect(show).not.toHaveBeenCalled();
   });
@@ -36,7 +36,7 @@ describe('ShipHologram', () => {
     it('shows the type on a canvas of its own and stops when it unmounts', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
-      const { container, unmount } = render(<ShipHologram typeId={587} />);
+      const { container, unmount } = render(<ShipHologram typeId={587} name="Rifter" />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
       const [canvas, typeId, options] = show.mock.calls[0] as ShowCall;
       expect(typeId).toBe(587);
@@ -49,10 +49,10 @@ describe('ShipHologram', () => {
     it('shows the fit’s mode at once, then moves to each mode the fit changes to', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
-      const { rerender } = render(<ShipHologram typeId={34828} stance="defense" />);
+      const { rerender } = render(<ShipHologram typeId={34828} name="Rifter" stance="defense" />);
       await waitFor(() => expect(setStance).toHaveBeenCalledWith('defense', false));
       expect((show.mock.calls[0] as ShowCall)[2].stance).toBe('defense');
-      rerender(<ShipHologram typeId={34828} stance="propulsion" />);
+      rerender(<ShipHologram typeId={34828} name="Rifter" stance="propulsion" />);
       expect(setStance).toHaveBeenLastCalledWith('propulsion', true);
       expect(show).toHaveBeenCalledTimes(1);
     });
@@ -60,7 +60,7 @@ describe('ShipHologram', () => {
     it('draws no picture while it loads, and the canvas appears without gliding', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
-      const { container } = render(<ShipHologram typeId={587} />);
+      const { container } = render(<ShipHologram typeId={587} name="Rifter" />);
       await waitFor(() => expect(container.firstElementChild).toHaveClass('opacity-100'));
       expect(container.querySelector('img')).toBeNull();
       expect((show.mock.calls[0] as ShowCall)[2]).toMatchObject({
@@ -85,6 +85,36 @@ describe('ShipHologram', () => {
       expect(show).toHaveBeenCalledTimes(1);
     });
 
+    it('enters native fullscreen where it can, and closes when the pilot leaves it', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      let shown: Element | null = null;
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => shown,
+      });
+      const request = vi.fn(() => {
+        shown = document.body;
+        return Promise.resolve();
+      });
+      HTMLElement.prototype.requestFullscreen = request;
+      document.exitFullscreen = vi.fn(() => Promise.resolve());
+      try {
+        const { container } = render(<ShipHologram typeId={587} name="Rifter" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+        shown = null;
+        document.dispatchEvent(new Event('fullscreenchange'));
+        const [canvas] = show.mock.calls[0] as ShowCall;
+        await waitFor(() => expect(container.firstElementChild?.contains(canvas)).toBe(true));
+        expect(setExpanded).toHaveBeenLastCalledWith(false);
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
+        Reflect.deleteProperty(document, 'exitFullscreen');
+        Reflect.deleteProperty(document, 'fullscreenElement');
+      }
+    });
+
     it('fills in at once under reduced motion', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       vi.stubGlobal('matchMedia', (query: string) => ({
@@ -94,7 +124,7 @@ describe('ShipHologram', () => {
         removeEventListener: () => {},
       }));
       shows();
-      render(<ShipHologram typeId={587} />);
+      render(<ShipHologram typeId={587} name="Rifter" />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
       expect((show.mock.calls[0] as ShowCall)[2].animate).toBe(false);
     });
@@ -103,7 +133,7 @@ describe('ShipHologram', () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       let reject: (error: Error) => void = () => {};
       show.mockReturnValue(new Promise<void>((_, r) => (reject = r)));
-      const { unmount } = render(<ShipHologram typeId={1} />);
+      const { unmount } = render(<ShipHologram typeId={1} name="Rifter" />);
       await waitFor(() => expect(show).toHaveBeenCalled());
       unmount();
       reject(new Error('aborted'));
@@ -113,7 +143,7 @@ describe('ShipHologram', () => {
     it("falls back to CCP's render when the ship cannot be shown", async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       show.mockRejectedValue(new Error('no hologram'));
-      const { container } = render(<ShipHologram typeId={1} />);
+      const { container } = render(<ShipHologram typeId={1} name="Rifter" />);
       await waitFor(() =>
         expect(posterOf(container)).toContain('images.evetech.net/types/1/render')
       );
