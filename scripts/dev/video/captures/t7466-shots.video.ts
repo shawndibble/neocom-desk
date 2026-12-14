@@ -47,6 +47,9 @@ const SHIPS_TO_SHOOT = [
     'Rifter',
     eft('Rifter', ['200mm AutoCannon I', '200mm AutoCannon I', '200mm AutoCannon I']),
   ],
+  ['megathron-bare', 'Megathron', eft('Megathron', [])],
+  ['raven-bare', 'Raven', eft('Raven', [])],
+  ['rifter-bare', 'Rifter', eft('Rifter', [])],
 ] as const;
 
 for (const [suffix, size] of [
@@ -54,7 +57,7 @@ for (const [suffix, size] of [
   ['mobile', { width: 390, height: 844 }],
 ] as const) {
   for (const [file, ship, eft] of SHIPS_TO_SHOOT) {
-    test(`turrets on the ${ship} (${suffix})`, async ({ page }) => {
+    test(`turrets: ${file} (${suffix})`, async ({ page }) => {
       const shot = async (name: string, settle = 2500) => {
         await page.waitForTimeout(settle);
         await page.screenshot({
@@ -79,8 +82,22 @@ for (const [suffix, size] of [
       await expand.scrollIntoViewIfNeeded();
       await shot(`${file}-ring`, 6000);
       await expand.click();
-      await page.getByRole('dialog', { name: ship }).waitFor();
+      const view = page.getByRole('dialog', { name: ship });
+      await view.waitFor();
       await shot(`${file}-expanded`, 5000);
+      const warp = view.getByRole('button', { name: 'Warp pose' });
+      if (await warp.isVisible()) {
+        await warp.click();
+        await shot(`${file}-warp`, 4000);
+        await warp.click();
+      }
+      const { width, height } = size;
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.down();
+      await page.mouse.move(width / 2 + width * 0.45, height / 2, { steps: 20 });
+      await page.mouse.up();
+      await page.mouse.wheel(0, -600);
+      await shot(`${file}-turned`, 4000);
     });
   }
 }
