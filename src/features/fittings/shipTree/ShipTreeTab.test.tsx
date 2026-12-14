@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@/i18n';
 import { hullCountsFor, layoutShipTree } from '@/engine/shipTree/layout';
 import { classNeedsOmega } from '@/engine/shipTree/rules';
@@ -76,6 +76,7 @@ function renderTab(path = '/ships/tree') {
             <>
               <ShipTreeTab />
               <LocationProbe />
+              <Link to="/ships/tree">Tree link</Link>
             </>
           }
         />
@@ -642,7 +643,6 @@ describe('ShipTreeTab — where the reader left off', () => {
 
     const second = renderTab();
     expect(await screen.findByRole('region', { name: 'Guristas Pirates ship tree' })).toBeVisible();
-    expect(screen.getByTestId('location')).toHaveTextContent('faction=500010');
     second.unmount();
 
     renderTab('/ships/tree?faction=500004');
@@ -667,14 +667,45 @@ describe('ShipTreeTab — where the reader left off', () => {
     const map = await screen.findByTestId('ship-tree-map');
     fireEvent.wheel(map, { deltaY: -300 });
     const zoom = map.getAttribute('data-zoom');
-    const position = map.style.backgroundPosition;
+    const position = map.style.backgroundPosition.split(' ').map(parseFloat);
     expect(zoom).not.toBe('1.00');
     first.unmount();
 
     renderTab();
     const reopened = await screen.findByTestId('ship-tree-map');
     expect(reopened).toHaveAttribute('data-zoom', zoom);
-    expect(reopened.style.backgroundPosition).toBe(position);
+    const restored = reopened.style.backgroundPosition.split(' ').map(parseFloat);
+    expect(restored[0]).toBeCloseTo(position[0]!);
+    expect(restored[1]).toBeCloseTo(position[1]!);
+  });
+
+  it('keeps the faction when the reader clicks the Ship Tree link again', async () => {
+    const user = userEvent.setup();
+    renderTab('/ships/tree?faction=500010');
+    await screen.findByRole('region', { name: 'Guristas Pirates ship tree' });
+    await user.click(screen.getByRole('link', { name: 'Tree link' }));
+    expect(screen.getByTestId('location')).not.toHaveTextContent('faction=');
+    expect(screen.getByRole('region', { name: 'Guristas Pirates ship tree' })).toBeVisible();
+  });
+
+  it("opens a linked hull on its own faction, and doesn't reopen it later", async () => {
+    localStorage.setItem('shipTreeFaction', '500010');
+    const first = renderTab(`/ships/tree?ship=${CROW}`);
+    await screen.findByRole('dialog', { name: 'Crow' });
+    expect(
+      await screen.findByRole('region', { name: 'Caldari State ship tree', hidden: true })
+    ).toBeInTheDocument();
+    first.unmount();
+
+    renderTab();
+    await screen.findByRole('region', { name: 'Caldari State ship tree' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('ignores a damaged saved position', async () => {
+    localStorage.setItem('shipTreeCamera', '{nope');
+    renderTab();
+    expect(await screen.findByTestId('ship-tree-map')).toHaveAttribute('data-zoom', '1.00');
   });
 });
 

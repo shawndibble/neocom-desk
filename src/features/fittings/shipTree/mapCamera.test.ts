@@ -7,6 +7,8 @@ import {
   focusCamera,
   initialCamera,
   shipTreeZoomBounds,
+  cameraToPlace,
+  placeToCamera,
 } from './mapCamera';
 import { zoomAround } from '@/engine/mapCamera';
 
@@ -135,5 +137,18 @@ describe.each([0.875, 1, 1.125, 1.25])('camera at text scale %s', (scale) => {
     const bounds = shipTreeZoomBounds(scale);
     expect(zoomAround({ x: 0, y: 0, z: scale }, 100, 0, 0, bounds).z).toBe(MAX_ZOOM * scale);
     expect(zoomAround({ x: 0, y: 0, z: scale }, 0.001, 0, 0, bounds).z).toBe(MIN_ZOOM * scale);
+  });
+});
+
+describe('camera place', () => {
+  it('keeps the same spot in the middle of a different-sized window', () => {
+    const cam = { x: -100, y: 40, z: 2 };
+    const place = cameraToPlace(cam, { width: 800, height: 600 }, 1.25);
+    expect(placeToCamera(place, { width: 800, height: 600 }, 1.25)).toEqual(cam);
+    expect(placeToCamera(place, { width: 400, height: 300 }, 1.25)).toEqual({
+      x: -300,
+      y: -110,
+      z: 2,
+    });
   });
 });

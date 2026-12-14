@@ -21,6 +21,8 @@ import {
   fitCamera,
   focusCamera,
   initialCamera,
+  cameraToPlace,
+  placeToCamera,
   shipTreeZoomBounds,
 } from './mapCamera';
 import { readShipTreeCamera, writeShipTreeCamera } from './shipTreePlace';
@@ -84,17 +86,17 @@ export function ShipTreeMap({
 
   const initial = initialCamera(world, viewport, fitInset, scale);
   const chosen =
-    moved?.factionID === factionID && moved.scale === scale
-      ? moved.cam
+    moved?.factionID === factionID
+      ? placeToCamera(moved, viewport, scale)
       : focusNode
         ? focusCamera(focusNode, viewport, initial.z, scale, rightInset)
         : null;
   const cam = chosen ?? initial;
-  const { x: chosenX, y: chosenY, z: chosenZ } = chosen ?? {};
+  const { cx, cy, zoom } = chosen ? cameraToPlace(chosen, viewport, scale) : {};
   useEffect(() => {
-    if (chosenX === undefined || chosenY === undefined || chosenZ === undefined) return;
-    writeShipTreeCamera({ factionID, scale, cam: { x: chosenX, y: chosenY, z: chosenZ } });
-  }, [factionID, scale, chosenX, chosenY, chosenZ]);
+    if (cx === undefined || cy === undefined || zoom === undefined) return;
+    writeShipTreeCamera({ factionID, cx, cy, zoom });
+  }, [factionID, cx, cy, zoom]);
 
   useObservedMeasure(
     () => (viewportRef.current ? [viewportRef.current] : null),
@@ -110,7 +112,7 @@ export function ShipTreeMap({
     []
   );
 
-  const moveTo = (next: Camera) => setMoved({ factionID, scale, cam: next });
+  const moveTo = (next: Camera) => setMoved({ factionID, ...cameraToPlace(next, viewport, scale) });
   const zoomBy = (factor: number) =>
     moveTo(
       zoomAround(cam, factor, viewport.width / 2, viewport.height / 2, shipTreeZoomBounds(scale))
