@@ -8,6 +8,7 @@ import { reportUsage } from '@/lib/reportUsage';
 import { useOverlayHistory } from '@/lib/useOverlayHistory';
 import { IconButton } from './IconButton';
 import { Close } from './icons';
+import { usePortalContainer } from './portalContainer';
 import { RowTappableContext } from './tooltipHold';
 
 interface SlideOverProps {
@@ -58,6 +59,7 @@ export function SlideOver({
 }: SlideOverProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
+  const container = usePortalContainer();
   useOverlayHistory(open, onClose, closeOnBack);
   useEffect(() => {
     if (open) reportUsage('dialog_opened', { kind: 'slideover' });
@@ -76,11 +78,12 @@ export function SlideOver({
         if (!next) onClose();
       }}
     >
-      <DialogPrimitive.Portal>
+      <DialogPrimitive.Portal container={container}>
         <DialogPrimitive.Content
           onInteractOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
-            if (document.querySelector('dialog[open]') || escapeBelongsToField(event.target)) {
+            const dialog = document.querySelector('dialog[open]');
+            if ((dialog && !dialog.contains(container)) || escapeBelongsToField(event.target)) {
               event.preventDefault();
             }
           }}
