@@ -14,12 +14,12 @@ Needs: what the package's [building guide](https://github.com/neocomdesk/eve-shi
 lists (Node 22.18+, `uv`, about 6 GB of disk), and a logged-in wrangler (`npx wrangler@4 whoami` prints your
 email; if not, `npx wrangler@4 login`).
 
-1. Build every hull in a clone of the package at `v0.1.8`. Its pipeline keeps converted textures and hull
+1. Build every hull in a clone of the package at `v0.1.11`. Its pipeline keeps converted textures and hull
    shading between runs, and writes the same format as the viewer `package.json` names:
 
    ```sh
    git clone https://github.com/neocomdesk/eve-ship-hologram.git ../eve-ship-hologram
-   cd ../eve-ship-hologram && git checkout v0.1.8 && npm ci
+   cd ../eve-ship-hologram && git checkout v0.1.11 && npm ci
    node pipeline/build.mjs --out ../neocom-desk/.cache/hologram-skins
    ```
 
