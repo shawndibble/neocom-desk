@@ -19,6 +19,7 @@ import {
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useColumnVisibility } from '@/lib/columnVisibility';
+import { claimOp } from '@/engine/fleets/lossOp';
 import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -262,8 +263,9 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   const pickable = Object.fromEntries(
     pendingAll.filter((c) => isPendingColumnId(c.id)).map((c) => [c.id, c])
   ) as Record<PendingColumnId, DataTableColumn<SrpClaim>>;
-  const pendingTable = pendingAll.filter(
-    (c) => !isPendingColumnId(c.id) || pendingShown.isVisible(c.id)
+  const anyOp = split.pending.some((c) => claimOp(c.fleetOp, trackedLoss(c)) !== null);
+  const pendingTable = pendingAll.filter((c) =>
+    c.id === 'fleetOp' ? anyOp : !isPendingColumnId(c.id) || pendingShown.isVisible(c.id)
   );
   const columns: DataTableColumn<SrpClaim>[] =
     tab === 'pending'

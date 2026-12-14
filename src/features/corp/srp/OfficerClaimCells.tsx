@@ -5,7 +5,7 @@ import { Button, Checkbox, IskInput, Tooltip } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
-import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { inlineLinkClassName, touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { claimOp } from '@/engine/fleets/lossOp';
 import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
@@ -142,9 +142,14 @@ export function Pilot({ claim, ctx }: { claim: SrpClaim; ctx: ClaimColumnsContex
       <span className="font-semibold wrap-anywhere">{claim.characterName}</span>
       <span className="block text-xs">
         {claim.killmailHash ? (
-          <Button size="sm" onClick={() => ctx.onKillmail(claim)}>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className={inlineLinkClassName}
+            onClick={() => ctx.onKillmail(claim)}
+          >
             {ctx.t('srp.officer.killmailLink')}
-          </Button>
+          </button>
         ) : (
           <ExternalLink href={killZkillUrl(claim.killmailId)}>
             {ctx.t('srp.officer.killmailLink')}

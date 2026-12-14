@@ -692,6 +692,18 @@ describe('OfficerQueue fleet op column', () => {
     expect(within(table).getByText('-')).toBeInTheDocument();
   });
 
+  it('leaves the column out when no pending claim has an op', () => {
+    setup([claim(1), claim(2)]);
+    expect(screen.queryByRole('columnheader', { name: /Fleet op/ })).toBeNull();
+  });
+
+  it('keeps the column for a loss no tracked op covers', async () => {
+    await db.fleetOps.put(stratop());
+    setup([claim(2)]);
+    expect(await screen.findByText('Not on a tracked op')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Fleet op/ })).toBeInTheDocument();
+  });
+
   it('names the op in the flag, in the row, the side panel and the killmail dialog', async () => {
     await db.fleetOps.put(stratop());
     setup([
