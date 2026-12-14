@@ -107,6 +107,41 @@ describe('SlideOver', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('opened inside a Modal, renders in it and takes the first Escape', async () => {
+    const closePanel = vi.fn();
+    const closeModal = vi.fn();
+    render(
+      <Modal open onClose={closeModal} title="Ship">
+        <SlideOver open onClose={closePanel} title="SKIN">
+          <button type="button">Default</button>
+        </SlideOver>
+      </Modal>
+    );
+    const panel = await screen.findByRole('dialog', { name: 'SKIN' });
+    expect(screen.getByRole('dialog', { name: 'Ship' }).contains(panel)).toBe(true);
+    await waitFor(() => expect(panel).toHaveFocus());
+    fireEvent.keyDown(panel, { key: 'Escape' });
+    expect(closePanel).toHaveBeenCalledTimes(1);
+    expect(closeModal).not.toHaveBeenCalled();
+  });
+
+  it('inside a Modal, leaves an Escape to a second Modal on top', async () => {
+    const closePanel = vi.fn();
+    render(
+      <Modal open onClose={() => {}} title="Ship">
+        <SlideOver open onClose={closePanel} title="SKIN">
+          <Modal open onClose={() => {}} title="Confirm">
+            <button type="button">Sure</button>
+          </Modal>
+        </SlideOver>
+      </Modal>
+    );
+    await screen.findByRole('dialog', { name: 'SKIN' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Sure' }), { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(closePanel).not.toHaveBeenCalled();
+  });
 });
 
 describe('SlideOver edge and history', () => {

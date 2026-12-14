@@ -91,6 +91,7 @@ import { PencilSimple } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { Planet } from '@phosphor-icons/react/dist/csr/Planet';
 import { Play } from '@phosphor-icons/react/dist/csr/Play';
 import { Plus } from '@phosphor-icons/react/dist/csr/Plus';
+import { PaintBrush } from '@phosphor-icons/react/dist/csr/PaintBrush';
 import { Palette } from '@phosphor-icons/react/dist/csr/Palette';
 import { Prohibit } from '@phosphor-icons/react/dist/csr/Prohibit';
 import { Question } from '@phosphor-icons/react/dist/csr/Question';
@@ -254,6 +255,7 @@ export const StockTargets = withWeight(Target);
 export const ExpandAll = withWeight(CaretDoubleDown);
 export const Fullscreen = withWeight(CornersOut);
 export const Warp = withWeight(FastForward);
+export const ShipSkin = withWeight(PaintBrush);
 export const CollapseAll = withWeight(CaretDoubleUp);
 
 export const Skills = withWeight(GraduationCap);

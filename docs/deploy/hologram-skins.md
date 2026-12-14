@@ -14,12 +14,12 @@ Needs: what the package's [building guide](https://github.com/neocomdesk/eve-shi
 lists (Node 22.18+, `uv`, about 6 GB of disk), and a logged-in wrangler (`npx wrangler@4 whoami` prints your
 email; if not, `npx wrangler@4 login`).
 
-1. Build every hull in a clone of the package at `v0.1.11`. Its pipeline keeps converted textures and hull
+1. Build every hull in a clone of the package at the tag `package.json` names (`v0.1.19` today). Its pipeline keeps converted textures and hull
    shading between runs, and writes the same format as the viewer `package.json` names:
 
    ```sh
    git clone https://github.com/neocomdesk/eve-ship-hologram.git ../eve-ship-hologram
-   cd ../eve-ship-hologram && git checkout v0.1.11 && npm ci
+   cd ../eve-ship-hologram && git checkout v0.1.19 && npm ci
    node pipeline/build.mjs --out ../neocom-desk/.cache/hologram-skins
    ```
 
@@ -33,7 +33,7 @@ email; if not, `npx wrangler@4 login`).
    ```
 
    It writes the content-hashed folders (`hulls/`, `normals/`, `sets/`, `decals/`, `planes/`, `effects/`,
-   `occlusion/`, `stances/`) as immutable, skipping files already there, then `ships.json` and `skins.json`
+   `occlusion/`, `stances/`, `warps/`, `turrets/`, `paints/`) as immutable, skipping files already there, then `ships.json` and `skins.json`
    (cached five minutes). The build's `backdrop/` folder is not uploaded: the app serves `public/hologram/`.
 
 3. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches the content-hashed folders

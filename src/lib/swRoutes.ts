@@ -70,15 +70,23 @@ export function isContractSnapshotObject(url: URL): boolean {
   );
 }
 
+const HOLOGRAM_FOLDERS = [
+  'sets',
+  'decals',
+  'planes',
+  'effects',
+  'occlusion',
+  'hulls',
+  'normals',
+  'stances',
+  'warps',
+  'turrets',
+  'paints',
+];
+
 export function isHologramAsset(url: URL, selfOrigin: string, baseUrl: string): boolean {
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}sets/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}decals/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}planes/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}effects/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}occlusion/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}hulls/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}normals/`)) return true;
-  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}stances/`)) return true;
+  if (HOLOGRAM_FOLDERS.some((folder) => url.href.startsWith(`${HOLOGRAM_SKINS_URL}${folder}/`)))
+    return true;
   return url.origin === selfOrigin && url.pathname.startsWith(`${baseUrl}hologram/`);
 }
 

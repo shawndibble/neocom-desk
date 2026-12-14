@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Modal } from '@/components/ui';
-import { Fullscreen, Warp } from '@/components/ui/icons';
+import { Fullscreen, ShipSkin, Warp } from '@/components/ui/icons';
+import { cx } from '@/lib/cx';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
-import type { ShipView } from '@neocomdesk/eve-ship-hologram';
+import { readLocal, removeLocal, writeLocal } from '@/lib/safeLocalStorage';
+import type { ShipView, SkinChoice } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
 import type { TacticalModeKind } from '@/engine/fittings/tacticalModes';
 import type { FittingModule } from '@/engine/fittings/types';
 import { MAX_SLOTS_PER_CATEGORY } from '@/engine/fittings/fittingShare';
 import { ShipRender } from './Readout';
+import { ShipSkinPanel } from './ShipSkinPanel';
 
 type Status = 'loading' | 'shown' | 'failed';
+
+const skinKey = (typeId: number) => `shipSkin.${typeId}`;
+
+function readSkin(typeId: number): number | null {
+  const id = Number(readLocal(skinKey(typeId)) ?? NaN);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+const CONTROLS_CLASS =
+  'flex gap-1 opacity-0 motion-safe:transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 [@media(hover:none)]:opacity-100';
 
 const highSlotTypes = (modules: readonly FittingModule[]) => {
   const slots: (number | null)[] = [];
@@ -45,6 +58,15 @@ export function ShipHologram({
   const [warp, setWarp] = useState(false);
   const [warpable, setWarpable] = useState<number | null>(null);
   const canWarp = warpable === typeId;
+  const [skinChoices, setSkinChoices] = useState<{ typeId: number; list: SkinChoice[] } | null>(
+    null
+  );
+  const skins = skinChoices?.typeId === typeId ? skinChoices.list : [];
+  const [picked, setPicked] = useState<{ typeId: number; skin: number | null } | null>(null);
+  const wanted = picked?.typeId === typeId ? picked.skin : readSkin(typeId);
+  const skin = skins.some((choice) => choice.materialSetId === wanted) ? wanted : null;
+  const pickedNow = useRef(picked);
+  const [skinOpen, setSkinOpen] = useState(false);
   const warpNow = useRef(warp);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
@@ -72,6 +94,7 @@ export function ShipHologram({
     () => () => {
       warpNow.current = false;
       setWarp(false);
+      setSkinOpen(false);
     },
     [typeId]
   );
@@ -103,14 +126,17 @@ export function ShipHologram({
             glide: false,
             compact,
             onLost: () => setStatus('failed'),
+            skin: pickedNow.current?.typeId === typeId ? pickedNow.current.skin : readSkin(typeId),
           }),
           hologram.hasWarp(typeId).catch(() => false),
+          hologram.skinsFor(typeId).catch(() => []),
         ])
       )
-      .then(([shown, hasWarp]) => {
+      .then(([shown, hasWarp, list]) => {
         if (signal.aborted) return;
         shownShip.current = shown;
         setWarpable(hasWarp ? typeId : null);
+        setSkinChoices({ typeId, list });
         setStatus('shown');
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
         if (warpNow.current) shown.setWarp(true, false);
@@ -164,6 +190,7 @@ export function ShipHologram({
   const collapse = () => {
     if (closing.current) return;
     closing.current = true;
+    setSkinOpen(false);
     sweep(true, () => {
       closing.current = false;
       setExpanded(false);
@@ -174,7 +201,38 @@ export function ShipHologram({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, fullHost]);
 
+  const pickSkin = (materialSetId: number | null) => {
+    pickedNow.current = { typeId, skin: materialSetId };
+    setPicked(pickedNow.current);
+    if (materialSetId === null) removeLocal(skinKey(typeId));
+    else writeLocal(skinKey(typeId), String(materialSetId));
+    shownShip.current?.setSkin(materialSetId);
+  };
+
   if (unavailable) return <ShipRender typeId={typeId} />;
+  const skinButton = (size: 'sm' | 'md') =>
+    skins.length > 0 && (
+      <IconButton
+        icon={<ShipSkin />}
+        label={t('fittings.ring.shipSkin')}
+        size={size}
+        aria-haspopup="dialog"
+        aria-expanded={skinOpen}
+        className="bg-bg/70"
+        onClick={() => setSkinOpen(true)}
+      />
+    );
+  const skinPanel = (placement: 'page' | 'view') => (
+    <ShipSkinPanel
+      open={skinOpen}
+      onClose={() => setSkinOpen(false)}
+      name={name}
+      skins={skins}
+      current={skin}
+      onPick={pickSkin}
+      placement={placement}
+    />
+  );
   const warpButton = (size: 'sm' | 'md') => (
     <IconButton
       icon={<Warp />}
@@ -185,15 +243,17 @@ export function ShipHologram({
       onClick={() => setWarp(!warp)}
     />
   );
+  const controlsClass = cx(CONTROLS_CLASS, skinOpen && 'opacity-100');
   return (
-    <>
+    <div className="group absolute inset-0">
       <div
         ref={holder}
         aria-hidden="true"
         className={`absolute inset-0 transition-opacity duration-150 motion-reduce:transition-none ${status === 'shown' ? 'opacity-100' : 'opacity-0'}`}
       />
       {status === 'shown' && (
-        <div className="absolute bottom-[6%] left-1/2 flex -translate-x-1/2 gap-1">
+        <div className={cx('absolute bottom-[6%] left-1/2 -translate-x-1/2', controlsClass)}>
+          {skinButton('sm')}
           {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}
@@ -201,18 +261,29 @@ export function ShipHologram({
             size="sm"
             aria-haspopup="dialog"
             className="bg-bg/70"
-            onClick={() => setExpanded(true)}
+            onClick={() => {
+              setSkinOpen(false);
+              setExpanded(true);
+            }}
           />
         </div>
       )}
+      {!open && skinPanel('page')}
       <Modal open={open} onClose={collapse} title={name} placement="full">
-        <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
-        {canWarp && (
-          <div className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2">
-            {warpButton('md')}
+        <div className="group absolute inset-0">
+          <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
+          <div
+            className={cx(
+              'absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2',
+              controlsClass
+            )}
+          >
+            {skinButton('md')}
+            {canWarp && warpButton('md')}
           </div>
-        )}
+          {skinPanel('view')}
+        </div>
       </Modal>
-    </>
+    </div>
   );
 }
