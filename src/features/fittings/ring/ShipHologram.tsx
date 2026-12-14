@@ -29,9 +29,9 @@ export function ShipHologram({
   const shownShip = useRef<ShipView | null>(null);
   const expandedNow = useRef(false);
   const stanceNow = useRef(stance);
-  const [warpOf, setWarpOf] = useState<number | null>(null);
+  const [warp, setWarp] = useState(false);
   const [warpable, setWarpable] = useState<number | null>(null);
-  const warp = warpOf === typeId;
+  const canWarp = warpable === typeId;
   const warpNow = useRef(warp);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
@@ -48,6 +48,14 @@ export function ShipHologram({
     stanceNow.current = stance;
     if (stance) shownShip.current?.setStance(stance, animate.current);
   }, [stance]);
+
+  useEffect(
+    () => () => {
+      warpNow.current = false;
+      setWarp(false);
+    },
+    [typeId]
+  );
 
   useEffect(() => {
     warpNow.current = warp;
@@ -75,7 +83,7 @@ export function ShipHologram({
             compact,
             onLost: () => setStatus('failed'),
           }),
-          hologram.hasWarp(typeId),
+          hologram.hasWarp(typeId).catch(() => false),
         ])
       )
       .then(([shown, hasWarp]) => {
@@ -84,6 +92,7 @@ export function ShipHologram({
         setWarpable(hasWarp ? typeId : null);
         setStatus('shown');
         if (stanceNow.current) shown.setStance(stanceNow.current, false);
+        if (warpNow.current) shown.setWarp(true, false);
         if (expandedNow.current) shown.setExpanded(true);
       })
       .catch(() => {
@@ -107,17 +116,16 @@ export function ShipHologram({
   }, [canvas, open, fullHost]);
 
   if (unavailable) return <ShipRender typeId={typeId} />;
-  const warpButton = (size: 'sm' | 'md') =>
-    warpable === typeId && (
-      <IconButton
-        icon={<Warp />}
-        label={t('fittings.ring.warpShip')}
-        pressed={warp}
-        size={size}
-        className="bg-bg/70"
-        onClick={() => setWarpOf(warp ? null : typeId)}
-      />
-    );
+  const warpButton = (size: 'sm' | 'md') => (
+    <IconButton
+      icon={<Warp />}
+      label={t('fittings.ring.warpShip')}
+      pressed={warp}
+      size={size}
+      className="bg-bg/70"
+      onClick={() => setWarp(!warp)}
+    />
+  );
   return (
     <>
       <div
@@ -127,7 +135,7 @@ export function ShipHologram({
       />
       {status === 'shown' && (
         <div className="absolute bottom-[6%] left-1/2 flex -translate-x-1/2 gap-1">
-          {warpButton('sm')}
+          {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}
             label={t('fittings.ring.expandShip')}
@@ -140,7 +148,7 @@ export function ShipHologram({
       )}
       <Modal open={open} onClose={() => setExpanded(false)} title={name} placement="full">
         <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
-        {warpable === typeId && (
+        {canWarp && (
           <div className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2">
             {warpButton('md')}
           </div>

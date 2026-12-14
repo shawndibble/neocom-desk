@@ -10,6 +10,7 @@ test.use({
 });
 const OUT = process.env.VIDEO_OUT ?? 'test-results/t7465-shots';
 const SHIPS = process.env.HOLOGRAM_LOCAL;
+if (!SHIPS) throw new Error('Set HOLOGRAM_LOCAL to a folder built by eve-ship-hologram');
 mkdirSync(OUT, { recursive: true });
 
 const FIT = ['[Retriever, Warp test]', '', '', '', 'Strip Miner I', 'Strip Miner I'].join('\n');
@@ -23,7 +24,7 @@ const TYPES: Record<string, string> = {
 const localHologram = async (page: Page) => {
   await page.route('https://data.neocomdesk.com/hologram-skins/v4/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/hologram-skins/v4/', '');
-    const file = join(SHIPS ?? '', path);
+    const file = join(SHIPS, path);
     try {
       await route.fulfill({
         body: readFileSync(file),

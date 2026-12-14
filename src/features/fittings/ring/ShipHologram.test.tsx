@@ -77,6 +77,20 @@ describe('ShipHologram', () => {
       expect(setWarp).toHaveBeenLastCalledWith(false, true);
     });
 
+    it('comes back to rest when the fit changes ship', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      hasWarp.mockResolvedValue(true);
+      const { rerender } = render(<ShipHologram typeId={17480} name="Procurer" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.warpShip' }));
+      rerender(<ShipHologram typeId={17478} name="Retriever" />);
+      rerender(<ShipHologram typeId={17480} name="Procurer" />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(3));
+      expect((show.mock.calls[2] as ShowCall)[2].warp).toBe(false);
+      const toggle = await screen.findByRole('button', { name: 'fittings.ring.warpShip' });
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    });
+
     it('offers no warp control for a ship without a warp pose', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
