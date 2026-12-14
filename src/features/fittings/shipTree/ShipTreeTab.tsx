@@ -4,7 +4,7 @@ import { Button, EmptyState, SegmentedControl, Spinner } from '@/components/ui';
 import { enumParam, enumSetParam, intParam, optionalIdParam } from '@/lib/urlState';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { useUrlParams } from '@/lib/useUrlState';
+import { useRememberedUrlParams } from '@/lib/useUrlState';
 import type { ShipTreeShip } from '@/sde/types';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
@@ -20,6 +20,7 @@ import {
   resolveFactionID,
   type ShipTreeFilter,
 } from './shipTreeModel';
+import { readShipTreeFaction, writeShipTreeFaction } from './shipTreePlace';
 import {
   resolveShipTreeView,
   useShipTreeViewPreference,
@@ -82,8 +83,26 @@ export function ShipTreeTab() {
 
 function ShipTree({ source }: { source: ShipTreeSource }) {
   const { t } = useTranslation();
-  const [params, setParams] = useUrlParams(TREE_PARAMS);
+  const [rememberedFaction, setRememberedFaction] = useState(
+    () => readShipTreeFaction() ?? DEFAULT_FACTION_ID
+  );
+  const remembered = useMemo(
+    () => ({
+      values: { faction: rememberedFaction },
+      remember: ({ faction }: { faction?: number }) => {
+        if (faction !== undefined) setRememberedFaction(faction);
+      },
+    }),
+    [rememberedFaction]
+  );
+  const [params, setParams] = useRememberedUrlParams(TREE_PARAMS, remembered);
   const factionID = resolveFactionID(source.data, params.faction);
+  const [seenFaction, setSeenFaction] = useState<number | null>(null);
+  if (factionID !== seenFaction) {
+    setSeenFaction(factionID);
+    setRememberedFaction(factionID);
+  }
+  useEffect(() => writeShipTreeFaction(rememberedFaction), [rememberedFaction]);
   const masteriesLoaded = source.masteriesStatus === 'loaded';
   const filter = useMemo<ShipTreeFilter>(
     () => ({
