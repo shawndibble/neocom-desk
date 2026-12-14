@@ -547,6 +547,23 @@ export function InteractionGrammar() {
         </Cue>
       </Group>
 
+      <Group title={k('groups.ringShip')}>
+        <Cue rule={k('rules.ringShipWarp')}>
+          <div className="flex gap-1">
+            <IconButton
+              size="sm"
+              icon={<Icon.Warp />}
+              label={t('fittings.ring.warpShip')}
+              pressed
+            />
+            <IconButton
+              size="sm"
+              icon={<Icon.Fullscreen />}
+              label={t('fittings.ring.expandShip')}
+            />
+          </div>
+        </Cue>
+      </Group>
       <Group title={k('groups.carets')}>
         <Cue rule={k('rules.rowCaret')}>
           <a
