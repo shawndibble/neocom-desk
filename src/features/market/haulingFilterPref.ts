@@ -64,4 +64,5 @@ export const useHaulingFilterPref = createLocalSetting<StoredHaulingFilter>({
   key: HAULING_FILTER_SETTING_KEY,
   defaultValue: DEFAULT_HAULING_FILTER,
   parse: parseStoredHaulingFilter,
+  internal: true,
 });

@@ -39,6 +39,7 @@ export const usePushFailure = createLocalSetting<PushFailure | null>({
   key: PUSH_FAILURE_KEY,
   defaultValue: null,
   parse: parsePushFailure,
+  internal: true,
 });
 
 export function recordPushFailure(err: unknown, now = Date.now()): Promise<void> {

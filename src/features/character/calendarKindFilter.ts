@@ -18,6 +18,7 @@ export const useCalendarHiddenKinds = createLocalSetting<readonly CharacterBoard
     if (!Array.isArray(raw)) return null;
     return [...new Set(raw.filter(isKind))];
   },
+  internal: true,
 });
 
 export function shownKinds(hidden: readonly CharacterBoardItemKind[]): Set<CharacterBoardItemKind> {

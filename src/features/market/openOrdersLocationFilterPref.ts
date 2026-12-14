@@ -11,4 +11,5 @@ export const useOpenOrdersLocationFilterPref = createLocalSetting<readonly numbe
   key: OPEN_ORDERS_LOCATION_FILTER_SETTING_KEY,
   defaultValue: [],
   parse: parseLocationIds,
+  internal: true,
 });
