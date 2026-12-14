@@ -30,6 +30,7 @@ describe('skinFiles', () => {
     await put('effects', 'lightning-cb914d.dd.webp');
     await put('occlusion', 'hull.ee.webp');
     await put('stances', 'ade3_t3.ab.json');
+    await put('warps', 'oreba1_t1.cd.json');
     await put('other', 'stray.webp');
     expect(await skinFiles(dir)).toEqual([
       'sets/hull.aa.webp',
@@ -40,6 +41,7 @@ describe('skinFiles', () => {
       'hulls/mf4_t1.ff.hull',
       'normals/mf4_ngm-123456.aa.webp',
       'stances/ade3_t3.ab.json',
+      'warps/oreba1_t1.cd.json',
     ]);
   });
 
