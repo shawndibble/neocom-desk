@@ -6,6 +6,7 @@ import { IconButton, Radio, SlideOver } from '@/components/ui';
 import { DividedList } from '@/components/ui/DividedList';
 import { selectedRowClassName, tappableRowClassName } from '@/components/ui/controlStyles';
 import { DrawerResizeHandle } from '@/components/ui/DrawerResizeHandle';
+import { usePortalContainer } from '@/components/ui/portalContainer';
 import { Close } from '@/components/ui/icons';
 import { useDrawerResize } from '@/components/ui/useDrawerResize';
 import { cx } from '@/lib/cx';
@@ -101,6 +102,7 @@ function SkinDrawer({
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLElement>(null);
+  const container = usePortalContainer();
   useOverlayHistory(open, onClose);
   const resize = useDrawerResize({
     min: 120,
@@ -155,5 +157,5 @@ function SkinDrawer({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">{children}</div>
     </section>
   );
-  return placement === 'page' ? createPortal(drawer, document.body) : drawer;
+  return placement === 'page' ? createPortal(drawer, container ?? document.body) : drawer;
 }

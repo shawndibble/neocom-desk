@@ -188,6 +188,7 @@ export function ShipHologram({
   const collapse = () => {
     if (closing.current) return;
     closing.current = true;
+    setSkinOpen(false);
     sweep(true, () => {
       closing.current = false;
       setExpanded(false);
@@ -257,7 +258,10 @@ export function ShipHologram({
             size="sm"
             aria-haspopup="dialog"
             className="bg-bg/70"
-            onClick={() => setExpanded(true)}
+            onClick={() => {
+              setSkinOpen(false);
+              setExpanded(true);
+            }}
           />
         </div>
       )}

@@ -44,6 +44,9 @@ const MEGATHRON = [
   ...Array(7).fill('Neutron Blaster Cannon II'),
 ].join('\n');
 const PATTERNED = 'Abyssal Firestorm';
+const RIFTER = ['[Rifter, SKIN test]', '', '', '', ...Array(3).fill('200mm AutoCannon I')].join(
+  '\n'
+);
 
 for (const [suffix, size, touch] of [
   ['desktop', { width: 1440, height: 960 }, false],
@@ -52,7 +55,7 @@ for (const [suffix, size, touch] of [
   test.describe(suffix, () => {
     test.use({ viewport: size, hasTouch: touch, isMobile: touch });
 
-    test(`SKIN picker (${suffix})`, async ({ page }) => {
+    const open = async (page: Page, eft: string) => {
       const dismissBanner = async () => {
         const dismiss = page.getByRole('button', { name: 'Dismiss', exact: true });
         if (await dismiss.isVisible()) {
@@ -75,7 +78,7 @@ for (const [suffix, size, touch] of [
       await openWorld(page, './ships/fittings', { warm: false, before: localHologram });
       await page.getByRole('button', { name: 'Import', exact: true }).first().click();
       const dialog = page.getByRole('dialog');
-      await dialog.getByLabel('Link or text').fill(MEGATHRON);
+      await dialog.getByLabel('Link or text').fill(eft);
       await dialog
         .getByRole('button', { name: /^(Load|Open|Import)/ })
         .last()
@@ -85,20 +88,24 @@ for (const [suffix, size, touch] of [
       const skin = page.getByRole('button', { name: 'SKIN', exact: true });
       await skin.waitFor({ state: 'attached', timeout: 120_000 });
       await expand.scrollIntoViewIfNeeded();
+      const list = page.getByRole('radiogroup', { name: 'SKIN' });
+      return { shot, expand, skin, list };
+    };
+
+    test(`SKIN picker (${suffix})`, async ({ page }) => {
+      const { shot, expand, skin, list } = await open(page, MEGATHRON);
       await shot('ring-rest', 6000);
       const box = await expand.boundingBox();
       if (!touch && box) await shot('ring-hover', 800, { x: box.x, y: box.y - 80 });
       await skin.click();
-      const list = page.getByRole('radiogroup', { name: 'SKIN' });
       await list.waitFor();
       await shot('ring-panel', 1500);
       await list.getByRole('radio', { name: PATTERNED }).click();
       await shot('ring-patterned', 6000);
-      await page.getByRole('button', { name: 'Close' }).last().click();
-      await expect(list).toBeHidden();
       await expand.click();
       const view = page.getByRole('dialog', { name: 'Megathron' });
       await view.waitFor();
+      await expect(list).toBeHidden();
       await view.getByRole('button', { name: 'SKIN', exact: true }).click();
       await list.waitFor();
       await shot('expanded-panel', 4000);
@@ -106,6 +113,21 @@ for (const [suffix, size, touch] of [
       await page.keyboard.press('Escape');
       await expect(list).toBeHidden();
       await expect(view).toBeVisible();
+    });
+
+    test(`SKIN, warp and expand together (${suffix})`, async ({ page }) => {
+      const { shot, expand } = await open(page, RIFTER);
+      await page.getByRole('button', { name: 'Warp pose' }).waitFor({ state: 'attached' });
+      const box = await expand.boundingBox();
+      await shot('rifter-ring', 6000, touch || !box ? undefined : { x: box.x, y: box.y - 60 });
+      await expand.click();
+      const view = page.getByRole('dialog', { name: 'Rifter' });
+      await view.waitFor();
+      await shot(
+        'rifter-expanded',
+        4000,
+        touch ? undefined : { x: size.width / 2, y: size.height / 2 }
+      );
     });
   });
 }
