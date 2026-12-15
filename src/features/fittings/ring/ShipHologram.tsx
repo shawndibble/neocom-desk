@@ -75,14 +75,14 @@ export function ShipHologram({
   const wanted = picked?.typeId === typeId ? picked.skin : readSkin(typeId);
   const skin = skins.some((choice) => choice.materialSetId === wanted) ? wanted : null;
   const pickedNow = useRef(picked);
-  const [skinOpen, setSkinOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [wearing, setWearing] = useState(false);
   const wearRequest = useRef(0);
   const phone = useIsPhone();
   const [seenPhone, setSeenPhone] = useState(phone);
   if (seenPhone !== phone) {
     setSeenPhone(phone);
-    setSkinOpen(false);
+    setAppearanceOpen(false);
   }
   const { background, pick: pickBackground, ready: backgroundReady } = useShipBackground(typeId);
   const [pngFailed, setPngFailed] = useState(false);
@@ -120,7 +120,7 @@ export function ShipHologram({
     () => () => {
       warpNow.current = false;
       setWarp(false);
-      setSkinOpen(false);
+      setAppearanceOpen(false);
     },
     [typeId]
   );
@@ -231,7 +231,7 @@ export function ShipHologram({
   const collapse = () => {
     if (closing.current) return;
     closing.current = true;
-    setSkinOpen(false);
+    setAppearanceOpen(false);
     sweep(true, () => {
       closing.current = false;
       setExpanded(false);
@@ -271,15 +271,15 @@ export function ShipHologram({
       label={t('fittings.ring.appearance')}
       size={size}
       aria-haspopup="dialog"
-      aria-expanded={skinOpen}
+      aria-expanded={appearanceOpen}
       className="bg-bg/70"
-      onClick={() => setSkinOpen(true)}
+      onClick={() => setAppearanceOpen(true)}
     />
   );
-  const skinPanel = (placement: 'page' | 'view') => (
+  const appearancePanel = (placement: 'page' | 'view') => (
     <ShipAppearancePanel
-      open={skinOpen}
-      onClose={() => setSkinOpen(false)}
+      open={appearanceOpen}
+      onClose={() => setAppearanceOpen(false)}
       name={name}
       skins={skins}
       current={skin}
@@ -299,7 +299,7 @@ export function ShipHologram({
       onClick={() => setWarp(!warp)}
     />
   );
-  const controlsClass = cx(CONTROLS_CLASS, skinOpen && 'opacity-100');
+  const controlsClass = cx(CONTROLS_CLASS, appearanceOpen && 'opacity-100');
   return (
     <div className="group absolute inset-0">
       <div
@@ -323,13 +323,13 @@ export function ShipHologram({
             aria-haspopup="dialog"
             className="bg-bg/70"
             onClick={() => {
-              setSkinOpen(false);
+              setAppearanceOpen(false);
               setExpanded(true);
             }}
           />
         </div>
       )}
-      {!open && skinPanel('page')}
+      {!open && appearancePanel('page')}
       <Modal
         open={open}
         onClose={collapse}
@@ -362,7 +362,7 @@ export function ShipHologram({
             {appearanceButton('md')}
             {canWarp && warpButton('md')}
           </div>
-          {skinPanel('view')}
+          {appearancePanel('view')}
         </div>
       </Modal>
     </div>
