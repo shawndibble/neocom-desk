@@ -281,7 +281,6 @@ export function FittingRing({
               key={fitting.shipTypeId}
               typeId={fitting.shipTypeId}
               name={nameOf(fitting.shipTypeId)}
-              compact={compact}
               stance={tacticalModeKind(activeTacticalMode(fitting.shipTypeId, fitting.mode))}
               modules={fitting.modules}
             />
