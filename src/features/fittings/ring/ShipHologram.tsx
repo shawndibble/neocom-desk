@@ -265,19 +265,17 @@ export function ShipHologram({
   };
 
   if (unavailable) return <ShipRender typeId={typeId} />;
-  const skinButton = (size: 'sm' | 'md', appearance: boolean) =>
-    (appearance || skins.length > 0) && (
-      <IconButton
-        icon={<ShipSkin />}
-        label={t(appearance ? 'fittings.ring.appearance' : 'fittings.ring.shipSkin')}
-        size={size}
-        aria-haspopup="dialog"
-        aria-expanded={skinOpen}
-        className="bg-bg/70"
-        onClick={() => setSkinOpen(true)}
-      />
-    );
-  const appearanceIn = (placement: 'page' | 'view') => placement === 'view' || phone;
+  const appearanceButton = (size: 'sm' | 'md') => (
+    <IconButton
+      icon={<ShipSkin />}
+      label={t('fittings.ring.appearance')}
+      size={size}
+      aria-haspopup="dialog"
+      aria-expanded={skinOpen}
+      className="bg-bg/70"
+      onClick={() => setSkinOpen(true)}
+    />
+  );
   const skinPanel = (placement: 'page' | 'view') => (
     <ShipAppearancePanel
       open={skinOpen}
@@ -287,9 +285,7 @@ export function ShipHologram({
       current={skin}
       onPick={pickSkin}
       wearing={wearing}
-      background={
-        appearanceIn(placement) ? { current: background, onPick: pickBackground } : undefined
-      }
+      background={{ current: background, onPick: pickBackground }}
       placement={placement}
     />
   );
@@ -318,7 +314,7 @@ export function ShipHologram({
             controlsClass
           )}
         >
-          {skinButton('sm', appearanceIn('page'))}
+          {appearanceButton('sm')}
           {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}
@@ -363,7 +359,7 @@ export function ShipHologram({
               controlsClass
             )}
           >
-            {skinButton('md', appearanceIn('view'))}
+            {appearanceButton('md')}
             {canWarp && warpButton('md')}
           </div>
           {skinPanel('view')}
