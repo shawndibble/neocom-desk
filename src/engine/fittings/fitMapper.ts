@@ -129,7 +129,7 @@ export function fittingToDogmaFit(
               kinetic: damageProfile.kinetic,
               explosive: damageProfile.explosive,
             },
-            reactive_armor: 'damage_profile' as const,
+            reactive_hardener: 'damage_profile' as const,
           },
         }
       : {}),

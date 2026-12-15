@@ -47,6 +47,7 @@ const DRONE_DAMAGE_AMPLIFIER_II = 4405;
 const WARRIOR_II = 2488;
 const RIFTER = 587;
 const REACTIVE_ARMOR_HARDENER = 4403;
+const TRUE_SANSHA_REACTIVE_SHIELD_HARDENER = 98817;
 const CARACAL = 621;
 const LIGHT_ARMOR_MAINTENANCE_BOT_I = 23711;
 const HERALD = 97793;
@@ -539,9 +540,36 @@ describe('dogma engine integration (real WASM + real pinned SDE)', () => {
     expect(stats.shield.ehp).toBeCloseTo(514.29, 1);
     expect(stats.armor.ehp).toBeCloseTo(3234.13, 1);
     expect(stats.hull.ehp).toBeCloseTo(870.65, 1);
-    expect(rah.adaptedResonances?.emResonance).toBeCloseTo(0.4, 4);
-    expect(rah.adaptedResonances?.thermalResonance).toBeCloseTo(1, 4);
-    expect(extractModuleResult(calculation.items[1])).not.toHaveProperty('adaptedResonances');
+    expect(rah.adaptedHardener?.layer).toBe('armor');
+    expect(rah.adaptedHardener?.resonances.emResonance).toBeCloseTo(0.4, 4);
+    expect(rah.adaptedHardener?.resonances.thermalResonance).toBeCloseTo(1, 4);
+    expect(extractModuleResult(calculation.items[1])).not.toHaveProperty('adaptedHardener');
+  });
+
+  it('adapts a Reactive Shield Hardener to the damage profile on the shield', () => {
+    const fitting: Fitting = {
+      name: 'Integration Test RSH Rifter',
+      shipTypeId: RIFTER,
+      modules: [
+        {
+          slot: 'medium',
+          slotIndex: 0,
+          typeId: TRUE_SANSHA_REACTIVE_SHIELD_HARDENER,
+          state: 'active',
+        },
+      ],
+      drones: [],
+      cargo: [],
+    };
+    const allEm = { em: 1, thermal: 0, kinetic: 0, explosive: 0 };
+    const dogmaFit = fittingToDogmaFit(fitting, buildPilotProfile(new Map(), []), allEm);
+
+    const calculation = calculate(dogmaFit);
+    const adapted = extractModuleResult(calculation.items[0]).adaptedHardener;
+
+    expect(adapted?.layer).toBe('shield');
+    expect(adapted?.resonances.emResonance).toBeCloseTo(0.4, 4);
+    expect(adapted?.resonances.thermalResonance).toBeCloseTo(1, 4);
   });
 
   it('splits the capacitor budget the way the engine nets it, and keeps remote reps out of the local tank', () => {

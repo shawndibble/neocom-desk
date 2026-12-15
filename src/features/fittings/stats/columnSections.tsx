@@ -145,8 +145,9 @@ export function tankSections({
   profileName,
 }: ColumnContext & { damageProfiles: DamageProfiles; profileName: string }): ReactNode[] {
   const adaptedHardeners = (stats?.modules ?? []).flatMap((module) =>
-    module.adaptedResonances ? [module.adaptedResonances] : []
+    module.adaptedHardener ? [module.adaptedHardener] : []
   );
+  const adaptedLayers = new Set(adaptedHardeners.map((hardener) => hardener.layer));
   return [
     section(
       'defense',
@@ -160,7 +161,10 @@ export function tankSections({
         {stats ? (
           <>
             <ResistTable rows={resistRows(stats, adaptedHardeners, profileName, t)} />
-            {adaptedHardeners.length > 0 && (
+            {adaptedLayers.has('shield') && (
+              <StatNote>{t('fittings.stats.shieldIncludesRsh', { profile: profileName })}</StatNote>
+            )}
+            {adaptedLayers.has('armor') && (
               <StatNote>{t('fittings.stats.armorIncludesRah', { profile: profileName })}</StatNote>
             )}
             <TankFacts stats={stats} typeName={typeName} />

@@ -327,7 +327,7 @@ describe('fittingToDogmaFit', () => {
 
     expect(dogmaFit.environment).toEqual({
       damage_profile: { em: 0, thermal: 1828, kinetic: 7413, explosive: 0 },
-      reactive_armor: 'damage_profile',
+      reactive_hardener: 'damage_profile',
     });
   });
 });
