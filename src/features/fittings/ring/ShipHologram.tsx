@@ -6,6 +6,7 @@ import { cx } from '@/lib/cx';
 import { downloadBlob, safeFileName } from '@/lib/download';
 import { OutcomeNote } from '@/components/OutcomeNote';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { readLocal, removeLocal, writeLocal } from '@/lib/safeLocalStorage';
 import type { ShipView, SkinChoice } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
@@ -77,6 +78,12 @@ export function ShipHologram({
   const [skinOpen, setSkinOpen] = useState(false);
   const [wearing, setWearing] = useState(false);
   const wearRequest = useRef(0);
+  const phone = useIsPhone();
+  const [seenPhone, setSeenPhone] = useState(phone);
+  if (seenPhone !== phone) {
+    setSeenPhone(phone);
+    setSkinOpen(false);
+  }
   const { background, pick: pickBackground, ready: backgroundReady } = useShipBackground(typeId);
   const [pngFailed, setPngFailed] = useState(false);
   const backgroundNow = useRef(background);
@@ -270,6 +277,7 @@ export function ShipHologram({
         onClick={() => setSkinOpen(true)}
       />
     );
+  const appearanceIn = (placement: 'page' | 'view') => placement === 'view' || phone;
   const skinPanel = (placement: 'page' | 'view') => (
     <ShipAppearancePanel
       open={skinOpen}
@@ -280,7 +288,7 @@ export function ShipHologram({
       onPick={pickSkin}
       wearing={wearing}
       background={
-        placement === 'view' ? { current: background, onPick: pickBackground } : undefined
+        appearanceIn(placement) ? { current: background, onPick: pickBackground } : undefined
       }
       placement={placement}
     />
@@ -310,7 +318,7 @@ export function ShipHologram({
             controlsClass
           )}
         >
-          {skinButton('sm', false)}
+          {skinButton('sm', appearanceIn('page'))}
           {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}
@@ -355,7 +363,7 @@ export function ShipHologram({
               controlsClass
             )}
           >
-            {skinButton('md', true)}
+            {skinButton('md', appearanceIn('view'))}
             {canWarp && warpButton('md')}
           </div>
           {skinPanel('view')}
