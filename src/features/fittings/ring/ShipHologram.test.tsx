@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { SkinChoice } from '@neocomdesk/eve-ship-hologram';
 import { ShipHologram } from './ShipHologram';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
+import { fakeMediaQueryList, stubViewport } from '@/test/viewport';
 
 const show = vi.fn();
 const setStance = vi.fn();
@@ -10,10 +12,27 @@ const setWarp = vi.fn();
 const setHighSlots = vi.fn();
 const setSubsystems = vi.fn();
 const setSkin = vi.fn();
+const setBackground = vi.fn();
+const capture = vi.fn();
+const downloadBlob = vi.fn();
 const hasWarp = vi.fn(() => Promise.resolve(false));
 const skinsFor = vi.fn(() => Promise.resolve<SkinChoice[]>([]));
 vi.mock('./hologramRuntime', () => ({
   loadHologram: () => Promise.resolve({ show, hasWarp, skinsFor }),
+}));
+vi.mock('@/lib/download', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/download')>()),
+  downloadBlob: (...args: unknown[]) => downloadBlob(...args),
+}));
+vi.mock('@/sde/loadSde', () => ({
+  loadShipTree: () =>
+    Promise.resolve({
+      ships: [
+        { typeID: 587, factionID: 500002 },
+        { typeID: 641, factionID: 500004 },
+        { typeID: 17480, factionID: 500014 },
+      ],
+    }),
 }));
 
 afterEach(() => {
@@ -24,6 +43,11 @@ afterEach(() => {
   setHighSlots.mockReset();
   setSubsystems.mockReset();
   setSkin.mockReset();
+  setSkin.mockResolvedValue(undefined);
+  setBackground.mockReset();
+  setBackground.mockResolvedValue(undefined);
+  capture.mockReset();
+  downloadBlob.mockReset();
   hasWarp.mockReset();
   hasWarp.mockResolvedValue(false);
   skinsFor.mockReset();
@@ -33,7 +57,16 @@ afterEach(() => {
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance, setExpanded, setWarp, setHighSlots, setSubsystems, setSkin });
+  show.mockResolvedValue({
+    setStance,
+    setExpanded,
+    setWarp,
+    setHighSlots,
+    setSubsystems,
+    setSkin,
+    setBackground,
+    capture,
+  });
 }
 
 const MEGATHRON_SKINS: SkinChoice[] = [
@@ -167,12 +200,72 @@ describe('ShipHologram', () => {
       expect(screen.queryByRole('button', { name: 'fittings.ring.warpShip' })).toBeNull();
     });
 
-    it('offers no SKIN control for a ship without SKINs', async () => {
+    it('offers Appearance, with Background only, for a ship without SKINs', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
       render(<ShipHologram typeId={587} name="Rifter" />);
-      await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+      expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+      expect(screen.queryByRole('radiogroup', { name: 'fittings.ring.shipSkin' })).toBeNull();
+    });
+
+    it('has one Appearance button on the ring, with Background and SKIN, and no SKIN button', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      const appearance = await screen.findByRole('button', { name: 'fittings.ring.appearance' });
       expect(screen.queryByRole('button', { name: 'fittings.ring.shipSkin' })).toBeNull();
+      fireEvent.click(appearance);
+      expect(screen.getAllByRole('radiogroup')).toHaveLength(2);
+    });
+
+    it('has the same Appearance button, with Background, on a phone', async () => {
+      const restore = stubViewport(PHONE_QUERY);
+      try {
+        vi.stubGlobal('WebGL2RenderingContext', class {});
+        shows();
+        skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+        render(<ShipHologram typeId={641} name="Megathron" />);
+        const appearance = await screen.findByRole('button', {
+          name: 'fittings.ring.appearance',
+        });
+        expect(screen.queryByRole('button', { name: 'fittings.ring.shipSkin' })).toBeNull();
+        fireEvent.click(appearance);
+        expect(screen.getAllByRole('radiogroup')).toHaveLength(2);
+        fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.caldari' }));
+        expect(setBackground).toHaveBeenLastCalledWith('caldari');
+      } finally {
+        restore();
+      }
+    });
+
+    it('closes the panel when the window crosses the phone width, so none is left empty', async () => {
+      let phone = true;
+      const listeners = new Set<(event: MediaQueryListEvent) => void>();
+      const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+        Object.assign(fakeMediaQueryList(query, query === PHONE_QUERY && phone), {
+          addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
+            listeners.add(listener),
+          removeEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
+            listeners.delete(listener),
+        })
+      );
+      try {
+        vi.stubGlobal('WebGL2RenderingContext', class {});
+        shows();
+        render(<ShipHologram typeId={587} name="Rifter" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+        expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+        phone = false;
+        act(() =>
+          listeners.forEach((listener) => listener({ matches: false } as MediaQueryListEvent))
+        );
+        expect(screen.queryByRole('radiogroup')).toBeNull();
+        expect(screen.getByRole('button', { name: 'fittings.ring.appearance' })).toBeVisible();
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('lists Default then each SKIN, and wears a picked one at once without reloading', async () => {
@@ -180,8 +273,10 @@ describe('ShipHologram', () => {
       shows();
       skinsFor.mockResolvedValue(MEGATHRON_SKINS);
       render(<ShipHologram typeId={641} name="Megathron" />);
-      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
-      const choices = within(screen.getByRole('radiogroup')).getAllByRole('radio');
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+      const choices = within(
+        screen.getByRole('radiogroup', { name: 'fittings.ring.shipSkin' })
+      ).getAllByRole('radio');
       expect(choices.map((choice) => choice.closest('label')?.textContent)).toEqual([
         'fittings.ring.defaultSkin',
         'Federal Police',
@@ -201,7 +296,7 @@ describe('ShipHologram', () => {
       shows();
       skinsFor.mockResolvedValue(MEGATHRON_SKINS);
       const { rerender } = render(<ShipHologram typeId={641} name="Megathron" />);
-      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Federal Police' }));
       expect((show.mock.calls[0] as ShowCall)[2].skin).toBeNull();
       rerender(<ShipHologram typeId={24690} name="Hyperion" />);
@@ -211,7 +306,7 @@ describe('ShipHologram', () => {
       rerender(<ShipHologram typeId={641} name="Megathron" />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(3));
       expect((show.mock.calls[2] as ShowCall)[2].skin).toBe(101);
-      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
       expect(screen.getByRole('radio', { name: 'Federal Police' })).toBeChecked();
     });
 
@@ -223,7 +318,7 @@ describe('ShipHologram', () => {
       shows();
       skinsFor.mockResolvedValue(MEGATHRON_SKINS);
       const { rerender } = render(<ShipHologram typeId={641} name="Megathron" />);
-      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Quafe' }));
       rerender(<ShipHologram typeId={641} name="Megathron" compact />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
@@ -236,8 +331,141 @@ describe('ShipHologram', () => {
       shows();
       skinsFor.mockResolvedValue(MEGATHRON_SKINS);
       render(<ShipHologram typeId={641} name="Megathron" />);
-      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
       expect(screen.getByRole('radio', { name: 'fittings.ring.defaultSkin' })).toBeChecked();
+    });
+
+    it('disables the SKIN list under a Loading… spinner until the picked SKIN is on', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      let worn: () => void = () => undefined;
+      setSkin.mockReturnValue(new Promise<void>((resolve) => (worn = resolve)));
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+      expect(screen.queryByRole('status')).toBeNull();
+      fireEvent.click(screen.getByRole('radio', { name: 'Quafe' }));
+      expect(screen.getByRole('status', { name: 'common.loadingEllipsis' })).toBeInTheDocument();
+      const skinRadios = () =>
+        within(screen.getByRole('radiogroup', { name: 'fittings.ring.shipSkin' })).getAllByRole(
+          'radio'
+        );
+      for (const radio of skinRadios()) expect(radio).toBeDisabled();
+      worn();
+      await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+      for (const radio of skinRadios()) expect(radio).toBeEnabled();
+    });
+
+    it('starts on the ship’s race sky, without showing the nebula first, and on the nebula for a ship with none', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const { rerender } = render(<ShipHologram typeId={587} name="Rifter" />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+      expect((show.mock.calls[0] as ShowCall)[2].background).toBe('minmatar');
+      rerender(<ShipHologram typeId={17480} name="Procurer" />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
+      expect((show.mock.calls[1] as ShowCall)[2].background).toBe('default');
+    });
+
+    it('lists Background above SKIN in the expanded view, and remembers a pick per ship', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(
+        within(await screen.findByRole('dialog', { name: 'Megathron' })).getByRole('button', {
+          name: 'fittings.ring.appearance',
+        })
+      );
+      const groups = screen.getAllByRole('radiogroup');
+      expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+        'fittings.ring.background',
+        'fittings.ring.shipSkin',
+      ]);
+      const labels = within(groups[0]!)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent);
+      expect(labels).toEqual([
+        'fittings.ring.backgrounds.default',
+        'fittings.ring.backgrounds.transparent',
+        'fittings.ring.backgrounds.amarr',
+        'fittings.ring.backgrounds.caldari',
+        'fittings.ring.backgrounds.gallente',
+        'fittings.ring.backgrounds.minmatar',
+        'fittings.ring.backgrounds.jove',
+      ]);
+      expect(
+        screen.getByRole('radio', { name: 'fittings.ring.backgrounds.gallente' })
+      ).toBeChecked();
+      fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.transparent' }));
+      expect(setBackground).toHaveBeenLastCalledWith('transparent');
+      expect(localStorage.getItem('shipBackground.641')).toBe('transparent');
+      fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.gallente' }));
+      expect(localStorage.getItem('shipBackground.641')).toBe('gallente');
+    });
+
+    it('folds Background and SKIN on their own, and keeps them folded for any ship', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      const { rerender } = render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(
+        within(await screen.findByRole('dialog', { name: 'Megathron' })).getByRole('button', {
+          name: 'fittings.ring.appearance',
+        })
+      );
+      const background = screen.getByRole('button', { name: /fittings\.ring\.background/ });
+      expect(background).toHaveAttribute('aria-expanded', 'true');
+      expect(background).toHaveTextContent('fittings.ring.backgrounds.gallente');
+      fireEvent.click(background);
+      expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+      expect(screen.getByRole('radiogroup', { name: 'fittings.ring.shipSkin' })).toBeVisible();
+      expect(localStorage.getItem('shipAppearance.folded.background')).toBe('1');
+      expect(localStorage.getItem('shipAppearance.folded.skin')).toBeNull();
+      rerender(<ShipHologram typeId={24690} name="Hyperion" />);
+      fireEvent.click(
+        within(await screen.findByRole('dialog', { name: 'Hyperion' })).getByRole('button', {
+          name: 'fittings.ring.appearance',
+        })
+      );
+      expect(screen.getByRole('button', { name: /fittings\.ring\.background/ })).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    });
+
+    it('wears the remembered background at once when the ship is shown again', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      localStorage.setItem('shipBackground.641', 'jove');
+      shows();
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+      expect((show.mock.calls[0] as ShowCall)[2].background).toBe('jove');
+    });
+
+    it('says so when the canvas cannot be saved', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      capture.mockRejectedValue(new Error('blank'));
+      render(<ShipHologram typeId={587} name="Rifter" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.savePng' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('fittings.ring.savePngFailed');
+      expect(downloadBlob).not.toHaveBeenCalled();
+    });
+
+    it('saves the canvas as a PNG named for the ship, from the expanded view', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const blob = new Blob(['png']);
+      capture.mockResolvedValue(blob);
+      render(<ShipHologram typeId={587} name="Rifter/Navy" />);
+      expect(screen.queryByRole('button', { name: 'fittings.ring.savePng' })).toBeNull();
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.savePng' }));
+      await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('Rifter Navy.png', blob));
     });
 
     it('draws no picture while it loads, and the canvas appears without gliding', async () => {

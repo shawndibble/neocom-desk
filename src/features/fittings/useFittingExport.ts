@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MARKET_TABS } from '@/app/pageTabs';
 import { tabPath } from '@/lib/pageTabs';
 import { writeToClipboard } from '@/lib/clipboard';
-import { downloadTextFile } from '@/lib/download';
+import { downloadTextFile, safeFileName } from '@/lib/download';
 import type { IndustryFitImportState, MarketAppraiseState } from '@/lib/shortcuts';
 import type { Fitting } from '@/engine/fittings/types';
 import { fittingSharePayload } from '@/engine/fittings/fittingSharePayload';
@@ -158,7 +158,7 @@ export function useFittingExport(fitting: Fitting, cloneImplants: readonly numbe
     try {
       const text = await exportFitting('eveXml', fitting);
       if (text === null) return;
-      const filename = `${fitting.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'fitting'}.xml`;
+      const filename = `${safeFileName(fitting.name, 'fitting')}.xml`;
       downloadTextFile(filename, text, 'application/xml;charset=utf-8');
       setNotice(t('fittings.export.downloaded.eveXml'));
     } catch {

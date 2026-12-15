@@ -8,6 +8,10 @@ export function downloadTextFile(
   downloadBlob(filename, new Blob([text], { type: mimeType }));
 }
 
+export function safeFileName(name: string, fallback: string): string {
+  return name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || fallback;
+}
+
 export function downloadBlob(filename: string, blob: Blob): void {
   reportUsage('file_downloaded', { extension: filename.split('.').pop()?.toLowerCase() ?? '' });
   const url = URL.createObjectURL(blob);
