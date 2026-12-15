@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bakeFittingSlots } from './fittingSlots.mjs';
+import { bakeFittingSlots, unslottedMarketModules } from './fittingSlots.mjs';
 
 const MODULE_GROUP = 1;
 const DRONE_GROUP = 2;
@@ -37,5 +37,23 @@ describe('bakeFittingSlots', () => {
       categories
     );
     expect(baked).toEqual({});
+  });
+});
+
+describe('unslottedMarketModules', () => {
+  it('names each market module or subsystem that got no slot', () => {
+    const groupCategories = { 1: 7, 2: 32, 3: 8 };
+    const types = {
+      1: { groupID: 1, name: 'Fitted module' },
+      2: { groupID: 1, name: 'Lost module' },
+      3: { groupID: 2, name: 'Lost subsystem' },
+      4: { groupID: 3, name: 'Charge' },
+      5: { groupID: 1, name: 'Off the market' },
+    };
+    const market = [1, 2, 3, 4].map((typeId) => ({ typeId }));
+    expect(unslottedMarketModules(market, types, { 1: 'low' }, groupCategories)).toEqual([
+      'Lost module',
+      'Lost subsystem',
+    ]);
   });
 });

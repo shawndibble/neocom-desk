@@ -1,4 +1,4 @@
-import { DRONE_CATEGORY_ID } from './bakeConstants.mjs';
+import { DRONE_CATEGORY_ID, MODULE_CATEGORY_ID, SUBSYSTEM_CATEGORY_ID } from './bakeConstants.mjs';
 
 const SLOT_BY_EFFECT_ID = {
   11: 'low',
@@ -19,4 +19,15 @@ export function bakeFittingSlots(typeMap, typeDogma, groupCategories) {
     if (groupCategories[groupID] === DRONE_CATEGORY_ID) slots[typeId] = 'drone';
   }
   return slots;
+}
+
+export function unslottedMarketModules(marketTypes, typeMap, slots, groupCategories) {
+  return marketTypes
+    .filter(({ typeId }) => {
+      const category = groupCategories[typeMap[typeId]?.groupID];
+      return (
+        (category === MODULE_CATEGORY_ID || category === SUBSYSTEM_CATEGORY_ID) && !slots[typeId]
+      );
+    })
+    .map(({ typeId }) => typeMap[typeId].name);
 }

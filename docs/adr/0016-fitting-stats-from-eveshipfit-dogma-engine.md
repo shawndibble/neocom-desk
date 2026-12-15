@@ -39,7 +39,7 @@ fills in the missing modifiers and derived attributes such as align time.
   cache bucket name carries both versions, so a bump makes every pilot fetch
   the new files. The engine runs without the data package's `texts.dat`, so the
   app does not serve it.
-- The engine takes everything a Fitting carries: modules with offline, online, active and overload state, loaded charges, drones, fighters, cargo, **implants and boosters** (as slots, with booster side effects), mutated modules, a skills map, and a damage profile. Checked against the v13.0.1 typings; through v15.0.0 the only input change is the `quantity` on incoming projected effects.
+- The engine takes everything a Fitting carries: modules with offline, online, active and overload state, loaded charges, drones, fighters, cargo, **implants and boosters** (as slots, with booster side effects), mutated modules, a skills map, and a damage profile. Checked against the v13.0.1 typings; through v15.0.0 the only input change is the `quantity` on incoming projected effects, and v16.0.0 renames the environment's `reactive_armor` to `reactive_hardener`.
 - The engine is reached only through one seam module that takes a Fitting
   plus a skills/implants profile and returns stats. Nothing else imports it,
   so it could be swapped out.

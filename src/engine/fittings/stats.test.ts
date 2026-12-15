@@ -315,14 +315,14 @@ describe('extractModuleResult', () => {
     });
   });
 
-  it('leaves adaptedHardener off a Reactive Armor Hardener that is not running', () => {
+  it('leaves adaptedHardener off a reactive hardener that is not running', () => {
     const attributes = new Map([[ITEM_DOGMA_ATTRIBUTE.resistanceShiftAmount, { value: 6 }]]);
     expect(
       extractModuleResult({ attributes, state: 'online', max_state: 'overload' })
     ).not.toHaveProperty('adaptedHardener');
   });
 
-  it('leaves adaptedHardener off a module that is not a Reactive Armor Hardener', () => {
+  it('leaves adaptedHardener off a module that is not a reactive hardener', () => {
     const attributes = new Map([[DOGMA_ATTRIBUTE.armorEmResonance, { value: 0.85 }]]);
     expect(
       extractModuleResult({ attributes, state: 'active', max_state: 'active' })

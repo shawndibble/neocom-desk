@@ -30,7 +30,7 @@ import { bakeCertificates } from './lib/certificates.mjs';
 import { bakeCertifiedPlans, factionNames, parseJsonl } from './lib/certifiedPlans.mjs';
 import { USER_AGENT as ESI_USER_AGENT } from './lib/constants.mjs';
 import { bakeCharacterTitles } from './lib/characterTitles.mjs';
-import { bakeFittingSlots } from './lib/fittingSlots.mjs';
+import { bakeFittingSlots, unslottedMarketModules } from './lib/fittingSlots.mjs';
 import { bakeGroupNames } from './lib/groupNames.mjs';
 import { bakeShipFlight, bakeShipMass, bakeWormholeMass } from './lib/jumpMass.mjs';
 import { bakeMilitaryCampaigns } from './lib/militaryCampaigns.mjs';
@@ -238,9 +238,10 @@ async function main() {
 
   const fittingSlots = bakeFittingSlots(typeMap, typeDogma, groupCategories);
   const slotCount = Object.keys(fittingSlots).length;
-  if (slotCount < 3000 || slotCount > 10000 || fittingSlots[98817] !== 'medium') {
+  const unslotted = unslottedMarketModules(marketTypes, typeMap, fittingSlots, groupCategories);
+  if (slotCount < 3000 || slotCount > 10000 || unslotted.length > 0) {
     throw new Error(
-      `fittingSlots.json looks wrong: ${slotCount} slotted types, True Sansha Reactive Shield Hardener in ${fittingSlots[98817]}`
+      `fittingSlots.json looks wrong: ${slotCount} slotted types, market modules with no slot: ${unslotted.join(', ') || 'none'}`
     );
   }
 

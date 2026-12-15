@@ -540,6 +540,7 @@ describe('dogma engine integration (real WASM + real pinned SDE)', () => {
     expect(stats.shield.ehp).toBeCloseTo(514.29, 1);
     expect(stats.armor.ehp).toBeCloseTo(3234.13, 1);
     expect(stats.hull.ehp).toBeCloseTo(870.65, 1);
+    expect(rah.adaptedHardener?.layer).toBe('armor');
     expect(rah.adaptedHardener?.resonances.emResonance).toBeCloseTo(0.4, 4);
     expect(rah.adaptedHardener?.resonances.thermalResonance).toBeCloseTo(1, 4);
     expect(extractModuleResult(calculation.items[1])).not.toHaveProperty('adaptedHardener');

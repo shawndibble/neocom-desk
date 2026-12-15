@@ -70,31 +70,12 @@ function defenseLayers(
   return {
     shield: layerDefense(
       shipAttributes,
+      'shield',
       DOGMA_ATTRIBUTE.shieldCapacity,
-      DOGMA_ATTRIBUTE.shieldEhp,
-      DOGMA_ATTRIBUTE.shieldEmResonance,
-      DOGMA_ATTRIBUTE.shieldThermalResonance,
-      DOGMA_ATTRIBUTE.shieldKineticResonance,
-      DOGMA_ATTRIBUTE.shieldExplosiveResonance
+      DOGMA_ATTRIBUTE.shieldEhp
     ),
-    armor: layerDefense(
-      shipAttributes,
-      DOGMA_ATTRIBUTE.armorHp,
-      DOGMA_ATTRIBUTE.armorEhp,
-      DOGMA_ATTRIBUTE.armorEmResonance,
-      DOGMA_ATTRIBUTE.armorThermalResonance,
-      DOGMA_ATTRIBUTE.armorKineticResonance,
-      DOGMA_ATTRIBUTE.armorExplosiveResonance
-    ),
-    hull: layerDefense(
-      shipAttributes,
-      DOGMA_ATTRIBUTE.hullHp,
-      DOGMA_ATTRIBUTE.hullEhp,
-      DOGMA_ATTRIBUTE.hullEmResonance,
-      DOGMA_ATTRIBUTE.hullThermalResonance,
-      DOGMA_ATTRIBUTE.hullKineticResonance,
-      DOGMA_ATTRIBUTE.hullExplosiveResonance
-    ),
+    armor: layerDefense(shipAttributes, 'armor', DOGMA_ATTRIBUTE.armorHp, DOGMA_ATTRIBUTE.armorEhp),
+    hull: layerDefense(shipAttributes, 'hull', DOGMA_ATTRIBUTE.hullHp, DOGMA_ATTRIBUTE.hullEhp),
   };
 }
 
@@ -141,34 +122,50 @@ function localRepair(shipAttributes: AttributeMap): LocalRepair {
   };
 }
 
+const LAYER_RESONANCE_ATTRIBUTES = {
+  shield: [
+    DOGMA_ATTRIBUTE.shieldEmResonance,
+    DOGMA_ATTRIBUTE.shieldThermalResonance,
+    DOGMA_ATTRIBUTE.shieldKineticResonance,
+    DOGMA_ATTRIBUTE.shieldExplosiveResonance,
+  ],
+  armor: [
+    DOGMA_ATTRIBUTE.armorEmResonance,
+    DOGMA_ATTRIBUTE.armorThermalResonance,
+    DOGMA_ATTRIBUTE.armorKineticResonance,
+    DOGMA_ATTRIBUTE.armorExplosiveResonance,
+  ],
+  hull: [
+    DOGMA_ATTRIBUTE.hullEmResonance,
+    DOGMA_ATTRIBUTE.hullThermalResonance,
+    DOGMA_ATTRIBUTE.hullKineticResonance,
+    DOGMA_ATTRIBUTE.hullExplosiveResonance,
+  ],
+} as const;
+
 function resonances(
   attributes: AttributeMap,
-  emAttr: number,
-  thermalAttr: number,
-  kineticAttr: number,
-  explosiveAttr: number
+  layer: keyof typeof LAYER_RESONANCE_ATTRIBUTES
 ): Resonances {
+  const [em, thermal, kinetic, explosive] = LAYER_RESONANCE_ATTRIBUTES[layer];
   return {
-    emResonance: readAttribute(attributes, emAttr),
-    thermalResonance: readAttribute(attributes, thermalAttr),
-    kineticResonance: readAttribute(attributes, kineticAttr),
-    explosiveResonance: readAttribute(attributes, explosiveAttr),
+    emResonance: readAttribute(attributes, em),
+    thermalResonance: readAttribute(attributes, thermal),
+    kineticResonance: readAttribute(attributes, kinetic),
+    explosiveResonance: readAttribute(attributes, explosive),
   };
 }
 
 function layerDefense(
   shipAttributes: AttributeMap,
+  layer: keyof typeof LAYER_RESONANCE_ATTRIBUTES,
   hpAttr: number,
-  ehpAttr: number,
-  emAttr: number,
-  thermalAttr: number,
-  kineticAttr: number,
-  explosiveAttr: number
+  ehpAttr: number
 ): LayerDefense {
   return {
     hp: readAttribute(shipAttributes, hpAttr),
     ehp: readAttribute(shipAttributes, ehpAttr),
-    ...resonances(shipAttributes, emAttr, thermalAttr, kineticAttr, explosiveAttr),
+    ...resonances(shipAttributes, layer),
   };
 }
 
@@ -347,27 +344,9 @@ function chargeGroupIds(attributes: AttributeMap): number[] {
 }
 
 function adaptedHardener(attributes: AttributeMap): AdaptedHardener {
-  return attributes.get(DOGMA_ATTRIBUTE.shieldEmResonance) !== undefined
-    ? {
-        layer: 'shield',
-        resonances: resonances(
-          attributes,
-          DOGMA_ATTRIBUTE.shieldEmResonance,
-          DOGMA_ATTRIBUTE.shieldThermalResonance,
-          DOGMA_ATTRIBUTE.shieldKineticResonance,
-          DOGMA_ATTRIBUTE.shieldExplosiveResonance
-        ),
-      }
-    : {
-        layer: 'armor',
-        resonances: resonances(
-          attributes,
-          DOGMA_ATTRIBUTE.armorEmResonance,
-          DOGMA_ATTRIBUTE.armorThermalResonance,
-          DOGMA_ATTRIBUTE.armorKineticResonance,
-          DOGMA_ATTRIBUTE.armorExplosiveResonance
-        ),
-      };
+  const layer =
+    attributes.get(DOGMA_ATTRIBUTE.shieldEmResonance) === undefined ? 'armor' : 'shield';
+  return { layer, resonances: resonances(attributes, layer) };
 }
 
 export function extractModuleResult(result: ModuleCalculationResult): FittingModuleResult {
