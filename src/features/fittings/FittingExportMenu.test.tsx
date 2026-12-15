@@ -28,7 +28,10 @@ vi.mock('@/app/syncStatus', async (importOriginal) => ({
 }));
 
 const download = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/download', () => ({ downloadTextFile: download }));
+vi.mock('@/lib/download', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/download')>()),
+  downloadTextFile: download,
+}));
 
 const NAMES: Record<number, string> = {
   587: 'Rifter',
