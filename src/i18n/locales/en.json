@@ -472,6 +472,7 @@
         "jove": "Jove"
       },
       "savePng": "Save as PNG",
+      "savePngFailed": "Couldn't save the image. Try again.",
       "defaultSkin": "Default",
       "resizeSkins": "Resize the SKIN list",
       "slotFitted": "{{rack}} {{index}}: {{name}}, {{state}}",

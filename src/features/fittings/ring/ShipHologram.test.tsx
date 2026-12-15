@@ -18,7 +18,10 @@ const skinsFor = vi.fn(() => Promise.resolve<SkinChoice[]>([]));
 vi.mock('./hologramRuntime', () => ({
   loadHologram: () => Promise.resolve({ show, hasWarp, skinsFor }),
 }));
-vi.mock('@/lib/download', () => ({ downloadBlob: (...args: unknown[]) => downloadBlob(...args) }));
+vi.mock('@/lib/download', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/download')>()),
+  downloadBlob: (...args: unknown[]) => downloadBlob(...args),
+}));
 vi.mock('@/sde/loadSde', () => ({
   loadShipTree: () =>
     Promise.resolve({
@@ -327,7 +330,7 @@ describe('ShipHologram', () => {
       expect(setBackground).toHaveBeenLastCalledWith('transparent');
       expect(localStorage.getItem('shipBackground.641')).toBe('transparent');
       fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.gallente' }));
-      expect(localStorage.getItem('shipBackground.641')).toBeNull();
+      expect(localStorage.getItem('shipBackground.641')).toBe('gallente');
     });
 
     it('wears the remembered background at once when the ship is shown again', async () => {
@@ -339,16 +342,27 @@ describe('ShipHologram', () => {
       expect((show.mock.calls[0] as ShowCall)[2].background).toBe('jove');
     });
 
+    it('says so when the canvas cannot be saved', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      capture.mockRejectedValue(new Error('blank'));
+      render(<ShipHologram typeId={587} name="Rifter" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.savePng' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('fittings.ring.savePngFailed');
+      expect(downloadBlob).not.toHaveBeenCalled();
+    });
+
     it('saves the canvas as a PNG named for the ship, from the expanded view', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
       const blob = new Blob(['png']);
       capture.mockResolvedValue(blob);
-      render(<ShipHologram typeId={587} name="Rifter / Navy" />);
+      render(<ShipHologram typeId={587} name="Rifter/Navy" />);
       expect(screen.queryByRole('button', { name: 'fittings.ring.savePng' })).toBeNull();
       fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
       fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.savePng' }));
-      await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('Rifter  Navy.png', blob));
+      await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('Rifter Navy.png', blob));
     });
 
     it('draws no picture while it loads, and the canvas appears without gliding', async () => {

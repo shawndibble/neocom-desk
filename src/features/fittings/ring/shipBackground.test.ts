@@ -21,6 +21,7 @@ describe('factionBackground', () => {
 
   it('leaves a ship with no race sky on the nebula', () => {
     expect(factionBackground(500014)).toBe('default');
+    expect(factionBackground(500018)).toBe('default');
     expect(factionBackground(500026)).toBe('default');
     expect(factionBackground(undefined)).toBe('default');
   });
@@ -28,19 +29,13 @@ describe('factionBackground', () => {
 
 describe('saved background', () => {
   it('remembers a pick per ship', () => {
-    saveBackground(587, 'transparent', 'minmatar');
+    saveBackground(587, 'transparent');
     expect(readBackground(587)).toBe('transparent');
     expect(readBackground(588)).toBeNull();
   });
 
-  it('forgets a pick that is the ship’s own default, so the default can change later', () => {
-    saveBackground(587, 'transparent', 'minmatar');
-    saveBackground(587, 'minmatar', 'minmatar');
-    expect(readBackground(587)).toBeNull();
-  });
-
-  it('keeps the nebula as a pick for a ship whose default is a sky', () => {
-    saveBackground(587, 'default', 'minmatar');
+  it('keeps the nebula as a pick, which differs from having no pick', () => {
+    saveBackground(587, 'default');
     expect(readBackground(587)).toBe('default');
   });
 

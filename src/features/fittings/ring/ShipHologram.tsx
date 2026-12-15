@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Modal } from '@/components/ui';
 import { Download, Fullscreen, ShipSkin, Warp } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
-import { downloadBlob } from '@/lib/download';
-import { useAsyncLoad } from '@/lib/useAsyncLoad';
-import { loadShipTree } from '@/sde/loadSde';
+import { downloadBlob, safeFileName } from '@/lib/download';
+import { OutcomeNote } from '@/components/OutcomeNote';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { readLocal, removeLocal, writeLocal } from '@/lib/safeLocalStorage';
 import type { ShipView, SkinChoice } from '@neocomdesk/eve-ship-hologram';
@@ -15,12 +14,7 @@ import type { FittingModule } from '@/engine/fittings/types';
 import { MAX_SLOTS_PER_CATEGORY } from '@/engine/fittings/fittingShare';
 import { ShipRender } from './Readout';
 import { ShipAppearancePanel } from './ShipAppearancePanel';
-import {
-  factionBackground,
-  readBackground,
-  saveBackground,
-  type ShipBackground,
-} from './shipBackground';
+import { useShipBackground } from './useShipBackground';
 
 type Status = 'loading' | 'shown' | 'failed';
 
@@ -83,19 +77,8 @@ export function ShipHologram({
   const [skinOpen, setSkinOpen] = useState(false);
   const [wearing, setWearing] = useState(false);
   const wearRequest = useRef(0);
-  const shipTree = useAsyncLoad(loadShipTree);
-  const factionId = useMemo(
-    () => shipTree.data?.ships.find((ship) => ship.typeID === typeId)?.factionID,
-    [shipTree.data, typeId]
-  );
-  const factionDefault = factionBackground(factionId);
-  const [pickedBackground, setPickedBackground] = useState<{
-    typeId: number;
-    background: ShipBackground;
-  } | null>(null);
-  const background: ShipBackground =
-    (pickedBackground?.typeId === typeId ? pickedBackground.background : readBackground(typeId)) ??
-    factionDefault;
+  const { background, pick: pickBackground } = useShipBackground(typeId);
+  const [pngFailed, setPngFailed] = useState(false);
   const backgroundNow = useRef(background);
   const warpNow = useRef(warp);
   const reducedMotion = usePrefersReducedMotion();
@@ -266,16 +249,12 @@ export function ShipHologram({
     });
   };
 
-  const pickBackground = (next: ShipBackground) => {
-    setPickedBackground({ typeId, background: next });
-    saveBackground(typeId, next, factionDefault);
-  };
-
   const savePng = () => {
+    setPngFailed(false);
     shownShip.current
       ?.capture()
-      .then((blob) => downloadBlob(`${name.replace(/[\\/:*?"<>|]/g, '')}.png`, blob))
-      .catch(() => undefined);
+      .then((blob) => downloadBlob(`${safeFileName(name, 'ship')}.png`, blob))
+      .catch(() => setPngFailed(true));
   };
 
   if (unavailable) return <ShipRender typeId={typeId} />;
@@ -363,6 +342,13 @@ export function ShipHologram({
       >
         <div className="group absolute inset-0">
           <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
+          {pngFailed && (
+            <OutcomeNote
+              outcome={{ tone: 'alert', text: t('fittings.ring.savePngFailed') }}
+              as="p"
+              className="absolute left-3 top-3 rounded-xs bg-bg/70 px-2 py-1"
+            />
+          )}
           <div
             className={cx(
               'absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2',
