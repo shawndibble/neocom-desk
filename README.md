@@ -6,6 +6,8 @@ a market browser, planetary industry, corp tools, and notifications.
 
 Live: https://neocomdesk.com
 
+Privacy: [privacy policy](public/privacy.html), [how to delete your data](public/delete-data.html).
+
 ## Features
 
 - **Characters** — EVE SSO (PKCE) sign-in, many characters side by side,
@@ -44,14 +46,20 @@ Live: https://neocomdesk.com
   customs rate, margin and CPU/powergrid footprint), and an advisor.
 - **Character data views** — wallet and loyalty store, assets, mail,
   calendar, contracts, and contacts, cached locally and viewable offline once loaded.
-  Read-only except replying to/forwarding mail, marking mail read, and
-  calendar RSVPs.
+  Read-only except the actions you take yourself: sending, deleting and
+  marking mail, calendar RSVPs, saving a fitting to the game, setting
+  autopilot waypoints and opening in-game windows.
 - **Corp tools** — role-gated ops board (structures, moon extractions),
   vitals, member roster, corp assets and wallet, for characters holding the
   relevant in-game roles.
 - **Notifications** — in-app feed plus scheduled/foreground-polled alerts
   for skill training, industry jobs, planetary extraction, mail, market
   orders, contracts, wallet changes, and calendar events.
+- **Fitting Ring** — a turnable 3D ship at the centre of a fit's slots, drawn
+  from CCP's own hull files, with fitted turrets and CCP SKINs.
+- **Communities, SRP and Corp Tax Book** — opt-in sharing of blueprints,
+  Fittings, Requests and Pledges, ship replacement claims, vetting reports
+  and a moon mining tax book for corporations.
 - **PWA** — installable to home screen/desktop, with an update prompt and a
   one-time install call-to-action. Character data and skill plans work
   offline; market, killboard, and first-time large data
@@ -60,15 +68,19 @@ Live: https://neocomdesk.com
 ## Architecture
 
 - Static browser SPA (React 19 + TypeScript + Vite), hosted on GitHub Pages
-  (production) and Cloudflare Pages (the `develop` preview) — no app server.
-- EVE SSO with PKCE straight from the browser. Refresh tokens never leave
-  the device (stored in Dexie only).
+  (production) and Cloudflare Pages (the `develop` preview) — no app server
+  of its own; the Firebase Cloud Functions below are the only backend.
+- EVE SSO with PKCE straight from the browser. Refresh tokens stay on the
+  device (stored in Dexie only), except the opt-in narrow grants listed in
+  `CLAUDE.md` (Alerts when closed, Corp Tax Book sync and a moon owner's
+  grant), which the server holds encrypted.
 - Local-first: all API-derived data (skills, wallet, assets, mail, ...) is
   cached in IndexedDB (Dexie) per device, never synced. Editable data
   (Skill Plans, Build Plans, synced settings) is created in-app and synced
-  cross-device through Firebase (Firestore + one Cloud Function) at
-  free-tier scale — Firebase exists only for this sync path and never sees
-  EVE tokens beyond one short-lived access token per sign-in.
+  cross-device through Firebase (Firestore + Cloud Functions) at
+  free-tier scale. Firebase also holds the opt-in shared features (Communities,
+  SRP, Corp Tax Book, push alerts); it never sees an EVE refresh token apart
+  from those grants, and otherwise only short-lived access tokens.
 - Market prices from Fuzzwork aggregates, with ESI as fallback. The
   item/skill/blueprint catalog (SDE) is snapshotted at build time into
   slim JSON (`npm run sde:build`) — no SDE calls at runtime.
@@ -271,3 +283,11 @@ secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` for the functions
 (`firebase functions:secrets:set`) and as GitHub repository secrets alongside
 `R2_ENDPOINT` and `R2_BUCKET`, which the scheduled `public-data-*.yml`
 workflows use. Design notes are in `docs/adr/0019-contract-snapshots-served-from-r2-not-firestore.md`.
+
+## License and credits
+
+The code is MIT ([LICENSE](LICENSE)). EVE Online, the EVE logo and all game
+data and art are CCP hf.'s: game data is used under CCP's Developer License
+Agreement, and the ship art under its Content Creation Terms. Neocom Desk is
+independent and not endorsed by CCP. Credits for data, icons and the 3D ship
+viewer are in [public/data-credit.html](public/data-credit.html).
