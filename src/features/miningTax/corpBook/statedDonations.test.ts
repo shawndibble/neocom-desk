@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import { statedDonationsOf } from './corpBookView';
 import { corpPayeeId } from './corpRows';
@@ -40,6 +40,12 @@ describe('statedDonationsOf', () => {
     expect(statedDonationsOf([link({ updatedAt: recordedAt })], 5)[0]?.date).toBe(
       new Date(2026, 10, 20, 23, 59, 59).toISOString()
     );
+  });
+
+  it('reads the paid day in local time', () => {
+    vi.stubEnv('TZ', 'America/Chicago');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    expect(statedDonationsOf([link()], 5)[0]?.date).toBe('2026-11-21T05:59:59.000Z');
   });
 
   it("ignores another corporation's, a wallet link, and one with no paying Character", () => {
