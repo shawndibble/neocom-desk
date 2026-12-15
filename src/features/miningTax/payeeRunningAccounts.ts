@@ -181,6 +181,7 @@ export function linkOf(record: MiningTaxPaymentLinkRecord): PayeePaymentLink {
     paidOn: record.paidOn,
     source: record.source,
     characterId: record.characterId,
+    updatedAt: record.updatedAt,
     ...(record.refs ? { refs: record.refs } : {}),
   };
 }

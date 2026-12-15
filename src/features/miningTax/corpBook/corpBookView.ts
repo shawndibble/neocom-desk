@@ -48,6 +48,10 @@ export interface CorpClaim {
   payment: ClaimablePayment;
 }
 
+function statedSentAt({ paidOn, updatedAt = Infinity }: PayeePaymentLink): string {
+  return new Date(Math.min(Date.parse(`${paidOn}T23:59:59`), updatedAt)).toISOString();
+}
+
 export function statedDonationsOf(
   links: readonly PayeePaymentLink[],
   corporationId: number
@@ -59,7 +63,7 @@ export function statedDonationsOf(
             characterId: l.characterId,
             counterpartyId: corporationId,
             amount: l.amount,
-            date: `${l.paidOn}T23:59:59.000Z`,
+            date: statedSentAt(l),
             method: 'donation',
             stated: true as const,
           },

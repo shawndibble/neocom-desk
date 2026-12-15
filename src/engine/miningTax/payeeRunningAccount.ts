@@ -20,6 +20,7 @@ export interface PayeePaymentLink {
   source: 'auto' | 'manual';
   characterId?: number;
   refs?: readonly PayeePaymentRef[];
+  updatedAt?: number;
 }
 
 export function paymentLinkKey(link: Pick<PayeePaymentLink, 'kind' | 'refId'>): string {
