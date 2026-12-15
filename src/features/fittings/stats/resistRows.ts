@@ -1,5 +1,5 @@
 import { resistPct, unheatedIfChanged } from '@/engine/fittings/stats';
-import type { FittingStats } from '@/engine/fittings/types';
+import type { AdaptedHardener, FittingStats } from '@/engine/fittings/types';
 import type { ResistRow } from './ResistTable';
 import { RESIST_TYPES, RESONANCE_KEY, formatEhp } from './resistFormat';
 import { fmt0 } from './fixedFormat';
@@ -7,7 +7,7 @@ import type { Translate } from '@/lib/translate';
 
 export function resistRows(
   s: FittingStats,
-  adaptedHardeners: readonly ResistRow['resonances'][],
+  adaptedHardeners: readonly AdaptedHardener[],
   profileName: string,
   t: Translate
 ): ResistRow[] {
@@ -34,10 +34,10 @@ export function resistRows(
       unheated,
     });
   }
-  adaptedHardeners.forEach((resonances, index) =>
+  adaptedHardeners.forEach(({ layer, resonances }, index) =>
     rows.push({
-      key: `rah-${index}`,
-      label: t('fittings.stats.rahRow'),
+      key: `hardener-${index}`,
+      label: t(layer === 'shield' ? 'fittings.stats.rshRow' : 'fittings.stats.rahRow'),
       sub: profileName,
       resonances,
       tone: 'note',

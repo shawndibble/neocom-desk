@@ -282,27 +282,51 @@ describe('extractModuleResult', () => {
       [DOGMA_ATTRIBUTE.armorExplosiveResonance, { value: 1 }],
     ]);
     expect(
-      extractModuleResult({ attributes, state: 'active', max_state: 'overload' }).adaptedResonances
+      extractModuleResult({ attributes, state: 'active', max_state: 'overload' }).adaptedHardener
     ).toEqual({
-      emResonance: 0.4,
-      thermalResonance: 1,
-      kineticResonance: 1,
-      explosiveResonance: 1,
+      layer: 'armor',
+      resonances: {
+        emResonance: 0.4,
+        thermalResonance: 1,
+        kineticResonance: 1,
+        explosiveResonance: 1,
+      },
     });
   });
 
-  it('leaves adaptedResonances off a Reactive Armor Hardener that is not running', () => {
+  it("reads a Reactive Shield Hardener's adapted resonances off the shield", () => {
+    const attributes = new Map([
+      [ITEM_DOGMA_ATTRIBUTE.resistanceShiftAmount, { value: 6 }],
+      [DOGMA_ATTRIBUTE.shieldEmResonance, { value: 0.4 }],
+      [DOGMA_ATTRIBUTE.shieldThermalResonance, { value: 1 }],
+      [DOGMA_ATTRIBUTE.shieldKineticResonance, { value: 1 }],
+      [DOGMA_ATTRIBUTE.shieldExplosiveResonance, { value: 1 }],
+    ]);
+    expect(
+      extractModuleResult({ attributes, state: 'active', max_state: 'overload' }).adaptedHardener
+    ).toEqual({
+      layer: 'shield',
+      resonances: {
+        emResonance: 0.4,
+        thermalResonance: 1,
+        kineticResonance: 1,
+        explosiveResonance: 1,
+      },
+    });
+  });
+
+  it('leaves adaptedHardener off a reactive hardener that is not running', () => {
     const attributes = new Map([[ITEM_DOGMA_ATTRIBUTE.resistanceShiftAmount, { value: 6 }]]);
     expect(
       extractModuleResult({ attributes, state: 'online', max_state: 'overload' })
-    ).not.toHaveProperty('adaptedResonances');
+    ).not.toHaveProperty('adaptedHardener');
   });
 
-  it('leaves adaptedResonances off a module that is not a Reactive Armor Hardener', () => {
+  it('leaves adaptedHardener off a module that is not a reactive hardener', () => {
     const attributes = new Map([[DOGMA_ATTRIBUTE.armorEmResonance, { value: 0.85 }]]);
     expect(
       extractModuleResult({ attributes, state: 'active', max_state: 'active' })
-    ).not.toHaveProperty('adaptedResonances');
+    ).not.toHaveProperty('adaptedHardener');
   });
 
   it('gives a module that takes no charge an empty charge group list', () => {

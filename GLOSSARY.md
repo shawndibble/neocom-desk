@@ -412,7 +412,7 @@ here — they go one per file in `docs/context/decisions/`.
   pilot can set to require from anyone outside their contact list who mails
   them. This app does not read, display, or pay it; a rejected send surfaces
   ESI's own error text and points the pilot at the in-game client.
-- **Damage Profile**: The mix of EM, Thermal, Kinetic and Explosive damage a **Fitting**'s tank is measured against — uniform, one pure type, a common NPC faction's average, or one the pilot defines. Changes EHP, never raw HP or resists, except that a running Reactive Armor Hardener adapts its own resists to it. Distinct from a **Target Profile**, which is about what the Fitting shoots at.
+- **Damage Profile**: The mix of EM, Thermal, Kinetic and Explosive damage a **Fitting**'s tank is measured against — uniform, one pure type, a common NPC faction's average, or one the pilot defines. Changes EHP, never raw HP or resists, except that a running Reactive Armor or Shield Hardener adapts its own resists to it. Distinct from a **Target Profile**, which is about what the Fitting shoots at.
 - **Danger banner**: The red strip under the Overview's sub-nav while an
   unacknowledged danger **Alert** exists (a structure under attack, a Corp
   kick). Acknowledging it dismisses the whole danger type. Nothing else raises

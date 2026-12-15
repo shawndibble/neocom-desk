@@ -217,7 +217,8 @@ export interface ItemRuleBreak {
     | 'not_an_implant'
     | 'not_a_hull'
     | 'not_a_mode'
-    | 'not_a_skill';
+    | 'not_a_skill'
+    | 'no_pilot';
   typeId: number | null;
 }
 
@@ -344,11 +345,16 @@ export interface OverheatedStats {
   hull: LayerDefense;
 }
 
+export interface AdaptedHardener {
+  layer: 'shield' | 'armor';
+  resonances: Resonances;
+}
+
 export interface FittingModuleResult {
   state: FittingItemState;
   maxState: FittingItemState;
   chargeGroupIds: number[];
-  adaptedResonances?: Resonances;
+  adaptedHardener?: AdaptedHardener;
 }
 
 export const DOGMA_ATTRIBUTE = {
