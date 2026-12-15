@@ -492,11 +492,14 @@ describe('FittingStatsSections — Defense', () => {
             state: 'active',
             maxState: 'overload',
             chargeGroupIds: [],
-            adaptedResonances: {
-              emResonance: 1,
-              thermalResonance: 0.7,
-              kineticResonance: 0.5,
-              explosiveResonance: 1,
+            adaptedHardener: {
+              layer: 'armor',
+              resonances: {
+                emResonance: 1,
+                thermalResonance: 0.7,
+                kineticResonance: 0.5,
+                explosiveResonance: 1,
+              },
             },
           },
         ],
@@ -510,6 +513,37 @@ describe('FittingStatsSections — Defense', () => {
     expect(
       screen.getByText('Includes the Reactive Armor Hardener, adapted to Guristas.')
     ).toBeInTheDocument();
+  });
+
+  it('names the shield when a Reactive Shield Hardener is the one adapting', () => {
+    renderSections(
+      stats({
+        modules: [
+          {
+            state: 'active',
+            maxState: 'overload',
+            chargeGroupIds: [],
+            adaptedHardener: {
+              layer: 'shield',
+              resonances: {
+                emResonance: 1,
+                thermalResonance: 0.7,
+                kineticResonance: 0.5,
+                explosiveResonance: 1,
+              },
+            },
+          },
+        ],
+      }),
+      damageProfiles()
+    );
+
+    const row = within(screen.getByRole('row', { name: /^Reactive Shield Hardener/ }));
+    expect(row.getByText('30%')).toBeInTheDocument();
+    expect(
+      screen.getByText('Includes the Reactive Shield Hardener, adapted to Guristas.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Reactive Armor Hardener/)).not.toBeInTheDocument();
   });
 
   it('adds no RAH label when none is fitted', () => {

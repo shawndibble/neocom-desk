@@ -30,9 +30,10 @@ fills in the missing modifiers and derived attributes such as align time.
   runtime-cached so fitting works offline afterwards, and neither is
   precached with the app shell.
 - Both versions are pinned together and bumped when a game patch changes
-  dogma. Pinned now: `@eveshipfit/dogma-engine` 15.0.0 with `@eveshipfit/sde`
-  14.3693310.0, game build 3693310 (the Fractured Skies bump: the old pair
-  knew none of its hulls or synchronizer rigs). From engine 14 a stack of
+  dogma. Pinned now: `@eveshipfit/dogma-engine` 16.0.0 with `@eveshipfit/sde`
+  14.3820848.2, game build 3820848 (the old pair knew none of the Cryonic
+  modules or the newest True Sansha ones, and could not adapt a Reactive
+  Shield Hardener). From engine 14 a stack of
   drones projects as one effect with a `quantity`, which `ProjectedEffects`
   carries through and `withIncoming` hands back. The
   cache bucket name carries both versions, so a bump makes every pilot fetch
@@ -65,8 +66,8 @@ fills in the missing modifiers and derived attributes such as align time.
   are MIT.
 - A first open on mobile data costs roughly 10 MB.
 - Our stats inherit the engine's limits. It has no heat or burnout model,
-  only the overload bonus. It can adapt the Reactive Armor Hardener to a
-  chosen damage profile.
+  only the overload bonus. It can adapt the Reactive Armor and Shield
+  Hardeners to a chosen damage profile.
   Anything shown beyond what it computes is our own addition and is labelled.
 - Items newer than the pinned data won't resolve until the next bump. A
   Fitting carrying one shows the item as unknown instead of failing.

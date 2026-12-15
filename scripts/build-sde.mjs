@@ -30,6 +30,7 @@ import { bakeCertificates } from './lib/certificates.mjs';
 import { bakeCertifiedPlans, factionNames, parseJsonl } from './lib/certifiedPlans.mjs';
 import { USER_AGENT as ESI_USER_AGENT } from './lib/constants.mjs';
 import { bakeCharacterTitles } from './lib/characterTitles.mjs';
+import { bakeFittingSlots } from './lib/fittingSlots.mjs';
 import { bakeGroupNames } from './lib/groupNames.mjs';
 import { bakeShipFlight, bakeShipMass, bakeWormholeMass } from './lib/jumpMass.mjs';
 import { bakeMilitaryCampaigns } from './lib/militaryCampaigns.mjs';
@@ -235,6 +236,14 @@ async function main() {
     throw new Error('typeEffects.json looks wrong: Covert Ops Cloaking Device II is not under 980');
   }
 
+  const fittingSlots = bakeFittingSlots(typeMap, typeDogma, groupCategories);
+  const slotCount = Object.keys(fittingSlots).length;
+  if (slotCount < 3000 || slotCount > 10000 || fittingSlots[98817] !== 'medium') {
+    throw new Error(
+      `fittingSlots.json looks wrong: ${slotCount} slotted types, True Sansha Reactive Shield Hardener in ${fittingSlots[98817]}`
+    );
+  }
+
   const mutaplasmids = bakeMutaplasmids(
     parseJsonl(ccpStaticData['dynamicItemAttributes.jsonl']),
     dogmaAttributeInfo(parseJsonl(ccpStaticData['dogmaAttributes.jsonl']))
@@ -325,6 +334,7 @@ async function main() {
     shipTree,
     typeNames,
     typeEffects,
+    fittingSlots,
     skillItemUnlocks,
     mutaplasmids,
     wormholeMass,

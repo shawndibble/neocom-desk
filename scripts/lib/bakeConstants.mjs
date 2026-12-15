@@ -77,6 +77,7 @@ export const MATERIAL_CATEGORY_ID = 4;
 export const ASTEROID_CATEGORY_ID = 25;
 export const SHIP_CATEGORY_ID = 6;
 export const BLUEPRINT_CATEGORY_ID = 9;
+export const DRONE_CATEGORY_ID = 18;
 export const INVENTION_BLUEPRINTS_MIN = 800;
 export const INVENTION_BLUEPRINTS_MAX = 1300;
 export const COPYING_BLUEPRINTS_MIN = 3000;

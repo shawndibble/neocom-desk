@@ -17,6 +17,7 @@ import {
   type WeaponRange,
   type WeaponRow,
   type Resonances,
+  type AdaptedHardener,
   type AncillaryRepairer,
   type JumpDriveStats,
   type LockedTargets,
@@ -345,6 +346,30 @@ function chargeGroupIds(attributes: AttributeMap): number[] {
   );
 }
 
+function adaptedHardener(attributes: AttributeMap): AdaptedHardener {
+  return attributes.get(DOGMA_ATTRIBUTE.shieldEmResonance) !== undefined
+    ? {
+        layer: 'shield',
+        resonances: resonances(
+          attributes,
+          DOGMA_ATTRIBUTE.shieldEmResonance,
+          DOGMA_ATTRIBUTE.shieldThermalResonance,
+          DOGMA_ATTRIBUTE.shieldKineticResonance,
+          DOGMA_ATTRIBUTE.shieldExplosiveResonance
+        ),
+      }
+    : {
+        layer: 'armor',
+        resonances: resonances(
+          attributes,
+          DOGMA_ATTRIBUTE.armorEmResonance,
+          DOGMA_ATTRIBUTE.armorThermalResonance,
+          DOGMA_ATTRIBUTE.armorKineticResonance,
+          DOGMA_ATTRIBUTE.armorExplosiveResonance
+        ),
+      };
+}
+
 export function extractModuleResult(result: ModuleCalculationResult): FittingModuleResult {
   const isAdaptingHardener =
     (result.state === 'active' || result.state === 'overload') &&
@@ -353,17 +378,7 @@ export function extractModuleResult(result: ModuleCalculationResult): FittingMod
     state: result.state,
     maxState: result.max_state,
     chargeGroupIds: chargeGroupIds(result.attributes),
-    ...(isAdaptingHardener
-      ? {
-          adaptedResonances: resonances(
-            result.attributes,
-            DOGMA_ATTRIBUTE.armorEmResonance,
-            DOGMA_ATTRIBUTE.armorThermalResonance,
-            DOGMA_ATTRIBUTE.armorKineticResonance,
-            DOGMA_ATTRIBUTE.armorExplosiveResonance
-          ),
-        }
-      : {}),
+    ...(isAdaptingHardener ? { adaptedHardener: adaptedHardener(result.attributes) } : {}),
   };
 }
 
