@@ -23,6 +23,7 @@ vi.mock('@/sde/loadSde', () => ({
     '34': { name: 'Tritanium', groupID: 18, volume: 0.01 },
   }),
   loadSkills: sde.loadSkills,
+  loadShipTree: async () => ({ ships: [] }),
 }));
 vi.mock('@/features/fittings/fittingPrice', () => ({ loadFittingPrice: async () => null }));
 const computeFittingStats = vi.fn(async (): Promise<FittingStats> => {
