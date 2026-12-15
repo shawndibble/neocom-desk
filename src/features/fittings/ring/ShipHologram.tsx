@@ -6,6 +6,7 @@ import { cx } from '@/lib/cx';
 import { downloadBlob, safeFileName } from '@/lib/download';
 import { OutcomeNote } from '@/components/OutcomeNote';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { readLocal, removeLocal, writeLocal } from '@/lib/safeLocalStorage';
 import type { ShipView, SkinChoice } from '@neocomdesk/eve-ship-hologram';
 import { loadHologram } from './hologramRuntime';
@@ -77,6 +78,7 @@ export function ShipHologram({
   const [skinOpen, setSkinOpen] = useState(false);
   const [wearing, setWearing] = useState(false);
   const wearRequest = useRef(0);
+  const phone = useIsPhone();
   const { background, pick: pickBackground, ready: backgroundReady } = useShipBackground(typeId);
   const [pngFailed, setPngFailed] = useState(false);
   const backgroundNow = useRef(background);
@@ -280,7 +282,7 @@ export function ShipHologram({
       onPick={pickSkin}
       wearing={wearing}
       background={
-        placement === 'view' ? { current: background, onPick: pickBackground } : undefined
+        placement === 'view' || phone ? { current: background, onPick: pickBackground } : undefined
       }
       placement={placement}
     />
@@ -310,7 +312,7 @@ export function ShipHologram({
             controlsClass
           )}
         >
-          {skinButton('sm', false)}
+          {skinButton('sm', phone)}
           {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}

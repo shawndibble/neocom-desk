@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { SkinChoice } from '@neocomdesk/eve-ship-hologram';
 import { ShipHologram } from './ShipHologram';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
+import { stubViewport } from '@/test/viewport';
 
 const show = vi.fn();
 const setStance = vi.fn();
@@ -204,6 +206,49 @@ describe('ShipHologram', () => {
       render(<ShipHologram typeId={587} name="Rifter" />);
       await screen.findByRole('button', { name: 'fittings.ring.expandShip' });
       expect(screen.queryByRole('button', { name: 'fittings.ring.shipSkin' })).toBeNull();
+    });
+
+    it('keeps the ring button as SKIN, without Background, on a larger screen', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      expect(screen.queryByRole('button', { name: 'fittings.ring.appearance' })).toBeNull();
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+    });
+
+    it('swaps the ring’s SKIN button for Appearance, with Background, on a phone', async () => {
+      const restore = stubViewport(PHONE_QUERY);
+      try {
+        vi.stubGlobal('WebGL2RenderingContext', class {});
+        shows();
+        skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+        render(<ShipHologram typeId={641} name="Megathron" />);
+        const appearance = await screen.findByRole('button', {
+          name: 'fittings.ring.appearance',
+        });
+        expect(screen.queryByRole('button', { name: 'fittings.ring.shipSkin' })).toBeNull();
+        fireEvent.click(appearance);
+        expect(screen.getAllByRole('radiogroup')).toHaveLength(2);
+        fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.caldari' }));
+        expect(setBackground).toHaveBeenLastCalledWith('caldari');
+      } finally {
+        restore();
+      }
+    });
+
+    it('offers Appearance on a phone even for a ship without SKINs', async () => {
+      const restore = stubViewport(PHONE_QUERY);
+      try {
+        vi.stubGlobal('WebGL2RenderingContext', class {});
+        shows();
+        render(<ShipHologram typeId={587} name="Rifter" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+        expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+      } finally {
+        restore();
+      }
     });
 
     it('lists Default then each SKIN, and wears a picked one at once without reloading', async () => {
