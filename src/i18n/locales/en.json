@@ -460,6 +460,18 @@
       "expandShip": "Expand the 3D ship",
       "warpShip": "Warp pose",
       "shipSkin": "SKIN",
+      "appearance": "Appearance",
+      "background": "Background",
+      "backgrounds": {
+        "default": "Nebula",
+        "transparent": "Transparent",
+        "amarr": "Amarr",
+        "caldari": "Caldari",
+        "gallente": "Gallente",
+        "minmatar": "Minmatar",
+        "jove": "Jove"
+      },
+      "savePng": "Save as PNG",
       "defaultSkin": "Default",
       "resizeSkins": "Resize the SKIN list",
       "slotFitted": "{{rack}} {{index}}: {{name}}, {{state}}",

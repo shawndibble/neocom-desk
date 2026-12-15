@@ -10,10 +10,24 @@ const setWarp = vi.fn();
 const setHighSlots = vi.fn();
 const setSubsystems = vi.fn();
 const setSkin = vi.fn();
+const setBackground = vi.fn();
+const capture = vi.fn();
+const downloadBlob = vi.fn();
 const hasWarp = vi.fn(() => Promise.resolve(false));
 const skinsFor = vi.fn(() => Promise.resolve<SkinChoice[]>([]));
 vi.mock('./hologramRuntime', () => ({
   loadHologram: () => Promise.resolve({ show, hasWarp, skinsFor }),
+}));
+vi.mock('@/lib/download', () => ({ downloadBlob: (...args: unknown[]) => downloadBlob(...args) }));
+vi.mock('@/sde/loadSde', () => ({
+  loadShipTree: () =>
+    Promise.resolve({
+      ships: [
+        { typeID: 587, factionID: 500002 },
+        { typeID: 641, factionID: 500004 },
+        { typeID: 17480, factionID: 500014 },
+      ],
+    }),
 }));
 
 afterEach(() => {
@@ -24,6 +38,11 @@ afterEach(() => {
   setHighSlots.mockReset();
   setSubsystems.mockReset();
   setSkin.mockReset();
+  setSkin.mockResolvedValue(undefined);
+  setBackground.mockReset();
+  setBackground.mockResolvedValue(undefined);
+  capture.mockReset();
+  downloadBlob.mockReset();
   hasWarp.mockReset();
   hasWarp.mockResolvedValue(false);
   skinsFor.mockReset();
@@ -33,7 +52,16 @@ afterEach(() => {
 });
 
 function shows() {
-  show.mockResolvedValue({ setStance, setExpanded, setWarp, setHighSlots, setSubsystems, setSkin });
+  show.mockResolvedValue({
+    setStance,
+    setExpanded,
+    setWarp,
+    setHighSlots,
+    setSubsystems,
+    setSkin,
+    setBackground,
+    capture,
+  });
 }
 
 const MEGATHRON_SKINS: SkinChoice[] = [
@@ -238,6 +266,89 @@ describe('ShipHologram', () => {
       render(<ShipHologram typeId={641} name="Megathron" />);
       fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
       expect(screen.getByRole('radio', { name: 'fittings.ring.defaultSkin' })).toBeChecked();
+    });
+
+    it('disables the SKIN list under a Loading… spinner until the picked SKIN is on', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      let worn: () => void = () => undefined;
+      setSkin.mockReturnValue(new Promise<void>((resolve) => (worn = resolve)));
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
+      expect(screen.queryByRole('status')).toBeNull();
+      fireEvent.click(screen.getByRole('radio', { name: 'Quafe' }));
+      expect(screen.getByRole('status', { name: 'common.loadingEllipsis' })).toBeInTheDocument();
+      for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+      worn();
+      await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+      for (const radio of screen.getAllByRole('radio')) expect(radio).toBeEnabled();
+    });
+
+    it('starts on the ship’s race sky, and on the nebula for a ship with none', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const { rerender } = render(<ShipHologram typeId={587} name="Rifter" />);
+      await waitFor(() => expect(setBackground).toHaveBeenCalledWith('minmatar'));
+      expect((show.mock.calls[0] as ShowCall)[2].background).toBe('default');
+      rerender(<ShipHologram typeId={17480} name="Procurer" />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
+      expect((show.mock.calls[1] as ShowCall)[2].background).toBe('default');
+    });
+
+    it('lists Background above SKIN in the expanded view, and remembers a pick per ship', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+      const groups = screen.getAllByRole('radiogroup');
+      expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+        'fittings.ring.background',
+        'fittings.ring.shipSkin',
+      ]);
+      const labels = within(groups[0]!)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent);
+      expect(labels).toEqual([
+        'fittings.ring.backgrounds.default',
+        'fittings.ring.backgrounds.transparent',
+        'fittings.ring.backgrounds.amarr',
+        'fittings.ring.backgrounds.caldari',
+        'fittings.ring.backgrounds.gallente',
+        'fittings.ring.backgrounds.minmatar',
+        'fittings.ring.backgrounds.jove',
+      ]);
+      expect(
+        screen.getByRole('radio', { name: 'fittings.ring.backgrounds.gallente' })
+      ).toBeChecked();
+      fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.transparent' }));
+      expect(setBackground).toHaveBeenLastCalledWith('transparent');
+      expect(localStorage.getItem('shipBackground.641')).toBe('transparent');
+      fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.gallente' }));
+      expect(localStorage.getItem('shipBackground.641')).toBeNull();
+    });
+
+    it('wears the remembered background at once when the ship is shown again', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      localStorage.setItem('shipBackground.641', 'jove');
+      shows();
+      render(<ShipHologram typeId={641} name="Megathron" />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+      expect((show.mock.calls[0] as ShowCall)[2].background).toBe('jove');
+    });
+
+    it('saves the canvas as a PNG named for the ship, from the expanded view', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      const blob = new Blob(['png']);
+      capture.mockResolvedValue(blob);
+      render(<ShipHologram typeId={587} name="Rifter / Navy" />);
+      expect(screen.queryByRole('button', { name: 'fittings.ring.savePng' })).toBeNull();
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.savePng' }));
+      await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('Rifter  Navy.png', blob));
     });
 
     it('draws no picture while it loads, and the canvas appears without gliding', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { SkinChoice } from '@neocomdesk/eve-ship-hologram';
-import { IconButton, Radio, SlideOver } from '@/components/ui';
+import { eyebrowClassName, IconButton, Radio, SlideOver, Spinner } from '@/components/ui';
 import { DividedList } from '@/components/ui/DividedList';
 import { selectedRowClassName, tappableRowClassName } from '@/components/ui/controlStyles';
 import { DrawerResizeHandle } from '@/components/ui/DrawerResizeHandle';
@@ -12,30 +12,46 @@ import { useDrawerResize } from '@/components/ui/useDrawerResize';
 import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useOverlayHistory } from '@/lib/useOverlayHistory';
+import { SHIP_BACKGROUNDS, type ShipBackground } from './shipBackground';
 
 const DRAWER_CLASS = {
   page: 'fixed bottom-[var(--bottom-action-clearance)] z-30',
   view: 'absolute bottom-0 z-10 pb-[env(safe-area-inset-bottom)]',
 } as const;
 
-interface ShipSkinPanelProps {
+interface AppearanceBackground {
+  current: ShipBackground;
+  onPick: (background: ShipBackground) => void;
+}
+
+interface ShipAppearancePanelProps {
   open: boolean;
   onClose: () => void;
   name: string;
   skins: readonly SkinChoice[];
   current: number | null;
   onPick: (materialSetId: number | null) => void;
+  wearing: boolean;
+  background?: AppearanceBackground;
   placement: keyof typeof DRAWER_CLASS;
 }
 
-export function ShipSkinPanel({ open, onClose, name, placement, ...list }: ShipSkinPanelProps) {
+export function ShipAppearancePanel({
+  open,
+  onClose,
+  name,
+  placement,
+  background,
+  ...list
+}: ShipAppearancePanelProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
-  const title = t('fittings.ring.shipSkin');
+  const title = t(background ? 'fittings.ring.appearance' : 'fittings.ring.shipSkin');
+  const body = <AppearanceBody {...list} background={background} />;
   if (phone)
     return (
       <SkinDrawer open={open} onClose={onClose} title={title} name={name} placement={placement}>
-        <SkinList {...list} />
+        {body}
       </SkinDrawer>
     );
   return (
@@ -46,8 +62,103 @@ export function ShipSkinPanel({ open, onClose, name, placement, ...list }: ShipS
       subtitle={name}
       className={placement === 'view' ? 'md:top-[calc(2.75rem+1px)]' : undefined}
     >
-      <SkinList {...list} />
+      {body}
     </SlideOver>
+  );
+}
+
+function AppearanceBody({
+  skins,
+  current,
+  onPick,
+  wearing,
+  background,
+}: Omit<ShipAppearancePanelProps, 'open' | 'onClose' | 'name' | 'placement'>) {
+  const { t } = useTranslation();
+  const skinList = skins.length > 0 && (
+    <SkinList skins={skins} current={current} onPick={onPick} wearing={wearing} />
+  );
+  if (!background) return skinList;
+  return (
+    <div className="space-y-4">
+      <section className="space-y-1">
+        <h3 className={eyebrowClassName}>{t('fittings.ring.background')}</h3>
+        <BackgroundList current={background.current} onPick={background.onPick} />
+      </section>
+      {skinList && (
+        <section className="space-y-1">
+          <h3 className={eyebrowClassName}>{t('fittings.ring.shipSkin')}</h3>
+          {skinList}
+        </section>
+      )}
+    </div>
+  );
+}
+
+interface ChoiceRow<T> {
+  key: string | number;
+  id: T;
+  label: string;
+}
+
+function ChoiceList<T>({
+  rows,
+  current,
+  onPick,
+  label,
+  disabled = false,
+}: {
+  rows: readonly ChoiceRow<T>[];
+  current: T;
+  onPick: (id: T) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  const group = useId();
+  return (
+    <DividedList as="ul" role="radiogroup" aria-label={label} aria-busy={disabled || undefined}>
+      {rows.map(({ key, id, label: text }) => {
+        const on = id === current;
+        return (
+          <li key={key}>
+            <label
+              className={cx(
+                'flex items-center gap-2 border-l-2 border-transparent px-2 py-1.5 text-sm',
+                disabled ? 'cursor-default' : 'cursor-pointer',
+                tappableRowClassName,
+                on && selectedRowClassName
+              )}
+            >
+              <Radio name={group} checked={on} disabled={disabled} onChange={() => onPick(id)} />
+              <span className="dt-primary min-w-0 flex-1 truncate">{text}</span>
+            </label>
+          </li>
+        );
+      })}
+    </DividedList>
+  );
+}
+
+function BackgroundList({
+  current,
+  onPick,
+}: {
+  current: ShipBackground;
+  onPick: (background: ShipBackground) => void;
+}) {
+  const { t } = useTranslation();
+  const rows = SHIP_BACKGROUNDS.map((id) => ({
+    key: id,
+    id,
+    label: t(`fittings.ring.backgrounds.${id}`),
+  }));
+  return (
+    <ChoiceList
+      rows={rows}
+      current={current}
+      onPick={onPick}
+      label={t('fittings.ring.background')}
+    />
   );
 }
 
@@ -55,33 +166,30 @@ function SkinList({
   skins,
   current,
   onPick,
-}: Pick<ShipSkinPanelProps, 'skins' | 'current' | 'onPick'>) {
+  wearing,
+}: Pick<ShipAppearancePanelProps, 'skins' | 'current' | 'onPick' | 'wearing'>) {
   const { t } = useTranslation();
-  const group = useId();
   const rows = [
     { key: 'default', id: null, label: t('fittings.ring.defaultSkin') },
     ...skins.map((skin) => ({ key: skin.skinId, id: skin.materialSetId, label: skin.name })),
   ];
   return (
-    <DividedList as="ul" role="radiogroup" aria-label={t('fittings.ring.shipSkin')}>
-      {rows.map(({ key, id, label }) => {
-        const on = id === current;
-        return (
-          <li key={key}>
-            <label
-              className={cx(
-                'flex cursor-pointer items-center gap-2 border-l-2 border-transparent px-2 py-1.5 text-sm',
-                tappableRowClassName,
-                on && selectedRowClassName
-              )}
-            >
-              <Radio name={group} checked={on} onChange={() => onPick(id)} />
-              <span className="dt-primary min-w-0 flex-1 truncate">{label}</span>
-            </label>
-          </li>
-        );
-      })}
-    </DividedList>
+    <div className="relative">
+      <ChoiceList
+        rows={rows}
+        current={current}
+        onPick={onPick}
+        label={t('fittings.ring.shipSkin')}
+        disabled={wearing}
+      />
+      {wearing && (
+        <div className="absolute inset-0 bg-panel/70">
+          <div className="sticky top-24 flex justify-center">
+            <Spinner size="md" showLabel label={t('common.loadingEllipsis')} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

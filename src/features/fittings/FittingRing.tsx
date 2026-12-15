@@ -269,7 +269,7 @@ export function FittingRing({
           {...(compact ? {} : openSpace.props)}
         >
           <div
-            className="absolute overflow-hidden rounded-full bg-bg"
+            className="@container absolute overflow-hidden rounded-full bg-bg"
             style={{
               left: pct(centre - disc),
               top: pct(centre - disc),

@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Modal } from '@/components/ui';
-import { Fullscreen, ShipSkin, Warp } from '@/components/ui/icons';
+import { Download, Fullscreen, ShipSkin, Warp } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
+import { downloadBlob } from '@/lib/download';
+import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { loadShipTree } from '@/sde/loadSde';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { readLocal, removeLocal, writeLocal } from '@/lib/safeLocalStorage';
 import type { ShipView, SkinChoice } from '@neocomdesk/eve-ship-hologram';
@@ -11,7 +14,13 @@ import type { TacticalModeKind } from '@/engine/fittings/tacticalModes';
 import type { FittingModule } from '@/engine/fittings/types';
 import { MAX_SLOTS_PER_CATEGORY } from '@/engine/fittings/fittingShare';
 import { ShipRender } from './Readout';
-import { ShipSkinPanel } from './ShipSkinPanel';
+import { ShipAppearancePanel } from './ShipAppearancePanel';
+import {
+  factionBackground,
+  readBackground,
+  saveBackground,
+  type ShipBackground,
+} from './shipBackground';
 
 type Status = 'loading' | 'shown' | 'failed';
 
@@ -72,6 +81,22 @@ export function ShipHologram({
   const skin = skins.some((choice) => choice.materialSetId === wanted) ? wanted : null;
   const pickedNow = useRef(picked);
   const [skinOpen, setSkinOpen] = useState(false);
+  const [wearing, setWearing] = useState(false);
+  const wearRequest = useRef(0);
+  const shipTree = useAsyncLoad(loadShipTree);
+  const factionId = useMemo(
+    () => shipTree.data?.ships.find((ship) => ship.typeID === typeId)?.factionID,
+    [shipTree.data, typeId]
+  );
+  const factionDefault = factionBackground(factionId);
+  const [pickedBackground, setPickedBackground] = useState<{
+    typeId: number;
+    background: ShipBackground;
+  } | null>(null);
+  const background: ShipBackground =
+    (pickedBackground?.typeId === typeId ? pickedBackground.background : readBackground(typeId)) ??
+    factionDefault;
+  const backgroundNow = useRef(background);
   const warpNow = useRef(warp);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
@@ -111,6 +136,11 @@ export function ShipHologram({
   );
 
   useEffect(() => {
+    backgroundNow.current = background;
+    shownShip.current?.setBackground(background);
+  }, [background]);
+
+  useEffect(() => {
     warpNow.current = warp;
     shownShip.current?.setWarp(warp, animate.current);
   }, [warp]);
@@ -126,6 +156,7 @@ export function ShipHologram({
     const { signal } = controller;
     const sentHighSlots = highSlotsNow.current;
     const sentSubsystems = subsystemsNow.current;
+    const sentBackground = backgroundNow.current;
     loadHologram()
       .then((hologram) =>
         Promise.all([
@@ -138,6 +169,7 @@ export function ShipHologram({
             animate: animate.current,
             glide: false,
             compact,
+            background: sentBackground,
             onLost: () => setStatus('failed'),
             skin: pickedNow.current?.typeId === typeId ? pickedNow.current.skin : readSkin(typeId),
           }),
@@ -155,6 +187,7 @@ export function ShipHologram({
         if (warpNow.current) shown.setWarp(true, false);
         if (highSlotsNow.current !== sentHighSlots) shown.setHighSlots(highSlotsNow.current);
         if (subsystemsNow.current !== sentSubsystems) shown.setSubsystems(subsystemsNow.current);
+        if (backgroundNow.current !== sentBackground) shown.setBackground(backgroundNow.current);
         if (expandedNow.current) shown.setExpanded(true);
       })
       .catch(() => {
@@ -224,15 +257,33 @@ export function ShipHologram({
     setPicked(pickedNow.current);
     if (materialSetId === null) removeLocal(skinKey(typeId));
     else writeLocal(skinKey(typeId), String(materialSetId));
-    shownShip.current?.setSkin(materialSetId);
+    const request = shownShip.current?.setSkin(materialSetId);
+    if (!request) return;
+    const token = ++wearRequest.current;
+    setWearing(true);
+    void request.then(() => {
+      if (token === wearRequest.current) setWearing(false);
+    });
+  };
+
+  const pickBackground = (next: ShipBackground) => {
+    setPickedBackground({ typeId, background: next });
+    saveBackground(typeId, next, factionDefault);
+  };
+
+  const savePng = () => {
+    shownShip.current
+      ?.capture()
+      .then((blob) => downloadBlob(`${name.replace(/[\\/:*?"<>|]/g, '')}.png`, blob))
+      .catch(() => undefined);
   };
 
   if (unavailable) return <ShipRender typeId={typeId} />;
-  const skinButton = (size: 'sm' | 'md') =>
-    skins.length > 0 && (
+  const skinButton = (size: 'sm' | 'md', appearance: boolean) =>
+    (appearance || skins.length > 0) && (
       <IconButton
         icon={<ShipSkin />}
-        label={t('fittings.ring.shipSkin')}
+        label={t(appearance ? 'fittings.ring.appearance' : 'fittings.ring.shipSkin')}
         size={size}
         aria-haspopup="dialog"
         aria-expanded={skinOpen}
@@ -241,13 +292,17 @@ export function ShipHologram({
       />
     );
   const skinPanel = (placement: 'page' | 'view') => (
-    <ShipSkinPanel
+    <ShipAppearancePanel
       open={skinOpen}
       onClose={() => setSkinOpen(false)}
       name={name}
       skins={skins}
       current={skin}
       onPick={pickSkin}
+      wearing={wearing}
+      background={
+        placement === 'view' ? { current: background, onPick: pickBackground } : undefined
+      }
       placement={placement}
     />
   );
@@ -270,8 +325,13 @@ export function ShipHologram({
         className={`absolute inset-0 transition-opacity duration-150 motion-reduce:transition-none ${status === 'shown' ? 'opacity-100' : 'opacity-0'}`}
       />
       {status === 'shown' && (
-        <div className={cx('absolute bottom-[6%] left-1/2 -translate-x-1/2', controlsClass)}>
-          {skinButton('sm')}
+        <div
+          className={cx(
+            'absolute bottom-[6%] left-1/2 -translate-x-1/2 [&_button]:max-h-[10cqw] [&_button]:max-w-[10cqw] [&_svg]:size-[min(1.25rem,3.5cqw)]',
+            controlsClass
+          )}
+        >
+          {skinButton('sm', false)}
           {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}
@@ -287,7 +347,20 @@ export function ShipHologram({
         </div>
       )}
       {!open && skinPanel('page')}
-      <Modal open={open} onClose={collapse} title={name} placement="full">
+      <Modal
+        open={open}
+        onClose={collapse}
+        title={name}
+        placement="full"
+        titleActions={
+          <IconButton
+            variant="plain"
+            icon={<Download />}
+            label={t('fittings.ring.savePng')}
+            onClick={savePng}
+          />
+        }
+      >
         <div className="group absolute inset-0">
           <div ref={setFullHost} aria-hidden="true" className="absolute inset-0 bg-bg" />
           <div
@@ -296,7 +369,7 @@ export function ShipHologram({
               controlsClass
             )}
           >
-            {skinButton('md')}
+            {skinButton('md', true)}
             {canWarp && warpButton('md')}
           </div>
           {skinPanel('view')}
