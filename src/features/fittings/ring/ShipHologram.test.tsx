@@ -288,12 +288,12 @@ describe('ShipHologram', () => {
       for (const radio of screen.getAllByRole('radio')) expect(radio).toBeEnabled();
     });
 
-    it('starts on the ship’s race sky, and on the nebula for a ship with none', async () => {
+    it('starts on the ship’s race sky, without showing the nebula first, and on the nebula for a ship with none', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
       const { rerender } = render(<ShipHologram typeId={587} name="Rifter" />);
-      await waitFor(() => expect(setBackground).toHaveBeenCalledWith('minmatar'));
-      expect((show.mock.calls[0] as ShowCall)[2].background).toBe('default');
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+      expect((show.mock.calls[0] as ShowCall)[2].background).toBe('minmatar');
       rerender(<ShipHologram typeId={17480} name="Procurer" />);
       await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
       expect((show.mock.calls[1] as ShowCall)[2].background).toBe('default');
@@ -331,6 +331,29 @@ describe('ShipHologram', () => {
       expect(localStorage.getItem('shipBackground.641')).toBe('transparent');
       fireEvent.click(screen.getByRole('radio', { name: 'fittings.ring.backgrounds.gallente' }));
       expect(localStorage.getItem('shipBackground.641')).toBe('gallente');
+    });
+
+    it('folds Background and SKIN on their own, and keeps them folded for any ship', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      shows();
+      skinsFor.mockResolvedValue(MEGATHRON_SKINS);
+      const { rerender } = render(<ShipHologram typeId={641} name="Megathron" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.expandShip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+      const background = screen.getByRole('button', { name: /fittings\.ring\.background/ });
+      expect(background).toHaveAttribute('aria-expanded', 'true');
+      expect(background).toHaveTextContent('fittings.ring.backgrounds.gallente');
+      fireEvent.click(background);
+      expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+      expect(screen.getByRole('radiogroup', { name: 'fittings.ring.shipSkin' })).toBeVisible();
+      expect(localStorage.getItem('shipAppearance.folded.background')).toBe('1');
+      expect(localStorage.getItem('shipAppearance.folded.skin')).toBeNull();
+      rerender(<ShipHologram typeId={24690} name="Hyperion" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+      expect(screen.getByRole('button', { name: /fittings\.ring\.background/ })).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
     });
 
     it('wears the remembered background at once when the ship is shown again', async () => {

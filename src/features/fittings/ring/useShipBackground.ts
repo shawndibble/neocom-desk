@@ -22,5 +22,9 @@ export function useShipBackground(typeId: number) {
     setPicked({ typeId, background: next });
     saveBackground(typeId, next);
   };
-  return { background, pick };
+  const [treeSettled, setTreeSettled] = useState(false);
+  if (!treeSettled && (shipTree.status === 'ready' || shipTree.status === 'failed'))
+    setTreeSettled(true);
+  const ready = treeSettled || picked?.typeId === typeId || readBackground(typeId) !== null;
+  return { background, pick, ready };
 }

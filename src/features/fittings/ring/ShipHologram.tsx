@@ -77,7 +77,7 @@ export function ShipHologram({
   const [skinOpen, setSkinOpen] = useState(false);
   const [wearing, setWearing] = useState(false);
   const wearRequest = useRef(0);
-  const { background, pick: pickBackground } = useShipBackground(typeId);
+  const { background, pick: pickBackground, ready: backgroundReady } = useShipBackground(typeId);
   const [pngFailed, setPngFailed] = useState(false);
   const backgroundNow = useRef(background);
   const warpNow = useRef(warp);
@@ -130,7 +130,7 @@ export function ShipHologram({
 
   useEffect(() => {
     const host = holder.current;
-    if (!host || unavailable) return;
+    if (!host || unavailable || !backgroundReady) return;
     const drawn = document.createElement('canvas');
     drawn.className = 'block h-full w-full cursor-grab active:cursor-grabbing';
     host.append(drawn);
@@ -182,7 +182,7 @@ export function ShipHologram({
       drawn.remove();
       setCanvas(null);
     };
-  }, [typeId, unavailable, compact]);
+  }, [typeId, unavailable, compact, backgroundReady]);
 
   useEffect(() => {
     expandedNow.current = open;

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { SkinChoice } from '@neocomdesk/eve-ship-hologram';
-import { eyebrowClassName, IconButton, Radio, SlideOver, Spinner } from '@/components/ui';
+import { Disclosure, IconButton, Radio, SlideOver, Spinner } from '@/components/ui';
 import { DividedList } from '@/components/ui/DividedList';
 import { selectedRowClassName, tappableRowClassName } from '@/components/ui/controlStyles';
 import { DrawerResizeHandle } from '@/components/ui/DrawerResizeHandle';
@@ -13,6 +13,7 @@ import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useOverlayHistory } from '@/lib/useOverlayHistory';
 import { SHIP_BACKGROUNDS, type ShipBackground } from './shipBackground';
+import { useAppearanceFold } from './useAppearanceFold';
 
 const DRAWER_CLASS = {
   page: 'fixed bottom-[var(--bottom-action-clearance)] z-30',
@@ -75,21 +76,32 @@ function AppearanceBody({
   background,
 }: Omit<ShipAppearancePanelProps, 'open' | 'onClose' | 'name' | 'placement'>) {
   const { t } = useTranslation();
+  const backgroundFold = useAppearanceFold('background');
+  const skinFold = useAppearanceFold('skin');
   const skinList = skins.length > 0 && (
     <SkinList skins={skins} current={current} onPick={onPick} wearing={wearing} />
   );
   if (!background) return skinList;
+  const skinName = skins.find((skin) => skin.materialSetId === current)?.name;
   return (
-    <div className="space-y-4">
-      <section className="space-y-1">
-        <h3 className={eyebrowClassName}>{t('fittings.ring.background')}</h3>
+    <div className="space-y-2">
+      <Disclosure
+        label={t('fittings.ring.background')}
+        trailing={t(`fittings.ring.backgrounds.${background.current}`)}
+        expanded={!backgroundFold.folded}
+        onToggle={backgroundFold.toggle}
+      >
         <BackgroundList current={background.current} onPick={background.onPick} />
-      </section>
+      </Disclosure>
       {skinList && (
-        <section className="space-y-1">
-          <h3 className={eyebrowClassName}>{t('fittings.ring.shipSkin')}</h3>
+        <Disclosure
+          label={t('fittings.ring.shipSkin')}
+          trailing={skinName ?? t('fittings.ring.defaultSkin')}
+          expanded={!skinFold.folded}
+          onToggle={skinFold.toggle}
+        >
           {skinList}
-        </section>
+        </Disclosure>
       )}
     </div>
   );
