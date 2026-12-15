@@ -79,6 +79,11 @@ export function ShipHologram({
   const [wearing, setWearing] = useState(false);
   const wearRequest = useRef(0);
   const phone = useIsPhone();
+  const [seenPhone, setSeenPhone] = useState(phone);
+  if (seenPhone !== phone) {
+    setSeenPhone(phone);
+    setSkinOpen(false);
+  }
   const { background, pick: pickBackground, ready: backgroundReady } = useShipBackground(typeId);
   const [pngFailed, setPngFailed] = useState(false);
   const backgroundNow = useRef(background);
@@ -272,6 +277,7 @@ export function ShipHologram({
         onClick={() => setSkinOpen(true)}
       />
     );
+  const appearanceIn = (placement: 'page' | 'view') => placement === 'view' || phone;
   const skinPanel = (placement: 'page' | 'view') => (
     <ShipAppearancePanel
       open={skinOpen}
@@ -282,7 +288,7 @@ export function ShipHologram({
       onPick={pickSkin}
       wearing={wearing}
       background={
-        placement === 'view' || phone ? { current: background, onPick: pickBackground } : undefined
+        appearanceIn(placement) ? { current: background, onPick: pickBackground } : undefined
       }
       placement={placement}
     />
@@ -312,7 +318,7 @@ export function ShipHologram({
             controlsClass
           )}
         >
-          {skinButton('sm', phone)}
+          {skinButton('sm', appearanceIn('page'))}
           {canWarp && warpButton('sm')}
           <IconButton
             icon={<Fullscreen />}
@@ -357,7 +363,7 @@ export function ShipHologram({
               controlsClass
             )}
           >
-            {skinButton('md', true)}
+            {skinButton('md', appearanceIn('view'))}
             {canWarp && warpButton('md')}
           </div>
           {skinPanel('view')}

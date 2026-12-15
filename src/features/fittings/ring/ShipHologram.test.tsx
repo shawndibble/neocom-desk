@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { SkinChoice } from '@neocomdesk/eve-ship-hologram';
 import { ShipHologram } from './ShipHologram';
 import { PHONE_QUERY } from '@/lib/useIsPhone';
-import { stubViewport } from '@/test/viewport';
+import { fakeMediaQueryList, stubViewport } from '@/test/viewport';
 
 const show = vi.fn();
 const setStance = vi.fn();
@@ -235,6 +235,34 @@ describe('ShipHologram', () => {
         expect(setBackground).toHaveBeenLastCalledWith('caldari');
       } finally {
         restore();
+      }
+    });
+
+    it('closes the panel when the window crosses the phone width, so none is left empty', async () => {
+      let phone = true;
+      const listeners = new Set<(event: MediaQueryListEvent) => void>();
+      const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+        Object.assign(fakeMediaQueryList(query, query === PHONE_QUERY && phone), {
+          addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
+            listeners.add(listener),
+          removeEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
+            listeners.delete(listener),
+        })
+      );
+      try {
+        vi.stubGlobal('WebGL2RenderingContext', class {});
+        shows();
+        render(<ShipHologram typeId={587} name="Rifter" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.appearance' }));
+        expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+        phone = false;
+        act(() =>
+          listeners.forEach((listener) => listener({ matches: false } as MediaQueryListEvent))
+        );
+        expect(screen.queryByRole('radiogroup')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'fittings.ring.appearance' })).toBeNull();
+      } finally {
+        spy.mockRestore();
       }
     });
 
