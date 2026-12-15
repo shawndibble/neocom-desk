@@ -252,64 +252,6 @@ function groupByLocationId(assets: readonly EngineAsset[]): Map<number, RootGrou
   }
   return groups;
 }
-
-export interface AssetTreeGroup<Id> {
-  id: Id;
-  children: AssetTreeNode[];
-  itemCount: number;
-  estimatedValue: number;
-}
-
-export function buildAssetGroups<Id>(
-  assets: readonly EngineAsset[],
-  order: readonly Id[],
-  alwaysInclude: ReadonlySet<Id>,
-  groupIdFor: (asset: EngineAsset) => Id,
-  priceByTypeId: ReadonlyMap<number, number> = new Map(),
-  itemValueByItemId: ReadonlyMap<number, number> = NO_ITEM_VALUES
-): AssetTreeGroup<Id>[] {
-  const ctx: BuildContext = {
-    childrenByLocationId: childrenByLocationId(assets),
-    priceByTypeId,
-    itemValueByItemId,
-    visited: new Set(),
-  };
-
-  const childrenById = new Map<Id, AssetTreeNode[]>();
-  const pushRoot = (id: Id, asset: EngineAsset) => {
-    const list = childrenById.get(id) ?? [];
-    list.push(buildNode(ctx, asset, new Set()));
-    childrenById.set(id, list);
-  };
-
-  for (const a of assets) {
-    if (a.location_type !== 'item') pushRoot(groupIdFor(a), a);
-  }
-
-  const presentItemIds = new Set(assets.map((a) => a.item_id));
-  const unreached = (a: EngineAsset) => a.location_type === 'item' && !ctx.visited.has(a.item_id);
-
-  for (const a of assets) {
-    if (unreached(a) && !presentItemIds.has(a.location_id)) pushRoot(groupIdFor(a), a);
-  }
-
-  for (const a of assets) {
-    if (unreached(a)) pushRoot(groupIdFor(a), a);
-  }
-
-  const groups: AssetTreeGroup<Id>[] = [];
-  for (const id of order) {
-    const children = childrenById.get(id);
-    if (children && children.length > 0) {
-      const { itemCount, estimatedValue } = sumNodes(ctx, children);
-      groups.push({ id, children, itemCount, estimatedValue });
-    } else if (alwaysInclude.has(id)) {
-      groups.push({ id, children: [], itemCount: 0, estimatedValue: 0 });
-    }
-  }
-  return groups;
-}
-
 export function buildAssetTree(
   assets: readonly EngineAsset[],
   priceByTypeId: ReadonlyMap<number, number> = new Map(),

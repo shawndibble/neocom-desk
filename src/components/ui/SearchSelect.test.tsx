@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SearchSelect, type SearchSelectShortcut } from './SearchSelect';
+import { SearchSelect } from './SearchSelect';
 
 const REGIONS = [
   { id: 10000002, name: 'The Forge' },
@@ -134,79 +134,6 @@ describe('SearchSelect', () => {
       'aria-hidden',
       'true'
     );
-  });
-});
-
-describe('SearchSelect shortcut', () => {
-  function WithShortcut({
-    shortcut,
-    onChange = () => {},
-  }: {
-    shortcut: SearchSelectShortcut;
-    onChange?: (id: number | null) => void;
-  }) {
-    return (
-      <SearchSelect
-        options={REGIONS}
-        value={null}
-        onChange={onChange}
-        allLabel="All regions"
-        searchPlaceholder="Search regions…"
-        noResultsLabel="No matching regions"
-        aria-label="Region"
-        shortcut={shortcut}
-      />
-    );
-  }
-
-  it('picks the region the shortcut answers with, and closes', async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <WithShortcut
-        onChange={onChange}
-        shortcut={{ label: 'From my region', onSelect: () => 10000002 }}
-      />
-    );
-
-    await user.click(trigger());
-    await user.click(screen.getByRole('button', { name: 'From my region' }));
-
-    expect(onChange).toHaveBeenCalledWith(10000002);
-    expect(screen.queryByRole('button', { name: 'From my region' })).not.toBeInTheDocument();
-  });
-
-  it('stays open and picks nothing when the shortcut answers null', async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <WithShortcut
-        onChange={onChange}
-        shortcut={{ label: 'From my region', onSelect: async () => null }}
-      />
-    );
-
-    await user.click(trigger());
-    await user.click(screen.getByRole('button', { name: 'From my region' }));
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'From my region' })).toBeInTheDocument();
-  });
-
-  it('shows the note and blocks the click when disabled', async () => {
-    const onSelect = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <WithShortcut
-        shortcut={{ label: 'From my region', disabled: true, note: 'Unavailable', onSelect }}
-      />
-    );
-
-    await user.click(trigger());
-    await user.click(screen.getByRole('button', { name: 'From my region' }));
-
-    expect(screen.getAllByText('Unavailable')).toHaveLength(2);
-    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 

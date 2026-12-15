@@ -17,11 +17,12 @@ import {
   Spinner,
 } from '@/components/ui';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { inlineLinkClassName, tappableRowClassName } from '@/components/ui/controlStyles';
+import { fittingItemCounts } from '@/engine/fittings/fittingExport';
 import type { FitSellPrice } from '@/engine/fittings/fitSellPrice';
 import type { FitSkillVerdict, MissingSkill } from '@/engine/fittings/fitSkillVerdict';
 import type { LoadedFitting } from '@/engine/fittings/load';
-import { popularFitLoad, type PopularFit } from '@/engine/fittings/popularFits';
+import { popularFitLoad, type KillmailRef, type PopularFit } from '@/engine/fittings/popularFits';
 import { fittingRequirementTypeIds } from '@/engine/fittings/skillGaps';
 import { formatAge } from '@/lib/age';
 import { cx } from '@/lib/cx';
@@ -52,6 +53,8 @@ import {
   type VerdictFit,
 } from './usePopularFitVerdicts';
 import { useModuleNames } from './useModuleNames';
+import { PopularFitKillmailModal } from './PopularFitKillmailModal';
+import { useFitSellPrices } from './useFitSellPrices';
 import { VirtualFitList } from './VirtualFitList';
 import {
   useWorkbenchHullRows,
@@ -82,13 +85,19 @@ interface PopularFitsPanelProps {
 }
 
 type PanelRow = ListedFit &
-  ({ source: 'loss'; fit: PopularFit; rank: number } | { source: 'guide'; guide: WorkbenchRow });
+  (
+    | { source: 'loss'; fit: PopularFit; rank: number; price: FitSellPrice | undefined }
+    | { source: 'guide'; guide: WorkbenchRow }
+  );
 
 const SORTS: readonly FitSort[] = ['newest', 'seen', 'training', 'cheapest'];
 
 const ROW_ESTIMATE = 104;
 
 const rowKey = (row: PanelRow) => row.key;
+
+const completeSell = (price: FitSellPrice | undefined) =>
+  price && !price.partial ? price.sell : null;
 
 const unusableOf = (verdict: FitSkillVerdict | undefined) =>
   verdict?.kind === 'missing' ? verdict.unusableTypeIds : undefined;
@@ -110,30 +119,47 @@ export function PopularFitsPanel({
   const [flyOnly, setFlyOnly] = useState(false);
   const [sort, setSort] = useState<FitSort>('newest');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [killmails, setKillmails] = useState<{ key: string; refs: readonly KillmailRef[] } | null>(
+    null
+  );
 
   const lossFits = losses?.ok ? losses.fits : null;
   const guideRows = guides.status === 'ready' ? guides.rows : null;
+  const lossItems = useMemo(
+    () =>
+      lossFits === null
+        ? null
+        : new Map(
+            lossFits.map((fit) => [fit.key, fittingItemCounts(popularFitLoad(fit, '').fitting)])
+          ),
+    [lossFits]
+  );
+  const { hub, percent, prices: lossPrices } = useFitSellPrices(lossItems, sources.hubPrices);
   const rows = useMemo(
     (): PanelRow[] => [
-      ...(lossFits ?? []).map((fit, index): PanelRow => ({
-        key: `loss:${fit.key}`,
-        source: 'loss',
-        fit,
-        rank: index + 1,
-        newest: fit.lastSeen === null ? null : Date.parse(fit.lastSeen),
-        seen: fit.count,
-        isk: fit.value,
-      })),
+      ...(lossFits ?? []).map((fit, index): PanelRow => {
+        const price = lossPrices.get(fit.key);
+        return {
+          key: `loss:${fit.key}`,
+          source: 'loss',
+          fit,
+          rank: index + 1,
+          price,
+          newest: fit.lastSeen === null ? null : Date.parse(fit.lastSeen),
+          seen: fit.count,
+          isk: completeSell(price),
+        };
+      }),
       ...(guideRows ?? []).map((row): PanelRow => ({
         key: `guide:${row.fit.id}`,
         source: 'guide',
         guide: row,
         newest: row.fit.dateAdded,
         seen: row.sighting?.count ?? 0,
-        isk: row.price?.sell ?? null,
+        isk: completeSell(row.price),
       })),
     ],
-    [lossFits, guideRows]
+    [lossFits, lossPrices, guideRows]
   );
 
   const typeIds = useMemo(() => {
@@ -223,8 +249,11 @@ export function PopularFitsPanel({
       <LossFitRow
         shared={shared}
         fit={row.fit}
+        price={row.price}
+        hub={hub.systemName}
         now={now}
         disabled={busy}
+        onKillmail={() => setKillmails({ key: row.fit.key, refs: row.fit.killmails })}
         onOpen={() =>
           onOpen(
             popularFitLoad(row.fit, t('fittings.popular.fitName', { hullName, rank: row.rank }))
@@ -236,7 +265,7 @@ export function PopularFitsPanel({
         shared={shared}
         guide={row.guide}
         now={now}
-        hub={guides.hub.systemName}
+        hub={hub.systemName}
         disabled={busy || guides.loading}
         onOpen={() => void guides.load(row.guide.fit, onOpen)}
       />
@@ -262,6 +291,8 @@ export function PopularFitsPanel({
       <p className="text-xs text-text-dim">{t('fittings.popular.workbench.empty')}</p>
     ) : null;
 
+  const killmailPrice = killmails === null ? undefined : lossPrices.get(killmails.key);
+
   return (
     <section aria-label={t('fittings.popular.title')} className="space-y-2">
       <div className="flex items-center gap-1.5">
@@ -269,7 +300,7 @@ export function PopularFitsPanel({
         <InfoTooltip
           glyph="info"
           label={t('fittings.popular.sourcesLabel')}
-          content={t('fittings.popular.sources')}
+          content={t('fittings.popular.sources', { hub: hub.systemName })}
         />
       </div>
       <p className="text-xs text-text-dim">{t('fittings.popular.caption', { context: touch })}</p>
@@ -360,6 +391,19 @@ export function PopularFitsPanel({
         />
       )}
       {filter !== 'loss' && guides.status === 'ready' && <OutOfDateNote list={guides} />}
+      {killmails !== null && (
+        <PopularFitKillmailModal
+          killmails={killmails.refs}
+          fitPrice={killmailPrice && <FitPrice price={killmailPrice} />}
+          pricing={{ hub, percent }}
+          onClose={() => setKillmails(null)}
+          onOpenFit={(fitting) => {
+            if (busy) return;
+            setKillmails(null);
+            onOpen({ kind: 'fitting', source: 'text', fitting, unresolved: [] });
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -376,7 +420,21 @@ interface SourceRowProps {
   onOpen: () => void;
 }
 
-function LossFitRow({ shared, fit, now, disabled, onOpen }: SourceRowProps & { fit: PopularFit }) {
+function LossFitRow({
+  shared,
+  fit,
+  price,
+  now,
+  hub,
+  disabled,
+  onOpen,
+  onKillmail,
+}: SourceRowProps & {
+  fit: PopularFit;
+  price: FitSellPrice | undefined;
+  hub: string;
+  onKillmail: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <PopularFitRow
@@ -388,18 +446,26 @@ function LossFitRow({ shared, fit, now, disabled, onOpen }: SourceRowProps & { f
               age: formatAge(Math.max(0, now - Date.parse(fit.lastSeen)), t),
             })}`
       }
-      price={
-        fit.value === null ? undefined : (
-          <Trans
-            i18nKey="fittings.popular.value"
-            components={{ isk: <IskAmount value={fit.value} /> }}
-          />
-        )
+      action={
+        <button
+          type="button"
+          onClick={onKillmail}
+          className={cx(
+            inlineLinkClassName,
+            tappableRowClassName,
+            'inline-flex shrink-0 items-center'
+          )}
+        >
+          {t('fittings.popular.killmail.title')}
+        </button>
       }
+      price={price === undefined ? undefined : <FitPrice price={price} />}
       modules={fit.parts.modules}
       disabled={disabled}
       onOpen={onOpen}
-    />
+    >
+      <UnpricedNote price={price} hub={hub} />
+    </PopularFitRow>
   );
 }
 
@@ -419,16 +485,12 @@ function GuideFitRow({
       meta={` · ${t('fittings.popular.workbench.created', {
         age: formatAge(Math.max(0, now - fit.dateAdded), t),
       })}`}
-      price={price === undefined ? undefined : <WorkbenchFitPrice price={price} />}
+      price={price === undefined ? undefined : <FitPrice price={price} />}
       modules={modules}
       disabled={disabled}
       onOpen={onOpen}
     >
-      {price?.partial && (
-        <p className="text-xs text-text-dim">
-          {t('fittings.popular.workbench.unpriced', { count: price.unpricedTypes, hub })}
-        </p>
-      )}
+      <UnpricedNote price={price} hub={hub} />
       <WorkbenchSightingBadge sighting={sighting} />
       {loadFailed && <InlineError>{t('fittings.popular.workbench.loadFailed')}</InlineError>}
     </PopularFitRow>
@@ -456,14 +518,20 @@ function InlineMissingSkills({
   );
 }
 
-function WorkbenchFitPrice({ price }: { price: FitSellPrice }) {
+function UnpricedNote({ price, hub }: { price: FitSellPrice | undefined; hub: string }) {
+  const { t } = useTranslation();
+  if (!price?.partial) return null;
+  return (
+    <p className="text-xs text-text-dim">
+      {t('fittings.popular.unpriced', { count: price.unpricedTypes, hub })}
+    </p>
+  );
+}
+
+function FitPrice({ price }: { price: FitSellPrice }) {
   return (
     <Trans
-      i18nKey={
-        price.partial
-          ? 'fittings.popular.workbench.pricePartial'
-          : 'fittings.popular.workbench.price'
-      }
+      i18nKey={price.partial ? 'fittings.popular.pricePartial' : 'fittings.popular.price'}
       components={{ isk: <IskAmount value={price.sell} /> }}
     />
   );

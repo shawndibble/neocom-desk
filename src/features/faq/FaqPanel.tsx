@@ -172,7 +172,7 @@ export function FaqPanel() {
                   i18nKey={`${NEW_TO_EVE}.${key}`}
                   components={{
                     lp: <Link to={tabPath(WALLET_TABS, 'lp-store')} className={LINK} />,
-                    mining: <Link to={tabPath(MINING_TABS, 'overview')} className={LINK} />,
+                    mining: <Link to={tabPath(MINING_TABS, 'logs')} className={LINK} />,
                     appraisal: <Link to={tabPath(MARKET_TABS, 'appraisal')} className={LINK} />,
                     courier: (
                       <Link to={tabPath(CONTRACTS_TABS, 'search/courier')} className={LINK} />
@@ -353,6 +353,11 @@ export function FaqPanel() {
       id: 'corp-records',
       questionKey: 'settings.faq.q.corpRecords',
       answer: <StoreGroup group={storeGroup('corpRecords')} />,
+    },
+    {
+      id: 'fleet-ops',
+      questionKey: 'settings.faq.q.fleetOps',
+      answer: <p>{t('settings.faq.store.notes.fleetOps')}</p>,
     },
     {
       id: 'share-links',

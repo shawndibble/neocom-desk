@@ -51,3 +51,22 @@ export function focusCamera(
     y: viewport.height / 2 - (node.y + node.h / 2) * z,
   };
 }
+
+export interface CameraPlace {
+  cx: number;
+  cy: number;
+  zoom: number;
+}
+
+export function cameraToPlace(cam: Camera, viewport: Size, scale = 1): CameraPlace {
+  return {
+    cx: (viewport.width / 2 - cam.x) / cam.z,
+    cy: (viewport.height / 2 - cam.y) / cam.z,
+    zoom: cam.z / scale,
+  };
+}
+
+export function placeToCamera(place: CameraPlace, viewport: Size, scale = 1): Camera {
+  const z = place.zoom * scale;
+  return { z, x: viewport.width / 2 - place.cx * z, y: viewport.height / 2 - place.cy * z };
+}

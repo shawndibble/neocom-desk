@@ -148,11 +148,17 @@ export function AppraisalPanel({
   const [turnInOpen, setTurnInOpen] = useState(false);
 
   const lacksAssets = useCharacterLacksEndpoints(characterId, ASSETS_ENDPOINTS);
-  const minusOwned = ownedPref.enabled && !lacksAssets && characterId !== null;
+  const minusOwned = ownedPref.enabled === true && !lacksAssets && characterId !== null;
   const ownedStationId = ownedPref.stationId ?? hub.stationId;
-  const { owned, places, placeNames } = useOwnedAtStation(
+  const {
+    owned,
+    failed: ownedFailed,
+    places,
+    placeNames,
+  } = useOwnedAtStation(
     minusOwned,
-    ownedPref.everywhere ? OWNED_EVERYWHERE : ownedStationId
+    ownedPref.everywhere ? OWNED_EVERYWHERE : ownedStationId,
+    ownedPref.includeShips
   );
   const placeLabel = (id: number) =>
     TRADE_HUBS.find((h) => h.stationId === id)?.systemName ??
@@ -327,11 +333,12 @@ export function AppraisalPanel({
     </div>
   );
 
-  const minusOwnedLabel = !minusOwned
-    ? null
-    : ownedPref.everywhere
-      ? t('market.appraisal.minusOwnedChipEverywhere')
-      : t('market.appraisal.minusOwnedChip', { station: placeLabel(ownedStationId) });
+  const minusOwnedLabel =
+    !minusOwned || ownedFailed
+      ? null
+      : ownedPref.everywhere
+        ? t('market.appraisal.minusOwnedChipEverywhere')
+        : t('market.appraisal.minusOwnedChip', { station: placeLabel(ownedStationId) });
 
   const resultReady = !failed && result !== null && rows.length > 0;
   const summaryReady =
@@ -373,6 +380,7 @@ export function AppraisalPanel({
           percentText={percentText}
           onPercentChange={handlePercentChange}
           minusOwned={minusOwned}
+          ownedFailed={minusOwned && ownedFailed}
           lacksAssets={lacksAssets}
           ownedPref={ownedPref}
           setOwnedPref={setOwnedPref}

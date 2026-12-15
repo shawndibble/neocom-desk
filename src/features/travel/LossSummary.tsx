@@ -6,26 +6,40 @@ import { computeNetLoss, matchInsurance, type LossInsurance } from '@/engine/los
 import { useMutaplasmidLookup } from '@/features/abyssal/mutaplasmidData';
 import { loadWalletJournal } from '@/features/character/wallet';
 import { formatIsk } from '@/lib/isk';
+import { formatList } from '@/lib/listFormat';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { KillmailDetail } from '@/lib/zkillboard';
-import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
-import { getHubPrices } from '@/market/prices';
+import { getHubPricesAt } from '@/features/market/hubPricesAtPercent';
+import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
+import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { useTypeLabel } from './useTypeLabel';
 
 interface LossSummaryProps {
   detail: KillmailDetail;
   zkbValue: number | null;
+  pricing?: LossPricing;
+}
+
+export interface LossPricing {
+  hub: TradeHub;
+  percent: number;
 }
 
 type Insurance =
   { state: 'loading' } | { state: 'failed' } | { state: 'done'; value: LossInsurance | null };
 
-const hub = getTradeHub('jita') ?? DEFAULT_TRADE_HUB;
+const JITA_PRICING: LossPricing = {
+  hub: getTradeHub('jita') ?? DEFAULT_TRADE_HUB,
+  percent: DEFAULT_PRICE_PERCENT,
+};
 
-export function LossSummary({ detail, zkbValue }: LossSummaryProps) {
+export function LossSummary({ detail, zkbValue, pricing = JITA_PRICING }: LossSummaryProps) {
   const { t } = useTranslation();
+  const { hub, percent } = pricing;
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const mutaplasmids = useMutaplasmidLookup();
+  const typeLabel = useTypeLabel();
 
   const typeKey = useMemo(() => {
     const ids = new Set([detail.victim.ship_type_id]);
@@ -35,14 +49,14 @@ export function LossSummary({ detail, zkbValue }: LossSummaryProps) {
 
   const loadPrices = useCallback(
     () =>
-      getHubPrices(hub, typeKey.split(',').map(Number)).then((aggregates) => {
+      getHubPricesAt(hub, typeKey.split(',').map(Number), percent).then((aggregates) => {
         const map = new Map<number, number | null>();
         for (const [id, aggregate] of aggregates) map.set(id, aggregate?.sellMin ?? null);
         return map as ReadonlyMap<number, number | null>;
       }),
-    [typeKey]
+    [typeKey, hub, percent]
   );
-  const pricesLoad = useKeyedLoad(typeKey, loadPrices);
+  const pricesLoad = useKeyedLoad(`${hub.id}:${percent}:${typeKey}`, loadPrices);
   const prices = pricesLoad.data ?? null;
   const pricesFailed = pricesLoad.status === 'failed';
 
@@ -104,7 +118,12 @@ export function LossSummary({ detail, zkbValue }: LossSummaryProps) {
   return (
     <section aria-label={t('travel.pilot.recent.lossSummary.title')} className="space-y-1 text-xs">
       <h4 className="font-semibold tracking-widest text-text-dim uppercase">
-        {t('travel.pilot.recent.lossSummary.heading', { hub: hub.systemName })}
+        {t(
+          percent === DEFAULT_PRICE_PERCENT
+            ? 'travel.pilot.recent.lossSummary.heading'
+            : 'travel.pilot.recent.lossSummary.headingPercent',
+          { hub: hub.systemName, percent }
+        )}
       </h4>
       <dl className="max-w-sm space-y-0.5">
         {row(t('travel.pilot.recent.lossSummary.hull'), formatIsk(loss.hull))}
@@ -133,9 +152,12 @@ export function LossSummary({ detail, zkbValue }: LossSummaryProps) {
           {t('travel.pilot.recent.lossSummary.dropped', { value: formatIsk(loss.dropped) })}
         </p>
       )}
-      {loss.unpricedTypes.length > 0 && (
+      {loss.unpricedTypes.length > 0 && typeLabel !== null && (
         <p className="text-warning">
-          {t('travel.pilot.recent.lossSummary.unpriced', { count: loss.unpricedTypes.length })}
+          {t('travel.pilot.recent.lossSummary.unpriced', {
+            count: loss.unpricedTypes.length,
+            names: formatList(loss.unpricedTypes.map(typeLabel)),
+          })}
         </p>
       )}
       {loss.abyssalItems > 0 && (

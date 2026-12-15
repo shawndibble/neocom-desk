@@ -308,3 +308,18 @@ describe('withCandidateDemand', () => {
     expect(withCandidateDemand(undefined, row!.candidate)).toBeUndefined();
   });
 });
+
+describe('filterHaulingRows with hidden items', () => {
+  it('drops a hidden item without counting it as filtered', () => {
+    const rows = toViewRows([scanRow({ typeId: 1 }), scanRow({ typeId: 2 })], FEES_AT);
+    const result = filterHaulingRows(rows, {
+      maxDays: null,
+      minMarginPct: 0,
+      steadyOnly: false,
+      maxUnitPrice: null,
+      hiddenIds: new Set([1]),
+    });
+    expect(result.shown.map((r) => r.typeId)).toEqual([2]);
+    expect(result.hidden).toEqual({ tooDear: 0, thin: 0, slow: 0, lowMargin: 0 });
+  });
+});

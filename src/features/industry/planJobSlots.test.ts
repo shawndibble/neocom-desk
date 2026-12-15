@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ResolvedMaterial } from '@/engine/industry/materialResolution';
-import { scheduleJobs, scheduleJobsAcrossCharacters } from '@/engine/industry/jobSchedule';
+import { scheduleJobsAcrossCharacters } from '@/engine/industry/jobSchedule';
 import { characterModifiers } from '@/engine/industry/characterModifiers';
 import {
   assignCharacters,
@@ -101,7 +101,11 @@ describe('planStages', () => {
       },
       catalog
     );
-    const schedule = scheduleJobs(nodes, { skills: ALL_V, jobs: [] }, NOW);
+    const schedule = scheduleJobsAcrossCharacters(
+      nodes,
+      [{ characterId: 0, skills: ALL_V, jobs: [] }],
+      NOW
+    );
     expect(planStages(schedule, nodes)).toEqual([
       { startMs: NOW, counts: { reaction: 2, part: 1, final: 0 } },
       { startMs: NOW + 30_000, counts: { reaction: 0, part: 1, final: 0 } },

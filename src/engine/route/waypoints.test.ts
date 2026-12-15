@@ -27,6 +27,29 @@ describe('waypointSequence', () => {
     });
   });
 
+  it('is every system after the start when asked for every system', () => {
+    expect(waypointSequence([leg([A, B, C]), leg([C, B])], { everySystem: true })).toEqual({
+      waypoints: [B, C, B],
+      cutOff: null,
+    });
+  });
+
+  it('ends an every-system leg on its Stop rather than also on that Stop’s system', () => {
+    const docked = { ...leg([A, B, C]), to: 60003760 };
+    expect(waypointSequence([docked], { everySystem: true }).waypoints).toEqual([B, 60003760]);
+  });
+
+  it('sets a station in the system the trip already starts in', () => {
+    expect(waypointSequence([{ ...leg([A]), to: 60003760 }]).waypoints).toEqual([60003760]);
+  });
+
+  it('stops every system at the entrance of a non-gate hop', () => {
+    expect(waypointSequence([leg([A, B, C, X], [[C, X, 'hole']])], { everySystem: true })).toEqual({
+      waypoints: [B, C],
+      cutOff: { entrance: C, exit: X, kind: 'hole' },
+    });
+  });
+
   it('keeps a Stop the trip returns to, so Return to start comes home', () => {
     expect(waypointSequence([leg([A, B, C]), leg([C, B, A])])).toEqual({
       waypoints: [C, A],

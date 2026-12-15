@@ -1,33 +1,61 @@
-import { Modal } from '@/components/ui';
-import type { DoctrineCheckRecord, SrpClaimValues } from '../srpTypes';
-import {
-  AppraisalComparison,
-  SrpKillmailView,
-  type KillmailSubject,
-  type Read,
-} from './SrpKillmailView';
+import { formatIsk } from '@/lib/isk';
+import type { SrpClaimValues } from '../srpTypes';
+import type { SrpClaim } from '../srpClaimTypes';
+import type { ClaimColumnsContext } from './claimColumnsContext';
+import { DoctrineCheckView } from './DoctrineCheckView';
+import { OpFlagLine, PendingDecisionButtons, TypeAmountField } from './OfficerClaimCells';
+import { SrpKillmailDialog } from './SrpKillmailDialog';
+import { AppraisalComparison, HullFitRows } from './srpKillmailParts';
+import { useClaimValues } from './useClaimValues';
 
-interface Props {
-  subject: KillmailSubject;
-  check: DoctrineCheckRecord | undefined;
-  values: Read<SrpClaimValues>;
+export function OfficerKillmailModal({
+  claim,
+  ctx,
+  loadValues,
+  onClose,
+}: {
+  claim: SrpClaim & { killmailHash: string };
+  ctx: ClaimColumnsContext;
+  loadValues: (killmailId: number) => Promise<SrpClaimValues>;
   onClose: () => void;
-}
-
-export function OfficerKillmailModal({ subject, check, values, onClose }: Props) {
-  const ready = typeof values === 'object' ? values : null;
+}) {
+  const { t } = ctx;
+  const values = useClaimValues(claim.killmailId, loadValues);
   return (
-    <Modal open onClose={onClose} placement="medium" title={subject.hullName}>
-      <SrpKillmailView
-        subject={subject}
-        check={check}
-        values={
-          ready
-            ? { killmailValue: null, hullValue: ready.hullValue, fitValue: ready.fitValue }
-            : null
-        }
-        top={<AppraisalComparison values={values} />}
-      />
-    </Modal>
+    <SrpKillmailDialog
+      killmailId={claim.killmailId}
+      killmailHash={claim.killmailHash}
+      hullName={ctx.names.hull(claim.hullTypeId)}
+      check={claim.doctrineCheck}
+      onClose={onClose}
+      actions={
+        claim.state === 'pending' && (
+          <PendingDecisionButtons claim={claim} ctx={ctx} onDecide={onClose} />
+        )
+      }
+      summary={
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <OpFlagLine claim={claim} ctx={ctx} />
+            <AppraisalComparison values={values} />
+            {typeof values === 'object' && (
+              <dl>
+                <HullFitRows hullValue={values.hullValue} fitValue={values.fitValue} />
+              </dl>
+            )}
+            {claim.state === 'pending' && claim.amount === null ? (
+              <TypeAmountField claim={claim} ctx={ctx} />
+            ) : null}
+            {claim.amount !== null && (
+              <p className="flex items-baseline gap-2 text-sm tabular-nums">
+                <span className="text-text-dim">{t('srpKillmail.claimed')}</span>
+                <span className="ml-auto font-semibold">{formatIsk(claim.amount)}</span>
+              </p>
+            )}
+          </div>
+          <DoctrineCheckView check={claim.doctrineCheck} audience="officer" />
+        </div>
+      }
+    />
   );
 }

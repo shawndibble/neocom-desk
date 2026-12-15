@@ -22,10 +22,6 @@ import {
 export const NEARBY_EVENT_IDS = ['incursionNearby', 'skyhookRaidableNearby'] as const;
 export type NearbyEventId = (typeof NEARBY_EVENT_IDS)[number];
 
-export function isNearbyEventId(value: string): value is NearbyEventId {
-  return (NEARBY_EVENT_IDS as readonly string[]).includes(value);
-}
-
 export interface NearbyRouteRules {
   preference: RoutePreferenceKind;
   securityPenalty: number;

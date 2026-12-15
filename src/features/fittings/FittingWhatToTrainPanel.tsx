@@ -79,8 +79,12 @@ export function FittingWhatToTrainPanel({
 }: FittingWhatToTrainPanelProps) {
   const { t } = useTranslation();
   const overridden = useSkillOverrides((state) => hasSkillOverrides(state.skills));
+  const planApplied = useSkillOverrides((state) => state.skills.planId !== undefined);
   if (characterId === null) return <StatNote>{t('fittings.whatToTrain.noCharacter')}</StatNote>;
-  if (overridden) return <StatNote>{t('fittings.whatToTrain.overridesOn')}</StatNote>;
+  if (overridden)
+    return (
+      <StatNote>{t(`fittings.whatToTrain.${planApplied ? 'planOn' : 'overridesOn'}`)}</StatNote>
+    );
   return (
     <WhatToTrainRanking
       key={characterId}

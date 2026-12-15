@@ -36,8 +36,12 @@ export function typedAmount(text: string | undefined): number | null {
   return Number.isSafeInteger(n) && n >= 1 ? n : null;
 }
 
+export function amountText(claim: SrpClaim, typed: string | undefined): string {
+  return typed ?? (claim.suggested ? String(claim.suggested.isk) : '');
+}
+
 export function approveAmount(claim: SrpClaim, typed: string | undefined): number | null {
-  return claim.amount ?? typedAmount(typed);
+  return claim.amount ?? typedAmount(amountText(claim, typed));
 }
 
 export function pruneSelection(selected: readonly number[], rows: readonly SrpClaim[]): number[] {

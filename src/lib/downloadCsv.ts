@@ -55,7 +55,7 @@ export type CsvSurface =
   | 'production-log-items'
   | 'production-log-runs'
   | 'use-or-sell'
-  | 'mining-overview'
+  | 'mining-logs'
   | 'mining-tax'
   | 'mining-yield-ores'
   | 'mining-yield-refines'
@@ -70,7 +70,8 @@ export type CsvSurface =
   | 'data-age'
   | 'skill-compare'
   | 'wallet-balances'
-  | 'mining-tax-payee-ledger';
+  | 'mining-tax-payee-ledger'
+  | 'fleet-attendance';
 
 export type ExportSurface = CsvSurface;
 

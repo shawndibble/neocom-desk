@@ -3,12 +3,17 @@ import type { PublicContractOfferRow } from '@/engine/contracts/contractOffers';
 import {
   contractOfferPriceSummary,
   contractOfferStats,
-  filterContractOffers,
+  offerPassesFilter,
   isUnpricedOffer,
   listedContractTypeOptions,
   offerAskingPrice,
   offerUnitPrice,
 } from '@/engine/contracts/contractSearch';
+
+const passing = (
+  rows: readonly PublicContractOfferRow[],
+  filter: Parameters<typeof offerPassesFilter>[1]
+) => rows.filter((row) => offerPassesFilter(row, filter));
 
 function offer(over: Partial<PublicContractOfferRow> = {}): PublicContractOfferRow {
   return {
@@ -24,16 +29,16 @@ function offer(over: Partial<PublicContractOfferRow> = {}): PublicContractOfferR
   };
 }
 
-describe('filterContractOffers', () => {
+describe('offerPassesFilter', () => {
   it('passes every row through an empty filter', () => {
     const rows = [offer({ typeId: 34 }), offer({ typeId: 35 })];
-    expect(filterContractOffers(rows, {})).toEqual(rows);
+    expect(passing(rows, {})).toEqual(rows);
   });
 
   it('keeps only the searched types, and an empty type set matches nothing', () => {
     const rows = [offer({ typeId: 34 }), offer({ typeId: 35 })];
-    expect(filterContractOffers(rows, { typeIds: new Set([35]) })).toEqual([rows[1]]);
-    expect(filterContractOffers(rows, { typeIds: new Set() })).toEqual([]);
+    expect(passing(rows, { typeIds: new Set([35]) })).toEqual([rows[1]]);
+    expect(passing(rows, { typeIds: new Set() })).toEqual([]);
   });
 
   it('narrows by region and by minimum quantity', () => {
@@ -41,14 +46,14 @@ describe('filterContractOffers', () => {
       offer({ regionId: 10000002, quantity: 1 }),
       offer({ regionId: 10000043, quantity: 500 }),
     ];
-    expect(filterContractOffers(rows, { regionId: 10000043 })).toEqual([rows[1]]);
-    expect(filterContractOffers(rows, { minQuantity: 100 })).toEqual([rows[1]]);
+    expect(passing(rows, { regionId: 10000043 })).toEqual([rows[1]]);
+    expect(passing(rows, { minQuantity: 100 })).toEqual([rows[1]]);
   });
 
   it('narrows by sale kind', () => {
     const rows = [offer({ isAuction: false }), offer({ isAuction: true })];
-    expect(filterContractOffers(rows, { hideExchanges: true })).toEqual([rows[1]]);
-    expect(filterContractOffers(rows, { hideAuctions: true })).toEqual([rows[0]]);
+    expect(passing(rows, { hideExchanges: true })).toEqual([rows[1]]);
+    expect(passing(rows, { hideAuctions: true })).toEqual([rows[0]]);
   });
 
   it('judges maxPrice on an auction buyout, never its starting bid', () => {
@@ -56,18 +61,18 @@ describe('filterContractOffers', () => {
     const noBuyout = offer({ isAuction: true, price: 1 });
     const exchange = offer({ isAuction: false, price: 9_000_000 });
     const rows = [cheapStart, noBuyout, exchange];
-    expect(filterContractOffers(rows, { maxPrice: 1_000_000 })).toEqual([noBuyout]);
+    expect(passing(rows, { maxPrice: 1_000_000 })).toEqual([noBuyout]);
   });
 
   it('ignores a zero buyout on an auction too — nobody set a buyout of nothing', () => {
     const rows = [offer({ isAuction: true, price: 5_000_000, buyout: 0 })];
     expect(offerAskingPrice(rows[0])).toBe(5_000_000);
-    expect(filterContractOffers(rows, { maxPrice: 1_000_000 })).toEqual(rows);
+    expect(passing(rows, { maxPrice: 1_000_000 })).toEqual(rows);
   });
 
   it('ignores a zero buyout on a non-auction row', () => {
     const rows = [offer({ isAuction: false, price: 5_000_000, buyout: 0 })];
-    expect(filterContractOffers(rows, { maxPrice: 1_000_000 })).toEqual([]);
+    expect(passing(rows, { maxPrice: 1_000_000 })).toEqual([]);
     expect(offerAskingPrice(rows[0])).toBe(5_000_000);
   });
 });
@@ -198,11 +203,9 @@ describe('requested PLEX folded into the price', () => {
 
   it('judges maxPrice on ISK plus PLEX value, and passes a PLEX row while the PLEX price is unknown', () => {
     const rows = [iskAndPlex];
-    expect(filterContractOffers(rows, { maxPrice: 50_000_000, plexPrice: PLEX_PRICE })).toEqual([]);
-    expect(filterContractOffers(rows, { maxPrice: 80_000_000, plexPrice: PLEX_PRICE })).toEqual(
-      rows
-    );
-    expect(filterContractOffers(rows, { maxPrice: 1 })).toEqual(rows);
+    expect(passing(rows, { maxPrice: 50_000_000, plexPrice: PLEX_PRICE })).toEqual([]);
+    expect(passing(rows, { maxPrice: 80_000_000, plexPrice: PLEX_PRICE })).toEqual(rows);
+    expect(passing(rows, { maxPrice: 1 })).toEqual(rows);
   });
 
   it('lets a PLEX barter win cheapest and count toward the median once PLEX is priced', () => {
@@ -226,11 +229,9 @@ describe('exclude filters', () => {
     const auction = offer({ isAuction: true });
     const plex = offer({ price: 0, requestedPlex: 5 });
     const rows = [exchange, auction, plex];
-    expect(filterContractOffers(rows, { hideAuctions: true })).toEqual([exchange, plex]);
-    expect(filterContractOffers(rows, { hidePlexRequests: true })).toEqual([exchange, auction]);
-    expect(filterContractOffers(rows, { hideAuctions: true, hidePlexRequests: true })).toEqual([
-      exchange,
-    ]);
+    expect(passing(rows, { hideAuctions: true })).toEqual([exchange, plex]);
+    expect(passing(rows, { hidePlexRequests: true })).toEqual([exchange, auction]);
+    expect(passing(rows, { hideAuctions: true, hidePlexRequests: true })).toEqual([exchange]);
   });
 });
 

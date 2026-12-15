@@ -2,13 +2,18 @@ import { describe, it, expect } from 'vitest';
 import type { PublicContractOfferRow } from '@/engine/contracts/contractOffers';
 import {
   contractOfferStats,
-  filterContractOffers,
+  offerPassesFilter,
   sortableOfferPrice,
 } from '@/engine/contracts/contractSearch';
 import {
   queryContractOffers,
   type ContractOfferQuery,
 } from '@/engine/contracts/contractSearchQuery';
+
+const passing = (
+  rows: readonly PublicContractOfferRow[],
+  filter: Parameters<typeof offerPassesFilter>[1]
+) => rows.filter((row) => offerPassesFilter(row, filter));
 
 function offer(over: Partial<PublicContractOfferRow> = {}): PublicContractOfferRow {
   return {
@@ -61,7 +66,7 @@ describe('queryContractOffers', () => {
     expect([...queryContractOffers(rows, query({ sort: false })).indices]).toEqual([0, 1]);
   });
 
-  it('matches filterContractOffers for the non-type filter and the type set', () => {
+  it('matches offerPassesFilter for the non-type filter and the type set', () => {
     const rows = [
       offer({ typeId: 34, regionId: 1, price: 10 }),
       offer({ typeId: 35, regionId: 1, price: 20, isAuction: true }),
@@ -71,9 +76,7 @@ describe('queryContractOffers', () => {
     const filter = { regionId: 1, hideAuctions: true };
     const typeIds = new Set([34, 36]);
     const { indices } = queryContractOffers(rows, query({ filter, typeIds }));
-    expect(pick(rows, indices)).toEqual(
-      filterContractOffers(filterContractOffers(rows, filter), { typeIds })
-    );
+    expect(pick(rows, indices)).toEqual(passing(passing(rows, filter), { typeIds }));
   });
 
   it('an empty type set matches nothing, null matches everything', () => {

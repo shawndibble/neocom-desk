@@ -428,6 +428,7 @@ describe('Layout desktop rail domain grouping', () => {
       '[Social]',
       'Mail',
       'Calendar',
+      'Fleets',
       'Contacts',
       'Communities',
     ]);

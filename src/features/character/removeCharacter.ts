@@ -107,6 +107,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       db.corpBookParts,
       db.routeSnapshots,
       db.netWorthAssetLocations,
+      db.fleetOps,
       db.notificationFeed,
       db.settings,
     ],
@@ -118,6 +119,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       }
       await db.orderProblemSamples.where('characterId').equals(characterId).delete();
       await db.mailDrafts.where('characterId').equals(characterId).delete();
+      await db.fleetOps.where('characterId').equals(characterId).delete();
       await db.miningLedgerHistory.delete(characterId);
       await db.industryJobHistory.delete(characterId);
       await db.corpMailQueue.where('senderCharacterId').equals(characterId).delete();

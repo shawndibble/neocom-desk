@@ -39,6 +39,7 @@ interface Props {
   highsecPick: boolean | null;
   onHighsecPick: (value: boolean) => void;
   onClose: () => void;
+  ownTemplate?: ReactNode;
 }
 
 function useTypeName() {
@@ -206,7 +207,7 @@ function joinNames(items: readonly { typeId: number; name: string }[]): ReactNod
   ));
 }
 
-function BuildStep({ how }: { how: HowTo }) {
+function BuildStep({ how, ownTemplate }: { how: HowTo; ownTemplate: ReactNode }) {
   const { t } = useTranslation();
   const icon = (typeId: number) => <TypeIcon typeId={typeId} size={32} width={20} height={20} />;
   return (
@@ -257,6 +258,7 @@ function BuildStep({ how }: { how: HowTo }) {
       ) : (
         <p className="text-[0.6875rem] text-text-dim">{t('piPlan.find.fitUnknown')}</p>
       )}
+      {ownTemplate}
     </Step>
   );
 }
@@ -369,7 +371,7 @@ export function ShowMeHow(props: Props) {
         />
         {how ? (
           <>
-            <BuildStep how={how} />
+            <BuildStep how={how} ownTemplate={props.ownTemplate} />
             <RunStep {...props} how={how} />
           </>
         ) : (

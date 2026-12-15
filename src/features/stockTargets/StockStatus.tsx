@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MarketNeed } from '@/engine/stockTargets/markets';
@@ -54,8 +55,8 @@ export function StockFillBar({
   className?: string;
 }) {
   const listed = Math.min(100, Math.round(fill * 100));
-  const hangar = Math.max(0, Math.min(100 - listed, Math.round(hangarFill * 100)));
-  const jobs = Math.max(0, Math.min(100 - listed - hangar, Math.round(jobsFill * 100)));
+  const hangar = clamp(Math.round(hangarFill * 100), 0, 100 - listed);
+  const jobs = clamp(Math.round(jobsFill * 100), 0, 100 - listed - hangar);
   return (
     <span
       aria-hidden="true"

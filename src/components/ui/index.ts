@@ -125,6 +125,7 @@ export {
   MenuItem,
   DisabledMenuItem,
   MenuCheckboxItem,
+  MenuHint,
   MenuLabel,
   MenuRadioGroup,
   MenuRadioItem,
@@ -145,7 +146,7 @@ export type { CheckboxSelectOption, CheckboxSelectProps } from './CheckboxSelect
 export { MultiSelect } from './MultiSelect';
 export type { MultiSelectGroup, MultiSelectOption, MultiSelectProps } from './MultiSelect';
 export { SearchSelect } from './SearchSelect';
-export type { SearchSelectOption, SearchSelectProps, SearchSelectShortcut } from './SearchSelect';
+export type { SearchSelectOption, SearchSelectProps } from './SearchSelect';
 export {
   Select,
   SelectValue,

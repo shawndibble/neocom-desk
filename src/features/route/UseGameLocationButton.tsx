@@ -4,9 +4,11 @@ import { Button } from '@/components/ui';
 export function UseGameLocationButton({
   onReset,
   close,
+  label,
 }: {
   onReset: () => void;
   close: () => void;
+  label?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -17,7 +19,7 @@ export function UseGameLocationButton({
         close();
       }}
     >
-      {t('jumpRange.useGameLocation')}
+      {label ?? t('jumpRange.useGameLocation')}
     </Button>
   );
 }

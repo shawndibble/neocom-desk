@@ -31,6 +31,7 @@ const SNAPSHOT: OrderDetailSnapshot = {
   stationsLoaded: true,
   stationPrices: new Map(),
   skillsByCharacter: new Map([[1, SKILLS]]),
+  openOrders: { entries: [], skipped: [] },
 };
 
 function renderOpenDetail(

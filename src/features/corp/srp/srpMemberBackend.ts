@@ -13,7 +13,6 @@ import type {
   SrpClaimState,
   SrpStatus,
 } from '../srpTypes';
-import { getKillmail, type Killmail } from '@/esi/endpoints';
 import { loadLostLosses } from './lostLosses';
 import type { LostLoss, MemberClaim } from './srpMemberModel';
 
@@ -26,7 +25,6 @@ export interface SrpMemberBackend {
     input: FileSrpClaimInput
   ) => Promise<FiledSrpClaim>;
   lostLosses: (characterId: number, corporationId: number) => Promise<LostLoss[]>;
-  killmail: (killmailId: number, killmailHash: string) => Promise<Killmail | null>;
   previewDoctrine: (
     characterId: number,
     corporationId: number,
@@ -42,6 +40,12 @@ export function setSrpMemberBackendOverride(next: SrpMemberBackend | null): void
 
 const STATES: readonly SrpClaimState[] = ['pending', 'approved', 'paid', 'rejected'];
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+const isFleetOpRef = (value: unknown): value is { id: string; name: string } =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { id?: unknown }).id === 'string' &&
+  typeof (value as { name?: unknown }).name === 'string';
 
 export function toMemberClaim(data: Record<string, unknown>): MemberClaim | null {
   const state = STATES.find((s) => s === data.state);
@@ -67,10 +71,12 @@ export function toMemberClaim(data: Record<string, unknown>): MemberClaim | null
     state,
     amount: num(data.amount) ? data.amount : null,
     basis: (data.basis as MemberClaim['basis']) ?? null,
+    doctrineCheck: data.doctrineCheck as MemberClaim['doctrineCheck'],
     rejectionReason: typeof data.rejectionReason === 'string' ? data.rejectionReason : null,
     refileCount: num(data.refileCount) ? data.refileCount : 0,
     fleetOrFc: typeof data.fleetOrFc === 'string' ? data.fleetOrFc : null,
     note: typeof data.note === 'string' ? data.note : null,
+    ...(isFleetOpRef(data.fleetOp) ? { fleetOp: data.fleetOp } : {}),
   };
 }
 
@@ -99,7 +105,6 @@ const real: SrpMemberBackend = {
   claims: readMyClaims,
   file: fileSrpClaim,
   lostLosses: loadLostLosses,
-  killmail: async (killmailId, killmailHash) => (await getKillmail(killmailId, killmailHash)).data,
   previewDoctrine: previewSrpDoctrineCheck,
 };
 

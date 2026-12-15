@@ -96,29 +96,3 @@ export function refineryRows(input: RefineryRowsInput): {
   }
   return { active, archived };
 }
-
-export interface RefineryMonth {
-  month: string;
-  miners: number;
-  quantity: number;
-  value: number;
-}
-
-export function refineryMonths(
-  mining: readonly RefineryMining[],
-  structureId: number
-): RefineryMonth[] {
-  const byMonth = new Map<string, { miners: Set<number>; quantity: number; value: number }>();
-  for (const m of mining) {
-    if (m.structureId !== structureId) continue;
-    const key = m.date.slice(0, 7);
-    const g = byMonth.get(key) ?? { miners: new Set<number>(), quantity: 0, value: 0 };
-    g.miners.add(m.characterId);
-    g.quantity += m.quantity;
-    g.value += m.value;
-    byMonth.set(key, g);
-  }
-  return [...byMonth]
-    .map(([month, g]) => ({ month, miners: g.miners.size, quantity: g.quantity, value: g.value }))
-    .sort((a, b) => b.month.localeCompare(a.month));
-}

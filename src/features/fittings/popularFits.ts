@@ -36,8 +36,8 @@ async function resolveLosses(
       if (!killmail) return;
       resolved.push({
         killmailId: loss.killmailId,
+        hash: loss.hash,
         time: killmail.killmail_time ?? null,
-        value: loss.value,
         victim: killmail.victim,
       });
     } catch {}

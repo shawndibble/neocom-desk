@@ -21,6 +21,8 @@ const PINNED_SYNCED_SETTING_KEYS: string[] = [
   'sync.corpDarkAfterDays',
   'sync.courierHighCollateralRatio',
   'sync.defaultCharacterFilter',
+  'sync.fleetPayoutDefaults',
+  'sync.fleetReimbursement',
   'sync.fittingDamageProfileId',
   'sync.fittingDamageProfiles',
   'sync.fittingTargetProfileId',

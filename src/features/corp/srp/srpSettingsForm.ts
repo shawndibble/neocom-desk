@@ -13,6 +13,7 @@ export interface RuleDraft {
   kind: RuleChoice;
   isk: string;
   doctrineIds: string[];
+  pct?: string;
 }
 
 export interface SrpSettingsForm {
@@ -90,6 +91,7 @@ function parseFixed(value: string): number | null {
 }
 
 export interface FormProblems {
+  ownPct: string[];
   killmailPct: boolean;
   appraisalPct: boolean;
   windowDays: boolean;
@@ -105,13 +107,19 @@ export function formProblems(form: SrpSettingsForm): FormProblems {
     .map(([key]) => key);
   const km = parsePct(form.killmailPct);
   const ap = parsePct(form.appraisalPct);
+  const ownPct = entries
+    .filter(([, r]) => r.kind === 'pay-percent' && parsePct(r.pct ?? '') === 'invalid')
+    .map(([key]) => key);
   const percentRuleWithoutPercent =
-    km === null && ap === null && entries.some(([, r]) => r.kind === 'pay-percent');
+    km === null &&
+    ap === null &&
+    entries.some(([, r]) => r.kind === 'pay-percent' && !r.pct?.trim());
   const problems = {
     killmailPct: km === 'invalid',
     appraisalPct: ap === 'invalid',
     windowDays: parseWindow(form.windowDays) === null,
     fixedIsk,
+    ownPct,
     percentRuleWithoutPercent,
   };
   const count =
@@ -119,6 +127,7 @@ export function formProblems(form: SrpSettingsForm): FormProblems {
     Number(problems.appraisalPct) +
     Number(problems.windowDays) +
     fixedIsk.length +
+    ownPct.length +
     Number(percentRuleWithoutPercent);
   return { ...problems, count };
 }

@@ -1,0 +1,473 @@
+import { HttpsError } from 'firebase-functions/v2/https';
+import { boundedString, docId, record } from './communities.js';
+import {
+  FLEET_OP_LIMITS,
+  FLEET_ROLES,
+  FLEET_UNREAD_END_MS,
+  inFleetNow,
+  ownedByCorpOrCommunity,
+  reimbursesAudience,
+  type Attendance,
+  type FleetAudience,
+  type FleetClock,
+  type FleetFit,
+  type FleetOpHeader,
+  type FleetOpType,
+  type FleetOpView,
+  type FleetPilotShip,
+  type FleetRole,
+  type FleetSignUp,
+  type SharedAudienceKind,
+} from './fleetModel.js';
+import type { LossClaim } from './fleetReimbursement.js';
+import { parseTerms } from './fleetTerms.js';
+import { intIn, oneOf } from './inputParse.js';
+import { DAY_MS } from './timeConstants.js';
+
+export { FLEET_OP_LIMITS, ownedByCorpOrCommunity, type FleetOpHeader };
+export type { Attendance as SharedAttendance };
+
+export const FLEET_OPS_COLLECTION = 'fleetOps';
+export const FLEET_SIGNUPS_COLLECTION = 'signups';
+export const FLEET_WAITLIST_COLLECTION = 'waitlist';
+export const FLEET_ATTENDANCE_COLLECTION = 'attendance';
+export const FLEET_ATTENDANCE_DOC = 'record';
+export const FLEET_CLAIMS_COLLECTION = 'claims';
+export const FLEET_CLAIM_THROTTLE_COLLECTION = 'claimThrottle';
+
+export const FLEET_SERVER_KEEP_MS = 30 * DAY_MS;
+
+const MAX_TIME = 4_102_444_800_000;
+const CLOSE_BACKDATE_MS = 7 * DAY_MS;
+
+const AUDIENCE_KINDS = ['community', 'corp', 'alliance', 'link'] as const;
+const OP_TYPES = Object.keys(FLEET_ROLES) as FleetOpType[];
+const ROLES = FLEET_ROLES.other;
+
+export type SharedAudience = FleetAudience<SharedAudienceKind>;
+
+export type SharedEntry = FleetPilotShip & { answer?: FleetSignUp['answer'] };
+
+export type SharedShip = Omit<SharedEntry, 'characterId' | 'name' | 'at'>;
+
+export interface StoredFleetOp extends FleetOpHeader {
+  reopenedAt?: number | null;
+  id: string;
+  creatorUid: string;
+  creatorOwnerHash: string;
+  creatorId: number;
+  creatorName: string;
+  bossName: string;
+  audienceKey: string;
+  watcherIds: number[];
+  attendeeIds: number[];
+  rosterIds: number[];
+  signUpCount: number;
+  waitingCount: number;
+  lastReadAt: number | null;
+  visibleUntil: number;
+  sweepAt: number | null;
+  deletedAt: number | null;
+  updatedAt: number;
+  headerStamp: number;
+}
+
+export type SharedOpView = FleetOpView<SharedAudienceKind, SharedEntry> & {
+  guest: boolean;
+  claims: LossClaim[];
+};
+
+export type FleetList = 'signup' | 'waitlist';
+export type FleetCloseChange = 'end' | 'reopen' | 'delete';
+export type FleetAccess = 'full' | 'audience' | 'guest';
+
+const invalid = (message: string) => new HttpsError('invalid-argument', message);
+
+function text(value: unknown, field: string, max: number): string {
+  if (typeof value !== 'string' || value.length > max) {
+    throw invalid(`${field} must be at most ${max} characters`);
+  }
+  return value;
+}
+
+function flag(value: unknown, field: string): boolean {
+  if (typeof value !== 'boolean') throw invalid(`${field} must be true or false`);
+  return value;
+}
+
+function list<T>(value: unknown, field: string, max: number, item: (raw: unknown) => T): T[] {
+  if (!Array.isArray(value) || value.length > max) {
+    throw invalid(`${field} must be a list of at most ${max}`);
+  }
+  return value.map(item);
+}
+
+function orNull<T>(value: unknown, parse: (present: unknown) => T): T | null {
+  return value === null || value === undefined ? null : parse(value);
+}
+
+const positive = (value: unknown, field: string) => intIn(value, field, 1, Number.MAX_SAFE_INTEGER);
+const time = (value: unknown, field: string) => intIn(value, field, 0, MAX_TIME);
+
+export function parseOpId(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  ) {
+    throw invalid('opId must be a UUID');
+  }
+  return value;
+}
+
+function parseAudience(value: unknown): SharedAudience {
+  const d = record(value);
+  const kind = oneOf(d.kind, 'audience.kind', AUDIENCE_KINDS);
+  const name = text(d.name, 'audience.name', FLEET_OP_LIMITS.audienceName);
+  if (kind === 'link') return { kind, id: null, name };
+  if (kind === 'community') return { kind, id: docId(d.id, 'audience.id'), name };
+  if (typeof d.id !== 'string' || !/^\d{1,15}$/.test(d.id)) {
+    throw invalid('audience.id must be a number');
+  }
+  return { kind, id: d.id, name };
+}
+
+export function audienceKeyOf(audience: SharedAudience): string {
+  return audience.kind === 'link' ? 'link' : `${audience.kind}:${audience.id}`;
+}
+
+function parseFit(value: unknown): FleetFit {
+  const d = record(value);
+  return {
+    id: boundedString(d.id, 'fit.id', 128),
+    name: text(d.name, 'fit.name', FLEET_OP_LIMITS.fitName),
+    shipTypeId: positive(d.shipTypeId, 'fit.shipTypeId'),
+    role: oneOf(d.role, 'fit.role', ROLES),
+    wanted: orNull(d.wanted, (v) => intIn(v, 'fit.wanted', 0, FLEET_OP_LIMITS.pilotLimit)),
+    eft: text(d.eft, 'fit.eft', FLEET_OP_LIMITS.eft),
+  };
+}
+
+function parseHeader(value: unknown): FleetOpHeader {
+  const d = record(value);
+  const audience = parseAudience(d.audience);
+  return {
+    reimbursement: reimbursesAudience(audience) ? orNull(d.reimbursement, parseTerms) : null,
+    name: boundedString(d.name, 'name', FLEET_OP_LIMITS.name),
+    type: oneOf(d.type, 'type', OP_TYPES),
+    audience,
+    startsAt: time(d.startsAt, 'startsAt'),
+    formUp: text(d.formUp, 'formUp', FLEET_OP_LIMITS.formUp),
+    briefing: text(d.briefing, 'briefing', FLEET_OP_LIMITS.briefing),
+    calendarEventId: orNull(d.calendarEventId, (v) => positive(v, 'calendarEventId')),
+    fits: list(d.fits, 'fits', FLEET_OP_LIMITS.fits, parseFit),
+    takesSignUps: flag(d.takesSignUps, 'takesSignUps'),
+    hasWaitlist: flag(d.hasWaitlist, 'hasWaitlist'),
+    pilotLimit: intIn(d.pilotLimit, 'pilotLimit', 1, FLEET_OP_LIMITS.pilotLimit),
+    bossId: positive(d.bossId, 'bossId'),
+    fleetId: orNull(d.fleetId, (v) => positive(v, 'fleetId')),
+    startedAt: orNull(d.startedAt, (v) => time(v, 'startedAt')),
+    endedAt: orNull(d.endedAt, (v) => time(v, 'endedAt')),
+  };
+}
+
+export function parsePublishInput(data: unknown) {
+  const d = record(data);
+  return {
+    opId: parseOpId(d.opId),
+    create: flag(d.create, 'create'),
+    base: orNull(d.base, (v) => time(v, 'base')),
+    header: parseHeader(d.header),
+  };
+}
+
+function parseSkills(value: unknown): SharedShip['skills'] {
+  const d = record(value);
+  return {
+    missing: list(d.missing, 'skills.missing', FLEET_OP_LIMITS.missingSkills, (raw) => {
+      const row = record(raw);
+      return {
+        skillTypeId: positive(row.skillTypeId, 'skillTypeId'),
+        level: intIn(row.level, 'level', 1, 5),
+      };
+    }),
+    canFlyFitIds: list(d.canFlyFitIds, 'skills.canFlyFitIds', FLEET_OP_LIMITS.fits, (raw) =>
+      boundedString(raw, 'fitId', 128)
+    ),
+  };
+}
+
+const parseList = (value: unknown): FleetList =>
+  oneOf(value, 'list', ['signup', 'waitlist'] as const);
+
+function parseShip(value: unknown, which: FleetList): SharedShip {
+  const d = record(value);
+  return {
+    role: oneOf(d.role, 'role', ROLES),
+    shipTypeId: positive(d.shipTypeId, 'shipTypeId'),
+    fitId: orNull(d.fitId, (v) => boundedString(v, 'fitId', 128)),
+    eft: orNull(d.eft, (v) => text(v, 'eft', FLEET_OP_LIMITS.eft)),
+    skills: orNull(d.skills, parseSkills),
+    ...(which === 'signup'
+      ? { answer: oneOf(d.answer, 'answer', ['coming', 'maybe'] as const) }
+      : {}),
+  };
+}
+
+export function parseSetEntryInput(data: unknown) {
+  const d = record(data);
+  const which = parseList(d.list);
+  return {
+    opId: parseOpId(d.opId),
+    list: which,
+    entry: orNull(d.entry, (v) => parseShip(v, which)),
+  };
+}
+
+export type ManageChange =
+  { kind: 'remove' } | { kind: 'role'; role: FleetRole } | { kind: 'at'; at: number };
+
+function parseManageChange(value: unknown): ManageChange {
+  const d = record(value);
+  const kind = oneOf(d.kind, 'change.kind', ['remove', 'role', 'at'] as const);
+  if (kind === 'remove') return { kind };
+  if (kind === 'role') return { kind, role: oneOf(d.role, 'change.role', ROLES) };
+  return { kind, at: intIn(d.at, 'change.at', -MAX_TIME, MAX_TIME) };
+}
+
+export function parseManageEntryInput(data: unknown) {
+  const d = record(data);
+  return {
+    opId: parseOpId(d.opId),
+    list: parseList(d.list),
+    characterId: positive(d.characterId, 'characterId'),
+    change: parseManageChange(d.change),
+  };
+}
+
+export function parseCloseInput(data: unknown) {
+  const d = record(data);
+  return {
+    opId: parseOpId(d.opId),
+    change: oneOf(d.change, 'change', ['end', 'reopen', 'delete'] as const),
+    at: time(d.at, 'at'),
+  };
+}
+
+function parseAttendance(value: unknown): Attendance {
+  const d = record(value);
+  let spans = 0;
+  const seen = new Set<number>();
+  const pilots = list(d.pilots, 'pilots', FLEET_OP_LIMITS.attendancePilots, (raw) => {
+    const row = record(raw);
+    const characterId = positive(row.characterId, 'characterId');
+    if (seen.has(characterId)) throw invalid('A pilot is listed twice');
+    seen.add(characterId);
+    const own = list(row.spans, 'spans', FLEET_OP_LIMITS.spans, (s) => {
+      const span = record(s);
+      return {
+        from: time(span.from, 'from'),
+        to: time(span.to, 'to'),
+        shipTypeId: positive(span.shipTypeId, 'shipTypeId'),
+        systemId: positive(span.systemId, 'systemId'),
+      };
+    });
+    spans += own.length;
+    if (spans > FLEET_OP_LIMITS.spans) throw invalid('Too many attendance spans');
+    return { characterId, spans: own };
+  });
+  return {
+    pilots,
+    lastReadAt: time(d.lastReadAt, 'lastReadAt'),
+    gaps: list(d.gaps, 'gaps', FLEET_OP_LIMITS.gaps, (raw) => {
+      const gap = record(raw);
+      return { from: time(gap.from, 'from'), to: time(gap.to, 'to') };
+    }),
+  };
+}
+
+export function parseAttendanceUpload(data: unknown) {
+  const d = record(data);
+  return {
+    opId: parseOpId(d.opId),
+    fleetId: orNull(d.fleetId, (v) => positive(v, 'fleetId')),
+    attendance: parseAttendance(d.attendance),
+  };
+}
+
+export function parseListInput(data: unknown) {
+  const d = record(data);
+  const have = record(d.have);
+  const ids = Object.keys(have);
+  if (ids.length > FLEET_OP_LIMITS.knownOps) throw invalid('Too many known ops');
+  return {
+    accessTokens: list(d.accessTokens, 'accessTokens', FLEET_OP_LIMITS.tokens, (v) =>
+      boundedString(v, 'accessToken', 8192)
+    ),
+    have: new Map(ids.map((id) => [parseOpId(id), time(have[id], 'updatedAt')])),
+  };
+}
+
+export function parseReadInput(data: unknown): { opId: string } {
+  return { opId: parseOpId(record(data).opId) };
+}
+
+export interface Owner {
+  uid: string;
+  ownerHash: string;
+}
+
+export interface ViewerFacts {
+  characterIds: readonly number[];
+  owners: readonly Owner[];
+  member: boolean;
+  officer: boolean;
+}
+
+export function creatorRights(
+  op: Pick<StoredFleetOp, 'creatorUid' | 'creatorOwnerHash' | 'audience'>,
+  owners: readonly Owner[],
+  member: boolean
+): boolean {
+  const created = owners.some(
+    (o) => o.uid === op.creatorUid && o.ownerHash === op.creatorOwnerHash
+  );
+  return created && (member || !ownedByCorpOrCommunity(op.audience));
+}
+
+export function bossRights(
+  op: Pick<StoredFleetOp, 'bossId' | 'creatorId'>,
+  characterIds: readonly number[]
+): boolean {
+  return op.bossId !== op.creatorId && characterIds.includes(op.bossId);
+}
+
+export function accessFor(op: StoredFleetOp, viewer: ViewerFacts): FleetAccess | null {
+  if (op.deletedAt !== null) return null;
+  const mine = new Set(viewer.characterIds);
+  if (
+    viewer.officer ||
+    creatorRights(op, viewer.owners, viewer.member) ||
+    bossRights(op, viewer.characterIds)
+  ) {
+    return 'full';
+  }
+  if (viewer.member) return 'audience';
+  const seen = (ids: readonly number[]) => ids.some((id) => mine.has(id));
+  if (seen(op.rosterIds) || seen(op.attendeeIds)) return 'guest';
+  return op.audience.kind === 'link' && seen(op.watcherIds) ? 'guest' : null;
+}
+
+export function entryForViewer<T extends SharedEntry>(
+  entry: T,
+  access: FleetAccess,
+  mine: ReadonlySet<number>
+): T {
+  return access === 'full' || mine.has(entry.characterId) ? entry : { ...entry, skills: null };
+}
+
+export function opAttendanceFor(
+  op: Pick<StoredFleetOp, 'startedAt' | 'endedAt' | 'rosterIds' | 'reimbursement'>,
+  attendance: Attendance,
+  access: FleetAccess,
+  mine: ReadonlySet<number>
+): Attendance {
+  if (access === 'full') return attendance;
+  const live = op.startedAt !== null && op.endedAt === null;
+  const inFleet = live && op.rosterIds.some((id) => mine.has(id));
+  const roster = new Set(inFleet ? inFleetNow(attendance) : []);
+  return {
+    pilots: attendance.pilots.flatMap((p) => {
+      if (mine.has(p.characterId)) return [p];
+      return roster.has(p.characterId) ? [{ ...p, spans: p.spans.slice(-1) }] : [];
+    }),
+    lastReadAt: attendance.lastReadAt,
+    gaps: op.reimbursement ? attendance.gaps : [],
+  };
+}
+
+const onRoster = (op: Pick<StoredFleetOp, 'rosterIds'>, mine: ReadonlySet<number>) =>
+  op.rosterIds.some((id) => mine.has(id));
+
+export function opView(
+  op: StoredFleetOp,
+  signUps: readonly SharedEntry[],
+  waiting: readonly SharedEntry[],
+  attendance: Attendance | null,
+  access: FleetAccess,
+  mine: ReadonlySet<number>,
+  claims: readonly LossClaim[] = []
+): SharedOpView {
+  const entries = (rows: readonly SharedEntry[]) =>
+    rows
+      .filter((row) => access !== 'guest' || mine.has(row.characterId))
+      .map((row) => entryForViewer(row, access, mine));
+  const hidden = access === 'guest';
+  return {
+    id: op.id,
+    creatorId: op.creatorId,
+    creatorName: op.creatorName,
+    name: op.name,
+    type: op.type,
+    audience: op.audience,
+    startsAt: op.startsAt,
+    formUp: op.formUp,
+    briefing: op.briefing,
+    calendarEventId: hidden ? null : op.calendarEventId,
+    fits: op.fits,
+    takesSignUps: op.takesSignUps,
+    hasWaitlist: op.hasWaitlist,
+    pilotLimit: op.pilotLimit,
+    bossId: hidden ? op.creatorId : op.bossId,
+    bossName: hidden ? op.creatorName : op.bossName,
+    fleetId: access === 'full' ? op.fleetId : null,
+    startedAt: op.startedAt,
+    endedAt: op.endedAt,
+    updatedAt: hidden && !onRoster(op, mine) ? op.headerStamp : op.updatedAt,
+    headerStamp: op.headerStamp,
+    guest: hidden,
+    ...(op.reopenedAt ? { reopenedAt: op.reopenedAt } : {}),
+    signUps: entries(signUps),
+    waiting: entries(waiting),
+    attendance: attendance && opAttendanceFor(op, attendance, access, mine),
+    attendanceFull: access === 'full',
+    reimbursement: op.reimbursement ?? null,
+    claims: [...claims],
+  };
+}
+
+export function linkView(
+  op: StoredFleetOp,
+  ownSignUps: readonly SharedEntry[],
+  ownWaiting: readonly SharedEntry[],
+  ownClaims: readonly LossClaim[] = []
+): SharedOpView {
+  const mine = new Set([...ownSignUps, ...ownWaiting].map((row) => row.characterId));
+  return {
+    ...opView(op, ownSignUps, ownWaiting, null, 'guest', mine, ownClaims),
+    updatedAt: op.headerStamp,
+  };
+}
+
+export function closeAt(at: number, startedAt: number | null, now: number): number {
+  const floor = Math.max(startedAt ?? 0, now - CLOSE_BACKDATE_MS);
+  return Math.min(now, Math.max(at, floor));
+}
+
+export function closeTimes(
+  op: FleetClock,
+  lastReadAt: number | null,
+  now: number
+): { visibleUntil: number; sweepAt: number | null } {
+  if (op.endedAt === null) {
+    const active =
+      op.startedAt === null && lastReadAt === null
+        ? null
+        : Math.max(op.startedAt ?? 0, lastReadAt ?? 0, op.reopenedAt ?? 0);
+    return {
+      visibleUntil: Number.MAX_SAFE_INTEGER,
+      sweepAt: active === null ? null : Math.min(active, now) + FLEET_UNREAD_END_MS,
+    };
+  }
+  const until = Math.min(op.endedAt, now) + FLEET_SERVER_KEEP_MS;
+  return { visibleUntil: until, sweepAt: until };
+}

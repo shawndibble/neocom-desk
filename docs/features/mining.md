@@ -1,13 +1,13 @@
 # Mining
 
-Route `/mining`. Two tabs. Overview = personal mining output (ISK, ISK/day, m3, raw vs refined), all ore/ice/gas, last 90 days kept on device. Tax = Moon Mining Tax ledger: moon-ore sessions you owe rent on, to whom, how much, paid or not. Internal names stay `MoonMiningTax` / `miningTax` (decision `20260905-215631`); user-facing label "Mining" (nav key `nav.miningTax`).
+Route `/mining`. Logs, Tax and Survey tabs; only those with something on them show (decision `20261213-105701`). Logs = personal mining output (ISK, ISK/day, m3, raw vs refined), all ore/ice/gas, last 90 days kept on device. Tax = Moon Mining Tax ledger: moon-ore sessions you owe rent on, to whom, how much, paid or not. Internal names stay `MoonMiningTax` / `miningTax` (decision `20260905-215631`); user-facing label "Mining" (nav key `nav.miningTax`).
 
-User goals: Overview = "what did I mine, what is it worth, ISK/day". Tax = "never miss an alt's obligation, bill each landlord the right amount at the right price, know what is paid".
+User goals: Logs = "what did I mine, what is it worth, ISK/day". Tax = "never miss an alt's obligation, bill each landlord the right amount at the right price, know what is paid".
 
 | Feature                                                                    | Where                                                                                                     |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Route shell, Character gate, tab bar                                       | `src/routes/MoonMiningTax.tsx`                                                                            |
-| Overview: tiles, charts, table, day detail                                 | `OverviewTab.tsx`, `MiningYieldCharts.tsx`, `YieldDetailModal.tsx`                                        |
+| Logs: tiles, charts, table, day detail                                     | `LogsTab.tsx` , `MiningYieldCharts.tsx`, `YieldDetailModal.tsx`                                           |
 | Overview prefs (range, basis, buyback %, refining, chart metric, columns)  | `OverviewSettings.tsx`, `*Pref.ts`, `overviewColumns.ts`                                                  |
 | Tax: owed cards, attention strip, continue card, ledger, selection toolbar | `TaxTab.tsx`, `OwedBalances.tsx`, `AttentionStrip.tsx`, `ContinueSessionCard.tsx`, `SelectionToolbar.tsx` |
 | Row detail, Assign, combined summary, edit                                 | `RowDetailModal.tsx`, `AssignDialog.tsx`, `GroupSummaryModal.tsx`, `EntryEditDialog.tsx`                  |
@@ -21,14 +21,14 @@ Paths below are under `src/features/miningTax/` unless stated.
 
 ## Purpose and user goal
 
-"What did I mine, and what do I owe each landlord?" Overview is the default tab (`20260924-202220`); Tax exists because a renter mines several corporations' moons, owes each a different percent, and had no way to see what is owed to whom or whether it is paid (#523, `20260905-170644`).
+"What did I mine, and what do I owe each landlord?" Tax opens when there is a tax record, else Logs (`20261213-105701`); Tax exists because a renter mines several corporations' moons, owes each a different percent, and had no way to see what is owed to whom or whether it is paid (#523, `20260905-170644`).
 
-- **Top jobs (ranked):** 1. "What did my Characters mine, and what is it worth per day?" (Overview). 2. "What do I owe each Payee, and what still needs assigning or review?" (Tax). 3. "This payment arrived or went out: which entries does it settle?" (Settle up, link payment).
+- **Top jobs (ranked):** 1. "What did my Characters mine, and what is it worth per day?" (Logs). 2. "What do I owe each Payee, and what still needs assigning or review?" (Tax). 3. "This payment arrived or went out: which entries does it settle?" (Settle up, link payment).
 - **Device and cadence:** desktop primary, with the EVE client open beside it (owner, 2026-10-11): Tax bookkeeping is a desk session (multi-select, Split, Combine, link dialogs), and the payment copy buttons (amount, "to" name, reason) and "Copy pricing as text" go into the client. Phone parity: #2148 adds a phone sort to the Tax table. Overview cadence: after a mining session; Tax: when billing or paying a landlord.
 - **Above the fold:** Overview: ISK, ISK/day and m³ tiles, then the chart. Tax: Owed balances per Payee and the attention strip (needs review, unassigned), then the ledger.
 - **Not for:** field progress during an op (Survey tab, `mining-survey.md`); per-moon observer data in the personal tabs (needs the moon owner's Accountant role, `20260905-170644`); a corporation that wants it runs the Corp Tax Book (below, `/corp/moons`).
 - **Sources:** owner, 2026-10-11 (desktop primary, phone for one-off lookups); `20260905-170644`, `20260924-202220`, `20260906-132251`, `20260909-204328`, `20260922-204846`; #523, #2148, #3121.
-- **Unconfirmed:** cadence for both tabs; that Overview, not Tax, is the more visited tab.
+- **Unconfirmed:** cadence for both tabs; that Logs, not Tax, is the more visited tab.
 
 ### Mobbin brief
 
@@ -43,7 +43,7 @@ Paths below are under `src/features/miningTax/` unless stated.
 
 ## 1. Route, URL, gating
 
-- Tab = path segment (ADR 0015, `docs/adr/0015-tab-is-a-path-segment-url-holds-view-state.md`): `/mining` -> Overview (first tab = default), `/mining/overview`, `/mining/tax` (`MINING_TABS`, `src/app/pageTabs.ts:78`). Mining opens on Overview (decision `20260924-202220`). Old path `/moon-mining` renamed twice (`20260905-215631`, `20260922-231132`).
+- Tab = path segment (ADR 0015, `docs/adr/0015-tab-is-a-path-segment-url-holds-view-state.md`): `/mining` -> Tax, Logs or Survey by data (`features/miningTax/tabPresence.ts`), `/mining/logs`, `/mining/tax` (`MINING_TABS`, `src/app/pageTabs.ts:78`). Old `/mining/overview` redirects to `/mining/logs`. Old path `/moon-mining` renamed twice (`20260905-215631`, `20260922-231132`).
 - Nav: `progression` group, `mobileTab: true`, `gating: 'scope'` (`src/app/navDestinations.ts:167`).
 - Scope gate: `getCharacterMining` (ESI `esi-industry.read_character_mining.v1`, `src/esi/registry.ts:342`); also public `getUniverseSystem`, `postUniverseNames` (`src/app/routeScopes.ts:280`). Missing scope: `ScopeGate` re-auth page. Per-character lapse inside the page: re-auth banner, other Characters keep rendering.
 - Not in the gate (degrade silently): wallet journal and contracts scopes used by made-payment suggestions (`madePayments.ts:98`); Character skills/implants for refine yield (note "assumes no implants").
@@ -68,9 +68,9 @@ Paths below are under `src/features/miningTax/` unless stated.
 - Why own-character ledger, not corp observer: observer endpoint needs Accountant role in the moon-owning corp, never held by a renter. Granularity ceiling = (Character, EVE/UTC date, system); no moon id, no timestamp (`20260905-170644`).
 - ESI returns only the last 30 days (comment `ledger.ts:38-43`, `20260922-204846`). Tax reads ESI's 30-day ledger directly (`loadAllCharacterLedgers`, `ledger.ts:80`, called by `snapshot.ts:7`); only Overview folds in the device history (`loadAllCharacterYields`, `ledger.ts:151` -> `withLedgerHistory`, `ledger.ts:44`, history kept `LEDGER_HISTORY_DAYS = 90`, `src/engine/miningTax/ledgerHistory.ts:13`). Tax rows are built from ledger entries only (`snapshot.ts:122`), so a Tax row disappears once its date leaves ESI's window; its Assignment stays in Dexie, but Payee balances are computed from rows (see gaps).
 
-## 3. Overview tab
+## 3. Logs tab
 
-Purpose: output stats. All tracked Characters (not just active). Files: `OverviewTab.tsx`, `yieldSnapshot.ts`, `ledger.ts:141 loadAllCharacterYields`.
+Purpose: output stats. All tracked Characters (not just active). Files: `LogsTab.tsx`, `yieldSnapshot.ts`, `ledger.ts:141 loadAllCharacterYields`.
 
 Load (`loadMiningYieldSnapshot(showRefining, compressed)`, `yieldSnapshot.ts:158`):
 
@@ -103,7 +103,7 @@ Desktop: Value menu (basis, buyback %, refining) in header. Mobile: `MobileSetti
 ### Formulas (exact)
 
 - Range window: today counts as day 1; `7d` = today + 6 prior days; start = today - (days-1); dates are bare UTC strings, never routed through local time (`yieldRange.ts:30`). No "All" range: history caps at 90 so it would equal 90d.
-- ISK per mined day = sum of raw value of in-range rows / count of DISTINCT dates with any mining; null when no dates (`yieldRate.ts:13`). It uses raw (sell-the-ore) value, not refined (`OverviewTab.tsx:294`). Days with no mining are NOT in the divisor. Why: ESI has no intra-day timestamp so no hourly rate is measurable; originally calendar hours (`20260909-204328`), later per-day (`20261006-085420`).
+- ISK per mined day = sum of raw value of in-range rows / count of DISTINCT dates with any mining; null when no dates (`yieldRate.ts:13`). It uses raw (sell-the-ore) value, not refined (`LogsTab.tsx:294`). Days with no mining are NOT in the divisor. Why: ESI has no intra-day timestamp so no hourly rate is measurable; originally calendar hours (`20260909-204328`), later per-day (`20261006-085420`).
 - Days mined tile: `daysWithData / rangeDays`; "history starts" hint when the oldest saved day is later than range start (`yieldRange.ts:64`).
 - Raw value per line = unit price x quantity; price must be > 0 else the line is 0 and the row flips `pricedAll=false` (`yieldValuation.ts:101`).
 - Refine value per line: `batches = floor(units / portionSize)`; each material `floor(materialQty x batches x efficiency)` (floored per material, as the game does; no invented fractions); leftover units `units - batches x portionSize` are shown, not rounded away (`reprocessing.ts:108`). Missing recipe while refining is on => `pricedAll=false`. Unpriced material => value is a floor, `pricedAll=false`.
@@ -119,7 +119,7 @@ Desktop: Value menu (basis, buyback %, refining) in header. Mobile: `MobileSetti
 - Stat tiles: Total value (raw; refined subtitle when refining on), ISK/day, Volume (warning with count when some types lack volume), Days mined.
 - Table (`DataTable`): Date always shown (accent link, opens detail), Character only when >1 Character, System (+security), Volume, Raw sell value, Total, Refine value, Ore breakdown, Units, Pricing (tag + "Partial" when `pricedAll` false). Phone stacks cells.
 - Row click -> `YieldDetailModal`: "date - system", chips (volume, units, ore types), Sell raw card, Refine card (gain / loss / even / unknown vs raw), "Ore mined" table, "Refines into" table (per material qty and value; leftover-units note), Pricing section (basis hint + per-source). Each table has CSV/clipboard export.
-- CSV (`yieldCsv.ts`, surface `mining-overview`): every column the table can offer, not just visible ones.
+- CSV (`yieldCsv.ts`, surface `mining-logs`): every column the table can offer, not just visible ones.
 
 ### States
 
@@ -387,7 +387,7 @@ Paid stays paid when edited ("correcting isn't un-paying"). Frozen figures: late
 8. **How does Settle up handle a partial or odd payment?** It is one payment on the Payee's Running account: it pays the oldest unpaid days, a part-paid day keeps what is left owed, and anything over is credit. `payeeRunningAccount.ts`.
 9. **Why does Settle up never block on late ore?** ESI lags up to 1h and has no timestamps; the only signal is a total that grew between two fetches (stored with `grewAt`). 1h window, ticked entries only, recheck every 10 min. `oreArrival.ts:20,71`, `20261004-213852`.
 10. **How are multi-record actions kept consistent across tabs/devices?** One Dexie transaction per action that re-reads inside it (`assertUnclaimed`, `undoContinue`, `deletePayee`), sync after commit, `AlreadyAssignedError` -> refresh. `ledgerActions.ts:100`, `assignments.ts:59`.
-11. **How is refined value computed and where can it mislead?** Whole portions only, per-material floor, specialisation per line, implant only for ore-like types, an unpriced material makes it a floor (`Partial`); a type with no recipe also flips Partial when refining is on. Overview ISK/day uses RAW value only. `yieldValuation.ts:101`, `reprocessing.ts:68,108`, `OverviewTab.tsx:294`.
+11. **How is refined value computed and where can it mislead?** Whole portions only, per-material floor, specialisation per line, implant only for ore-like types, an unpriced material makes it a floor (`Partial`); a type with no recipe also flips Partial when refining is on. Overview ISK/day uses RAW value only. `yieldValuation.ts:101`, `reprocessing.ts:68,108`, `LogsTab.tsx:294`.
 12. **Why ISK/day, not ISK/hour?** No intra-day timestamp to measure hours; per-day divides by distinct mined days (zero-mining days excluded). `yieldRate.ts:13`, `20260909-204328`, `20261006-085420`.
 13. **What does flipping Ore Form do to existing bills?** Re-prices Unassigned and Outstanding; Paid/Dismissed/needs-review stay frozen; a record that cannot be priced is retried next load, never zeroed. The setting syncs. `oreFormReprice.ts:19`, `20261006-185915`.
 14. **What does deleting a Payee do?** Optionally moves owed days plus whole combined entries to another Payee in one transaction; standalone paid days stay as history. `ledgerActions.ts:274-310`, `20261004-141751`.

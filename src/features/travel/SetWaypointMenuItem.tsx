@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { GrantMissingMenuItem } from '@/app/GrantMissingLink';
-import { DisabledMenuItem, MenuItem } from '@/components/ui';
+import {
+  DisabledMenuItem,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+} from '@/components/ui';
 import { useSetDestination } from './useSetDestination';
 import { ViewRouteMenuItem } from './ViewRouteMenuItem';
 
@@ -9,15 +15,27 @@ export function SetWaypointMenuItem({
   placeName,
   mode = 'set',
   withViewRoute = true,
+  withEvery = true,
 }: {
   locationId: number;
   placeName: string;
   mode?: 'set' | 'add';
   withViewRoute?: boolean;
+  withEvery?: boolean;
 }) {
   const { t } = useTranslation();
-  const { blockedReason, offline, missingGroups, sending, outcome, hasDestination, send } =
-    useSetDestination(locationId, placeName, mode === 'set');
+  const {
+    blockedReason,
+    offline,
+    missingGroups,
+    sending,
+    outcome,
+    hasDestination,
+    send,
+    sendEvery,
+    everyBlockedReason,
+    everyGrantGroups,
+  } = useSetDestination(locationId, placeName, mode === 'set');
   const add = mode === 'add';
   const showViewRoute = !add && withViewRoute;
   const labelKey = add
@@ -56,17 +74,46 @@ export function SetWaypointMenuItem({
       </>
     );
   }
+  const choice = (run: () => void) => (event: Event) => {
+    event.preventDefault();
+    if (!sending) run();
+  };
+  const single = (
+    <MenuItem aria-disabled={sending || undefined} onSelect={choice(send)}>
+      {content}
+    </MenuItem>
+  );
+  if (add) return single;
+  if (!withEvery) {
+    return (
+      <>
+        {single}
+        {showViewRoute && <ViewRouteMenuItem locationId={locationId} />}
+      </>
+    );
+  }
   return (
     <>
-      <MenuItem
-        aria-disabled={sending || undefined}
-        onSelect={(event) => {
-          event.preventDefault();
-          if (!sending) send();
-        }}
-      >
-        {content}
-      </MenuItem>
+      <MenuSub>
+        <MenuSubTrigger>{content}</MenuSubTrigger>
+        <MenuSubContent>
+          <MenuItem aria-disabled={sending || undefined} onSelect={choice(send)}>
+            {t('travel.waypoints.destinationItem')}
+          </MenuItem>
+          {everyBlockedReason === null ? (
+            <MenuItem aria-disabled={sending || undefined} onSelect={choice(sendEvery)}>
+              {t('travel.waypoints.everyItem')}
+            </MenuItem>
+          ) : (
+            <>
+              <DisabledMenuItem reason={everyBlockedReason}>
+                {t('travel.waypoints.everyItem')}
+              </DisabledMenuItem>
+              {everyGrantGroups.length > 0 && <GrantMissingMenuItem groups={everyGrantGroups} />}
+            </>
+          )}
+        </MenuSubContent>
+      </MenuSub>
       {showViewRoute && <ViewRouteMenuItem locationId={locationId} />}
     </>
   );

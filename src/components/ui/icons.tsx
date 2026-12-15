@@ -10,6 +10,8 @@ import { ArrowLineDown } from '@phosphor-icons/react/dist/csr/ArrowLineDown';
 import { ArrowLineUp } from '@phosphor-icons/react/dist/csr/ArrowLineUp';
 import { ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight';
 import { CastleTurret } from '@phosphor-icons/react/dist/csr/CastleTurret';
+import { CornersOut } from '@phosphor-icons/react/dist/csr/CornersOut';
+import { FastForward } from '@phosphor-icons/react/dist/csr/FastForward';
 import { DiscordLogo } from '@phosphor-icons/react/dist/csr/DiscordLogo';
 import { GithubLogo } from '@phosphor-icons/react/dist/csr/GithubLogo';
 import { ArrowSquareOut } from '@phosphor-icons/react/dist/csr/ArrowSquareOut';
@@ -89,6 +91,7 @@ import { PencilSimple } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { Planet } from '@phosphor-icons/react/dist/csr/Planet';
 import { Play } from '@phosphor-icons/react/dist/csr/Play';
 import { Plus } from '@phosphor-icons/react/dist/csr/Plus';
+import { PaintBrush } from '@phosphor-icons/react/dist/csr/PaintBrush';
 import { Palette } from '@phosphor-icons/react/dist/csr/Palette';
 import { Prohibit } from '@phosphor-icons/react/dist/csr/Prohibit';
 import { Question } from '@phosphor-icons/react/dist/csr/Question';
@@ -134,6 +137,7 @@ import type {
   IconProps as PhosphorIconProps,
 } from '@phosphor-icons/react/dist/lib/types';
 import type { ComponentType } from 'react';
+import { FleetGlyph } from './fleetGlyph';
 import { type AllowedIconWeight, ICON_WEIGHT } from './iconWeights';
 
 export type IconProps = Omit<PhosphorIconProps, 'weight'> & { weight?: AllowedIconWeight };
@@ -152,11 +156,19 @@ function withWeight(Glyph: PhosphorIcon): ComponentType<IconProps> {
   return Wrapped;
 }
 
+function withoutWeight(Glyph: ComponentType<IconProps>): ComponentType<IconProps> {
+  return function Unweighted(props: IconProps) {
+    const rest = { ...props };
+    delete rest.weight;
+    delete rest.mirrored;
+    return <Glyph {...rest} />;
+  };
+}
+
 export const External = withWeight(ArrowSquareOut);
 export const Back = withWeight(CaretLeft);
 export const Descend = withWeight(CaretRight);
 export const Expanded = withWeight(CaretDown);
-export const FlatList = withWeight(ListBullets);
 export const Sort = withWeight(CaretUpDown);
 export const Ascending = withWeight(ArrowUp);
 export const Descending = withWeight(ArrowDown);
@@ -241,6 +253,9 @@ export const ScheduledPush = withWeight(Broadcast);
 export const PriceAlert = withWeight(Target);
 export const StockTargets = withWeight(Target);
 export const ExpandAll = withWeight(CaretDoubleDown);
+export const Fullscreen = withWeight(CornersOut);
+export const Warp = withWeight(FastForward);
+export const ShipSkin = withWeight(PaintBrush);
 export const CollapseAll = withWeight(CaretDoubleUp);
 
 export const Skills = withWeight(GraduationCap);
@@ -279,7 +294,6 @@ export const Settings = withWeight(Gear);
 export const Offline = withWeight(CloudSlash);
 export const Orders = withWeight(Receipt);
 export const ReadOnly = withWeight(ShieldCheck);
-export const TokenPrivacy = withWeight(LockKey);
 export const SkillLocked = withWeight(LockKey);
 export const OpenSource = withWeight(Code);
 export const Discord = withWeight(DiscordLogo);
@@ -315,6 +329,7 @@ export const NavAssets = withWeight(Package);
 export const NavContracts = withWeight(Handshake);
 export const NavMail = withWeight(EnvelopeSimple);
 export const NavCalendar = withWeight(CalendarBlank);
+export const NavFleets = withoutWeight(FleetGlyph);
 export const NavContacts = withWeight(AddressBook);
 export const NavCommunities = withWeight(UsersFour);
 export const NavTravel = withWeight(MapTrifold);

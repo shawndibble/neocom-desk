@@ -14,7 +14,8 @@ import { FittingStatsSections } from './FittingStatsSections';
 import { setDogmaEngineStatus } from './dogmaEngineStatus';
 import { db } from '@/db';
 import { useStatsSectionsPreference } from './statsSectionsPreference';
-import { useOverheatAll } from './statsConditions';
+import { useOverheatAll, useSkillOverrides } from './statsConditions';
+import { NO_SKILL_OVERRIDES } from '@/engine/fittings/skillOverrides';
 import { useAbyssalWeather } from './abyssalWeatherSelection';
 import { configureClipboard } from '@/lib/clipboard';
 import { fireEvent } from '@testing-library/react';
@@ -1343,7 +1344,7 @@ describe('FittingStatsSections price', () => {
     const rare = within(dialog.getByText('Rare Thing').closest('tr')!);
     expect(rare.getAllByText('—')).toHaveLength(2);
 
-    await user.click(dialog.getByRole('button', { name: 'Copy to multibuy' }));
+    await user.click(dialog.getByRole('button', { name: 'Copy multibuy' }));
     expect(written).toEqual(['Priced Thing 2\nRare Thing 3']);
     expect(await dialog.findByText('Multibuy list copied')).toBeInTheDocument();
   });
@@ -1445,7 +1446,7 @@ describe('FittingStatsSections — column and side panels', () => {
         damageProfiles={damageProfiles()}
         targetProfiles={targetProfiles()}
         typeName={typeName}
-        pilot={{ characterName: 'Test Pilot', missingSkills: 0 }}
+        pilot={{ characterName: 'Test Pilot', missing: [] }}
         whatToTrain={<span>Train list</span>}
         whatToTrainRequested
         onWhatToTrainShown={onShown}
@@ -1470,7 +1471,11 @@ describe('FittingStatsSections — column and side panels', () => {
         typeName={typeName}
         pilot={{
           characterName: 'Test Pilot',
-          missingSkills: 3,
+          missing: [
+            { skillTypeID: 3300, targetLevel: 1 },
+            { skillTypeID: 3301, targetLevel: 1 },
+            { skillTypeID: 3302, targetLevel: 1 },
+          ],
           missingSkillsChip: <span>Missing chip</span>,
         }}
         tacticalMode={<span>Mode picker</span>}
@@ -1711,5 +1716,42 @@ describe('FittingStatsSections previewed change', () => {
     renderSections(current);
     expect(document.querySelectorAll('[data-verdict]')).toHaveLength(0);
     expect(screen.queryByText('Previewed change inside')).not.toBeInTheDocument();
+  });
+});
+
+describe('FittingStatsSections with a Skill Plan applied', () => {
+  afterEach(async () => {
+    useSkillOverrides.setState({ skills: NO_SKILL_OVERRIDES });
+    await db.skillPlans.clear();
+  });
+
+  it('names the plan on the Pilot trigger, after the missing count', async () => {
+    await db.skillPlans.put({
+      id: 'p1',
+      characterId: 7,
+      name: 'Loki DPS',
+      entries: [],
+      remapCount: 0,
+      updatedAt: 0,
+    });
+    useSkillOverrides.setState({ skills: { base: 'character', levels: {}, planId: 'p1' } });
+    render(
+      <FittingStatsSections
+        stats={stats()}
+        statsProgress={null}
+        statsError={false}
+        price={null}
+        damageProfiles={damageProfiles()}
+        targetProfiles={targetProfiles()}
+        typeName={typeName}
+        pilot={{ characterName: 'Test Pilot', missing: [{ skillTypeID: 3300, targetLevel: 1 }] }}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Pilot/ })).toHaveTextContent(
+        /^Pilot1 missing · after Loki DPS$/
+      )
+    );
   });
 });

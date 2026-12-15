@@ -19,13 +19,6 @@ export interface RealizedMarginReport {
   gaps: Map<number, MarginGap>;
 }
 
-export function realizedMargins(
-  transactions: readonly WalletTrade[],
-  salesTaxByTransactionId: ReadonlyMap<number, number>
-): Map<number, RealizedMargin> {
-  return realizedMarginReport(transactions, salesTaxByTransactionId).margins;
-}
-
 export function realizedMarginReport(
   transactions: readonly WalletTrade[],
   salesTaxByTransactionId: ReadonlyMap<number, number>

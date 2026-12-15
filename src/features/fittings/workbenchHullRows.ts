@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   gameItemLookup,
   partitionByCurrency,
@@ -6,7 +6,7 @@ import {
   type HullSlotCounts,
 } from '@/engine/fittings/fitCurrency';
 import type { EftSlotLookup, EftTypeLookup } from '@/engine/fittings/eftLoader';
-import { fitSellPrice, type FitSellPrice, type HubSides } from '@/engine/fittings/fitSellPrice';
+import type { FitSellPrice } from '@/engine/fittings/fitSellPrice';
 import type { LoadedFitting, LoadOutcome, ShareLoad } from '@/engine/fittings/load';
 import type { RackModule } from '@/engine/fittings/types';
 import {
@@ -18,14 +18,12 @@ import {
   matchWorkbenchSightings,
   type WorkbenchSighting,
 } from '@/engine/fittings/workbenchSightings';
-import { useHubFor } from '@/features/market/hub';
-import { scaleHubPrices } from '@/features/market/hubPricesAtPercent';
-import { usePricePercentFor } from '@/features/market/pagePricePercents';
 import { loadItemNameMap } from '@/features/skills/typeCatalog';
-import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
+import { useAsyncLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { getHubPrices } from '@/market/prices';
 import { loadFittingSlots, loadGameTypeNames, loadShipTree } from '@/sde/loadSde';
 import { loadFittingFromText } from './loadFittingFromText';
+import { useFitSellPrices, type HubPriceLoader } from './useFitSellPrices';
 import { loadPopularFits, type PopularFitsResult } from './popularFits';
 import { yieldToEventLoop } from './yieldToEventLoop';
 import { loadWorkbenchFits, type WorkbenchFit, type WorkbenchFitsResult } from './workbenchFits';
@@ -33,7 +31,7 @@ import { loadWorkbenchFits, type WorkbenchFit, type WorkbenchFitsResult } from '
 export interface WorkbenchHullSources {
   workbenchFits: (shipTypeId: number) => Promise<WorkbenchFitsResult>;
   gameData: () => Promise<WorkbenchGameData>;
-  hubPrices: (hub: TradeHub, typeIds: readonly number[]) => Promise<ReadonlyMap<number, HubSides>>;
+  hubPrices: HubPriceLoader;
   popularFits: (shipTypeId: number) => Promise<PopularFitsResult>;
   loadText: (eft: string) => Promise<LoadOutcome | ShareLoad>;
 }
@@ -138,49 +136,32 @@ export async function checkWorkbenchFits(
 }
 
 const NO_CHECKS: ReadonlyMap<string, WorkbenchFitCheck> = new Map();
-const NO_PRICES: ReadonlyMap<number, HubSides> = new Map();
 const NO_SIGHTINGS: ReadonlyMap<string, WorkbenchSighting> = new Map();
 
-type Ask<K, T> = (sources: WorkbenchHullSources, key: K, cancelled: () => boolean) => Promise<T>;
-
-function useAnswer<K, T>(sources: WorkbenchHullSources, key: K | null, ask: Ask<K, T>): T | null {
-  const [answer, setAnswer] = useState<{ key: K; value: T } | null>(null);
+function useWorkbenchChecks(
+  sources: WorkbenchHullSources,
+  fits: readonly WorkbenchFit[] | null
+): ReadonlyMap<string, WorkbenchFitCheck> | null {
+  const [answer, setAnswer] = useState<{
+    fits: readonly WorkbenchFit[];
+    checks: ReadonlyMap<string, WorkbenchFitCheck>;
+  } | null>(null);
   useEffect(() => {
-    if (key === null) return;
+    if (fits === null) return;
     let cancelled = false;
-    void ask(sources, key, () => cancelled).then((value) => {
-      if (!cancelled) setAnswer({ key, value });
-    });
+    void sources
+      .gameData()
+      .then((data) => checkWorkbenchFits(fits, data, () => cancelled))
+      .catch(() => NO_CHECKS)
+      .then((checks) => {
+        if (!cancelled) setAnswer({ fits, checks: checks ?? NO_CHECKS });
+      });
     return () => {
       cancelled = true;
     };
-  }, [sources, key, ask]);
-  return answer !== null && answer.key === key ? answer.value : null;
+  }, [sources, fits]);
+  return answer !== null && answer.fits === fits ? answer.checks : null;
 }
-
-const askFits: Ask<number, WorkbenchFitsResult> = (sources, shipTypeId) =>
-  sources.workbenchFits(shipTypeId);
-
-const askChecks: Ask<readonly WorkbenchFit[], ReadonlyMap<string, WorkbenchFitCheck>> = (
-  sources,
-  fits,
-  cancelled
-) =>
-  sources
-    .gameData()
-    .then((data) => checkWorkbenchFits(fits, data, cancelled))
-    .catch(() => NO_CHECKS)
-    .then((checks) => checks ?? NO_CHECKS);
-
-const askPopular: Ask<number, PopularFitsResult> = (sources, shipTypeId) =>
-  sources
-    .popularFits(shipTypeId)
-    .catch((): PopularFitsResult => ({ ok: false, reason: 'offline' }));
-
-const askPrices: Ask<
-  { hub: TradeHub; typeIds: readonly number[] },
-  ReadonlyMap<number, HubSides>
-> = (sources, { hub, typeIds }) => sources.hubPrices(hub, typeIds).catch(() => NO_PRICES);
 
 export interface WorkbenchRow {
   fit: WorkbenchFit;
@@ -198,7 +179,6 @@ export interface WorkbenchHullRows {
   moduleTypeIds: readonly number[] | null;
   outOfDateCount: number;
   allOutOfDate: boolean;
-  hub: TradeHub;
   loading: boolean;
   load: (fit: WorkbenchFit, onOpen: (loaded: LoadedFitting) => void) => Promise<void>;
 }
@@ -207,10 +187,18 @@ export function useWorkbenchHullRows(
   shipTypeId: number,
   sources: WorkbenchHullSources = workbenchHullSources
 ): WorkbenchHullRows {
-  const stored = useAnswer(sources, shipTypeId, askFits);
+  const loadFits = useCallback(() => sources.workbenchFits(shipTypeId), [sources, shipTypeId]);
+  const stored = useAsyncLoad(loadFits).data ?? null;
   const fits = stored?.ok ? stored.fits : null;
-  const checks = useAnswer(sources, fits, askChecks);
-  const popular = useAnswer(sources, fits?.length ? shipTypeId : null, askPopular);
+  const checks = useWorkbenchChecks(sources, fits);
+  const loadPopular = useCallback(
+    () =>
+      sources
+        .popularFits(shipTypeId)
+        .catch((): PopularFitsResult => ({ ok: false, reason: 'offline' })),
+    [sources, shipTypeId]
+  );
+  const popular = useKeyedLoad(fits?.length ? String(shipTypeId) : null, loadPopular).data ?? null;
   const sightings = useMemo(
     () =>
       checks !== null && popular?.ok
@@ -219,9 +207,6 @@ export function useWorkbenchHullRows(
     [checks, popular, shipTypeId]
   );
 
-  const { hubId } = useHubFor('fittings');
-  const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
-  const percent = usePricePercentFor('fittings');
   const { current, outOfDate } = useMemo(
     () =>
       partitionByCurrency(
@@ -242,23 +227,12 @@ export function useWorkbenchHullRows(
           }),
     [checks, current]
   );
-  const priceKey = useMemo(() => {
-    if (listedChecks === null) return null;
-    const ids = new Set<number>();
-    for (const [, check] of listedChecks) for (const [typeId] of check.items) ids.add(typeId);
-    return ids.size === 0 ? null : { hub, typeIds: [...ids].sort((a, b) => a - b) };
-  }, [listedChecks, hub]);
-  const prices = useAnswer(sources, priceKey, askPrices);
-  const priceById = useMemo(() => {
-    const priced = new Map<string, FitSellPrice>();
-    if (listedChecks === null || prices === null) return priced;
-    const atPercent = scaleHubPrices(prices, percent);
-    for (const [id, check] of listedChecks) {
-      const price = fitSellPrice(check.items, atPercent);
-      if (price !== null) priced.set(id, price);
-    }
-    return priced;
-  }, [listedChecks, prices, percent]);
+  const items = useMemo(
+    () =>
+      listedChecks === null ? null : new Map(listedChecks.map(([id, check]) => [id, check.items])),
+    [listedChecks]
+  );
+  const { prices: priceById } = useFitSellPrices(items, sources.hubPrices);
 
   const moduleTypeIds = useMemo(() => {
     if (listedChecks === null) return null;
@@ -314,7 +288,6 @@ export function useWorkbenchHullRows(
     moduleTypeIds,
     outOfDateCount: outOfDate.length,
     allOutOfDate: outOfDate.length > 0 && current.length === 0,
-    hub,
     loading: loadingId !== null,
     load,
   };

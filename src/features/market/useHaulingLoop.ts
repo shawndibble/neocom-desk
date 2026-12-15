@@ -32,6 +32,7 @@ import {
   type HaulingFilters,
   type HaulingViewRow,
 } from './haulingView';
+import type { OwnListings } from './haulingOwnListings';
 import type { HaulingFees } from './useHaulingScan';
 
 export interface HaulingLoopResult {
@@ -59,6 +60,7 @@ interface LoopScan {
 }
 
 interface HaulingLoopInput {
+  listings?: OwnListings;
   hubIds: ReadonlySet<TradeHub['id']>;
   characterId: number | null;
   categoryId: number;
@@ -143,6 +145,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     sellNowFill,
     visitAll,
     enabled,
+    listings,
   } = input;
   const maxUnitPrice = filters.maxUnitPrice;
   const hubsKey = DAILY_JOB_HUBS.filter((hub) => hubIds.has(hub.id))
@@ -222,13 +225,13 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     const shown = (scans: Map<string, HaulingScan>, suffix: string) =>
       [...scans].map(([lane, scan]): [string, HaulingViewRow[]] => [
         `${lane}${suffix}`,
-        filterHaulingRows(toViewRows(scan.rows, fees.at), filters).shown,
+        filterHaulingRows(toViewRows(scan.rows, fees.at, listings), filters).shown,
       ]);
     return new Map([
       ...shown(data.scans, ''),
       ...(sellNowScans ? shown(sellNowScans, '|now') : []),
     ]);
-  }, [data, sellNowScans, fees, filters]);
+  }, [data, sellNowScans, fees, filters, listings]);
   const topUpReady = fillWanted && sellNowScans !== null;
   const lockKey = `${key}|${visitAll}`;
   const [lockedLoop, setLockedLoop] = useState<LockedLoop | null>(null);

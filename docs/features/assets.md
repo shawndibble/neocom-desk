@@ -302,7 +302,7 @@ Interview Qs: **Why does Show info keep working offline?** It does not fully: ty
 
 Full spec in `docs/features/corp.md` section 4. What it shares with Assets and where it differs (all verified in code):
 
-- Shared: `ItemRow`, `ContainerRow`, `LocationRow`, `SectionHeading` (`assetBrowserRows.tsx`), tree engine `engine/assetTree.ts` (`buildAssetGroups`, `assetTree.ts:292-381`), `ItemContextMenu`, selection helpers (`assetSelection.ts`), CSV shape (Location, Item, Quantity), 250 ms search debounce, URL `q`, virtualized rows.
+- Shared: `ItemRow`, `ContainerRow`, `LocationRow`, `SectionHeading` (`assetBrowserRows.tsx`), tree engine `engine/assetTree.ts` (`buildAssetTree`), `ItemContextMenu`, selection helpers (`assetSelection.ts`), CSV shape (Location, Item, Quantity), 250 ms search debounce, URL `q`, virtualized rows.
 - Different: no tree at all. `/corp/assets` is an inventory ledger (state tabs, by item / by location, stock targets) over `engine/corp/assetLedger.ts`; it shares only the item-name link, BPO/BPC badge and item menu with `/assets`, and has no cross-character merge or pin (details in `corp.md` section 4).
 - Gating: `canReadAssets` capability (Director) hides the destination when absent (`navDestinations.ts:141`, `CorpDenied`). Scope `esi-assets.read_corporation_assets.v1` + divisions scope (`corp.md` access model). Route `UNGATED` with capability gate instead (`routeScopes.ts:156-165`).
 - Decision: `20260903-162701-corp-assets-are-registered-and-assets-gets-no`, `20260903-212133-corp-assets-division-first`, `20260910-152158-corp-assets-rejoin-the-shared-tree-engine-via`; all reversed by `20261021-163150-corp-assets-is-an-inventory-ledger-not-a`.

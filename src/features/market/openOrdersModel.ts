@@ -6,12 +6,19 @@ import type { HubAggregate } from '@/market/fuzzwork';
 import type { MarketOrder } from '@/esi/endpoints';
 import {
   findUndercut,
+  type UndercutRival,
   type MyOrder,
   type CompetingOrder,
   type UndercutScope,
   type UndercutResult,
 } from '@/engine/market/undercut';
-import { netPerUnitAt, orderFloor, type OrderFloor } from '@/engine/market/orderFloor';
+import {
+  netPerUnitAt,
+  orderFloor,
+  type OrderFloor,
+  orderFeeRates,
+  type OrderFeeRates,
+} from '@/engine/market/orderFloor';
 import { structureBrokerPct } from '@/engine/market/structureFee';
 import type { StructureFees } from '@/features/market/structureFees';
 import type { ResolvedStandings } from '@/engine/market/standings';
@@ -77,6 +84,7 @@ export interface OpenOrderRow {
   frequentlyUndercut: boolean;
   competitionUnchecked?: boolean;
   turnInEach?: number;
+  feeRates?: OrderFeeRates;
 }
 
 export interface CharacterSkills {
@@ -135,6 +143,22 @@ function buildStationTier(
     };
   }
   return { bestPrice, beatsMe: beatsPrice, gapIsk, gapPct };
+}
+
+function withLiveStationBook(
+  cached: StationTier,
+  myPrice: number,
+  live: UndercutRival | null | undefined,
+  truncated: boolean
+): StationTier {
+  if (live) {
+    if (truncated && cached.beatsMe && cached.gapIsk > live.gapIsk) return cached;
+    return { bestPrice: live.price, beatsMe: true, gapIsk: live.gapIsk, gapPct: live.gapPct };
+  }
+  if (live === null && !truncated && cached.beatsMe) {
+    return { bestPrice: myPrice, beatsMe: false, gapIsk: 0, gapPct: 0 };
+  }
+  return cached;
 }
 
 interface OwnListing {
@@ -253,7 +277,7 @@ function buildRow(
   const ownAtStation = (
     own.bySlot.get(ownSlotKey(order.location_id, order.type_id, isBuyOrder)) ?? []
   ).filter((o) => o.orderId !== order.order_id);
-  const station = buildStationTier(order.price, isBuyOrder, aggregate, ownAtStation);
+  const cachedStation = buildStationTier(order.price, isBuyOrder, aggregate, ownAtStation);
 
   const deepEntry = deepCompetition?.get(order.order_id) ?? null;
   const structureEntry = structureCompetition?.get(order.location_id) ?? null;
@@ -263,32 +287,39 @@ function buildRow(
   const competitors = [...(deepEntry?.competitors ?? []), ...structureCompetitors];
   const deepUndercut =
     deepEntry || structureEntry ? buildDeepUndercut(order, isBuyOrder, competitors, own.ids) : null;
-  const ownRival = findOwnRival(order, isBuyOrder, own, competitors) ?? station.ownRival;
+  const ownRival = findOwnRival(order, isBuyOrder, own, competitors) ?? cachedStation.ownRival;
   const deepTruncated = (deepEntry?.truncated ?? false) || (structureEntry?.truncated ?? false);
+  const station = withLiveStationBook(
+    cachedStation,
+    order.price,
+    deepUndercut?.byScope.station,
+    deepTruncated
+  );
 
   const worstScope: UndercutScope | null =
-    deepUndercut !== null
-      ? (deepUndercut.worst?.scope ?? (deepTruncated && station.beatsMe ? 'station' : null))
-      : station.beatsMe
-        ? 'station'
-        : null;
+    deepUndercut?.worst?.scope ?? (station.beatsMe ? 'station' : null);
 
   const costBasis = costBases.get(order.order_id) ?? null;
   const skills = skillsByCharacter.get(entry.characterId);
   const standing = standingsByOrder?.get(order.order_id);
   const ownerPct = structureFees?.[order.location_id];
+  const feeInputs = skills
+    ? {
+        accountingLevel: skills.accountingLevel,
+        brokerRelationsLevel: skills.brokerRelationsLevel,
+        advancedBrokerRelationsLevel: skills.advancedBrokerRelationsLevel,
+        factionStanding: standing?.factionStanding,
+        corpStanding: standing?.corpStanding,
+        feeDiscountFactor: standing?.feeDiscountFactor,
+        structureBrokerPct: ownerPct === undefined ? undefined : structureBrokerPct(ownerPct),
+      }
+    : null;
   const floor =
-    costBasis && skills
+    costBasis && feeInputs
       ? orderFloor({
           unitCost: costBasis.unitCost,
           remainingQuantity: order.volume_remain,
-          accountingLevel: skills.accountingLevel,
-          brokerRelationsLevel: skills.brokerRelationsLevel,
-          advancedBrokerRelationsLevel: skills.advancedBrokerRelationsLevel,
-          factionStanding: standing?.factionStanding,
-          corpStanding: standing?.corpStanding,
-          feeDiscountFactor: standing?.feeDiscountFactor,
-          structureBrokerPct: ownerPct === undefined ? undefined : structureBrokerPct(ownerPct),
+          ...feeInputs,
         })
       : null;
 
@@ -345,6 +376,7 @@ function buildRow(
       wasFrequentlyUndercut(input.problemSamples?.get(order.order_id) ?? [], input.now),
     competitionUnchecked: aggregate === undefined && deepUndercut === null,
     ...(turnInEach !== undefined ? { turnInEach } : {}),
+    ...(feeInputs ? { feeRates: orderFeeRates(feeInputs) } : {}),
   };
 }
 

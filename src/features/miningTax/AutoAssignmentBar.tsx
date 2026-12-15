@@ -13,12 +13,10 @@ import { MINUTE_MS } from '@/lib/age';
 
 export function AutoAssignmentBar({
   characterIds,
-  characterNames,
   systemNames,
   nowMs: nowOverride,
 }: {
   characterIds: readonly number[];
-  characterNames: ReadonlyMap<number, string>;
   systemNames: ReadonlyMap<number, string>;
   nowMs?: number;
 }) {
@@ -51,8 +49,7 @@ export function AutoAssignmentBar({
             ? t('miningTax.surveyConnections.noLocation')
             : systemLabel(systemNames, c.systemId),
           t('miningTax.surveyConnections.until', { time: eveWhen(c.untilMs, nowMs) }),
-          characterIds.length > 1 ? characterNames.get(c.characterId) : undefined,
-        ].filter((part) => part !== undefined);
+        ];
         const detail = parts.join(' · ');
         return (
           <Fragment key={`${c.surveyId}:${c.characterId}`}>

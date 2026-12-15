@@ -21,6 +21,7 @@ import {
   type HaulingFilters,
   type HaulingViewRow,
 } from './haulingView';
+import type { OwnListings } from './haulingOwnListings';
 import { useHaulingFillScan, type HaulingFillMeasure } from './useHaulingFillScan';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 
@@ -41,6 +42,7 @@ export interface HaulingFillInput {
   filters: HaulingFilters;
   groups: readonly MarketGroupNode[] | null;
   scannedTypeIds: readonly number[];
+  listings?: OwnListings;
 }
 
 export function useHaulingFill({
@@ -52,6 +54,7 @@ export function useHaulingFill({
   filters,
   groups,
   scannedTypeIds,
+  listings,
 }: HaulingFillInput) {
   const fillKey = `${laneKey}:max${filters.maxUnitPrice ?? ''}`;
   const [addedIds, setAddedIds] = useState<ReadonlySet<number>>(NO_IDS);
@@ -73,8 +76,8 @@ export function useHaulingFill({
 
   const viewOf = useCallback(
     (scanRows: readonly HaulingScanRow[]) =>
-      filterHaulingRows(toViewRows(scanRows, feesAt), filters).shown,
-    [feesAt, filters]
+      filterHaulingRows(toViewRows(scanRows, feesAt, listings), filters).shown,
+    [feesAt, filters, listings]
   );
   const sizeRef = useRef<SizeFill | null>(null);
   const bindSize = useCallback((size: SizeFill | null) => {

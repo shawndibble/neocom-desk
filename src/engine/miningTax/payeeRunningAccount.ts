@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 import { MinerRunningAccount, type RunningAccountOwes } from '../corpTaxBook/minerRunningAccount';
 import type { PaymentOutcome } from '../corpTaxBook/paymentPreview';
 import type { TaxPayment } from '../corpTaxBook/payments';
@@ -97,7 +98,7 @@ export class PayeeRunningAccount {
         continue;
       }
       const open = left.get(charge.date) ?? (day.held ? 0 : day.remaining);
-      const amount = Math.max(0, Math.min(mark.amount, wholeIsk(charge.tax), open));
+      const amount = clamp(Math.min(mark.amount, wholeIsk(charge.tax)), 0, Math.max(0, open));
       left.set(charge.date, open - amount);
       marked.push({ id: paymentLinkKey(mark), date: charge.date, amount });
       if (amount > 0) settles.push({ date: charge.date, tax: -amount });

@@ -1,4 +1,4 @@
-import { utcDay } from './timeConstants.js';
+import { HOUR_MS, utcDay } from './timeConstants.js';
 import { isDeepStrictEqual } from 'node:util';
 import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
 import { parseEditAction, parseSyncInput, type OfficerAccess } from './corpTaxBook.js';
@@ -478,7 +478,7 @@ async function readDonationsElsewhere(
 }
 
 const STORED_ROWS_CHARACTERS = 50;
-const STORED_ROWS_ROTATION_MS = 2 * 60 * 60 * 1000;
+const STORED_ROWS_ROTATION_MS = 2 * HOUR_MS;
 
 async function billedStoredRows(
   db: Firestore,

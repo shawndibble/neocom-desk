@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   MenuCheckboxItem,
+  MenuHint,
   MenuItem,
   MenuLabel,
   MenuRadioGroup,
@@ -65,6 +66,28 @@ export const OpenInNewTab: Story = {
     children: (
       <div className="flex w-72 items-center rounded-xs border border-line bg-panel px-2.5 py-1">
         Tritanium
+        <span className="flex-1" />
+        <RowMoreActions />
+      </div>
+    ),
+  },
+};
+
+/** @summary An item whose use needs a sentence takes a `MenuHint` under it, named by `aria-describedby`. */
+export const WithHint: Story = {
+  args: {
+    name: 'Jita IV',
+    items: (
+      <>
+        <MenuItem aria-describedby="story-template-hint">Copy template</MenuItem>
+        <MenuHint id="story-template-hint">
+          In game: Templates → Import &amp; Export, then load from the clipboard.
+        </MenuHint>
+      </>
+    ),
+    children: (
+      <div className="flex w-72 items-center rounded-xs border border-line bg-panel px-2.5 py-1">
+        Jita IV
         <span className="flex-1" />
         <RowMoreActions />
       </div>

@@ -499,16 +499,20 @@ export interface HaulingWidgetData {
 const NO_SCAN: HaulingWidgetData = { hasScan: false, routes: [], fetchedAt: null };
 
 export async function loadHaulingWidget(): Promise<HaulingWidgetData> {
-  const [{ useHaulingSummary }, { getTradeHub }, { findLocalJumps }] = await Promise.all([
-    import('@/features/market/haulingSummary'),
-    import('@/market/hubs'),
-    import('@/features/route/localRoute'),
-  ]);
+  const [{ useHaulingSummary }, { loadHiddenHaulingItems }, { getTradeHub }, { findLocalJumps }] =
+    await Promise.all([
+      import('@/features/market/haulingSummary'),
+      import('@/features/market/haulingHidden'),
+      import('@/market/hubs'),
+      import('@/features/route/localRoute'),
+    ]);
   await useHaulingSummary.getState().hydrate();
   const summary = useHaulingSummary.getState().value;
   if (summary === null) return NO_SCAN;
+  const hidden = new Set((await loadHiddenHaulingItems()).map((item) => item.name));
+  const lanes = summary.lanes.filter((lane) => !hidden.has(lane.item));
   const routes = await Promise.all(
-    summary.lanes.map(async (lane) => {
+    lanes.map(async (lane) => {
       const from = getTradeHub(lane.fromHub);
       const to = getTradeHub(lane.toHub);
       if (!from || !to) return [];

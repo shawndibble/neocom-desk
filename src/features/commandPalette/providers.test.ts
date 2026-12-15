@@ -106,14 +106,26 @@ describe('createCommandsProvider', () => {
   const t = (key: string) => LABELS[key] ?? key;
 
   it('is hidden until the pilot types', () => {
-    const provider = createCommandsProvider({ t, navigate: vi.fn(), addCharacter: vi.fn() });
+    const provider = createCommandsProvider({
+      t,
+      navigate: vi.fn(),
+      addCharacter: vi.fn(),
+      newFleetOp: vi.fn(),
+      trackFleet: vi.fn(),
+    });
     expect(provider.minQueryLength).toBe(1);
   });
 
   it('runs each starter command against the right target', () => {
     const navigate = vi.fn();
     const addCharacter = vi.fn();
-    const provider = createCommandsProvider({ t, navigate, addCharacter });
+    const provider = createCommandsProvider({
+      t,
+      navigate,
+      addCharacter,
+      newFleetOp: vi.fn(),
+      trackFleet: vi.fn(),
+    });
     const runFirst = (query: string) => searchSync(provider, query)[0].run();
 
     runFirst('settings');

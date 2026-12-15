@@ -6,6 +6,7 @@ import { useDefaultOptOuts } from '../defaultOptOuts';
 import type { MoonMiningTaxRow } from '../snapshot';
 import { applyBookAutoAssign, type BookAutoAssignTarget } from './bookAutoAssign';
 import type { CorpBookView } from './corpBookView';
+import { placeObserved } from '@/engine/corpTaxBook/observed';
 
 export function bookAutoAssignTargets(view: CorpBookView): BookAutoAssignTarget[] {
   return view.books.map(({ loaded, corpName }) => ({
@@ -18,7 +19,7 @@ export function bookAutoAssignTargets(view: CorpBookView): BookAutoAssignTarget[
     ...(loaded.lastSyncedAt !== undefined ? { lastSyncedAt: loaded.lastSyncedAt } : {}),
     rates: loaded.rates,
     miners: loaded.miners,
-    observed: loaded.observed,
+    observed: placeObserved(loaded.observed, loaded.structureSystems),
     ...(loaded.structureNames ? { structureNames: loaded.structureNames } : {}),
     hubId: loaded.hubId,
   }));

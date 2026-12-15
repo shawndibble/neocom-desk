@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import {
   closedDayDifferences,
+  type AssignmentFix,
   type ClosedDayPlan,
   type FixTerms,
 } from '@/engine/corpTaxBook/closedDayFix';
+import { termsDiff } from '@/engine/miningTax/recordChanges';
 import type { OreLine } from '@/engine/miningTax/types';
 import { formatCount } from '@/lib/formatCount';
 import { Well } from '@/components/ui/Well';
@@ -83,6 +85,21 @@ export function ClosedDayFixPreview({
     x === null || x.oreLines.length === 0
       ? t(k('nothing'))
       : t(k('terms'), { ore: ore(x.oreLines), pct: x.taxPct });
+  const change = ({ before, after }: AssignmentFix) => {
+    if (before === null || after.oreLines.length === 0)
+      return t(k('change'), { before: terms(before), after: terms(after) });
+    const moved = termsDiff(before, after);
+    return [
+      ...moved.ore.map((l) =>
+        t(k('oreChange'), {
+          ore: typeLabel(names.typeNames, l.typeId),
+          before: formatCount(l.before),
+          after: formatCount(l.after),
+        })
+      ),
+      ...(moved.rate ? [t(k('rateChange'), moved.rate)] : []),
+    ].join(' · ');
+  };
   return (
     <div className="space-y-1 text-xs">
       <p className="text-text-dim">{t(k('previewTitle'))}</p>
@@ -91,8 +108,7 @@ export function ClosedDayFixPreview({
           <li key={f.assignmentId ?? `new:${f.payeeId}`}>
             {t(k('previewLine'), {
               payee: names.payee(f.payeeId),
-              before: terms(f.before),
-              after: terms(f.after),
+              change: change(f) || t(k('reviewed')),
             })}
           </li>
         ))}

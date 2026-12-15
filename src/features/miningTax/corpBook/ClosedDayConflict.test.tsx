@@ -89,13 +89,48 @@ describe('ClosedDayConflictNotice', () => {
     render(<ClosedDayConflictNotice plan={plan} names={names} onFix={onFix} />);
     await user.click(screen.getByRole('button', { name: 'Fix my records' }));
     expect(onFix).not.toHaveBeenCalled();
-    expect(
-      screen.getByText('Brass Corp: 40 Zeolites at 10% → 70 Zeolites at 10%')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Rock Hound: 60 Zeolites at 5% → 30 Zeolites at 5%')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Brass Corp: Zeolites 40 → 70')).toBeInTheDocument();
+    expect(screen.getByText('Rock Hound: Zeolites 60 → 30')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Fix my records' }));
     expect(onFix).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a moved rate beside the ore, and a new record whole', async () => {
+    const user = userEvent.setup();
+    const base = day();
+    const plan = planClosedDayFix(day({ books: [{ ...base.books[0]!, taxPct: 8 }] }), new Set());
+    const added = planClosedDayFix(day({ allocations: [{ ...base.allocations[1]! }] }), new Set());
+    render(
+      <ClosedDayConflictNotice
+        plan={{ ...plan, fixes: [...plan.fixes, ...added.fixes.filter((f) => !f.before)] }}
+        names={names}
+        onFix={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Fix my records' }));
+    expect(screen.getByText('Brass Corp: Zeolites 40 → 70 · tax 10% → 8%')).toBeInTheDocument();
+    expect(screen.getByText('Brass Corp: nothing → 70 Zeolites at 10%')).toBeInTheDocument();
+  });
+
+  it('says a Fix that only clears review does just that', async () => {
+    const user = userEvent.setup();
+    const plan = planClosedDayFix(
+      day({
+        oreLines: [{ typeId: ZEO, quantity: 70 }],
+        allocations: [
+          {
+            id: 'c',
+            payeeId: 'own',
+            taxPct: 10,
+            oreLines: [{ typeId: ZEO, quantity: 70 }],
+            status: 'needs-review',
+          },
+        ],
+      }),
+      new Set()
+    );
+    render(<ClosedDayConflictNotice plan={plan} names={names} onFix={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Fix my records' }));
+    expect(screen.getByText('Brass Corp: no longer needs review')).toBeInTheDocument();
   });
 });

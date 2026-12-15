@@ -40,11 +40,14 @@ export function createPagesProvider({
 export interface CommandContext {
   readonly navigate: Navigate;
   readonly addCharacter: () => void;
+  readonly newFleetOp: () => void;
+  readonly trackFleet: () => void;
 }
 
 export interface PaletteCommand {
   readonly id: string;
   readonly labelKey: string;
+  readonly sublabelKey?: string;
   readonly run: (context: CommandContext) => void;
 }
 
@@ -69,17 +72,37 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
     labelKey: 'commandPalette.commands.notificationFeed',
     run: ({ navigate }) => navigate('/alerts'),
   },
+  {
+    id: 'new-fleet-op',
+    labelKey: 'fleets.integrations.newOp',
+    run: ({ newFleetOp }) => newFleetOp(),
+  },
+  {
+    id: 'track-fleet',
+    labelKey: 'fleets.integrations.startTracking',
+    sublabelKey: 'fleets.integrations.startTrackingDetail',
+    run: ({ trackFleet }) => trackFleet(),
+  },
 ];
 
 export interface CommandsProviderOptions extends CommandContext {
-  readonly t: (key: string) => string;
+  readonly t: (key: string, values?: { name: string }) => string;
+  readonly activeName?: string;
 }
 
 export function createCommandsProvider({
   t,
+  activeName,
   ...context
 }: CommandsProviderOptions): PaletteProvider {
-  const commands = PALETTE_COMMANDS.map((command) => ({ command, label: t(command.labelKey) }));
+  const commands = PALETTE_COMMANDS.map((command) => ({
+    command,
+    label: t(command.labelKey),
+    sublabel:
+      command.sublabelKey && activeName !== undefined
+        ? t(command.sublabelKey, { name: activeName })
+        : undefined,
+  }));
   return {
     id: 'commands',
     labelKey: 'commandPalette.groups.commands',
@@ -87,7 +110,12 @@ export function createCommandsProvider({
     minQueryLength: 1,
     search: (query) =>
       rankedSearch(commands, query, { primary: (entry) => entry.label, limit: GROUP_LIMIT }).map(
-        ({ command, label }) => ({ id: command.id, label, run: () => command.run(context) })
+        ({ command, label, sublabel }) => ({
+          id: command.id,
+          label,
+          sublabel,
+          run: () => command.run(context),
+        })
       ),
   };
 }

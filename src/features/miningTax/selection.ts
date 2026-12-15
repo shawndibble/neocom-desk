@@ -3,6 +3,7 @@ import { computeAssignmentValue } from '@/engine/miningTax/valuation';
 import type { PayeeChangeInput } from './ledgerActions';
 import { isBookRow } from './corpBook/corpRows';
 import { allMembers, type DisplayRow, type GroupMember } from './groupRows';
+import type { MoonMiningTaxRow } from './snapshot';
 
 export type CombineBlocker =
   'too-few' | 'not-open' | 'mixed-character' | 'mixed-system' | 'multiple-groups' | 'mixed-terms';
@@ -111,4 +112,21 @@ export function payeeChangeInput(
         };
       }),
   };
+}
+
+export function sameSessionRows(
+  rows: readonly DisplayRow[],
+  row: MoonMiningTaxRow
+): MoonMiningTaxRow[] {
+  return rows
+    .filter(
+      (dr) =>
+        !isBookRow(dr) &&
+        dr.status === 'unassigned' &&
+        dr.row.characterId !== row.characterId &&
+        dr.row.entry.date === row.entry.date &&
+        dr.row.entry.solarSystemId === row.entry.solarSystemId &&
+        dr.row.unassignedOreLines.length > 0
+    )
+    .map((dr) => dr.row);
 }

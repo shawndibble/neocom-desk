@@ -54,6 +54,7 @@ export const useCharacterFilterPicks = createLocalSetting<CharacterFilterPicks>(
   key: CHARACTER_FILTER_PICKS_SETTING_KEY,
   defaultValue: {},
   parse: parseCharacterFilterPicks,
+  internal: true,
 });
 
 export function useCharacterFilterPick(

@@ -170,6 +170,13 @@ describe('Assets (Items, Ships, Move)', () => {
     expect(isTabRedirectPath('/assets/60003760')).toBe(true);
   });
 
+  it('moves the old Mining Overview link to Logs, keeping the query', () => {
+    expect(PAGE_LEGACY_LOCATIONS['/mining']?.('/mining/overview', '?overview.sort=date')).toEqual({
+      pathname: '/mining/logs',
+      search: '?overview.sort=date',
+    });
+  });
+
   it('moves old links where they now live', () => {
     expect(PAGE_LEGACY_LOCATIONS['/assets']?.('/assets/60003760', '')).toEqual({
       pathname: '/assets/items/60003760',

@@ -8,6 +8,7 @@ export const useClonesSort = createLocalSetting<ClonesSort>({
   key: 'clonesSort',
   defaultValue: 'training',
   parse: (raw) => ((CLONES_SORTS as readonly unknown[]).includes(raw) ? (raw as ClonesSort) : null),
+  internal: true,
 });
 
 export interface SortableClone {

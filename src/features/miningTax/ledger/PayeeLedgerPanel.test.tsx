@@ -92,9 +92,11 @@ describe('PayeeLedgerPanel', () => {
     expect(screen.getByText('Written off').parentElement).toHaveTextContent('10,000 ISK');
     expect(screen.getByText('Tolerance').parentElement).toHaveTextContent('27,500 ISK');
     await user.click(screen.getByText('Fixed automatically at close'));
-    expect(screen.getByText('Before').parentElement).toHaveTextContent('12%: 3,846,000 ISK');
-    expect(screen.getByText('After').parentElement).toHaveTextContent('10%: 3,205,000 ISK');
-    expect(screen.getAllByRole('link', { name: 'Bitumens' })).toHaveLength(2);
+    expect(screen.getByText('Tax rate').parentElement).toHaveTextContent('12% → 10%');
+    expect(screen.getByText('Tax', { exact: true }).parentElement).toHaveTextContent(
+      '3,846,000 ISK → 3,205,000 ISK'
+    );
+    expect(screen.queryByRole('link', { name: 'Bitumens' })).toBeNull();
   });
 
   it('unlinks a payment from its opened row, for a personal Payee only', async () => {

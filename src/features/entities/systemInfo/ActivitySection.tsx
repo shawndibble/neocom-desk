@@ -7,6 +7,7 @@ import { formatNumber } from '@/lib/numberLocale';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { BarChart } from './BarChart';
 import { InfoSection } from './InfoSection';
+import { LastHourMeta } from './LastHourMeta';
 import { ZkillGate } from './ZkillGate';
 import { NO_DATA, StatTile } from './StatTile';
 import { useSystemKills } from './useSystemKills';
@@ -30,7 +31,10 @@ export function ActivitySection({ systemId }: { systemId: number }) {
       : undefined;
   const show = (value: number | null) => (value === null ? NO_DATA : formatNumber(value));
   return (
-    <InfoSection title={t('placeInfo.system.activity')} meta={t('placeInfo.system.lastHour')}>
+    <InfoSection
+      title={t('placeInfo.system.activity')}
+      meta={<LastHourMeta fetchedAt={esi?.fetchedAt} />}
+    >
       <div className="grid grid-cols-2 gap-2">
         <StatTile
           label={t('placeInfo.system.shipsDestroyed')}

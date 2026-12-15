@@ -47,7 +47,7 @@ const entryOf = (entry: WalletJournalEntry): ShareWalletEntry => ({
 export function sentShareLinks(
   window: LinkWindow,
   bossCharacterId: number | null,
-  shares: readonly FleetShare[],
+  shares: readonly Pick<FleetShare, 'id' | 'characterId' | 'isk'>[],
   journal: readonly WalletJournalEntry[]
 ): ReadonlyMap<string, ShareLink> {
   const unused = donationsIn(window, journal);
@@ -87,7 +87,7 @@ export function autoTickKey(payoutId: string, shareId: string): string {
 
 export function autoTickShareIds(
   payoutId: string,
-  shares: readonly FleetShare[],
+  shares: readonly Pick<FleetShare, 'id' | 'paid'>[],
   links: ReadonlyMap<string, ShareLink>,
   touched: ReadonlySet<string>
 ): string[] {

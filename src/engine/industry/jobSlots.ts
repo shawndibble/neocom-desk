@@ -94,12 +94,6 @@ export function aggregateJobSlotSummary(
   return totals;
 }
 
-export interface JobFinishProjection {
-  open: number;
-  startMs: number;
-  finishMs: number;
-}
-
 export function slotFreeTimes(
   character: { skills: JobSlotSkills; jobs: readonly JobSlotJob[] },
   category: JobSlotCategory,
@@ -112,16 +106,4 @@ export function slotFreeTimes(
     .sort((a, b) => a - b);
   const open = Math.max(0, max - runningEnds.length);
   return [...new Array<number>(open).fill(nowMs), ...runningEnds].slice(-max);
-}
-
-export function projectJobFinish(
-  character: { skills: JobSlotSkills; jobs: readonly JobSlotJob[] },
-  category: JobSlotCategory,
-  seconds: number,
-  nowMs: number
-): JobFinishProjection {
-  const freeTimes = slotFreeTimes(character, category, nowMs);
-  const open = freeTimes.filter((ms) => ms === nowMs).length;
-  const startMs = freeTimes[0] ?? nowMs;
-  return { open, startMs, finishMs: startMs + seconds * 1000 };
 }

@@ -3,11 +3,9 @@ import { db } from '@/db';
 import { writeCached } from '@/esi/cache';
 import type { CharacterAsset } from '@/esi/endpoints';
 import {
-  assetsHref,
   buildPaletteAssets,
   createAssetsProvider,
   loadPaletteAssets,
-  loadPaletteAssetsScope,
   type PaletteAsset,
 } from './assetsProvider';
 import type { PaletteProvider, PaletteResult } from './types';
@@ -77,20 +75,6 @@ describe('buildPaletteAssets', () => {
   });
 });
 
-describe('assetsHref', () => {
-  it('searches the active Character’s assets when it is the only holder', () => {
-    expect(assetsHref('Rifter', [1], 1)).toBe('/assets/items?q=Rifter');
-  });
-
-  it('widens to every Character when another one holds some', () => {
-    expect(assetsHref("Pilot's Rifter", [1, 2], 1)).toBe(
-      '/assets/items?q=Pilot%27s+Rifter&chars=all'
-    );
-    expect(assetsHref('Rifter', [2], 1)).toBe('/assets/items?q=Rifter&chars=all');
-    expect(assetsHref('Rifter', [2], null)).toBe('/assets/items?q=Rifter&chars=all');
-  });
-});
-
 describe('createAssetsProvider', () => {
   const ASSETS: PaletteAsset[] = [
     {
@@ -132,9 +116,9 @@ describe('createAssetsProvider', () => {
   it('opens the Assets page searching for it', () => {
     const navigate = vi.fn();
     answer(provider({ navigate }), 'trit')[0].run();
-    expect(navigate).toHaveBeenCalledWith('/assets/items?q=Tritanium&chars=all');
+    expect(navigate).toHaveBeenCalledWith('/assets/items?q=Tritanium&cat=all&bp=any&chars=all');
     answer(provider({ navigate }), 'rift')[0].run();
-    expect(navigate).toHaveBeenCalledWith('/assets/items?q=Rifter');
+    expect(navigate).toHaveBeenCalledWith('/assets/items?q=Rifter&cat=all&bp=any');
   });
 
   it('sits just before Market Items, searched from two characters', () => {
@@ -189,7 +173,7 @@ describe('loadPaletteAssets', () => {
   it('reads only Characters that granted the assets scope, from cache alone', async () => {
     await grant(1, [ASSETS_SCOPE]);
     await grant(2, ['esi-skills.read_skills.v1']);
-    const rows = await loadPaletteAssets();
+    const { assets: rows } = await loadPaletteAssets();
     expect(rows.map((r) => r.name)).toEqual(['Tritanium']);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -197,7 +181,7 @@ describe('loadPaletteAssets', () => {
   it('uses a lapsed cached list without refreshing it', async () => {
     await grant(1, [ASSETS_SCOPE]);
     await grant(2, [ASSETS_SCOPE]);
-    const rows = await loadPaletteAssets();
+    const { assets: rows } = await loadPaletteAssets();
     expect(rows.map((r) => r.name).sort()).toEqual(['Rifter', 'Tritanium']);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -205,14 +189,17 @@ describe('loadPaletteAssets', () => {
   it('names every Character without a grant or a cached list as missing', async () => {
     await grant(1, [ASSETS_SCOPE]);
     await grant(2, ['esi-skills.read_skills.v1']);
-    expect(await loadPaletteAssetsScope()).toEqual({ total: 2, missing: ['Alt'] });
+    expect((await loadPaletteAssets()).scope).toEqual({ total: 2, missing: ['Alt'] });
     await db.esiCache.clear();
-    expect(await loadPaletteAssetsScope()).toEqual({ total: 2, missing: ['Main', 'Alt'] });
+    expect((await loadPaletteAssets()).scope).toEqual({ total: 2, missing: ['Main', 'Alt'] });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('is empty when no Character granted the scope', async () => {
     await grant(1, []);
-    expect(await loadPaletteAssets()).toEqual([]);
+    expect(await loadPaletteAssets()).toEqual({
+      assets: [],
+      scope: { total: 2, missing: ['Main', 'Alt'] },
+    });
   });
 });

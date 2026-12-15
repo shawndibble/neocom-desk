@@ -131,10 +131,6 @@ export function OpenOrdersPanel({
     { cacheKey: corporation ? 'market:corp-orders' : 'market:open-orders' }
   );
   const deviceCharacterCount = useCharacterCount();
-  const refreshOrders = useCallback(() => {
-    if (data) invalidateStationBestPrices(data.stationPrices);
-    refresh();
-  }, [data, refresh]);
 
   const {
     filter: urlFilter,
@@ -160,6 +156,12 @@ export function OpenOrdersPanel({
   const [tableSort, setTableSort] = useUrlParam('orders.tsort', TABLE_SORT_PARAM);
   const [legendOpen, setLegendOpen] = useState(false);
   const orderDetail = useOrderDetail();
+  const { dropRegionBooks } = orderDetail;
+  const refreshOrders = useCallback(() => {
+    if (data) invalidateStationBestPrices(data.stationPrices);
+    dropRegionBooks();
+    refresh();
+  }, [data, refresh, dropRegionBooks]);
   const structureFees = useStructureFees((state) => state.value);
   useHydratedStore(useStructureFees);
   const { hubId, hydrated: hubHydrated } = useHubFor('market');

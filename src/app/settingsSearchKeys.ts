@@ -64,6 +64,7 @@ export const SETTINGS_SEARCH_KEYS: Readonly<Record<string, readonly string[]>> =
     'settings.refiningTaxLabel',
     'settings.lpValueLabel',
   ],
+  fleets: ['fleets.settings.payoutDefaults', 'fleets.settings.hub', 'fleets.reimbursement.sets'],
   miningTax: [
     'settings.miningTaxCompressedOreLabel',
     'settings.miningTaxOreValueModeLabel',

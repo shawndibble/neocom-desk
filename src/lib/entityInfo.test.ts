@@ -137,13 +137,17 @@ describe('the infoTab param', () => {
 });
 
 describe('entityInfoNavigation', () => {
-  it('a first open carries no state', () => {
+  it('a first open is marked as opened in the app, at depth one', () => {
     expect(
       entityInfoNavigation(
         { pathname: '/a', search: '?x=1', state: null },
         { kind: 'skill', id: 3 }
       )
-    ).toEqual({ to: '/a?x=1&info=skill-3', state: undefined, replace: false });
+    ).toMatchObject({
+      to: '/a?x=1&info=skill-3',
+      state: { infoDepth: 1, infoInApp: true },
+      replace: false,
+    });
   });
 
   it('an open from open info counts one step deeper and keeps the rest of the state', () => {

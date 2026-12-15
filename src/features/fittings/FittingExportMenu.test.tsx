@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { configureClipboard } from '@/lib/clipboard';
+import { ESI_REGISTRY } from '@/esi/registry';
+import { useAppraisalOwnedPref } from '@/features/market/appraisalOwnedPref';
+import { TRADE_HUBS } from '@/market/hubs';
+import { seedGrant } from '@/test/seed';
 import { decodeFittingShare } from '@/engine/fittings/fittingShare';
 import type { Fitting } from '@/engine/fittings/types';
 import type { Appraisal } from '@/engine/market/appraisal';
@@ -12,6 +16,8 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { FittingExportMenu } from './FittingExportMenu';
 import { exportFitting } from './fittingExportText';
 
+const loadAllCharactersAssets = vi.hoisted(() => vi.fn());
+vi.mock('@/features/assets/assets', () => ({ loadAllCharactersAssets }));
 vi.mock('@/features/share/shareStore', () => ({
   existingShareLink: vi.fn(() => null),
   createShareLink: vi.fn(async () => 'https://neocomdesk.com/s/k7m2xq'),
@@ -205,6 +211,42 @@ describe('FittingExportMenu', () => {
     const at = await screen.findByTestId('at');
     expect(at).toHaveTextContent('/market/appraisal');
     expect(at).toHaveAttribute('data-text', 'Rifter\t1\n200mm AutoCannon II\t1');
+  });
+
+  it('leaves fitted stock out of minus-owned once ships are included', async () => {
+    useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
+    await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
+    useAppraisalOwnedPref.setState({
+      value: { enabled: true, includeShips: true, stationId: null, everywhere: false },
+      hydrated: true,
+    });
+    const station = {
+      location_id: TRADE_HUBS[0].stationId,
+      location_type: 'station',
+      location_flag: 'Hangar',
+    };
+    loadAllCharactersAssets.mockResolvedValue({
+      entries: [
+        {
+          characterId: 1,
+          assets: [
+            { item_id: 10, type_id: 999, quantity: 1, ...station },
+            {
+              item_id: 11,
+              type_id: 1,
+              quantity: 1,
+              location_id: 10,
+              location_type: 'item',
+              location_flag: 'HiSlot0',
+            },
+          ],
+        },
+      ],
+      skipped: [],
+    });
+    const copied = setup();
+    await choose('Copy multibuy list, minus owned');
+    await waitFor(() => expect(copied).toEqual(['Rifter\t1']));
   });
 
   it('hands its EFT text to Industry’s Fit Import, pre-filled', async () => {

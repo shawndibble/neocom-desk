@@ -8,6 +8,7 @@ import {
   Button,
   Caret,
   InfoTooltip,
+  MenuGroup,
   MenuItem,
   RowActionsMenu,
   RowMoreActions,
@@ -40,6 +41,7 @@ import { ColonyExpanded } from './ColonyExpanded';
 import { planColonyHref } from './coloniesText';
 import { formatAge } from '@/lib/age';
 import { PlanetImage } from '../PlanetImage';
+import { useColonyTemplate } from './useColonyTemplate';
 import { StatusWord } from './TodayPanel';
 
 const MICRO = eyebrowClassName;
@@ -406,27 +408,42 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
   const toggleLabel = t('piColonies.toggleColony', { name: planetName });
   const holdGuard = useLiftAfterHoldGuard();
 
+  const template = useColonyTemplate({
+    planet,
+    detail,
+    pi,
+    radiusKm: row.radiusKm,
+    productName,
+  });
+
   const menu = (
     <>
-      <MenuItem onSelect={() => props.onToggle(row.key)}>
-        {expanded ? t('piColonies.menu.hide') : t('piColonies.menu.show')}
-      </MenuItem>
-      {props.own && (
-        <MenuItem onSelect={() => navigate(planColonyHref(planetName, row.planetId))}>
-          {t('piColonies.menu.plan')}
+      <MenuGroup id="primary">
+        <MenuItem onSelect={() => props.onToggle(row.key)}>
+          {expanded ? t('piColonies.menu.hide') : t('piColonies.menu.show')}
         </MenuItem>
-      )}
-      {props.switchTo && (
-        <MenuItem onSelect={() => props.onSwitch?.(props.switchTo!.characterId)}>
-          {t('pi.altColonies.switchTo', { name: props.switchTo.name })}
-        </MenuItem>
-      )}
+        {props.own && (
+          <MenuItem onSelect={() => navigate(planColonyHref(planetName, row.planetId))}>
+            {t('piColonies.menu.plan')}
+          </MenuItem>
+        )}
+        {props.switchTo && (
+          <MenuItem onSelect={() => props.onSwitch?.(props.switchTo!.characterId)}>
+            {t('pi.altColonies.switchTo', { name: props.switchTo.name })}
+          </MenuItem>
+        )}
+        {shownProductId !== null && productName !== null && (
+          <>
+            <ViewInMarketMenuItem typeId={shownProductId} />
+            <ShowInfoMenuItem typeId={shownProductId} itemName={productName} />
+          </>
+        )}
+      </MenuGroup>
+      {template.menuGroup}
       {shownProductId !== null && productName !== null && (
-        <>
-          <ViewInMarketMenuItem typeId={shownProductId} />
-          <ShowInfoMenuItem typeId={shownProductId} itemName={productName} />
+        <MenuGroup id="game">
           <OpenInEveItemMenuItems typeId={shownProductId} />
-        </>
+        </MenuGroup>
       )}
     </>
   );
@@ -443,8 +460,7 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
           onClick={(event) => {
             if (holdGuard.swallowClick(event)) return;
             const target = event.target as HTMLElement;
-            if (target.closest('a, button:not([data-row-toggle]), input, [role="menuitem"]'))
-              return;
+            if (target.closest('a, button:not([data-row-toggle]), input, [role="menu"]')) return;
             props.onToggle(row.key);
           }}
           className={`relative grid cursor-pointer gap-x-4 gap-y-2 px-3 py-2 ${rowInteractiveClassName} lg:py-3 lg:items-start ${ROW_GRID}`}
@@ -575,6 +591,8 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
           </RowTappableContext.Provider>
         </div>
       </RowActionsMenu>
+
+      {template.toast}
 
       {expanded && (
         <div id={regionId} role="region" aria-labelledby={buttonId}>

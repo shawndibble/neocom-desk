@@ -43,4 +43,5 @@ export const useBrowserFilterSetting = createLocalSetting<BrowserFilterSettingVa
   defaultValue: DEFAULT_BROWSER_FILTER_SETTING,
   parse: (raw) =>
     isBrowserFilterSettingValue(raw) ? { ...raw, hideBait: raw.hideBait ?? false } : null,
+  internal: true,
 });

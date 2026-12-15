@@ -73,18 +73,30 @@ automatically. To deploy rules alone: `firebase deploy --only firestore:rules`.
 
 ### Functions are routers, not one per action
 
-`functions/src/index.ts` deploys 13 functions: four routers (`communityCall`,
-`corpTaxBookCall`, `alertsCall`, `vettingCall`), `mintFirebaseToken`, `mutamarketEstimate`,
+`functions/src/index.ts` deploys 14 functions: five routers (`communityCall`,
+`corpTaxBookCall`, `alertsCall`, `vettingCall`, `fleetCall`), `mintFirebaseToken`, `mutamarketEstimate`,
 the scheduled jobs and the triggers. Every other "callable" (`editCorpTaxBookCallable`, `fileSrpClaimCallable`,
 `registerDevice`, and so on) is an **action** registered on a router and called from
 the client with `callRouted` (`src/sync/routedCallable.ts`). A deploy has a per-minute
 mutation quota, so a new callable is a `communityAction` / `corpTaxBookAction` /
-`alertsAction` / `vettingAction` registration, never a new `export const`.
+`alertsAction` / `vettingAction` / `fleetAction` registration, never a new `export const`.
 `functions/src/deployedFunctions.test.ts` fails if one is added without review.
 
 When a deploy finds functions on the project that the source no longer exports (the old
 per-name callables), it asks to delete them. Answer yes. If it hits a 429, rerun it, or
 delete in batches: `firebase functions:delete a b c --region us-central1 --force`.
+
+### Fleet ops
+
+`fleetCall` serves every Fleet Op action. One of them, the public link read, needs no
+session. A change goes out with:
+
+```sh
+firebase deploy --only functions:fleetCall,functions:dailyHousekeeping,functions:communityCall,functions:corpTaxBookCall,firestore:rules,firestore:indexes
+```
+
+`dailyHousekeeping` deletes expired attendance, and the Community and Corp Tax Book
+routers delete a deleted owner's ops.
 
 ### Vetting has its own router, deployed by hand
 

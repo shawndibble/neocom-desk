@@ -12,6 +12,7 @@ import { doThisPrice, rowFixCall } from './orderDoThis';
 import { OrderDoThisText } from './OrderDoThisText';
 import { bidTurnInPays } from './orderTurnIn';
 import { isOffHubStation } from './hubStation';
+import { summaryQuotesStationPrice } from './orderRowSummary';
 import { CopyPriceButton } from './CopyablePrice';
 import { MarketItemLink } from './MarketItemLink';
 import { StationNameLink } from './StationNameLink';
@@ -30,6 +31,7 @@ export function OrderDetailHeader({
 }) {
   const { t } = useTranslation();
   const { badge, summary, verdict } = advice;
+  const sentence = summaryQuotesStationPrice(summary) ? null : summary;
   const { call: fixCall } = rowFixCall(row);
   const shortCall = doThisPrice(fixCall) === null && fixCall.kind !== 'badgeAdvice';
   const offHub = isOffHubStation(row.stationName, row.locationId);
@@ -84,9 +86,9 @@ export function OrderDetailHeader({
               <OrderDoThisText row={row} interactive={false} />
             </p>
             {actionKey && <p className="mt-1 text-sm text-text-dim">{t(actionKey)}</p>}
-            {summary && (
+            {sentence && (
               <p className="mt-1">
-                <OrderRowSummaryText row={row} summary={summary} />
+                <OrderRowSummaryText row={row} summary={sentence} />
               </p>
             )}
           </>
@@ -95,9 +97,9 @@ export function OrderDetailHeader({
             <p className="mt-2 text-base font-semibold text-text">
               {actionKey ? t(actionKey) : t('market.orders.scopeNotChecked')}
             </p>
-            {summary && (
+            {sentence && (
               <p className="mt-1">
-                <OrderRowSummaryText row={row} summary={summary} />
+                <OrderRowSummaryText row={row} summary={sentence} />
               </p>
             )}
           </>

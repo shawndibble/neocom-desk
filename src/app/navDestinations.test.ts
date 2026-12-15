@@ -91,7 +91,10 @@ describe('railGroups', () => {
         labelKey: 'nav.groups.economy',
         paths: ['/market', '/wallet', '/assets', '/contracts'],
       },
-      { labelKey: 'nav.groups.social', paths: ['/mail', '/calendar', '/contacts', '/communities'] },
+      {
+        labelKey: 'nav.groups.social',
+        paths: ['/mail', '/calendar', '/fleets', '/contacts', '/communities'],
+      },
     ]);
   });
 });

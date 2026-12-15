@@ -64,6 +64,7 @@ const READ_ONLY_PHRASES: Record<string, string> = {
   'esi-activities.read_character.v1': 'mercenary dens',
   'esi.activity.char:read': 'Campaign Objectives you pressed Participate on',
   'esi-characters.read_fw_stats.v1': 'Faction Warfare rank, kills and victory points',
+  'esi-fleets.read_fleet.v1': 'your fleet',
 };
 
 const WRITE_SCOPE_PHRASES: Record<string, string> = {

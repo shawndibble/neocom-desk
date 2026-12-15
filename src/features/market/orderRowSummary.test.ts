@@ -67,18 +67,18 @@ describe('orderRowSummary', () => {
     });
   });
 
-  it('prefers the deep rival over the aggregate, which is where the seller count comes from', () => {
+  it("quotes the row's station price and takes the seller count from the deep rival", () => {
     const row: OpenOrderRow = {
       ...BASE_ROW,
       problem: 'undercutStation',
       problems: ['undercutStation'],
       worstScope: 'station',
-      station: { bestPrice: 460, beatsMe: true, gapIsk: 40, gapPct: 8 },
+      station: { bestPrice: 440, beatsMe: true, gapIsk: 60, gapPct: 12 },
       deepUndercut: { worst: rival(), byScope: { station: rival() } },
     };
     expect(orderRowSummary(row)).toMatchObject({
-      rivalPrice: 450,
-      gapIsk: 50,
+      rivalPrice: 440,
+      gapIsk: 60,
       sellersUnderMe: 3,
     });
   });
@@ -125,6 +125,7 @@ describe('orderRowSummary', () => {
     };
     expect(orderRowSummary(row)).toEqual({
       kind: 'outbid',
+      scope: 'station',
       rivalPrice: 520,
       gapIsk: 20,
       sellersUnderMe: null,

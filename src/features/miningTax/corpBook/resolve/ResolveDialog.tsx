@@ -21,6 +21,7 @@ import type { MailContext } from './resolveSubmit';
 import { applyOutcome, countsHeldOf, noticeIdOf, type Done } from './applyOutcome';
 import { OutcomeChoice } from './OutcomeChoice';
 import { DialogFooter } from '@/components/ui/DialogFooter';
+import { useDiscardGuard } from '@/components/ui/useDiscardGuard';
 
 const k = (key: string) => `miningTax.resolve.${key}`;
 
@@ -83,6 +84,8 @@ export function ResolveDialog({
   const noticeId = noticeIdOf(problem);
   const held = problem.kind === 'uncredited' ? problem.held : undefined;
   const countsHeld = countsHeldOf(problem) !== undefined;
+  const dirty = text.trim() !== '' && !busy;
+  const discard = useDiscardGuard(dirty);
 
   const needsText =
     choice === 'notOwed' ? problem.kind !== 'conflict' : choice === 'notPaying' && tell;
@@ -140,14 +143,14 @@ export function ResolveDialog({
         icon={<Icon.Back />}
         label={t(k('step.previous'))}
         disabled={step.index === 0}
-        onClick={() => step.onStep(-1)}
+        onClick={() => discard.guard(() => step.onStep(-1))}
       />
       <IconButton
         size="sm"
         icon={<Icon.Descend />}
         label={t(k('step.next'))}
         disabled={step.index === step.count - 1}
-        onClick={() => step.onStep(1)}
+        onClick={() => discard.guard(() => step.onStep(1))}
       />
     </div>
   );
@@ -283,52 +286,56 @@ export function ResolveDialog({
   const ask = offer.outcomes.filter((o) => !SELF_SERVICE.includes(o));
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title={title}
-      titleActions={stepper}
-      placement="medium"
-      footer={
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            loading={busy}
-            aria-disabled={blocked || undefined}
-            onClick={() => void submit()}
-          >
-            {t(k(`action.${choice}`), {
-              context:
-                choice === 'notPaying' && tell
-                  ? 'tell'
-                  : choice === 'paid' && countsHeld
-                    ? 'held'
-                    : undefined,
-            })}
-          </Button>
-        </DialogFooter>
-      }
-    >
-      <div className="space-y-4 text-sm">
-        <div className="space-y-1 rounded-xs bg-panel-2 p-2.5 text-xs">{facts}</div>
-        {self.length > 0 && (
-          <section className="space-y-1.5">
-            <p className={eyebrowClassName}>{t(k('groupSelf'))}</p>
-            {self.map(choiceView)}
-          </section>
-        )}
-        {ask.length > 0 && (
-          <section className="space-y-1.5">
-            <p className={eyebrowClassName}>{t(k('groupAsk'), { corp })}</p>
-            {ask.map(choiceView)}
-          </section>
-        )}
-        {error && <InlineError>{t(k('failed'))}</InlineError>}
-      </div>
-    </Modal>
+    <>
+      <Modal
+        open
+        onClose={onClose}
+        title={title}
+        titleActions={stepper}
+        dirty={dirty}
+        placement="medium"
+        footer={
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              loading={busy}
+              aria-disabled={blocked || undefined}
+              onClick={() => void submit()}
+            >
+              {t(k(`action.${choice}`), {
+                context:
+                  choice === 'notPaying' && tell
+                    ? 'tell'
+                    : choice === 'paid' && countsHeld
+                      ? 'held'
+                      : undefined,
+              })}
+            </Button>
+          </DialogFooter>
+        }
+      >
+        <div className="space-y-4 text-sm">
+          <div className="space-y-1 rounded-xs bg-panel-2 p-2.5 text-xs">{facts}</div>
+          {self.length > 0 && (
+            <section className="space-y-1.5">
+              <p className={eyebrowClassName}>{t(k('groupSelf'))}</p>
+              {self.map(choiceView)}
+            </section>
+          )}
+          {ask.length > 0 && (
+            <section className="space-y-1.5">
+              <p className={eyebrowClassName}>{t(k('groupAsk'), { corp })}</p>
+              {ask.map(choiceView)}
+            </section>
+          )}
+          {error && <InlineError>{t(k('failed'))}</InlineError>}
+        </div>
+      </Modal>
+      {discard.prompt}
+    </>
   );
 }
 

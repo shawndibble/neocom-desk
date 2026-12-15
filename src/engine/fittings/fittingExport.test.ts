@@ -4,7 +4,6 @@ import { classifyLoadInput, loadDnaFitting } from './linkLoader';
 import { loadEftFitting, type EftSlotLookup } from './eftLoader';
 import {
   fittingItemCounts,
-  fittingToDna,
   fittingToEft,
   fittingToEveXml,
   fittingToMultibuy,
@@ -131,11 +130,7 @@ describe('fittingToEft', () => {
   });
 });
 
-describe('DNA and chat link', () => {
-  it('folds identical modules and includes charges, drones and cargo', () => {
-    expect(fittingToDna(FITTING)).toBe(DNA);
-  });
-
+describe('chat link', () => {
   it('round-trips through classify and the DNA loader', () => {
     const input = classifyLoadInput(`<url=fitting:${DNA}>Brawler</url>`);
     expect(input.kind).toBe('dna');

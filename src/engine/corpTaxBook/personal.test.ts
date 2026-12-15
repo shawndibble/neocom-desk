@@ -1154,6 +1154,47 @@ describe('overlayCorpBooks: the miner side of a refinery book', () => {
     expect(out.rows.every((r) => r.dispute === undefined)).toBe(true);
   });
 
+  const ore = (brimful: number, zeo: number, syl: number) => [
+    { typeId: BRIMFUL, quantity: brimful },
+    { typeId: ZEO, quantity: zeo },
+    { typeId: SYL, quantity: syl },
+  ];
+  const OTHER_SYSTEM = SYSTEM + 1;
+  const day = (solarSystemId: number, oreLines: PersonalEntry['oreLines']) =>
+    entry({ solarSystemId, oreLines, freeOreLines: oreLines });
+  const unplaced = {
+    characterId: ME,
+    recordedCorporationId: CORP,
+    structureId: 1000,
+    date: '2026-10-17',
+    oreLines: ore(19_235, 12_551, 10_427),
+  };
+  const days = [
+    day(OTHER_SYSTEM, ore(47_509, 15_999, 20)),
+    day(SYSTEM, ore(19_235, 12_551, 10_427)),
+  ];
+
+  it('matches a refinery of unknown system to the day holding its ore, not the day holding most of it', () => {
+    const out = overlay(days, [book({ observed: [unplaced] })]);
+    expect(out.rows.map((r) => r.solarSystemId)).toEqual([SYSTEM]);
+  });
+
+  it('takes the known system of a refinery over how the ore compares', () => {
+    const out = overlay(days, [
+      book({ observed: [unplaced], structureSystems: { 1000: OTHER_SYSTEM } }),
+    ]);
+    expect(out.rows.map((r) => r.solarSystemId)).toEqual([OTHER_SYSTEM]);
+  });
+
+  it('keeps a small refinery row with the larger day when two days can both account for it', () => {
+    const zeo = (quantity: number) => [{ typeId: ZEO, quantity }];
+    const out = overlay(
+      [day(OTHER_SYSTEM, zeo(5_000)), day(SYSTEM, zeo(45_000))],
+      [book({ observed: [{ ...unplaced, oreLines: zeo(5_000) }] })]
+    );
+    expect(out.rows.map((r) => r.solarSystemId)).toEqual([SYSTEM]);
+  });
+
   it('bills nothing for a moon owner row outside its coverage (#4618)', () => {
     const OWNER = 98000077;
     const out = overlay(

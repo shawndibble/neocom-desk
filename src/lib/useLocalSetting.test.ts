@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { db } from '@/db';
 import { createLocalSetting } from './useLocalSetting';
+import * as usage from './reportUsage';
 
 let keySeq = 0;
 const freshKey = () => `test.setting.${++keySeq}`;
@@ -141,6 +142,22 @@ describe('createLocalSetting', () => {
     expect(useSetting.getState().hydrated).toBe(true);
     expect(useSetting.getState().value).toBe(5);
     get.mockRestore();
+  });
+
+  it('reports setting_changed on a write by default', async () => {
+    const key = freshKey();
+    const report = vi.spyOn(usage, 'reportUsage').mockImplementation(() => undefined);
+    await createLocalSetting({ key, defaultValue: false }).getState().setValue(true);
+    expect(report).toHaveBeenCalledWith('setting_changed', { setting: key, enabled: true });
+    report.mockRestore();
+  });
+
+  it('stays silent on a write when the setting is internal state, not a user choice', async () => {
+    const report = vi.spyOn(usage, 'reportUsage').mockImplementation(() => undefined);
+    const useSetting = createLocalSetting({ key: freshKey(), defaultValue: 1, internal: true });
+    await useSetting.getState().setValue(2);
+    expect(report).not.toHaveBeenCalled();
+    report.mockRestore();
   });
 
   it('rejects a sync.-prefixed key, which belongs to setSyncedSetting', () => {

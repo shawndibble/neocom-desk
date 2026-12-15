@@ -42,6 +42,7 @@ import { parseInstant } from './esiInstant';
 import { utcDay } from './localDay';
 import { DAY_MS } from '@/lib/age';
 import type { VettingSharedFire } from './vettingAlert';
+import type { FleetOpStartingFire } from './fleets/fleetAlert';
 import type { CorpTaxBookSyncStoppedFire } from './corpTaxBook/syncStoppedAlert';
 
 export type OccurrenceFire =
@@ -82,6 +83,7 @@ export type OccurrenceFire =
   | SkyhookRaidableNearbyFire
   | VettingSharedFire
   | CorpTaxBookSyncStoppedFire
+  | FleetOpStartingFire
   | SharedMoonPopFire;
 
 function dayBucket(nowMs: number): number {
@@ -112,6 +114,8 @@ export function occurrenceKey(fire: OccurrenceFire, nowMs: number): string {
     case 'newCalendarEvent':
     case 'calendarEventStarting':
       return [characterId, fire.eventId, fire.calendarEventId].join(':');
+    case 'fleetOpStarting':
+      return [characterId, fire.eventId, fire.opId, fire.startsAt].join(':');
     case 'contractAccepted':
     case 'contractCompleted':
     case 'contractFailed':
@@ -231,6 +235,7 @@ export function occurrenceFiredAt(fire: OccurrenceFire, nowMs: number): number {
     case 'planetaryExtractorExpiring':
     case 'newCalendarEvent':
     case 'calendarEventStarting':
+    case 'fleetOpStarting':
     case 'contractFailed':
     case 'courierDeliveryDue':
     case 'contractExpiring':

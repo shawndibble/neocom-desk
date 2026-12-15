@@ -82,6 +82,54 @@ beforeEach(async () => {
   });
 });
 
+describe('applySurveyConnections across Characters', () => {
+  const altLedger = {
+    characterId: 2,
+    entries: ledger(500).entries.map((e) => ({ ...e, characterId: 2 })),
+  };
+
+  async function mainPayee() {
+    return createPayee(CHAR, { name: 'Moon Corp', defaultTaxPct: 10, entityId: 99 });
+  }
+
+  it("assigns an alt's ore to the Payee the connecting Character picked", async () => {
+    const payee = await mainPayee();
+    await restoreSurveyConnections([connection({ payeeId: payee.id })], null);
+
+    const created = await applySurveyConnections([ledger(1000), altLedger], NOW);
+
+    expect(created.map((a) => [a.characterId, a.payeeId, a.taxPct])).toEqual([
+      [CHAR, payee.id, 10],
+      [2, payee.id, 10],
+    ]);
+  });
+
+  it("prefers the alt's own record of that Payee", async () => {
+    const payee = await mainPayee();
+    const own = await createPayee(2, { name: 'Moon Corp', defaultTaxPct: 5, entityId: 99 });
+    await restoreSurveyConnections([connection({ payeeId: payee.id })], null);
+
+    const created = await applySurveyConnections([altLedger], NOW);
+
+    expect(created.map((a) => [a.payeeId, a.taxPct])).toEqual([[own.id, 10]]);
+  });
+});
+
+describe('applySurveyConnections payee for an alt with no record', () => {
+  it("uses the connecting Character's record, not a third Character's", async () => {
+    const mine = await createPayee(CHAR, { name: 'Moon Corp', defaultTaxPct: 10, entityId: 99 });
+    const third = await createPayee(3, { name: 'Moon Corp', defaultTaxPct: 10, entityId: 99 });
+    await db.payees.delete(third.id);
+    await db.payees.put({ ...third, id: '0-sorts-first' });
+    await restoreSurveyConnections([connection({ payeeId: mine.id })], null);
+    const altEntries = ledger(500).entries.map((e) => ({ ...e, characterId: 2 }));
+
+    const created = await applySurveyConnections([{ characterId: 2, entries: altEntries }], NOW);
+
+    expect(created.map((a) => a.payeeId)).toEqual([mine.id]);
+  });
+});
+
 describe('startSurveyConnection', () => {
   it('stops every other connection, on any Character, and resolves to what it replaced', async () => {
     const mine = connection({ surveyId: 'a', untilMs: Date.now() + 3_600_000 });

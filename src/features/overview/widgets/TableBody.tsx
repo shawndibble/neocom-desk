@@ -1,3 +1,4 @@
+import { openKillmail } from '@/stores/entityInfoNavigator';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -188,6 +189,7 @@ function Row({
               column.align === 'end' && 'text-right',
               Cell === 'th' && 'text-left',
               first && 'font-semibold',
+              first && column.wrap && '[&_a]:whitespace-normal',
               !first && column.align !== 'end' && !toneClass && 'text-text-dim',
               !first &&
                 column.align === 'end' &&
@@ -500,9 +502,11 @@ export function TableBody({
               onOpen={
                 row.detail !== undefined
                   ? () => setOpened(row)
-                  : row.info !== undefined
-                    ? () => openItemInfo(row.info!.typeId, cellText(row.cells[0]!))
-                    : undefined
+                  : row.killmail !== undefined
+                    ? () => openKillmail(row.killmail!.killmailId)
+                    : row.info !== undefined
+                      ? () => openItemInfo(row.info!.typeId, cellText(row.cells[0]!))
+                      : undefined
               }
             />
           ))}

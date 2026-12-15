@@ -980,6 +980,31 @@ function buildSamples(t: TFunction): Record<string, Sample> {
       note: '2026-10-23',
       rows: [],
     },
+    fleetOps: {
+      value: t('overview.widgets.fleetOps.live', { count: 1 }),
+      note: t('overview.widgets.fleetOps.planned', { count: 2 }),
+      rows: [
+        ['Home defence', t('overview.widgets.fleetOps.liveNow'), '24'],
+        ['Moon mining', 'Sun 17:00', '9'],
+        ['Structure timer', 'Mon 20:30', '87'],
+      ],
+    },
+    corpFleetOps: {
+      value: t('overview.widgets.fleetOps.live', { count: 1 }),
+      note: t('overview.widgets.fleetOps.planned', { count: 1 }),
+      rows: [
+        ['Home defence', t('overview.widgets.fleetOps.liveNow'), '24'],
+        ['Structure timer', 'Mon 20:30', '87'],
+      ],
+    },
+    corpFleetRoles: {
+      value: t('overview.widgets.corpFleetRoles.inFleet', { count: 31 }),
+      note: 'Home defence',
+      rows: [
+        ['Ferox', t('fleets.op.role.dps'), '18 / 20'],
+        ['Basilisk', t('fleets.op.role.logistics'), '4 / 4'],
+      ],
+    },
     incursions: {
       value: '6',
       unit: t('overview.gallery.samples.incursions.unit'),

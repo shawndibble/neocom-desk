@@ -10,7 +10,8 @@ export function renderJumpsCell(
   t: TFunction,
   unavailableHintKey: string,
   systemId?: number | null,
-  preference?: RoutePreferenceKind | null
+  preference?: RoutePreferenceKind | null,
+  fromId?: number | null
 ): ReactNode {
   if (cell.kind === 'loading') return <span className="text-text-dim">…</span>;
   if (cell.kind === 'no-origin') {
@@ -39,6 +40,7 @@ export function renderJumpsCell(
   ) : (
     <JumpsLink
       systemId={systemId}
+      fromId={fromId}
       preference={preference}
       label={t('contractSearch.jumpsLinkLabel', { count: cell.count })}
     >

@@ -1,6 +1,6 @@
 import { isRecord } from '../guards';
 import { parseLocalizedNumber } from '../numbers/parseLocalizedNumber';
-import { DAY_MS } from '@/lib/age';
+import { DAY_MS, MINUTE_MS } from '@/lib/age';
 import {
   BUYBACK_HUB_IDS,
   RATE_BASES,
@@ -375,6 +375,13 @@ export function readNotify(raw: unknown): RequestNotify {
     app: typeof d.app === 'boolean' ? d.app : DEFAULT_NOTIFY.app,
     mail: typeof d.mail === 'boolean' ? d.mail : DEFAULT_NOTIFY.mail,
   };
+}
+
+export const REQUEST_DELTA_MARGIN_MS = MINUTE_MS;
+
+export function requestDeltaSince(requests: Iterable<CommunityRequest>, floor = 0): number {
+  const newest = Math.max(0, ...[...requests].map((request) => request.lastActivityAt));
+  return Math.max(floor, newest - REQUEST_DELTA_MARGIN_MS);
 }
 
 export function countNewRequests(

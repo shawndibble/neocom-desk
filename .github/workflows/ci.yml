@@ -49,9 +49,11 @@ jobs:
   # hits them. It mirrors every actions/cache and setup-node cache
   # below (path, key, runner image), so change one in both places. The one
   # exception is the lint/format/typecheck result cache in `static`, saved by
-  # check-cache-warm.yml (path list and key prefix must match there too). Jobs that
-  # restore node_modules don't also take setup-node's npm download cache: on a
-  # hit it is a wasted download, and on a miss each PR would save its own.
+  # check-cache-warm.yml (path list and key prefix must match there too). `build`'s
+  # boot-size cache is a result, not a dependency cache, and is not mirrored
+  # either. Jobs that restore node_modules don't also take setup-node's npm
+  # download cache: on a hit it is a wasted download, and on a miss each PR
+  # would save its own.
   #
   # One runner for the root lint/format/typecheck/case checks. Back to back they
   # take about as long as the slowest test shard, so one runner costs no wall
@@ -209,6 +211,22 @@ jobs:
           # project id to build its (mocked) request — see E2E_ENV.
           VITE_FIREBASE_PROJECT_ID: neocom-e2e
           VITE_FIREBASE_APP_ID: ''
+      # First-load size, warn only: it never fails the job. The previous value
+      # is the newest one a `develop` run saved (develop-full.yml), which a PR
+      # can read.
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .cache/boot-size.json
+          key: boot-size-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: boot-size-
+      - run: node scripts/boot-size.mjs .cache/boot-size.json | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/develop'
+        continue-on-error: true
+        with:
+          path: .cache/boot-size.json
+          key: boot-size-${{ github.run_id }}-${{ github.run_attempt }}
       # No shards, no consumer of `dist`.
       - uses: actions/upload-artifact@v4
         if: steps.e2e-needed.outputs.run_e2e == 'true'

@@ -25,6 +25,7 @@ import * as routeChunks from '@/app/routeChunks';
 import { loadPlanPrices } from '@/features/pi/planPrices';
 import type { PiData } from '@/sde/types';
 import { DAY_MS } from '@/lib/age';
+import { configureClipboard } from '@/lib/clipboard';
 
 const WATER = 3645;
 const WATER_NAME = 'Water';
@@ -447,6 +448,26 @@ describe('PlanetaryIndustry', () => {
     fireEvent.contextMenu(row);
     expect(await screen.findByRole('menuitem', { name: 'Hide details' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Plan this colony' })).toBeInTheDocument();
+  });
+
+  it('copies a colony template from the ⋮ menu, and a press on its hint leaves the row alone', async () => {
+    const written: string[] = [];
+    await renderIndustryRoutes();
+    const panel = await colonyPanelFor(/Jita IV/);
+    const user = userEvent.setup();
+    configureClipboard(async (text) => {
+      written.push(text);
+    });
+    const toggle = within(panel).getByRole('button', { name: /^Show details for / });
+    const expanded = toggle.getAttribute('aria-expanded');
+    await user.click(within(panel).getByRole('button', { name: /^More actions for / }));
+    await user.click(await screen.findByText(/^In game: Templates/));
+    expect(toggle).toHaveAttribute('aria-expanded', expanded);
+    await user.click(screen.getByRole('menuitem', { name: 'Copy template' }));
+    expect((await screen.findAllByText('Template copied')).length).toBeGreaterThan(0);
+    expect(JSON.parse(written[0])).toMatchObject({ CmdCtrLv: 3, Diam: 10_000, Pln: 11 });
+    expect(written[0]).toContain('"Diam":10000.0,');
+    configureClipboard(null);
   });
 
   it('leaves both yield figures blank for an extractor with no install-time baseline', async () => {

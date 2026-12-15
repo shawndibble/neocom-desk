@@ -1,12 +1,18 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { db } from '@/db';
-import { countNewRequests } from '@/engine/communities/requests';
+import {
+  countNewRequests,
+  requestDeltaSince,
+  type CommunityRequest,
+} from '@/engine/communities/requests';
+import { createMinGap, FOCUS_REFRESH_MIN_GAP_MS } from '@/lib/minGap';
 import { joinTabElection } from '@/lib/tabLeader';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { isOnline, onReconnect } from '@/stores/network';
 import { communityBackendOverride } from './backendOverride';
 import type { CommunitySummary } from './communityStore';
-import { MINUTE_MS } from '@/lib/age';
+import { HOUR_MS, MINUTE_MS } from '@/lib/age';
+import { createVersionedCache } from './versionedCache';
 
 const watchKey = (characterId: number) => `communityWatch:${characterId}`;
 const seenKey = (characterId: number, communityId: string) =>
@@ -51,8 +57,13 @@ export const useNewRequestCount = () =>
 
 let generation = 0;
 
+export const BADGE_REQUESTS_MAX_AGE_MS = HOUR_MS;
+
+const held = createVersionedCache<Map<string, CommunityRequest>>(BADGE_REQUESTS_MAX_AGE_MS);
+
 export function resetRequestBadge() {
   generation += 1;
+  held.clear();
   publish(new Map());
 }
 
@@ -75,6 +86,30 @@ export async function markRequestsSeen(
   if (communityBackendOverride()) return;
   await db.settings.put({ key: seenKey(characterId, communityId), value: now });
   if (counts.get(communityId)) publish(new Map(counts).set(communityId, 0));
+}
+
+const byId = (
+  requests: readonly CommunityRequest[],
+  into?: ReadonlyMap<string, CommunityRequest>
+) => new Map([...(into ?? []), ...requests.map((request) => [request.id, request] as const)]);
+
+async function unseenRequests(
+  store: typeof import('./requestStore'),
+  characterId: number,
+  communityId: string,
+  seen: number,
+  now: number
+): Promise<CommunityRequest[]> {
+  const version = await store.loadBoardVersion(characterId, communityId);
+  if (version === null) return store.loadRequestsSince(characterId, communityId, seen);
+  const requests = await held.load(`${characterId}:${communityId}`, version, now, {
+    whole: async () => byId(await store.loadRequestsSince(characterId, communityId, seen)),
+    delta: async (before) => {
+      const since = requestDeltaSince(before.values(), seen);
+      return byId(await store.loadRequestsActiveSince(characterId, communityId, since), before);
+    },
+  });
+  return [...requests.values()];
 }
 
 export async function refreshRequestBadge(characterId: number, now = Date.now()): Promise<void> {
@@ -103,7 +138,7 @@ export async function refreshRequestBadge(characterId: number, now = Date.now())
           await db.settings.put({ key: seenKey(characterId, community.id), value: now });
           continue;
         }
-        const posted = await requests.loadRequestsSince(characterId, community.id, seen);
+        const posted = await unseenRequests(requests, characterId, community.id, seen, now);
         const fresh = countNewRequests(posted, myUid, seen, now);
         if (fresh > 0) counted.set(community.id, fresh);
       }
@@ -122,26 +157,28 @@ export function useRequestBadgePoll() {
     resetRequestBadge();
     if (characterId === null) return;
     const id = characterId;
-    const seat = joinTabElection('poller', () => refresh());
+    const focusGap = createMinGap(FOCUS_REFRESH_MIN_GAP_MS);
+    const seat = joinTabElection('poller', () => refreshIfDue());
+    function refreshIfDue() {
+      if (focusGap.due()) refresh();
+    }
     function refresh() {
       if (document.visibilityState !== 'visible' || !seat.isLeader()) return;
       if (!isOnline()) return;
+      focusGap.mark();
       void refreshRequestBadge(id).catch((err) =>
         console.warn('Request badge could not be refreshed', err)
       );
     }
     refresh();
     const timer = setInterval(refresh, REQUEST_BADGE_POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh();
-    };
-    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('visibilitychange', refreshIfDue);
     const offReconnect = onReconnect(refresh);
     return () => {
       seat.leave();
       offReconnect();
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('visibilitychange', refreshIfDue);
     };
   }, [characterId]);
 }

@@ -273,7 +273,7 @@ describe('FleetPayoutsTab', () => {
       { pilotName: 'Zed', characterId: null, isMember: false, notFound: true },
     ]);
     market.appraisePaste.mockResolvedValue({
-      appraisal: { totals: { buy: 1_000_000, sell: 2_000_000 } },
+      appraisal: { totals: { buy: 1_000_000, sell: 2_000_000 }, rows: [] },
       unmatched: [{ name: 'junk', lines: [3] }],
       pricesUnreachable: false,
     });
@@ -298,7 +298,9 @@ describe('FleetPayoutsTab', () => {
     expect(
       await within(dialog).findByText('Loot value: 1,000,000 ISK', undefined, { timeout: 3000 })
     ).toBeInTheDocument();
-    expect(within(dialog).getByText("1 line wasn't read and is left out.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Not in the total (not recognised or no price): junk')
+    ).toBeInTheDocument();
     expect(within(dialog).getAllByText('450,000 ISK')).toHaveLength(2);
 
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Include Zed' }));
@@ -320,7 +322,7 @@ describe('FleetPayoutsTab', () => {
   it('keeps Create off when the ESI name check fails', async () => {
     roster.resolveFleetRoster.mockRejectedValue(new Error('esi down'));
     market.appraisePaste.mockResolvedValue({
-      appraisal: { totals: { buy: 1_000_000, sell: 2_000_000 } },
+      appraisal: { totals: { buy: 1_000_000, sell: 2_000_000 }, rows: [] },
       unmatched: [],
       pricesUnreachable: false,
     });

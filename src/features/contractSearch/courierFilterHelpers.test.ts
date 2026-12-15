@@ -5,17 +5,21 @@ import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact } from '@/lib/isk';
 import {
   activeCourierFilters,
-  withinPickupJumps,
+  DEFAULT_COURIER_UI_FILTER as DEFAULT,
+  withinDelivery,
+  withinJumps,
   type CourierUiFilter,
 } from './courierFilterHelpers';
 import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
-import { DEFAULT_COURIER_FILTER } from './courierFilterPref';
 
-const DEFAULT: CourierUiFilter = { routeQuery: '', ...DEFAULT_COURIER_FILTER };
 const OFFERED: readonly SpaceKind[] = ['highsec', 'lowsec', 'nullsec'];
 const names = {
-  originRegions: [{ id: 10000002, name: 'The Forge' }],
-  destinationRegions: [{ id: 10000043, name: 'Domain' }],
+  fromSystemName: 'Jita',
+  toSystemName: 'Amarr',
+  regionNames: new Map([
+    [10000002, 'The Forge'],
+    [10000043, 'Domain'],
+  ]),
   spaceKinds: OFFERED,
 };
 
@@ -37,6 +41,8 @@ describe('activeCourierFilters', () => {
   it('names each filter set, in the order a hauler reads a lane', () => {
     expect(
       pills({
+        fromSystemId: 30000142,
+        toSystemId: 30002187,
         originRegionId: 10000002,
         destinationRegionId: 10000043,
         destinationSpace: ['highsec', 'lowsec'],
@@ -44,19 +50,21 @@ describe('activeCourierFilters', () => {
         maxCollateral: '1000000000',
         maxVolume: '12500',
         minDays: '3',
-        maxPickupJumps: '6',
+        maxPickupJumps: '5',
         overRate: 'hide',
         hideUncompletable: true,
       })
     ).toEqual([
+      ['From system', 'Jita'],
+      ['Pickup Range', 'Within 5 jumps'],
+      ['To system', 'Amarr'],
       ['From region', 'The Forge'],
       ['To region', 'Domain'],
       ['Destination space', 'Highsec, Lowsec'],
       ['Min reward', formatIskCompact(5_000_000)],
       ['Max collateral', formatIskCompact(1_000_000_000)],
-      ['Max volume (m³)', formatCount(12_500)],
+      ['Max m³', formatCount(12_500)],
       ['Min days', formatCount(3)],
-      ['Max jumps to pickup', formatCount(6)],
       ['Pay vs going rate', 'Hide far above'],
       ['Hide risky routes', undefined],
     ]);
@@ -76,6 +84,15 @@ describe('activeCourierFilters', () => {
     expect(pills({ destinationSpace: [] })).toEqual([['Destination space', 'None']]);
   });
 
+  it('shows the Delivery Range only alongside a To system', () => {
+    expect(pills({ maxDeliveryJumps: '3' })).toEqual([]);
+    expect(pills({ toSystemId: 30002187, maxDeliveryJumps: 'system' })).toHaveLength(1);
+    expect(pills({ toSystemId: 30002187, maxDeliveryJumps: '3' }).map(([label]) => label)).toEqual([
+      'To system',
+      'Delivery Range',
+    ]);
+  });
+
   it('names an unknown region by its id', () => {
     expect(pills({ originRegionId: 1 })).toEqual([['From region', '#1']]);
   });
@@ -83,6 +100,8 @@ describe('activeCourierFilters', () => {
   it('each clear restores just its own default', () => {
     const filter: CourierUiFilter = {
       routeQuery: 'jita',
+      fromSystemId: 30000142,
+      toSystemId: 30002187,
       originRegionId: 10000002,
       destinationRegionId: 10000043,
       destinationSpace: ['highsec'],
@@ -92,15 +111,17 @@ describe('activeCourierFilters', () => {
       maxCollateral: '1',
       maxVolume: '2',
       minDays: '3',
-      maxPickupJumps: '4',
+      maxPickupJumps: '3',
+      maxDeliveryJumps: '10',
     };
     const active = activeCourierFilters(filter, i18n.t, names);
-    expect(active).toHaveLength(10);
+    expect(active).toHaveLength(13);
     for (const pill of active) {
       const cleared = pill.clear(filter);
       expect(cleared.routeQuery).toBe('jita');
+      const gone = pill.label === 'To system' ? ['To system', 'Delivery Range'] : [pill.label];
       expect(activeCourierFilters(cleared, i18n.t, names).map((p) => p.label)).toEqual(
-        active.filter((p) => p !== pill).map((p) => p.label)
+        active.map((p) => p.label).filter((label) => !gone.includes(label))
       );
     }
     expect(active.reduce((value, pill) => pill.clear(value), filter)).toEqual({
@@ -110,24 +131,61 @@ describe('activeCourierFilters', () => {
   });
 });
 
-describe('withinPickupJumps', () => {
+describe('withinJumps', () => {
   const rows = [
-    { origin: { systemId: 1 } },
-    { origin: { systemId: 2 } },
+    { origin: { systemId: 1 }, destination: { systemId: 2 } },
+    { origin: { systemId: 2 }, destination: { systemId: 1 } },
   ] as unknown as CourierRouteRow[];
   const jumps = new Map([
     [1, 2],
     [2, 9],
   ]);
 
-  it('filters by the limit once jumps are ready', () => {
-    expect(withinPickupJumps(rows, { jumps, jumpsStatus: 'ready' }, 5)).toEqual([rows[0]]);
+  it('limits the pickup end once jumps are ready', () => {
+    expect(withinJumps(rows, 'origin', { jumps, jumpsStatus: 'ready' }, 5)).toEqual([rows[0]]);
+  });
+
+  it('limits the delivery end once jumps are ready', () => {
+    expect(withinJumps(rows, 'destination', { jumps, jumpsStatus: 'ready' }, 5)).toEqual([rows[1]]);
   });
 
   it.each(['no-origin', 'unknown', 'loading'] as const)(
     'keeps every row while jumps are %s',
     (jumpsStatus) => {
-      expect(withinPickupJumps(rows, { jumps: null, jumpsStatus }, 5)).toEqual(rows);
+      expect(withinJumps(rows, 'origin', { jumps: null, jumpsStatus }, 5)).toEqual(rows);
+    }
+  );
+});
+
+describe('withinDelivery', () => {
+  const rows = [
+    { destination: { systemId: 2 } },
+    { destination: { systemId: 1 } },
+  ] as unknown as CourierRouteRow[];
+  const ready = {
+    jumps: new Map([
+      [2, 0],
+      [1, 3],
+    ]),
+    jumpsStatus: 'ready' as const,
+  };
+
+  it('keeps every row without a To system', () => {
+    expect(withinDelivery(rows, null, 3, ready)).toEqual(rows);
+  });
+
+  it.each([null, 0])('matches the To system exactly when the range is %s', (range) => {
+    expect(withinDelivery(rows, 2, range, ready)).toEqual([rows[0]]);
+  });
+
+  it('keeps drop-offs within the range', () => {
+    expect(withinDelivery(rows, 2, 3, ready)).toEqual(rows);
+  });
+
+  it.each(['unknown', 'loading'] as const)(
+    'falls back to the exact match while jumps are %s',
+    (jumpsStatus) => {
+      expect(withinDelivery(rows, 2, 3, { jumps: null, jumpsStatus })).toEqual([rows[0]]);
     }
   );
 });

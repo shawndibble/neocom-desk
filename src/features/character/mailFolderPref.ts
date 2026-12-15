@@ -9,4 +9,5 @@ export const useMailFolders = createLocalSetting<readonly MailTab[]>({
   key: MAIL_FOLDERS_SETTING_KEY,
   defaultValue: DEFAULT_MAIL_FOLDERS,
   parse: parseMailFolders,
+  internal: true,
 });

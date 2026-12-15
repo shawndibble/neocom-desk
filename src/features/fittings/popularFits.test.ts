@@ -33,12 +33,12 @@ describe('loadPopularFits', () => {
     fetchHullLossesMock.mockResolvedValue({
       ok: true,
       losses: [
-        { killmailId: 2, hash: 'b', value: 10, time: '2026-09-02T00:00:00Z', victim: VICTIM },
-        { killmailId: 1, hash: 'a', value: 30, time: null, victim: null },
+        { killmailId: 2, hash: 'b', time: '2026-09-02T00:00:00Z', victim: VICTIM },
+        { killmailId: 1, hash: 'a', time: null, victim: null },
       ],
     });
     getKillmailMock.mockResolvedValue({
-      data: { killmail_id: 1, killmail_time: '2026-09-01T00:00:00Z', victim: VICTIM },
+      data: { killmail_id: 1, killmail_time: '2026-09-03T00:00:00Z', victim: VICTIM },
     });
 
     const result = await loadPopularFits(626, 0);
@@ -46,7 +46,16 @@ describe('loadPopularFits', () => {
     expect(getKillmailMock).toHaveBeenCalledWith(1, 'a');
     expect(result).toMatchObject({
       ok: true,
-      fits: [{ count: 2, value: 20, lastSeen: '2026-09-02T00:00:00Z', killmailIds: [2, 1] }],
+      fits: [
+        {
+          count: 2,
+          lastSeen: '2026-09-03T00:00:00Z',
+          killmails: [
+            { killmailId: 1, hash: 'a' },
+            { killmailId: 2, hash: 'b' },
+          ],
+        },
+      ],
     });
   });
 
@@ -54,8 +63,8 @@ describe('loadPopularFits', () => {
     fetchHullLossesMock.mockResolvedValue({
       ok: true,
       losses: [
-        { killmailId: 2, hash: 'b', value: null, time: null, victim: null },
-        { killmailId: 1, hash: 'a', value: null, time: null, victim: null },
+        { killmailId: 2, hash: 'b', time: null, victim: null },
+        { killmailId: 1, hash: 'a', time: null, victim: null },
       ],
     });
     getKillmailMock

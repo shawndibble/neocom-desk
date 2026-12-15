@@ -1,16 +1,25 @@
 import { createLocalSetting } from '@/lib/useLocalSetting';
+import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { DEFAULT_HAULING_CATEGORY_ID, isHaulingCategoryId } from './haulingCategories';
+import { HAUL_SHAPES, type HaulShape } from './haulingData';
 
 export const HAULING_FILTER_SETTING_KEY = 'haulingFilter';
 
 export type HaulingDemandFilter = 'steady' | 'any';
 
-export interface StoredHaulingFilter {
+export const LOOP_HUB_IDS = DAILY_JOB_HUBS.map((hub) => hub.id);
+
+export interface HaulingRowFilter {
   days: number;
   margin: number;
   demand: HaulingDemandFilter;
   maxprice: number | null;
   cat: number;
+}
+
+export interface StoredHaulingFilter extends HaulingRowFilter {
+  shape: HaulShape;
+  hubs: readonly TradeHub['id'][];
 }
 
 export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
@@ -19,7 +28,16 @@ export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
   demand: 'steady',
   maxprice: null,
   cat: DEFAULT_HAULING_CATEGORY_ID,
+  shape: 'one',
+  hubs: LOOP_HUB_IDS,
 };
+
+function parseHubs(raw: unknown): StoredHaulingFilter['hubs'] {
+  const known: readonly unknown[] = LOOP_HUB_IDS;
+  return Array.isArray(raw) && raw.every((id) => known.includes(id))
+    ? (raw as TradeHub['id'][])
+    : DEFAULT_HAULING_FILTER.hubs;
+}
 
 export function parseStoredHaulingFilter(raw: unknown): StoredHaulingFilter | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -37,11 +55,14 @@ export function parseStoredHaulingFilter(raw: unknown): StoredHaulingFilter | nu
     typeof record.cat === 'number' && isHaulingCategoryId(record.cat)
       ? record.cat
       : DEFAULT_HAULING_CATEGORY_ID;
-  return { days, margin, demand, maxprice, cat };
+  const shape = HAUL_SHAPES.find((s) => s === record.shape) ?? DEFAULT_HAULING_FILTER.shape;
+  const hubs = parseHubs(record.hubs);
+  return { days, margin, demand, maxprice, cat, shape, hubs };
 }
 
 export const useHaulingFilterPref = createLocalSetting<StoredHaulingFilter>({
   key: HAULING_FILTER_SETTING_KEY,
   defaultValue: DEFAULT_HAULING_FILTER,
   parse: parseStoredHaulingFilter,
+  internal: true,
 });

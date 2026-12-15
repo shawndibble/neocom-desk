@@ -19,10 +19,19 @@ import { RowTappableContext } from './tooltipHold';
 import { useOverlayHistory } from '@/lib/useOverlayHistory';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useSheetSwipe } from './useSheetSwipe';
-import { ConfirmDialog } from './ConfirmDialog';
+import { useDiscardGuard } from './useDiscardGuard';
 
 export type ModalPlacement =
-  'center' | 'top' | 'sheet' | 'sheet-full' | 'medium' | 'detail' | 'wide' | 'page' | 'media';
+  | 'center'
+  | 'top'
+  | 'sheet'
+  | 'sheet-full'
+  | 'medium'
+  | 'detail'
+  | 'wide'
+  | 'page'
+  | 'media'
+  | 'full';
 
 interface ModalProps {
   open: boolean;
@@ -85,6 +94,10 @@ const PLACEMENT_CLASSES: Record<ModalPlacement, { dialogClass: string; heightCla
     dialogClass: 'motion-dialog m-auto w-fit max-w-[95vw]',
     heightClass: 'h-fit max-h-[95dvh]',
   },
+  full: {
+    dialogClass: 'motion-fade m-0 w-full max-w-none rounded-none border-0',
+    heightClass: 'h-dvh max-h-dvh',
+  },
 };
 
 export function Modal({
@@ -105,8 +118,8 @@ export function Modal({
   returnFocusFallback,
 }: ModalProps) {
   const { t } = useTranslation();
-  const [askingDiscard, setAskingDiscard] = useState(false);
-  const requestClose = () => (dirty ? setAskingDiscard(true) : onClose());
+  const discard = useDiscardGuard(dirty);
+  const requestClose = () => discard.guard(onClose);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressBeganInside = useRef(false);
   const isPhone = useIsPhone();
@@ -188,7 +201,7 @@ export function Modal({
             requestClose();
           pressBeganInside.current = false;
         }}
-        className={`fixed inset-0 overflow-hidden rounded-xs border border-line bg-panel p-0 text-left text-text shadow-lg shadow-black/50 backdrop:bg-black/60 ${heightClass} ${dialogClass}`}
+        className={`pointer-events-auto fixed inset-0 overflow-hidden rounded-xs border border-line bg-panel p-0 text-left text-text shadow-lg shadow-black/50 backdrop:bg-black/60 ${heightClass} ${dialogClass}`}
       >
         {open && (
           <PortalContainerProvider value={portalContainer}>
@@ -224,7 +237,7 @@ export function Modal({
                 <div
                   ref={bodyRef}
                   tabIndex={-1}
-                  className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 outline-none${bodyBottomClass}`}
+                  className={`min-h-0 flex-1 outline-none ${placement === 'full' ? 'relative overflow-hidden' : 'overflow-y-auto overscroll-contain p-3'}${bodyBottomClass}`}
                 >
                   {children}
                 </div>
@@ -240,20 +253,7 @@ export function Modal({
           </PortalContainerProvider>
         )}
       </dialog>
-      {open && askingDiscard && (
-        <ConfirmDialog
-          open
-          title={t('common.discardInputTitle')}
-          body={t('common.discardInputBody')}
-          actionLabel={t('common.discardInputConfirm')}
-          cancelLabel={t('common.discardInputKeep')}
-          closeOnBack={false}
-          onConfirm={async () => {
-            onClose();
-          }}
-          onClose={() => setAskingDiscard(false)}
-        />
-      )}
+      {open && discard.prompt}
     </>
   );
 }

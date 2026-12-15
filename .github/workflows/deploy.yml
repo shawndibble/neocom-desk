@@ -219,7 +219,12 @@ jobs:
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
       # Cloudflare Pages only does SPA rendering without a top-level 404.html;
       # why the build writes one: `spaFallbackHtml` in vite.config.ts.
-      - run: rm -f dist/404.html
+      # A missing /assets/ file must be a real 404, never the SPA's index.html with
+      # a 200: the edge caches /assets/* for a year, so a request racing a deploy
+      # pinned the HTML under a new entry chunk's URL and broke dev for everyone.
+      - run: |
+          rm -f dist/404.html
+          echo 'Not found' > dist/assets/404.html
       # The Pages project already exists. If it is ever recreated (or PAGES_PROJECT
       # changes), create it once by hand first:
       #   npx wrangler@4 pages project create "$PAGES_PROJECT" --production-branch "$PAGES_BRANCH"

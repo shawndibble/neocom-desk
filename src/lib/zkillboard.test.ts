@@ -23,7 +23,7 @@ describe('parseHullLosses', () => {
     const losses = parseHullLosses([
       { killmail_id: 7, zkb: { hash: 'aa', fittedValue: 1000, totalValue: 5000 } },
     ]);
-    expect(losses).toEqual([{ killmailId: 7, hash: 'aa', value: 1000, time: null, victim: null }]);
+    expect(losses).toEqual([{ killmailId: 7, hash: 'aa', time: null, victim: null }]);
   });
 
   it('reads an inline killmail body, victim and time included', () => {
@@ -36,7 +36,7 @@ describe('parseHullLosses', () => {
       },
     ]);
     expect(losses).toEqual([
-      { killmailId: 8, hash: 'bb', value: 5000, time: '2026-09-01T12:00:00Z', victim: VICTIM },
+      { killmailId: 8, hash: 'bb', time: '2026-09-01T12:00:00Z', victim: VICTIM },
     ]);
   });
 
@@ -52,7 +52,7 @@ describe('parseHullLosses', () => {
       { killmail_id: 9 },
       { killmail_id: 10, zkb: { hash: 'c' }, victim: { items: [] } },
     ]);
-    expect(losses).toEqual([{ killmailId: 10, hash: 'c', value: null, time: null, victim: null }]);
+    expect(losses).toEqual([{ killmailId: 10, hash: 'c', time: null, victim: null }]);
   });
 
   it('reads anything but an array as no losses', () => {
@@ -84,7 +84,7 @@ describe('fetchHullLosses', () => {
     );
     expect(result).toEqual({
       ok: true,
-      losses: [{ killmailId: 1, hash: 'a', value: null, time: null, victim: null }],
+      losses: [{ killmailId: 1, hash: 'a', time: null, victim: null }],
     });
   });
 

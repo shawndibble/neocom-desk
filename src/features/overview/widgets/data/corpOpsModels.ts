@@ -135,7 +135,7 @@ function corpKillsCharts(
       ? Math.max(1, Math.ceil((now - reachesBackTo) / DAY_MS))
       : null;
   const ships = topShipsTable(t, entries, nameIn(names.typeNames));
-  const listed = killmailTable(t, now, entries.slice(0, LISTED_KILLMAILS), names);
+  const listed = killmailTable(t, entries.slice(0, LISTED_KILLMAILS), names);
   const charts = killsCharts({
     t,
     range: CHART_DAYS,

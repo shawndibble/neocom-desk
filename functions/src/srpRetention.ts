@@ -1,4 +1,6 @@
-export const SRP_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
+import { DAY_MS } from './timeConstants.js';
+
+export const SRP_RETENTION_MS = 365 * DAY_MS;
 
 export type SrpSweepDecision = 'delete' | 'keep';
 

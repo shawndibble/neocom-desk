@@ -17,6 +17,8 @@ export function boardItemHref(item: CharacterBoardItem): string | null {
       return '/skills';
     case 'structureFuel':
       return '/corp/structures';
+    case 'fleetOp':
+      return `/fleets/${item.sourceId}`;
     default:
       return null;
   }

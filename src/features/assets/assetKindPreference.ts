@@ -21,4 +21,5 @@ export const useAssetKindPreference = createLocalSetting<AssetKindPreference>({
       bp: BLUEPRINT_KINDS.includes(bp as BlueprintKind) ? (bp as BlueprintKind) : 'any',
     };
   },
+  internal: true,
 });

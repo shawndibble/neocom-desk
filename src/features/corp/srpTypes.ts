@@ -129,7 +129,13 @@ export const SRP_STATE_RANK: Record<SrpClaimState, number> = {
 export interface FileSrpClaimInput {
   killmail: string;
   fleetOrFc?: string;
+  fleetOp?: SrpFleetOpRef;
   note?: string;
+}
+
+export interface SrpFleetOpRef {
+  id: string;
+  name: string;
 }
 
 export type SrpClaimBasis =

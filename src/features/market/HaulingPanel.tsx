@@ -5,6 +5,7 @@ import { HaulingHowItWorks } from './HaulingHowItWorks';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useLocation } from 'react-router-dom';
 import {
   Button,
   Checkbox,
@@ -43,7 +44,7 @@ import {
   type RememberedDefaults,
   type UrlParamValues,
 } from '@/lib/useUrlState';
-import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
+import type { TradeHub } from '@/market/hubs';
 import { useTurnInOffersByHub } from '@/features/campaigns/useTurnIns';
 import { loadMarketGroups } from '@/sde/loadMarketSde';
 import type { MarketGroupNode } from '@/sde/marketTypes';
@@ -56,7 +57,9 @@ import { HaulingLoopPanel, LoopHubChips, ShapeToggle } from './HaulingLoopPanel'
 import { useHaulingLoop } from './useHaulingLoop';
 import { useHaulingExport, useHaulingPlanState } from './useHaulingPlanState';
 import { useHaulingTable } from './useHaulingTable';
-import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
+import { HaulingItemDetail } from './HaulingItemDetail';
+import { HaulingHiddenModal, HaulingHiddenNote, HaulingItemActions } from './HaulingHiddenItems';
+import { useHaulingHidden } from './haulingHidden';
 import { formatTripM3, loadNoteText, shownFreeM3 } from './format';
 import {
   HaulingFillList,
@@ -69,8 +72,9 @@ import { plannedSlots, slotLimitAfterEdit, useHaulingSlotLimit } from './hauling
 import {
   DEFAULT_HAULING_FILTER,
   useHaulingFilterPref,
+  LOOP_HUB_IDS,
   type HaulingDemandFilter,
-  type StoredHaulingFilter,
+  type HaulingRowFilter,
 } from './haulingFilterPref';
 import {
   EVERYTHING_CATEGORY_ID,
@@ -97,6 +101,7 @@ import { rememberHaulingSummary, summarizeHaulingRows } from './haulingSummary';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { useHaulingFees, useHaulingScan } from './useHaulingScan';
 import { useOrderSlots } from './useOrderSlots';
+import { useOwnListings } from './haulingOwnListings';
 import { useLoopColumnPicker } from './useHaulingLoopColumns';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
@@ -119,8 +124,8 @@ const RAIL_MIN_COLUMN_REM = 24;
 const MARGIN_CHOICES = [0, 3, 5, 10] as const;
 
 const HAULING_URL_FILTERS = {
-  shape: enumParam(HAUL_SHAPES, 'one'),
-  hubs: enumSetParam(DAILY_JOB_HUBS.map((hub) => hub.id)),
+  shape: enumParam(HAUL_SHAPES, DEFAULT_HAULING_FILTER.shape),
+  hubs: enumSetParam(LOOP_HUB_IDS, DEFAULT_HAULING_FILTER.hubs),
   cat: intParam(DEFAULT_HAULING_CATEGORY_ID),
   mode: enumParam(HAUL_MODES, 'list'),
   days: intParam(DEFAULT_HAULING_FILTER.days, { min: 0, max: 365 }),
@@ -143,7 +148,7 @@ function haulingUrl(hubId: TradeHub['id']) {
 
 type HaulingUrlValues = UrlParamValues<ReturnType<typeof haulingUrl>>;
 
-function pickHaulingFilter(source: StoredHaulingFilter): StoredHaulingFilter {
+function pickHaulingFilter(source: HaulingRowFilter): HaulingRowFilter {
   return {
     days: source.days,
     margin: source.margin,
@@ -153,7 +158,7 @@ function pickHaulingFilter(source: StoredHaulingFilter): StoredHaulingFilter {
   };
 }
 
-type RememberedHaulingParams = StoredHaulingFilter & { spend: number | null };
+type RememberedHaulingParams = HaulingRowFilter & { spend: number | null };
 
 function pickRememberedParams(source: RememberedHaulingParams): RememberedHaulingParams {
   return { ...pickHaulingFilter(source), spend: source.spend };
@@ -217,21 +222,31 @@ function activeHaulingFilters(
 function useRememberedHaulingFilter(): RememberedDefaults<ReturnType<typeof haulingUrl>> {
   const filterPref = useHaulingFilterPref((s) => s.value);
   const storedBudget = useHaulingBudget((s) => s.value);
-  useHydratedStore(useHaulingFilterPref, useHaulingBudget);
+  const hydrated = useHydratedStore(useHaulingFilterPref, useHaulingBudget);
+  const { search } = useLocation();
+  const [openedOnLane] = useState(() => {
+    const query = new URLSearchParams(search);
+    return query.has('from') || query.has('to');
+  });
   return useMemo(
     () => ({
-      values: pickRememberedParams({
-        ...filterPref,
-        spend: storedBudget === null ? null : Math.round(storedBudget) || null,
-      }),
-      remember: ({ spend, ...filter }: Partial<HaulingUrlValues>) => {
-        if (spend !== undefined) void useHaulingBudget.getState().setValue(spend);
-        if (Object.keys(filter).length === 0) return;
-        const { value, setValue } = useHaulingFilterPref.getState();
-        void setValue(pickHaulingFilter({ ...value, ...filter }));
+      values: {
+        ...pickRememberedParams({
+          ...filterPref,
+          spend: storedBudget === null ? null : Math.round(storedBudget) || null,
+        }),
+        shape: openedOnLane ? DEFAULT_HAULING_FILTER.shape : filterPref.shape,
+        hubs: new Set(filterPref.hubs),
       },
+      remember: ({ spend, hubs, ...filter }: Partial<HaulingUrlValues>) => {
+        if (spend !== undefined) void useHaulingBudget.getState().setValue(spend);
+        if (hubs === undefined && Object.keys(filter).length === 0) return;
+        const { value, setValue } = useHaulingFilterPref.getState();
+        void setValue({ ...value, ...filter, ...(hubs && { hubs: [...hubs] }) });
+      },
+      hydrated,
     }),
-    [filterPref, storedBudget]
+    [filterPref, storedBudget, openedOnLane, hydrated]
   );
 }
 
@@ -299,11 +314,12 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     to,
     categoryId,
     mode,
-    defaultHubHydrated && !sameHub && !bothAny && !loopShape,
+    defaultHubHydrated && rememberedFilter.hydrated === true && !sameHub && !bothAny && !loopShape,
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
   const { slots: actualSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
+  const { listings, reload: reloadListings } = useOwnListings();
   const slotLimit = useHaulingSlotLimit((s) => s.value);
   const setSlotLimit = useHaulingSlotLimit((s) => s.setValue);
   useHydratedStore(useHaulingSlotLimit);
@@ -311,14 +327,20 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const loopPicker = useLoopColumnPicker();
   const listingSlots = instant ? null : orderSlots;
 
+  const hiddenItems = useHaulingHidden((s) => s.value);
+  useHydratedStore(useHaulingHidden);
+  const hiddenIds = useMemo(() => new Set(hiddenItems.map((i) => i.typeId)), [hiddenItems]);
+  const [hiddenOpen, setHiddenOpen] = useState(false);
+
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
       maxDays: params.days === 0 ? null : params.days,
       minMarginPct: params.margin,
       steadyOnly: params.demand === 'steady',
       maxUnitPrice: params.maxprice,
+      hiddenIds,
     }),
-    [params.days, params.margin, params.demand, params.maxprice]
+    [params.days, params.margin, params.demand, params.maxprice, hiddenIds]
   );
   const {
     state: loopState,
@@ -326,6 +348,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     fill: sellNowFill,
     editing: loopEditing,
   } = useHaulingLoop({
+    listings,
     hubIds: params.hubs,
     characterId: activeCharacterId,
     categoryId,
@@ -337,7 +360,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     fees,
     sellNowFill: params.fill === 'now',
     visitAll: params.route === 'all',
-    enabled: loopShape,
+    enabled: loopShape && rememberedFilter.hydrated === true,
   });
 
   const fetchedAt = loopShape
@@ -350,8 +373,8 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const refreshDisabled = fetchedAt === null;
 
   const viewRows = useMemo(
-    () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at) : []),
-    [state, fees]
+    () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at, listings) : []),
+    [state, fees, listings]
   );
   const { shown, hidden } = useMemo(
     () => filterHaulingRows(viewRows, rowFilters),
@@ -366,10 +389,11 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       minMarginPct: DEFAULT_HAULING_FILTER.margin,
       steadyOnly: DEFAULT_HAULING_FILTER.demand === 'steady',
       maxUnitPrice: DEFAULT_HAULING_FILTER.maxprice,
+      hiddenIds,
     });
     const summary = summarizeHaulingRows(usual, scanFetchedAt);
     if (summary) rememberHaulingSummary(summary);
-  }, [viewRows, scanFetchedAt, sameHub, bothAny]);
+  }, [viewRows, scanFetchedAt, sameHub, bothAny, hiddenIds]);
 
   const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
   const [howOpen, setHowOpen] = useState(false);
@@ -405,6 +429,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     filters: rowFilters,
     groups,
     scannedTypeIds,
+    listings,
   });
   const tableRows = useMemo(
     () => (fill.addedRows.length === 0 ? shown : [...shown, ...fill.addedRows]),
@@ -434,14 +459,16 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const refreshLoop = useCallback(() => {
     refreshLoopScan();
     reloadSlots();
-  }, [refreshLoopScan, reloadSlots]);
+    reloadListings();
+  }, [refreshLoopScan, reloadSlots, reloadListings]);
   const reload = useCallback(() => {
     refresh();
     reloadSlots();
+    reloadListings();
     const dropped = resetFill();
     if (dropped.size === 0) return;
     setOverrides((current) => new Map([...current].filter(([id]) => !dropped.has(id))));
-  }, [refresh, reloadSlots, resetFill, setOverrides]);
+  }, [refresh, reloadSlots, reloadListings, resetFill, setOverrides]);
   useEffect(() => {
     onRefreshInfoChange?.({
       refresh: loopShape ? refreshLoop : reload,
@@ -701,6 +728,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         cargoSet={cargoSet}
         orderSlots={listingSlots}
         editing={loopEditing}
+        hiddenNote={<HaulingHiddenNote onShow={() => setHiddenOpen(true)} />}
         route={{
           all: params.route === 'all',
           set: (all) => setParams({ route: all ? 'all' : 'best' }),
@@ -771,7 +799,9 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           title={t('market.hauling.emptyTitle')}
           hint={
             hiddenCount === 0
-              ? t('market.hauling.emptyHint', { scanned: state.scan.scanned })
+              ? t(`market.hauling.emptyHint${hiddenItems.length > 0 ? 'Hidden' : ''}`, {
+                  scanned: state.scan.scanned,
+                })
               : instant
                 ? t(`market.hauling.emptyHiddenHintInstant${hiddenKeySuffix}`, {
                     scanned: state.scan.scanned,
@@ -787,11 +817,17 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
                   })
           }
           action={
-            hiddenCount > 0 && (
-              <Button size="sm" onClick={() => setParams(DEFAULT_HAULING_FILTER)}>
-                {t('common.resetFilters')}
-              </Button>
-            )
+            <div className="flex flex-col items-center gap-2">
+              {hiddenCount > 0 && (
+                <Button
+                  size="sm"
+                  onClick={() => setParams(pickHaulingFilter(DEFAULT_HAULING_FILTER))}
+                >
+                  {t('common.resetFilters')}
+                </Button>
+              )}
+              <HaulingHiddenNote onShow={() => setHiddenOpen(true)} />
+            </div>
           }
         />
       </Panel>
@@ -898,6 +934,9 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
               }`
             : ''}
         </p>
+        <div className="px-3 pb-2 empty:hidden">
+          <HaulingHiddenNote onShow={() => setHiddenOpen(true)} />
+        </div>
       </Panel>
     );
 
@@ -1195,6 +1234,11 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       </Panel>
 
       {content}
+      <HaulingHiddenModal
+        open={hiddenOpen}
+        onClose={() => setHiddenOpen(false)}
+        onRestored={loopShape ? refreshLoop : refresh}
+      />
       {copyStatus === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
       {copyStatus === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}
       {copyStatus === 'failed' && <Toast message={t('market.hauling.copyFailed')} tone="danger" />}

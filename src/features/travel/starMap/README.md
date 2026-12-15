@@ -129,8 +129,7 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
 - `fitIds?`: the map opens fitted to these, and Fit returns to them (the trip).
 - `legend?`: entries for the legend's lower row.
 
-Route primitives (`overlays/routeDrawing.ts`): `drawRoute(ctx, pts)` (casing, line,
-chevrons), `drawRoadCasing`, `drawRoadLine(ctx, pts, color?, dash?)` (Ansiblex is dashed),
+Route primitives (`overlays/routeDrawing.ts`): `drawRoadCasing`, `drawRoadLine(ctx, pts, color?, dash?)` (Ansiblex is dashed),
 `drawChevrons`, `drawStopDisc(ctx, x, y, label, scale?)`, pure `chevronMarks`.
 Character portraits: draw them on the canvas (`drawImage`); there is no HTML layer.
 An overlay may also render HTML inside the map root (the trip chip, top left).

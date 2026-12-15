@@ -1,42 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
-  accrueFeeder,
+  accrueValuedDays,
   deriveModeChanges,
   deriveOwnerRateHistory,
   feederBalance,
   feederBillableRule,
   onPayList,
-  type FeederAccrualInput,
+  type FeederAccrualRules,
   type FeederPayout,
 } from './feederAccrual';
-import type { ObservedMiningEntry } from './types';
 
-const FEEDER = 98000001;
+const day = (date: string, value: number) => ({ date, value });
 
-function entry(date: string, qty: number, source: number | null = FEEDER) {
+function rules(over: Partial<FeederAccrualRules> = {}): FeederAccrualRules {
   return {
-    characterId: 1,
-    recordedCorporationId: 1,
-    structureId: 10,
-    date,
-    ...(source !== null ? { sourceCorporationId: source } : {}),
-    oreLines: [{ typeId: 100, quantity: qty }],
-  } as unknown as ObservedMiningEntry;
-}
-
-const pricesOn = () => new Map<number, number>([[100, 1]]);
-
-function input(over: Partial<FeederAccrualInput> = {}): FeederAccrualInput {
-  return {
-    feederCorporationId: FEEDER,
-    entries: [],
     coveragePeriods: [{ from: '2026-06-01' }],
     ownerRateHistory: [
       { kind: 'agreed', pct: 10, effectiveFrom: '2026-06-01', recordedAt: '2026-06-01T00:00:00Z' },
     ],
     modeChanges: [],
     isBillable: () => true,
-    pricesOn,
     ...over,
   };
 }
@@ -50,74 +33,56 @@ const payout = (amount: number, over: Partial<FeederPayout> = {}): FeederPayout 
   ...over,
 });
 
-describe('accrueFeeder', () => {
-  it('owes the owner rate times the ore value at the feeder refineries', () => {
-    const r = accrueFeeder(input({ entries: [entry('2026-06-05', 1000)] }));
+describe('accrueValuedDays', () => {
+  it('owes the owner rate times the ore value', () => {
+    const r = accrueValuedDays([day('2026-06-05', 1000)], rules());
     expect(r.accrued).toBe(100);
     expect(r.byDay).toEqual([{ date: '2026-06-05', value: 1000, pct: 10, due: 100 }]);
   });
 
-  it('ignores ore recorded at other refineries', () => {
-    const r = accrueFeeder(
-      input({ entries: [entry('2026-06-05', 1000, 98000002), entry('2026-06-05', 500, null)] })
-    );
-    expect(r.accrued).toBe(0);
-  });
-
   it('includes both inclusive coverage boundaries and nothing outside', () => {
-    const r = accrueFeeder(
-      input({
-        coveragePeriods: [{ from: '2026-06-10', to: '2026-06-12' }],
-        entries: ['09', '10', '12', '13'].map((d) => entry(`2026-06-${d}`, 100)),
-      })
+    const r = accrueValuedDays(
+      ['09', '10', '12', '13'].map((d) => day(`2026-06-${d}`, 100)),
+      rules({ coveragePeriods: [{ from: '2026-06-10', to: '2026-06-12' }] })
     );
     expect(r.byDay.map((d) => d.date)).toEqual(['2026-06-10', '2026-06-12']);
   });
 
   it('accrues only on Billable days', () => {
-    const r = accrueFeeder(
-      input({
-        entries: [entry('2026-06-05', 100), entry('2026-06-06', 100)],
-        isBillable: (day) => day <= '2026-06-05',
-      })
+    const r = accrueValuedDays(
+      [day('2026-06-05', 100), day('2026-06-06', 100)],
+      rules({ isBillable: (date) => date <= '2026-06-05' })
     );
     expect(r.byDay.map((d) => d.date)).toEqual(['2026-06-05']);
   });
 
-  it('sums several entries of one day', () => {
-    const r = accrueFeeder(
-      input({ entries: [entry('2026-06-05', 100), entry('2026-06-05', 300)] })
-    );
-    expect(r.byDay).toEqual([{ date: '2026-06-05', value: 400, pct: 10, due: 40 }]);
-  });
-
   it('applies an owner-rate change from its effective date, never back', () => {
-    const r = accrueFeeder(
-      input({
+    const r = accrueValuedDays(
+      [day('2026-06-05', 1000), day('2026-06-06', 1000)],
+      rules({
         ownerRateHistory: [
           { kind: 'agreed', pct: 10, effectiveFrom: '2026-06-01', recordedAt: 'a' },
           { kind: 'agreed', pct: 20, effectiveFrom: '2026-06-06', recordedAt: 'b' },
         ],
-        entries: [entry('2026-06-05', 1000), entry('2026-06-06', 1000)],
       })
     );
     expect(r.byDay.map((d) => d.due)).toEqual([100, 200]);
   });
 
   it('owes nothing with no rate, and a rate agreed later reaches back over the pending days', () => {
-    const entries = [entry('2026-06-05', 1000), entry('2026-06-08', 1000)];
-    const none = accrueFeeder(input({ ownerRateHistory: [], entries }));
+    const days = [day('2026-06-05', 1000), day('2026-06-08', 1000)];
+    const none = accrueValuedDays(days, rules({ ownerRateHistory: [] }));
     expect(none.accrued).toBe(0);
     expect(none.pending).toEqual([
       { date: '2026-06-05', value: 1000 },
       { date: '2026-06-08', value: 1000 },
     ]);
-    const later = accrueFeeder(
-      input({
+    const later = accrueValuedDays(
+      days,
+      rules({
         ownerRateHistory: [
           { kind: 'agreed', pct: 10, effectiveFrom: '2026-06-08', recordedAt: 'a' },
         ],
-        entries,
       })
     );
     expect(later.byDay.map((d) => d.date)).toEqual(['2026-06-05', '2026-06-08']);
@@ -126,12 +91,12 @@ describe('accrueFeeder', () => {
   });
 
   it('a requested rate alone accrues nothing: the days wait as pending', () => {
-    const r = accrueFeeder(
-      input({
+    const r = accrueValuedDays(
+      [day('2026-06-05', 1000)],
+      rules({
         ownerRateHistory: [
           { kind: 'requested', pct: 10, effectiveFrom: '2026-06-01', recordedAt: 'a' },
         ],
-        entries: [entry('2026-06-05', 1000)],
       })
     );
     expect(r.accrued).toBe(0);
@@ -139,10 +104,10 @@ describe('accrueFeeder', () => {
   });
 
   it('settled otherwise owes nothing; switching off resumes from the switch day, not backfilled', () => {
-    const entries = ['04', '05', '06', '07'].map((d) => entry(`2026-06-${d}`, 1000));
-    const r = accrueFeeder(
-      input({
-        entries,
+    const days = ['04', '05', '06', '07'].map((d) => day(`2026-06-${d}`, 1000));
+    const r = accrueValuedDays(
+      days,
+      rules({
         modeChanges: [
           { from: '2026-06-05', mode: 'settled-otherwise' },
           { from: '2026-06-07', mode: 'normal' },
@@ -153,7 +118,7 @@ describe('accrueFeeder', () => {
   });
 
   it('does not round per day', () => {
-    const r = accrueFeeder(input({ entries: [entry('2026-06-05', 15), entry('2026-06-06', 15)] }));
+    const r = accrueValuedDays([day('2026-06-05', 15), day('2026-06-06', 15)], rules());
     expect(r.accrued).toBe(3);
     expect(r.byDay.map((d) => d.due)).toEqual([1.5, 1.5]);
   });

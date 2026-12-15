@@ -71,6 +71,11 @@ export function endSuiteFetches(): void {
 }
 
 const pendingIdb = new Set<Promise<void>>();
+let idbClosed = false;
+
+function neverAnswered(): IDBOpenDBRequest {
+  return new EventTarget() as IDBOpenDBRequest;
+}
 
 function trackUntil(target: EventTarget, events: readonly string[]): void {
   const done = new Promise<void>((resolve) => {
@@ -93,6 +98,7 @@ export function trackIndexedDb(): void {
   const requestEnds = ['success', 'error', 'blocked'] as const;
   const open = factory.open;
   factory.open = function trackedOpen(this: IDBFactory, ...args: Parameters<IDBFactory['open']>) {
+    if (idbClosed) return neverAnswered();
     const request = open.apply(this, args);
     trackUntil(request, requestEnds);
     return request;
@@ -102,6 +108,7 @@ export function trackIndexedDb(): void {
     this: IDBFactory,
     ...args: Parameters<IDBFactory['deleteDatabase']>
   ) {
+    if (idbClosed) return neverAnswered();
     const request = deleteDatabase.apply(this, args);
     trackUntil(request, requestEnds);
     return request;
@@ -188,9 +195,16 @@ export async function endTestWork(): Promise<void> {
   await settleOrWarn(expect.getState().currentTestName, vi.isFakeTimers() ? 'fetch' : 'all');
 }
 
+export async function endFileWork(): Promise<void> {
+  await settleOrWarn(undefined, 'all', false);
+  idbClosed = true;
+}
+
 export const END_TEST_WORK = Symbol.for('neocom-desk.endTestWork');
 export const BEGIN_SUITE_FETCHES = Symbol.for('neocom-desk.beginSuiteFetches');
 export const END_SUITE_FETCHES = Symbol.for('neocom-desk.endSuiteFetches');
+export const END_FILE_WORK = Symbol.for('neocom-desk.endFileWork');
 (globalThis as Record<symbol, unknown>)[END_TEST_WORK] = endTestWork;
 (globalThis as Record<symbol, unknown>)[BEGIN_SUITE_FETCHES] = beginSuiteFetches;
 (globalThis as Record<symbol, unknown>)[END_SUITE_FETCHES] = endSuiteFetches;
+(globalThis as Record<symbol, unknown>)[END_FILE_WORK] = endFileWork;

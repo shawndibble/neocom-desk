@@ -43,6 +43,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { GlobalPasteRouter } from './GlobalPasteRouter';
 import { ForegroundNotificationPoller } from '@/features/notifications/ForegroundNotificationPoller';
+import { FleetTracker } from '@/features/fleets/FleetTracker';
 import { FinishSetupHost } from '@/features/character/finishSetup/FinishSetupHost';
 import { NetWorthSnapshotRecorder } from '@/features/netWorth/NetWorthSnapshotRecorder';
 import { AlertsPanelProvider } from '@/features/notifications/AlertsPanelContext';
@@ -351,6 +352,7 @@ export const Layout = memo(function Layout() {
           <CorpGrantPrompt />
           <InstallPrompt />
           <ForegroundNotificationPoller />
+          <FleetTracker />
           <FinishSetupHost />
           <NetWorthSnapshotRecorder />
 

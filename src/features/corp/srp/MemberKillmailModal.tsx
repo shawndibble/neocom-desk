@@ -1,20 +1,24 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { Button, Modal, Spinner } from '@/components/ui';
+import { Button, Spinner } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
+import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { repaymentHidden, shipFitValue } from '@/engine/srpAppraisal';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { formatIsk } from '@/lib/isk';
 import type { DoctrineCheckRecord, DoctrinePreview } from '../srpTypes';
 import { basisText } from './srpClaimText';
-import { esiKillmailLink, isUsablePreview } from './srpMemberModel';
-import {
-  OffDoctrineLine,
-  SrpKillmailView,
-  type KillmailSubject,
-  type Read,
-} from './SrpKillmailView';
+import { esiKillmailLink, isUsablePreview, type MemberClaim } from './srpMemberModel';
+import { ClaimStatePill } from './MemberClaimsList';
+import { SrpKillmailDialog } from './SrpKillmailDialog';
+import { HullFitRows, Row, type Read } from './srpKillmailParts';
+import { DoctrineCheckView } from './DoctrineCheckView';
+
+export interface KillmailSubject {
+  killmailId: number;
+  killmailHash: string;
+  hullName: string;
+}
 
 interface Props {
   subject: KillmailSubject;
@@ -41,6 +45,20 @@ function usePreview(
   return isUsablePreview(read.data) ? read.data : 'failed';
 }
 
+function LossValueRows({ preview }: { preview: Read<DoctrinePreview> }) {
+  const { t } = useTranslation();
+  if (typeof preview !== 'object') return null;
+  const { killmailValue, hullValue, fitValue } = preview.values;
+  return (
+    <dl className="mt-2 max-w-sm space-y-1">
+      {killmailValue !== null && (
+        <Row label={t('srpKillmail.killmailValue')}>{formatIsk(killmailValue)}</Row>
+      )}
+      <HullFitRows hullValue={hullValue} fitValue={fitValue} />
+    </dl>
+  );
+}
+
 function Payout({ preview }: { preview: Read<DoctrinePreview> }) {
   const { t } = useTranslation();
   if (preview === 'loading') return <Spinner size="sm" delayMs={200} />;
@@ -59,8 +77,11 @@ function Payout({ preview }: { preview: Read<DoctrinePreview> }) {
   }
   return (
     <>
+      <p className={eyebrowClassName}>{t('srpKillmail.pays')}</p>
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-semibold tabular-nums">{formatIsk(quote.isk)}</span>
+        <span className="text-3xl font-semibold tabular-nums">
+          {t('srp.officer.iskAmount', { isk: formatIsk(quote.isk) })}
+        </span>
         <Pill tone="success">{t('srpKillmail.covered')}</Pill>
       </div>
       <p className="mt-1 text-xs text-text-dim">{basisText(t, quote.basis)}</p>
@@ -81,44 +102,59 @@ export function MemberKillmailModal({
   const ready = typeof preview === 'object' ? preview : null;
   const fileable = canFile && ready?.quote.kind !== 'not-covered';
   return (
-    <Modal
-      open
+    <SrpKillmailDialog
+      killmailId={subject.killmailId}
+      killmailHash={subject.killmailHash}
+      hullName={subject.hullName}
+      check={ready?.check}
       onClose={onClose}
-      placement="medium"
-      title={subject.hullName}
-      footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" className="w-full sm:w-auto" onClick={onClose}>
-            {t('srpKillmail.close')}
+      actions={
+        fileable && (
+          <Button variant="primary" loading={busy} onClick={() => onFile(ready?.check)}>
+            {t('srpKillmail.file')}
           </Button>
-          {fileable && (
-            <Button
-              variant="primary"
-              className="w-full sm:w-auto"
-              loading={busy}
-              onClick={() => onFile(ready?.check)}
-            >
-              {t('srpKillmail.file')}
-            </Button>
-          )}
+        )
+      }
+      summary={
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <Payout preview={preview} />
+            <LossValueRows preview={preview} />
+          </div>
+          <DoctrineCheckView check={ready?.check} audience="pilot" />
         </div>
       }
-    >
-      <ErrorBoundary
-        fallback={<p className="text-sm text-text-dim">{t('srpKillmail.openFailed')}</p>}
-      >
-        <SrpKillmailView
-          subject={subject}
-          check={ready?.check}
-          values={ready ? ready.values : null}
-          top={
-            <div>
-              <Payout preview={preview} />
-              <OffDoctrineLine check={ready?.check} />
-            </div>
-          }
-        />
-      </ErrorBoundary>
-    </Modal>
+    />
+  );
+}
+
+export function ClaimKillmailModal({
+  claim,
+  hullName,
+  onClose,
+}: {
+  claim: MemberClaim;
+  hullName: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <SrpKillmailDialog
+      killmailId={claim.killmailId}
+      killmailHash={claim.killmailHash}
+      hullName={hullName}
+      check={claim.doctrineCheck}
+      onClose={onClose}
+      summary={
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <ClaimStatePill state={claim.state} />
+          <span className="tabular-nums">
+            {claim.amount === null
+              ? t('srpMember.claims.officerWillSet')
+              : `${formatIsk(claim.amount)} ISK`}
+          </span>
+        </p>
+      }
+    />
   );
 }

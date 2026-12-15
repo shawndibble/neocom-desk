@@ -3,7 +3,7 @@ import { formatIsk } from '@/lib/isk';
 import { formatTimestamp } from '@/lib/timestamp';
 import type { SrpClaim } from '../srpClaimTypes';
 import { SRP_STATE_RANK } from '../srpTypes';
-import { ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
+import { namedOp, ownClaimReason, type ClaimColumnsContext } from './claimColumnsContext';
 import {
   AmountCell,
   ApproveReject,
@@ -11,10 +11,12 @@ import {
   ClaimStatePill,
   CopyAmount,
   DecideTip,
+  FleetOpCell,
+  FleetOrFc,
   Pilot,
   PendingAmount,
   SelectBox,
-  OffDoctrineFlag,
+  ClaimFlags,
   TypeAmountField,
 } from './OfficerClaimCells';
 import { claimBasisLine, decidedLine } from './srpClaimText';
@@ -30,7 +32,7 @@ const hullColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
     <span className="block min-w-0">
       <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
         {ctx.names.hull(row.hullTypeId)}
-        <OffDoctrineFlag claim={row} ctx={ctx} />
+        <ClaimFlags claim={row} ctx={ctx} />
       </span>
       <span className="block text-xs text-text-dim">{ctx.names.system(row.solarSystemId)}</span>
     </span>
@@ -65,12 +67,30 @@ const fleetColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
   header: ctx.t('srp.officer.columns.fleetOrFc'),
   sortValue: (row) => row.fleetOrFc ?? undefined,
   className: 'max-w-48 wrap-anywhere',
-  render: (row) =>
-    row.fleetOrFc ? (
-      <span className="text-text-dim">{row.fleetOrFc}</span>
-    ) : (
-      <span className="text-text-faint">-</span>
-    ),
+  render: (row) => <FleetOrFc claim={row} />,
+});
+
+const opColumn = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
+  id: 'fleetOp',
+  header: ctx.t('fleets.integrations.srp.fleetOp'),
+  sortValue: (row) => namedOp(row, ctx)?.name,
+  sortFirst: 'asc',
+  className: 'max-w-48',
+  render: (row) => <FleetOpCell claim={row} ctx={ctx} />,
+});
+
+const phoneOp = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
+  ...opColumn(ctx),
+  stackEdge: 'below',
+  className: undefined,
+  render: (row) => (
+    <span className="block text-[0.6875rem]">
+      {namedOp(row, ctx) && (
+        <span className="mr-1 text-text-dim">{ctx.t('fleets.integrations.srp.fleetOp')}</span>
+      )}
+      <FleetOpCell claim={row} ctx={ctx} stacked />
+    </span>
+  ),
 });
 
 const selectColumn = (
@@ -91,6 +111,7 @@ export function pendingColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpCla
     hullColumn(ctx),
     lostColumn(ctx),
     fleetColumn(ctx),
+    opColumn(ctx),
     {
       id: 'amount',
       header: ctx.t('srp.officer.columns.amount'),
@@ -118,6 +139,7 @@ export function owedColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpClaim>
     selectColumn(ctx, () => true),
     pilotColumn(ctx),
     hullColumn(ctx),
+    opColumn(ctx),
     {
       id: 'approved',
       header: ctx.t('srp.officer.columns.approved'),
@@ -172,6 +194,7 @@ export function historyColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpCla
   return [
     pilotColumn(ctx),
     hullColumn(ctx),
+    opColumn(ctx),
     {
       id: 'state',
       header: ctx.t('srp.officer.columns.state'),
@@ -221,7 +244,11 @@ export function historyColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpCla
 }
 
 const metaLine = (ctx: ClaimColumnsContext, row: SrpClaim) =>
-  [ctx.names.hull(row.hullTypeId), ctx.names.system(row.solarSystemId), row.fleetOrFc]
+  [
+    ctx.names.hull(row.hullTypeId),
+    ctx.names.system(row.solarSystemId),
+    row.fleetOrFc !== namedOp(row, ctx)?.name && row.fleetOrFc,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -243,7 +270,7 @@ const phonePilot = (ctx: ClaimColumnsContext): DataTableColumn<SrpClaim> => ({
   render: (row) => (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="font-semibold">{row.characterName}</span>
-      <OffDoctrineFlag claim={row} ctx={ctx} />
+      <ClaimFlags claim={row} ctx={ctx} />
     </span>
   ),
 });
@@ -272,13 +299,18 @@ export function phonePendingColumns(ctx: ClaimColumnsContext): DataTableColumn<S
       sortValue: (row) => row.killedAt,
       render: (row) => metaLine(ctx, row),
     },
+    phoneOp(ctx),
     {
       id: 'actions',
       header: '',
       stackEdge: 'below',
       render: (row) => (
         <span className="block space-y-2">
-          <span className="block text-[0.6875rem] text-text-dim">{claimBasisLine(ctx.t, row)}</span>
+          {claimBasisLine(ctx.t, row) && (
+            <span className="block text-[0.6875rem] text-text-dim">
+              {claimBasisLine(ctx.t, row)}
+            </span>
+          )}
           <ButtonPair>
             <ApproveReject claim={row} ctx={ctx} />
           </ButtonPair>
@@ -307,6 +339,7 @@ export function phoneOwedColumns(ctx: ClaimColumnsContext): DataTableColumn<SrpC
           .filter(Boolean)
           .join(' · '),
     },
+    phoneOp(ctx),
     {
       id: 'actions',
       header: '',
@@ -340,7 +373,7 @@ export function phoneHistoryColumns(ctx: ClaimColumnsContext): DataTableColumn<S
         <span className="inline-flex items-center gap-2">
           <span className="font-semibold">{row.characterName}</span>
           <ClaimStatePill claim={row} ctx={ctx} />
-          <OffDoctrineFlag claim={row} ctx={ctx} />
+          <ClaimFlags claim={row} ctx={ctx} />
         </span>
       ),
     },
@@ -356,6 +389,7 @@ export function phoneHistoryColumns(ctx: ClaimColumnsContext): DataTableColumn<S
           .join(' · ');
       },
     },
+    phoneOp(ctx),
     {
       id: 'reason',
       header: ctx.t('srp.officer.columns.reason'),

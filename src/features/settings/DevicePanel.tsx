@@ -197,6 +197,12 @@ export function DevicePanel() {
                 { count: loggedIn }
               )}
         </p>
+        {!unpurged && (
+          <div className="mt-2 space-y-1 text-xs">
+            <h3 className="font-semibold text-text">{t('fleets.integrations.deleteTitle')}</h3>
+            <p className="text-text-dim">{t('fleets.integrations.deleteBody')}</p>
+          </div>
+        )}
         {unpurged && unpurged.length > 0 && leaveFailed.length > 0 && (
           <p className="mt-2 text-xs text-text-dim">
             {t('settings.deviceDeleteLeaveFailed', {

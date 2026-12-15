@@ -1,3 +1,5 @@
+import { MINING_TABS } from '@/app/pageTabs';
+import { tabPath } from '@/lib/pageTabs';
 import { DAY_MS } from '@/lib/age';
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import { filterYieldRange, eveToday, rangeDates, daysCovered } from '@/engine/miningTax/yieldRange';
@@ -281,7 +283,7 @@ export const buildProfit: Builder = (feeds, { t, now, range }) => {
 export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) => {
   const feed = feeds.miningYield;
   const data = feed?.data ?? null;
-  const to = '/mining';
+  const to = tabPath(MINING_TABS, 'logs');
   if (!data) return blank(to, statusOf(feed));
   const everyone = scopeAll || activeCharacterId === null;
   const rows = data.rows.filter((row) => everyone || row.characterId === activeCharacterId);

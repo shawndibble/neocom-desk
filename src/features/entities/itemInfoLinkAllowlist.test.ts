@@ -19,6 +19,7 @@ const REVIEWED = new Set<string>([
   'src/features/fittings/RackListParts.tsx',
   'src/features/fittings/ImplantFinder.tsx',
   'src/features/fittings/ImplantSetPicker.tsx',
+  'src/features/fleets/op/parts.tsx',
   'src/features/industry/activeJobColumns.tsx',
   'src/features/industry/InventionLogPanel.tsx',
   'src/features/industry/MaterialsTable.tsx',
@@ -27,8 +28,10 @@ const REVIEWED = new Set<string>([
   'src/features/market/MadeFromSection.tsx',
   'src/features/market/UsedInSection.tsx',
   'src/features/skills/SkillRequirementsList.tsx',
+  'src/features/travel/KillReport.tsx',
   'src/features/travel/PilotShips.tsx',
   'src/features/travel/ZkillStatsSection.tsx',
+  'src/mockups/fleetOpsSharedParts.tsx',
 ]);
 
 const sources = import.meta.glob<string>(['/src/**/*.tsx', '!/src/**/*.test.tsx'], {

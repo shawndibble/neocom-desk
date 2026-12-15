@@ -167,3 +167,25 @@ export const DoctrineFromLostShip: Story = {
   },
 };
 export const DoctrineFromLostShipPhone: Story = { ...DoctrineFromLostShip, globals: phone };
+
+export const Killmail: Story = {
+  parameters: { ...granted, srp: { doctrine: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /^(Hurricane|#24702)$/ }));
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByText('Fit and cargo', undefined, { timeout: 10000 });
+  },
+};
+export const KillmailPhone: Story = { ...Killmail, globals: phone };
+
+export const FiledClaimKillmail: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByText('Gila'));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('button', { name: 'View killmail' }));
+    await body.findByText('Fit and cargo', undefined, { timeout: 10000 });
+  },
+};
+export const FiledClaimKillmailPhone: Story = { ...FiledClaimKillmail, globals: phone };

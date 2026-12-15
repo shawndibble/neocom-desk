@@ -57,7 +57,9 @@ vi.mock('@/sync/syncAuth', () => ({ ensureSignedIn: async (id: number) => `char:
 vi.mock('@/features/communities/pledgeWrites', () => ({
   underFirebaseSession: <T>(fn: () => Promise<T>) => fn(),
 }));
-vi.mock('@/features/character/structures', () => ({ loadStructureName: async () => null }));
+vi.mock('@/features/character/structures', () => ({
+  loadStructureInfo: async () => ({ name: 'Refinery', solar_system_id: 30003895 }),
+}));
 
 const { clearBookCache } = await import('@/features/corp/taxBook/bookCache');
 const { loadCorpBooks } = await import('./corpBookStore');
@@ -234,6 +236,15 @@ describe('a member book on this device (#5243)', () => {
 
     expect(store.reads).toEqual([POINTER, BOOK]);
     expect(again).toEqual(first);
+  });
+
+  it('carries the system of a refinery whose rows name none', async () => {
+    store.docs.set(`${OBS}/a`, row('a', NOW - 1000));
+
+    const [book] = await loadCorpBooks(me);
+
+    const [observed] = book!.observed;
+    expect(book?.structureSystems).toEqual({ [observed!.structureId]: 30003895 });
   });
 
   it('reads only own rows written since the watermark when the observed stamp moves', async () => {

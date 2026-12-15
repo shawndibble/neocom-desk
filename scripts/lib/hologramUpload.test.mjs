@@ -20,7 +20,7 @@ async function put(folder, name) {
 }
 
 describe('skinFiles', () => {
-  it('lists the hulls, their normal maps and the images of the skin folders, and nothing else', async () => {
+  it('lists the hulls, their normal maps, the SKIN paints and the images of the skin folders, and nothing else', async () => {
     await put('hulls', 'mf4_t1.ff.hull');
     await put('normals', 'mf4_ngm-123456.aa.webp');
     await put('sets', 'hull.aa.webp');
@@ -30,6 +30,10 @@ describe('skinFiles', () => {
     await put('effects', 'lightning-cb914d.dd.webp');
     await put('occlusion', 'hull.ee.webp');
     await put('stances', 'ade3_t3.ab.json');
+    await put('warps', 'oreba1_t1.cd.json');
+    await put('turrets', 'index.ef.json');
+    await put('turrets', 'auto_200mm_t1.fa.hull');
+    await put('paints', 'megathron_tash_murkon.ba.json');
     await put('other', 'stray.webp');
     expect(await skinFiles(dir)).toEqual([
       'sets/hull.aa.webp',
@@ -40,6 +44,10 @@ describe('skinFiles', () => {
       'hulls/mf4_t1.ff.hull',
       'normals/mf4_ngm-123456.aa.webp',
       'stances/ade3_t3.ab.json',
+      'warps/oreba1_t1.cd.json',
+      'turrets/auto_200mm_t1.fa.hull',
+      'turrets/index.ef.json',
+      'paints/megathron_tash_murkon.ba.json',
     ]);
   });
 

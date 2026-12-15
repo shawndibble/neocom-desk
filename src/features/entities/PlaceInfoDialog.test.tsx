@@ -158,10 +158,13 @@ vi.mock('@/features/places/regions', () => ({
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { db } from '@/db';
 import { writeCached } from '@/esi/cache';
+import { loadSystemActivity } from '@/features/route/routeSafetyData';
+import { HOUR_MS } from '@/lib/age';
 import { seedCharacter } from '@/test/seed';
 import { useTimeFormat } from '@/lib/timeFormat';
 import { usePlayHours } from './systemInfo/playHours';
 import { PlaceInfoDialog } from './PlaceInfoDialog';
+import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 
 function renderPlace(id: number, onBack?: () => void) {
   return render(
@@ -169,6 +172,10 @@ function renderPlace(id: number, onBack?: () => void) {
       <PlaceInfoDialog id={id} onClose={vi.fn()} onBack={onBack} />
     </MemoryRouter>
   );
+}
+
+function activitySection(): HTMLElement {
+  return screen.getByRole('heading', { name: 'Activity' }).closest('section')!;
 }
 
 beforeEach(() => {
@@ -266,13 +273,42 @@ describe('PlaceInfoDialog', () => {
     expect(await screen.findByText('412')).toBeInTheDocument();
     expect(screen.getByText('120')).toBeInTheDocument();
     expect(await screen.findAllByText('24h: 1')).toHaveLength(2);
-    expect(await screen.findByRole('link', { name: /Merlin/ })).toHaveAttribute(
-      'href',
-      'https://zkillboard.com/kill/11/'
-    );
+    const open = vi.fn();
+    const unregister = registerEntityInfoNavigator({
+      open,
+      close: vi.fn(),
+      back: vi.fn(),
+      setTab: vi.fn(),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: /Merlin/ }));
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ kind: 'killmail', id: 11 }));
+    unregister();
     expect(
       screen.getByRole('img', { name: /1 ship destroyed in the last 24 hours/ })
     ).toBeInTheDocument();
+  });
+
+  it('shows no data age beside Last hour while the feed is within its refresh window', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText('412')).toBeInTheDocument();
+    expect(activitySection().querySelector('time')).toBeNull();
+  });
+
+  it('shows how old the last-hour numbers are once the cached feed is stale', async () => {
+    const fresh = vi.mocked(loadSystemActivity).getMockImplementation()!;
+    vi.mocked(loadSystemActivity).mockImplementation(async () => ({
+      ...(await fresh()),
+      fetchedAt: new Date(Date.now() - 3 * HOUR_MS),
+    }));
+    try {
+      renderPlace(30000142);
+      expect(await screen.findByText('412')).toBeInTheDocument();
+      expect(activitySection().querySelector('time')).toHaveTextContent('3h ago');
+      const neighbours = screen.getByRole('heading', { name: 'Neighbours' }).closest('section')!;
+      expect(neighbours.querySelector('time')).toHaveTextContent('3h ago');
+    } finally {
+      vi.mocked(loadSystemActivity).mockImplementation(fresh);
+    }
   });
 
   it('lists the neighbouring systems with their last-hour ship kills', async () => {

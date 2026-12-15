@@ -4,10 +4,10 @@ import { int } from './corpTaxBook.js';
 import type { SrpHullRule, SrpPricingInput } from './srpPricing.js';
 import type { DoctrineFitSnapshot } from './srpDoctrine.js';
 import type { HullRule, SrpSettings } from './srpTypes.js';
-import { DAY_MS } from './timeConstants.js';
+import { DAY_MS, HOUR_MS } from './timeConstants.js';
 
 export const MAX_NOTE_LENGTH = 500;
-const FUTURE_SLACK_MS = 60 * 60_000;
+const FUTURE_SLACK_MS = HOUR_MS;
 
 export interface KillmailRef {
   killmailId: number;
@@ -35,6 +35,7 @@ export function parseKillmailRef(value: unknown): KillmailRef {
 export interface FileClaimInput {
   ref: KillmailRef;
   fleetOrFc: string | null;
+  fleetOp?: { id: string; name: string };
   note: string | null;
 }
 
@@ -46,9 +47,20 @@ function optionalText(value: unknown, field: string): string | null {
   return value.trim() === '' ? null : boundedString(value, field, MAX_NOTE_LENGTH);
 }
 
+function optionalFleetOp(value: unknown): { id: string; name: string } | undefined {
+  if (value === undefined || value === null) return undefined;
+  const d = record(value);
+  return {
+    id: boundedString(d.id, 'fleetOp.id', MAX_NOTE_LENGTH),
+    name: boundedString(d.name, 'fleetOp.name', MAX_NOTE_LENGTH),
+  };
+}
+
 export function parseFileClaimInput(data: unknown): FileClaimInput {
   const d = record(data);
+  const fleetOp = optionalFleetOp(d.fleetOp);
   return {
+    ...(fleetOp ? { fleetOp } : {}),
     ref: parseKillmailRef(d.killmail),
     fleetOrFc: optionalText(d.fleetOrFc, 'fleetOrFc'),
     note: optionalText(d.note, 'note'),

@@ -79,36 +79,16 @@ export function relistBrokerFeePct(
   return (brokerPct * (100 - discountPct)) / 100;
 }
 
-export function relistFee(
-  oldPrice: number,
-  newPrice: number,
-  quantity: number,
-  brokerRelationsLevel: number,
-  advancedBrokerRelationsLevel: number,
-  factionStanding = 0,
-  corpStanding = 0,
-  discountFactor = 1
+export function modifyOrderFee(
+  oldValue: number,
+  newValue: number,
+  brokerPct: number,
+  advancedBrokerRelationsLevel: number
 ): number {
-  if (quantity <= 0 || newPrice <= 0) return 0;
-
-  const increaseIncrement = Math.max(0, newPrice - oldPrice) * quantity;
-  const brokerPct = brokerFeePct(
-    brokerRelationsLevel,
-    factionStanding,
-    corpStanding,
-    0,
-    discountFactor
-  );
-  const discountedPct = relistBrokerFeePct(
-    brokerRelationsLevel,
-    advancedBrokerRelationsLevel,
-    factionStanding,
-    corpStanding,
-    discountFactor
-  );
-  const fee = (increaseIncrement * brokerPct + newPrice * quantity * discountedPct) / 100;
-
-  return fee > 0 ? Math.max(MIN_BROKER_FEE_ISK, fee) : 0;
+  const discountPct = relistDiscountPct(advancedBrokerRelationsLevel);
+  const onNewValue = (newValue * brokerPct * (100 - discountPct)) / 10_000;
+  const onIncrease = (Math.max(0, newValue - oldValue) * brokerPct) / 100;
+  return Math.max(MIN_BROKER_FEE_ISK, onNewValue + onIncrease);
 }
 
 function breakEvenPriceAtRate(

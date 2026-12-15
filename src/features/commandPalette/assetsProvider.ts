@@ -4,6 +4,7 @@ import { readCachedRows } from '@/esi/cache';
 import type { CharacterAsset } from '@/esi/endpoints';
 import { requiredScopesForEndpoints } from '@/esi/registry';
 import { KEY as ASSETS_KEY } from '@/features/assets/assets';
+import { assetsSearchHref } from '@/features/assets/assetsSearchHref';
 import { readCachedTypeNames } from '@/features/character/typeNames';
 import { rankedSearch } from '@/lib/rankedSearch';
 import { GROUP_LIMIT, type PaletteProvider, type PaletteResult } from './types';
@@ -56,26 +57,25 @@ export function buildPaletteAssets(
   });
 }
 
-export function assetsHref(
-  name: string,
-  holderIds: readonly number[],
-  activeCharacterId: number | null
-): string {
-  const params = new URLSearchParams({ q: name });
-  if (holderIds.some((id) => id !== activeCharacterId)) params.set('chars', 'all');
-  return `/assets/items?${params.toString()}`;
-}
-
 const ASSETS_SCOPES = requiredScopesForEndpoints(['getCharacterAssets']);
 
-export async function loadPaletteAssets(): Promise<PaletteAsset[]> {
+export interface PaletteAssetsScope {
+  readonly total: number;
+  readonly missing: readonly string[];
+}
+
+export interface PaletteAssetData {
+  readonly assets: readonly PaletteAsset[];
+  readonly scope: PaletteAssetsScope;
+}
+
+export async function loadPaletteAssets(): Promise<PaletteAssetData> {
   const [characters, grantedIds] = await Promise.all([
     db.characters.toArray(),
     characterIdsWithScopes(ASSETS_SCOPES),
   ]);
   const granted = new Set(grantedIds);
   const holders = characters.filter((character) => granted.has(character.characterId));
-  if (holders.length === 0) return [];
   const rows = await readCachedRows<CharacterAsset[]>(
     holders.map((character) => character.characterId),
     ASSETS_KEY
@@ -87,35 +87,14 @@ export async function loadPaletteAssets(): Promise<PaletteAsset[]> {
   const names = await readCachedTypeNames(
     lists.flatMap((list) => list.assets.map((a) => a.type_id))
   );
-  return buildPaletteAssets(lists, names);
-}
-
-export interface PaletteAssetsScope {
-  readonly total: number;
-  readonly missing: readonly string[];
-}
-
-export async function loadPaletteAssetsScope(): Promise<PaletteAssetsScope> {
-  const [characters, grantedIds] = await Promise.all([
-    db.characters.toArray(),
-    characterIdsWithScopes(ASSETS_SCOPES),
-  ]);
-  const granted = new Set(grantedIds);
-  const holders = characters.filter((character) => granted.has(character.characterId));
-  const rows =
-    holders.length === 0
-      ? new Map<number, unknown>()
-      : await readCachedRows<CharacterAsset[]>(
-          holders.map((character) => character.characterId),
-          ASSETS_KEY
-        );
   return {
-    total: characters.length,
-    missing: characters
-      .filter(
-        (character) => !granted.has(character.characterId) || !rows.has(character.characterId)
-      )
-      .map((character) => character.name),
+    assets: buildPaletteAssets(lists, names),
+    scope: {
+      total: characters.length,
+      missing: characters
+        .filter((character) => !rows.has(character.characterId))
+        .map((character) => character.name),
+    },
   };
 }
 
@@ -153,10 +132,9 @@ export function createAssetsProvider({
         hint: quantityHint(a.quantity),
         run: () =>
           navigate(
-            assetsHref(
+            assetsSearchHref(
               a.name,
-              a.holders.map((holder) => holder.characterId),
-              activeCharacterId
+              a.holders.some((holder) => holder.characterId !== activeCharacterId)
             )
           ),
       })),

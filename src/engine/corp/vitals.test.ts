@@ -5,7 +5,6 @@ import {
   dailyOutgoings,
   netOverWindow,
   runwayDays,
-  totalBalance,
   type VitalsJournalEntry,
 } from './vitals';
 
@@ -15,16 +14,6 @@ const daysAgo = (days: number) => NOW - days * DAY_MS;
 const entry = (days: number, amount: number): VitalsJournalEntry => ({
   atMs: daysAgo(days),
   amount,
-});
-
-describe('totalBalance', () => {
-  it('sums every division the character can see', () => {
-    expect(totalBalance([{ balance: 1_000 }, { balance: 250.5 }])).toBe(1_250.5);
-  });
-
-  it('is zero for a corporation with no divisions readable', () => {
-    expect(totalBalance([])).toBe(0);
-  });
 });
 
 describe('netOverWindow', () => {

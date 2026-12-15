@@ -11,6 +11,9 @@ const FOLDERS = [
   'hulls',
   'normals',
   'stances',
+  'warps',
+  'turrets',
+  'paints',
 ];
 const TYPES = {
   '.webp': 'image/webp',

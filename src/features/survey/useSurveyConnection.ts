@@ -85,7 +85,7 @@ export function useSurveyConnection({
 
   const stored =
     survey !== undefined && characterId !== null
-      ? all.find((c) => c.surveyId === survey.id && c.characterId === characterId)
+      ? all.find((c) => c.surveyId === survey.id)
       : undefined;
   const connection =
     stored !== undefined &&
@@ -141,7 +141,6 @@ export function useSurveyConnection({
   }, [connection, span?.untilMs, span?.fromDate, oreKey, locationId, structureLabel]);
 
   const live = connection !== null;
-  const payeeId = connection?.payeeId ?? '';
   const payeeName = connection?.payeeName ?? '';
   useEffect(() => {
     if (!live) return;
@@ -149,8 +148,7 @@ export function useSurveyConnection({
     const run = () => {
       setNow(Date.now());
       void autoAssignFromSurveys()
-        .then((made) => {
-          const created = made.filter((a) => a.payeeId === payeeId);
+        .then((created) => {
           if (cancelled || created.length === 0) return;
           setToast({
             message: t('survey.moonTax.assigned', { count: created.length, name: payeeName }),
@@ -165,7 +163,7 @@ export function useSurveyConnection({
       cancelled = true;
       clearInterval(id);
     };
-  }, [live, payeeId, payeeName, t]);
+  }, [live, payeeName, t]);
 
   async function connect(): Promise<void> {
     if (characterId === null || survey === undefined || tax === null) return;
@@ -208,10 +206,11 @@ export function useSurveyConnection({
     setToast({
       message: parts.filter((p) => p !== '').join(' '),
       onUndo: undoWith(async () => {
-        const assigned =
+        const added =
           known === undefined
             ? await db.miningTaxAssignments.filter((a) => a.payeeId === payee.id).toArray()
-            : created;
+            : [];
+        const assigned = [...new Map([...created, ...added].map((a) => [a.id, a])).values()];
         if (assigned.length > 0) {
           const undone = await unassign(assigned);
           if (!undone.ok) throw undone.cause;

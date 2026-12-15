@@ -82,6 +82,7 @@ const HISTORY: [number, Record<string, string | null>][] = [
   [35, { miningTaxRecordChanges: 'id, characterId, corporationId' }],
   [36, { netWorthAssetLocations: 'id, characterId' }],
   [37, { corpLogins: '[corporationId+characterId+logonMs], corporationId, logonMs' }],
+  [38, { fleetOps: 'id, characterId', fleetPilots: 'pilotId' }],
 ];
 
 function schemaAt(version: number): Record<string, string> {

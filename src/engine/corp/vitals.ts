@@ -4,17 +4,9 @@ export const VITALS_WINDOW_DAYS = 30;
 
 const WINDOW_MS = VITALS_WINDOW_DAYS * DAY_MS;
 
-export interface VitalsDivisionBalance {
-  balance: number;
-}
-
 export interface VitalsJournalEntry {
   atMs: number;
   amount: number;
-}
-
-export function totalBalance(divisions: readonly VitalsDivisionBalance[]): number {
-  return divisions.reduce((sum, division) => sum + division.balance, 0);
 }
 
 function withinWindow(

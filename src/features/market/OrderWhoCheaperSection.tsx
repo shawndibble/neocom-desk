@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button, Disclosure, IncompleteNotice, LiveStatus } from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -18,6 +18,8 @@ import {
   type ScopeState,
 } from './orderScopeState';
 import { StationNameLink } from './StationNameLink';
+import { CopyablePrice } from './CopyablePrice';
+import { IskAmount } from '@/components/ui/IskAmount';
 import { ScopeRow } from './OrderScopeRow';
 
 export function OrderWhoCheaperSection({
@@ -28,6 +30,7 @@ export function OrderWhoCheaperSection({
   deep,
   loadingDeep,
   regionJumps,
+  raise,
   stationNameFor,
   expanded,
   onToggle,
@@ -40,6 +43,7 @@ export function OrderWhoCheaperSection({
   deep: RegionCompetition | null;
   loadingDeep: boolean;
   regionJumps: OrderDetailView['regionJumps'];
+  raise: OrderDetailView['raise'];
   stationNameFor: OrderDetailView['stationNameFor'];
   expanded: boolean;
   onToggle: () => void;
@@ -164,7 +168,19 @@ export function OrderWhoCheaperSection({
         <div className="px-3 pb-2">
           <LiveStatus>{loadingDeep ? t('market.orders.checkingDeeper') : null}</LiveStatus>
           {allClean && (
-            <p className="pt-1.5 text-xs text-success">{t('market.orders.onlySeller')}</p>
+            <p className="pt-1.5 text-xs text-success">{t('market.orders.cheapestSeller')}</p>
+          )}
+          {raise && (
+            <p className="pt-1.5 text-xs text-text">
+              <Trans
+                i18nKey="market.orders.raiseRoom"
+                values={{ nextAsk: formatMarketIsk(raise.nextAsk) }}
+                components={{
+                  price: <CopyablePrice price={raise.price} />,
+                  gain: <IskAmount value={raise.netGain} />,
+                }}
+              />
+            </p>
           )}
           {deep?.truncated && <IncompleteNotice className="pt-1.5" />}
           {showCheckDeeper && (

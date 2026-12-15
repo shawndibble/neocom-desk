@@ -1,4 +1,4 @@
-export const HOLOGRAM_SKINS_URL = 'https://data.neocomdesk.com/hologram-skins/v3/';
+export const HOLOGRAM_SKINS_URL = 'https://data.neocomdesk.com/hologram-skins/v4/';
 
 export const HOLOGRAM_URLS = {
   baseUrl: HOLOGRAM_SKINS_URL,

@@ -141,26 +141,3 @@ export function ownedStockSale(
     ownedUnits,
   };
 }
-
-export interface UseOrSellComparison {
-  buildProfit: number;
-  sellNet: number;
-  advantage: number;
-  verdict: 'build' | 'sell';
-}
-
-export function compareUseOrSell(
-  buildProfit: number | null,
-  sale: OwnedStockSale
-): UseOrSellComparison | null {
-  if (buildProfit === null) return null;
-  if (sale.ownedUnits <= 0 || sale.unpriced.length > 0) return null;
-
-  const advantage = buildProfit - sale.net;
-  return {
-    buildProfit,
-    sellNet: sale.net,
-    advantage,
-    verdict: advantage >= 0 ? 'build' : 'sell',
-  };
-}

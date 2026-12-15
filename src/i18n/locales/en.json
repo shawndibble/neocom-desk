@@ -105,7 +105,11 @@
     "recent": "Recent",
     "customize": "Customize",
     "communitiesNewRequests_one": "Communities, {{count}} new Request",
-    "communitiesNewRequests_other": "Communities, {{count}} new Requests"
+    "communitiesNewRequests_other": "Communities, {{count}} new Requests",
+    "fleets": "Fleets",
+    "fleetOps": "Ops",
+    "fleetStats": "Stats",
+    "fleetPayouts": "Payouts"
   },
   "offline": {
     "banner": "You're offline — showing data saved on this device. Changes sync when you reconnect."
@@ -453,6 +457,11 @@
     },
     "ring": {
       "title": "Ring",
+      "expandShip": "Expand the 3D ship",
+      "warpShip": "Warp pose",
+      "shipSkin": "SKIN",
+      "defaultSkin": "Default",
+      "resizeSkins": "Resize the SKIN list",
       "slotFitted": "{{rack}} {{index}}: {{name}}, {{state}}",
       "slotEmpty": "{{rack}} {{index}}, empty",
       "tooltipFitted": "{{rack}} {{index}}: {{name}} ({{state}})",
@@ -737,7 +746,7 @@
       "caption": "Click a fit to open it in the editor.",
       "caption_touch": "Tap a fit to open it in the editor.",
       "sourcesLabel": "Where these fits come from",
-      "sources": "Seen in losses: fits from recent losses on zKillboard. Guides: fits published on EVE Workbench.",
+      "sources": "Seen in losses: fits from recent losses on zKillboard. Guides: fits published on EVE Workbench. Prices are what each fit costs to buy at {{hub}}.",
       "verdict": {
         "canFly": "Can fly",
         "missing_one": "Missing {{count}} skill",
@@ -752,7 +761,16 @@
       "losses_one": "{{count}} loss",
       "losses_other": "{{count}} losses",
       "lastSeen": "last seen {{age}}",
-      "value": "~<isk/> ISK",
+      "killmail": {
+        "title": "Killmail",
+        "position": "{{n}} of {{count}}",
+        "newer": "Newer loss",
+        "older": "Older loss"
+      },
+      "price": "<isk/> ISK",
+      "pricePartial": "≥ <isk/> ISK",
+      "unpriced_one": "{{count}} item has no sell order at {{hub}}",
+      "unpriced_other": "{{count}} items have no sell order at {{hub}}",
       "fitName": "{{hullName}} popular fit {{rank}}",
       "sourceLabel": "Fit source",
       "filter": {
@@ -794,10 +812,6 @@
         "unnamed": "Unnamed fit",
         "created": "created {{age}}",
         "loadFailed": "Couldn't load this fit.",
-        "price": "~<isk/> ISK",
-        "pricePartial": "≥ <isk/> ISK",
-        "unpriced_one": "{{count}} item has no sell order at {{hub}}",
-        "unpriced_other": "{{count}} items have no sell order at {{hub}}",
         "outOfDate": {
           "checking": "Checking fits against today's game…",
           "allOutOfDate_one": "This hull's only EVE Workbench fit is out of date with today's game.",
@@ -1012,7 +1026,18 @@
       "ownedScope": "Owned counted at: {{scope}}. Change it on the Appraisal page.",
       "ownedLoading": "Loading what you own.",
       "ownedUnavailable": "Owned stock needs a logged-in character with the Assets permission.",
-      "copyMultibuy": "Copy to multibuy"
+      "copyMultibuy": "Copy multibuy",
+      "copyMore": "More copy options",
+      "openInAppraisal": "Open in Appraisal",
+      "copyMissing": "Copy missing only",
+      "ownedLabel": "Owned",
+      "ownedOption": {
+        "spare": "Spare only",
+        "ships": "Include items on ships",
+        "hide": "Hide"
+      },
+      "onShips": "incl. {{qty}} on ships",
+      "ownedFailed": "Couldn't read your assets."
     },
     "export": {
       "button": "Export",
@@ -1135,6 +1160,7 @@
       "ehpColumn": "EHP",
       "incomplete": "incomplete",
       "headingCharacter": {
+        "plan": "{{name}}, after {{plan}}",
         "character": "{{name}}, own skills",
         "allV": "{{name}}, all skills V",
         "all0": "{{name}}, all skills 0"
@@ -1151,6 +1177,7 @@
       },
       "pilot": {
         "label": "Pilot",
+        "afterPlan": "after {{plan}}",
         "missing_one": "{{count}} missing",
         "missing_other": "{{count}} missing",
         "skillsUnknown": "skills unknown"
@@ -1369,6 +1396,7 @@
     },
     "whatToTrain": {
       "noCharacter": "Log in a Character to see which skill to train next for this fit.",
+      "planOn": "Choose Own skills to rank what to train.",
       "overridesOn": "Clear the skill overrides to rank skills. Each +1 level is counted from the Character's real skills.",
       "loading": "Working out each skill's next level…",
       "failed": "Couldn't work out which skills affect this fit.",
@@ -2448,6 +2476,19 @@
         "allV": "All V"
       },
       "custom": "Custom levels",
+      "planGroup": "Own skills plus a plan",
+      "ownPlus": "Own + {{plan}}",
+      "planDetail_one": "{{count}} level · {{time}}",
+      "planDetail_other": "{{count}} levels · {{time}}",
+      "planTrained": "all trained",
+      "planAdds_one": "{{count}} level added, {{time}} of training.",
+      "planAdds_other": "{{count}} levels added, {{time}} of training.",
+      "planAddsNothing": "Every level in this plan is already trained.",
+      "covers_one": "Covers the missing skill.",
+      "covers_other": "Covers all {{count}} missing skills.",
+      "coversSome_one": "Does not cover the missing skill.",
+      "coversSome_other": "Covers {{covered}} of {{count}} missing skills.",
+      "openPlan": "Open plan",
       "customCount_one": "{{count}} level set",
       "customCount_other": "{{count}} levels set",
       "customTitle": "Skill levels for these stats",
@@ -5393,11 +5434,11 @@
       },
       "stores": {
         "q": "What does it store, and where?",
-        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. A few opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on; and joining a Corp Tax Book as a moon owner, limited to that corporation's mining ledger and structure locations and the connecting character's notifications. Turn one off, leave the book, or remove the character, and its token is deleted."
+        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, fleet ops you share (with their sign-ups and attendance), Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. A few opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on; and joining a Corp Tax Book as a moon owner, limited to that corporation's mining ledger and structure locations and the connecting character's notifications. Turn one off, leave the book, or remove the character, and its token is deleted."
       },
       "delete": {
         "q": "Can I leave and delete my data?",
-        "a": "Yes. Settings › Log out & delete › Delete all data deletes every character's synced data, and the record of which characters are yours, from our server, then erases everything on this device. Anything you shared with a Community is removed by leaving that Community. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it."
+        "a": "Yes. Settings › Log out & delete › Delete all data deletes every character's synced data, and the record of which characters are yours, from our server, then erases everything on this device. Anything you shared with a Community is removed by leaving that Community. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it, as do fleet ops made for a corporation or a Community, until 30 days after they end."
       },
       "phone": {
         "q": "Does it work on a phone?",
@@ -6452,6 +6493,52 @@
         "description": "The game clock, UTC, with today's date",
         "summary": "EVE time {{time}}"
       },
+      "fleetOps": {
+        "title": "Fleet ops",
+        "description": "Live and planned fleet ops, and how many turned out",
+        "empty": "No fleet ops planned",
+        "emptyHint": "Ops you plan and track show here.",
+        "plan": "Plan a fleet op",
+        "live_one": "{{count}} live",
+        "live_other": "{{count}} live",
+        "planned_one": "{{count}} planned",
+        "planned_other": "{{count}} planned",
+        "liveNow": "Live now",
+        "pilots_one": "{{count}} pilot",
+        "pilots_other": "{{count}} pilots",
+        "opsAgo_one": "{{count}} op ago",
+        "opsAgo_other": "{{count}} ops ago",
+        "lastOp": "last op",
+        "turnout_one": "Pilots per fleet op, last {{count}} op",
+        "turnout_other": "Pilots per fleet op, last {{count}} ops",
+        "average_one": "average {{count}}",
+        "average_other": "average {{count}}",
+        "col": {
+          "op": "Op",
+          "when": "When (EVE)",
+          "signed": "Signed up",
+          "fc": "FC",
+          "audience": "Audience"
+        }
+      },
+      "corpFleetOps": {
+        "title": "Corp fleet ops",
+        "description": "Live and planned ops for your corp and alliance",
+        "empty": "No corp fleet ops planned",
+        "emptyHint": "Ops shared with your corp or alliance show here."
+      },
+      "corpFleetRoles": {
+        "title": "Live op roles",
+        "description": "The ships in fleet against what the live op asked for",
+        "empty": "No live op with a ship list",
+        "inFleet_one": "{{count}} in fleet",
+        "inFleet_other": "{{count}} in fleet",
+        "col": {
+          "hull": "Hull",
+          "role": "Role",
+          "have": "In fleet"
+        }
+      },
       "incursions": {
         "title": "Incursions",
         "description": "The nearest Incursions to your current system",
@@ -6518,10 +6605,6 @@
         "side": {
           "kill": "Kill",
           "loss": "Loss"
-        },
-        "detail": {
-          "when": "When",
-          "killmail": "Killmail"
         },
         "ships": {
           "col": {
@@ -8569,7 +8652,7 @@
       "mail": "Couldn't load your mail",
       "assets": "Couldn't load your assets",
       "tax": "Couldn't load the tax ledger",
-      "overview": "Couldn't load the mining overview",
+      "overview": "Couldn't load your mining logs",
       "corpAssets": "Couldn't load the Corporation's assets",
       "corpJournal": "Couldn't load the Corporation's wallet journal",
       "corpDivisions": "Couldn't load the Corporation's wallet balances",
@@ -9223,7 +9306,11 @@
       "link": "Link",
       "notThisOne": "Not this one",
       "notThese": "None of these",
-      "failed": "Couldn't link the shared moon pop. Try again."
+      "failed": "Couldn't link the shared moon pop. Try again.",
+      "replacePrompt": "{{title}} ({{corp}}) already has a moon scan. Are you sure you want to replace it with this one?",
+      "replacePromptUnnamed": "This shared moon pop already has a moon scan. Are you sure you want to replace it with this one?",
+      "dismiss": "Dismiss",
+      "assign": "Assign"
     },
     "changeOwner": {
       "open": "Change owner",
@@ -9439,7 +9526,7 @@
     "title": "Mining",
     "taxTab": "Tax",
     "surveyTab": "Survey",
-    "overviewTab": "Overview",
+    "logsTab": "Logs",
     "refresh": "Refresh",
     "reauthTitle": "Some characters need to log in again",
     "reauthAction": "Log in again with EVE Online",
@@ -9478,6 +9565,9 @@
     "oreLinesLabel": "Ore to assign",
     "includeLineLabel": "Include {{ore}}",
     "splitHint": "Uncheck a line to leave it for a different Payee.",
+    "alsoAssignLabel": "Also assign for",
+    "alsoAssignFor": "Also assign for {{name}}",
+    "alsoAssignHint": "Same day and system, same Payee and tax %. Ore you unchecked above is left out for them too.",
     "taxPctLabel": "Tax %",
     "estimatedValueLabel": "Estimated value",
     "taxOwedLabel": "Tax owed",
@@ -9732,7 +9822,11 @@
         "fixHint": "Fix my records changes your records to match {{corp}}'s book. Money already paid stays where it went: what you paid another Payee for ore that moves becomes credit with them, and whatever the book's bill still lacks stays owed.",
         "fix": "Fix my records",
         "previewTitle": "This is what changes on your records:",
-        "previewLine": "{{payee}}: {{before}} → {{after}}",
+        "previewLine": "{{payee}}: {{change}}",
+        "change": "{{before}} → {{after}}",
+        "oreChange": "{{ore}} {{before}} → {{after}}",
+        "rateChange": "tax {{before}}% → {{after}}%",
+        "reviewed": "no longer needs review",
         "terms": "{{ore}} at {{pct}}%",
         "nothing": "nothing",
         "disagree": "If your records are right: tell {{corp}}, and its officers correct the book or keep the bill and say what to do next.",
@@ -10444,6 +10538,10 @@
           "after": "After",
           "none": "Not assigned",
           "terms": "{{pct}}%: {{tax}}",
+          "moved": "{{before}} → {{after}}",
+          "rate": "Tax rate",
+          "tax": "Tax",
+          "unchanged": "Ore and tax unchanged",
           "kept": "Saved when it happened. It stays here even if the day changes later."
         }
       },
@@ -12091,6 +12189,10 @@
       "or": "or",
       "haveOne": "You already have one:",
       "haveOneHint": "Rebuild it, or start a new colony nearby.",
+      "copied": "Copied",
+      "copyFailed": "Copy failed",
+      "layoutFrom": "Layout from {{colony}}",
+      "layoutFromAlt": "Layout from {{colony}} ({{character}})",
       "haveNone": "You don't have one yet. Nearby systems that do:",
       "highsecOnly": "Highsec only",
       "nearest": "Nearest to {{origin}}",
@@ -12747,6 +12849,14 @@
       "show": "Show details",
       "hide": "Hide details",
       "plan": "Plan this colony"
+    },
+    "template": {
+      "copy": "Copy template",
+      "download": "Download template",
+      "hint": "In game: Templates → Import & Export. Files go in Documents/EVE/PlanetaryInteractionTemplates.",
+      "name": "{{product}} (CCU {{level}})",
+      "copied": "Template copied",
+      "copyFailed": "Could not copy the template"
     },
     "fix": {
       "restartStopped_one": "Restart {{product}}: its extractor has stopped.",
@@ -13561,6 +13671,11 @@
         "ruleEqual": "Equal shares",
         "ruleWeighted": "By weight",
         "sharesLabel": "Shares",
+        "markAll": "Mark all paid",
+        "markAllTitle": "Mark every share paid?",
+        "markAllBody": "You can still untick a pilot afterwards.",
+        "copyName": "Copy name",
+        "copyAmount": "Copy amount",
         "paidToggle": "Paid: {{name}}",
         "member": "Member",
         "typedName": "Typed name",
@@ -13603,8 +13718,7 @@
         "priceFailed": "Couldn't price the loot. Try again.",
         "pricesUnreachable": "Prices are unavailable right now.",
         "pileValue": "Loot value: {{isk}} ISK",
-        "unreadable_one": "{{count}} line wasn't read and is left out.",
-        "unreadable_other": "{{count}} lines weren't read and are left out.",
+        "notCounted": "Not in the total (not recognised or no price): {{names}}",
         "rule": "Split",
         "ruleEqual": "Equal",
         "ruleWeighted": "Weighted",
@@ -14261,16 +14375,6 @@
     "noMatchHint": "Try clearing the search or the Affordable/Blueprints filters.",
     "selectPrompt": "Select an offer to see its profit breakdown.",
     "selectedAnnouncement": "Showing {{name}}",
-    "pickerLabel": "LP Store corporation",
-    "pickerPlaceholder": "Search LP Stores…",
-    "pickerPrompt": "Select an LP Store",
-    "pickerSearchLabel": "Search LP Stores",
-    "pickerBalance": "{{lp}} LP",
-    "pickerResultsCount_one": "{{count}} store",
-    "pickerResultsCount_other": "{{count}} stores",
-    "pickerHighlighted_one": "{{count}} store. {{name}} highlighted.",
-    "pickerHighlighted_other": "{{count}} stores. {{name}} highlighted.",
-    "pickerNoResults": "No LP Store matches that name.",
     "landing": {
       "viewLabel": "Show",
       "viewStores": "Stores",
@@ -14616,6 +14720,10 @@
         "whereUnnamed": "A skyhook in {{system}}",
         "body_one": "{{where}} can be raided {{window}}, {{count}} jump from your current system.",
         "body_other": "{{where}} can be raided {{window}}, {{count}} jumps from your current system."
+      },
+      "fleetOpStarting": {
+        "title": "Fleet op starting",
+        "body": "{{character}}: {{op}} starts within 30 minutes."
       },
       "communityJoinRequest": {
         "title": "Join request for {{community}}",
@@ -15034,7 +15142,20 @@
       "emptyHiddenHint": "We looked at {{scanned}} items. Hidden by your filters: {{thin}} rarely sell, {{slow}} take too long to sell, {{low}} have a margin under your minimum.",
       "emptyHiddenHintMaxPrice": "We looked at {{scanned}} items. Hidden by your filters: {{dear}} cost more than your max price per item, {{thin}} rarely sell, {{slow}} take too long to sell, {{low}} have a margin under your minimum.",
       "emptyTitle": "Nothing worth hauling on this route",
+      "hidden": {
+        "menu": "Don't suggest this item",
+        "note_one": "{{count}} hidden by you",
+        "note_other": "{{count}} hidden by you",
+        "show": "Show",
+        "title": "Hidden by you",
+        "showLabel": "Show hidden items",
+        "hint": "Hauling leaves these out of every route on this device.",
+        "none": "Nothing is hidden.",
+        "restore": "Restore",
+        "restoreItem": "Restore {{item}}"
+      },
       "emptyHint": "We looked at {{scanned}} items. Try another category or route.",
+      "emptyHintHidden": "We looked at {{scanned}} items. Items you hid are left out. Try another category or route, or restore one.",
       "volumeEach": "{{m3}} m³ each",
       "demandDays": "Traded on {{count}} of the last 30 days",
       "selectRow": "Include {{item}} in the multibuy list",
@@ -15060,6 +15181,7 @@
         "thisBooksEsi": "Order books: live from EVE, because EVE Ref's market data was not available."
       },
       "addedFrom": "Added from {{category}}",
+      "youList": "You list {{units}}",
       "selectedAnnouncement": "Showing {{name}}",
       "bringRow": "Quantity of {{item}} to bring",
       "fillHold": "Fill my hold",
@@ -15214,6 +15336,7 @@
         "profitEach": "{{isk}} profit each",
         "margin": "{{pct}} margin",
         "yourListing": "your listing",
+        "thisLoad": "this load",
         "sellsIn": "Sells in",
         "sellsInDays_one": "about {{days}} day",
         "sellsInDays_other": "about {{days}} days",
@@ -15226,6 +15349,12 @@
         "planUnits_one": "{{units}} unit",
         "planUnits_other": "{{units}} units",
         "whyLead": "Sell order price {{price}}:",
+        "youListAt": "You list {{units}} at {{price}}",
+        "youListFrom": "You list {{units}} from {{price}}",
+        "whyOwn": "lowest of your listing ({{own}}), recent sales ({{recent}}) and one tick under the cheapest other listing ({{undercut}}).",
+        "whyOwnRounded": "lowest of your listing ({{own}}), recent sales ({{recent}}) and one tick under the cheapest other listing ({{undercut}}), rounded down.",
+        "whyOwnOnly": "lower of your listing ({{own}}) and recent sales ({{recent}}).",
+        "whyOwnOnlyRounded": "lower of your listing ({{own}}) and recent sales ({{recent}}), rounded down.",
         "whyTick": "lower of recent sales ({{recent}}) and one tick under the cheapest listing ({{undercut}}).",
         "whyTickRounded": "lower of recent sales ({{recent}}) and one tick under the cheapest listing ({{undercut}}), rounded down.",
         "whyAsk": "lower of recent sales ({{recent}}) and the cheapest listing ({{undercut}}).",
@@ -15551,6 +15680,8 @@
       "ownedBeneath": "{{qty}} owned",
       "minusOwned": "Minus what I own at",
       "minusOwnedStation": "Station for owned stock",
+      "minusOwnedIncludeShips": "Include items on ships",
+      "minusOwnedFailed": "Couldn't read your assets, so nothing is subtracted.",
       "minusOwnedChip": "Minus owned · {{station}}",
       "minusOwnedGrantTitle": "Owned stock needs the Assets permission",
       "recentPlaceholder": "Load a recent list",
@@ -16181,7 +16312,8 @@
       "fillsInHelp": "Units left to buy divided by the item's average daily sales in the region, adjusted for your place in the queue.",
       "sellsOutPastExpiry": "Runs past the day this order expires",
       "details": "Details",
-      "onlySeller": "You are the only seller here",
+      "cheapestSeller": "You are the cheapest seller here",
+      "raiseRoom": "The next seller here asks {{nextAsk}} ISK. You could raise to <price/> ISK and make <gain/> ISK more after fees and tax, if the rest sells.",
       "scopeTheirPrice": "Their price",
       "scopeOverBy": "I am over by",
       "scopeDistance": "Distance",
@@ -16299,6 +16431,7 @@
         "unitsLeft": "{{remain}} of {{total}} left",
         "chipYourPrice": "Your price",
         "chipCheapestHere": "Cheapest here",
+        "chipSellersUnder": "Sellers under you",
         "chipTopBidHere": "Top bid here",
         "chipYou": "You",
         "chipUnreadable": "Can't read",
@@ -16666,6 +16799,10 @@
       "optionalCount": "Optional · {{count}} of {{total}}",
       "submit": "Log in with selected permissions",
       "loginFailed": "Couldn’t start the login. Your choices are kept; try again."
+    },
+    "fleets": {
+      "label": "Fleet",
+      "caption": "Who is in your fleet, their ships and systems. Only works while you are fleet boss."
     }
   },
   "pageSettings": {
@@ -16688,6 +16825,7 @@
       "device": "Log out & delete",
       "market": "Market",
       "miningTax": "Moon mining tax",
+      "fleets": "Fleets",
       "characters": "Characters",
       "corporation": "Corporation",
       "travel": "Travel",
@@ -16893,6 +17031,7 @@
         "push": "What notifications arrive when the app is closed?",
         "crashes": "Do you collect crash reports or usage statistics?",
         "shareLinks": "What does a Share Link store?",
+        "fleetOps": "What do shared fleet ops store?",
         "backups": "How do backups work?"
       },
       "a": {
@@ -16966,7 +17105,7 @@
           "securityRoute": "<route>Travel › Route Safety</route> lists every system on a route with its security and the ships destroyed there in the last hour. In its Route rules, the Route preference “{{preference}}” picks higher-security systems, even when the route is longer.",
           "learnMore": "<uni>EVE University’s New Player Index</uni> explains the game’s core ideas, and its <money>Making Money</money> page compares ways to earn ISK. Account, billing and in-game problems go to <ccp>CCP’s support site</ccp>, not to Neocom Desk."
         },
-        "delete": "Settings › Log out & delete › Delete all data removes every Character's synced data, and the record of which Characters are yours, from our server, then erases this device. Another logged-in device keeps its own copy and can sync it back. Log out of all characters clears this device only. Delete all data also offers to leave your Communities (ticked by default), which deletes what you shared there, plus your Requests and Pledges, right away; untick it to stay in them. A Community's admin can't leave, so a Community you run is skipped: hand it over or delete it, which deletes it for every Member. A Character with no sync for 90 days is removed from its Communities automatically. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it; How long is my data stored? says when they go.",
+        "delete": "Settings › Log out & delete › Delete all data removes every Character's synced data, and the record of which Characters are yours, from our server, then erases this device. Another logged-in device keeps its own copy and can sync it back. Log out of all characters clears this device only. Delete all data also offers to leave your Communities (ticked by default), which deletes what you shared there, plus your Requests and Pledges, right away; untick it to stay in them. A Community's admin can't leave, so a Community you run is skipped: hand it over or delete it, which deletes it for every Member. A Character with no sync for 90 days is removed from its Communities automatically. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it; How long is my data stored? says when they go. Shared fleet ops you made for your alliance or a link are deleted too. Ops made for a corporation or a Community stay, as do your sign-ups and attendance on other people's ops, until 30 days after the op ends.",
         "install": "<link>Settings › App & backup › Install this app</link> shows the steps for your browser, or an Install button if it has one. On iPhone and iPad, installing is also what makes notifications work.",
         "update": "The app updates itself in the background. To get a new version right now, go to Settings › App & backup and press Update now or Check for updates. It checks and reloads.",
         "pushKinds": "Alerts with a known time: a skill level finishing, training stopping or a queue ending, an industry job finishing (yours or your corporation's), a courier delivery due, a contract or market order about to expire, a clone jump ready, a PI extraction finishing or an extractor expiring, a calendar event starting, a structure low on fuel, and EVE timers such as a reinforcement ending. Alerts when closed adds EVE's own notifications, such as a structure under attack, nearby Incursions and raidable skyhooks, and, if you add mail, new mail, for each Character you turn it on for. Everything else, including Community alerts, needs the app open. Quiet time (a daily no-push window, set per device) silences every closed-app push; the alerts still appear in your Alerts list. Turn them on in Settings › Notifications.",
@@ -17012,7 +17151,8 @@
             "fittings": "Fittings: your damage and target profiles, and which ones are active.",
             "pi": "PI and mining tax: customs rate overrides, ore types you tagged, whether ore is valued as compressed ore, how the Assign form edits ore values, the moon surveys you connected to a payee with Assign Taxes, and the ledger days you unassigned so a payee's default systems leave them alone. Assets: the refining rate you type for your own structure, and its reprocessing tax, and the nicknames you gave your stations and structures (shown on the Assets page only). Market: the markets you stock, with their stock targets. Mining Survey: the survey links you created or opened, the names you gave them, and your survey info templates, and the corporations you hid from Add my other corps.",
             "layout": "Layout: your Corp Board layout, an old copy of your Overview layout (kept only so a new device can start from it; each device now keeps its own), the stock targets you set on corporation assets, hidden and reordered Overview cards from before the widget grid, pages hidden from the navigation, and the colors you gave pages. Permissions: the Permissions you said not to ask for again.",
-            "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian, recent pod-kill (with your threshold) and lawless systems. Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them). Place info: your play hours."
+            "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian, recent pod-kill (with your threshold) and lawless systems. Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them). Place info: your play hours.",
+            "fleets": "Fleets: your fleet payout defaults (split rule, hold-back, loot pricing hub and price basis) and your reimbursement rule sets."
           }
         },
         "local": {
@@ -17054,6 +17194,7 @@
           "crashes": "Crash reports: the error, the page it happened on and the addresses of recent requests, which can include EVE character or item IDs. The app doesn't attach your IP address; request and response bodies are never captured; EVE tokens are stripped first. Usage statistics: each page you open, how long you stay and each feature or control you use (adding a widget, sorting or exporting a table, copying, changing a setting, adding a character, turning on an alert or sync grant) is counted in PostHog by its name only, never an ID, a search or a value you chose, and not tied to your character. Turn this off in Settings › App & backup › Analytics.",
           "shareLinks": "Share Links: the appraisal, Fitting, D-Scan or Survey you shared (items, scan text, a Survey's location and notes, and the Character names of whoever started it or pasted a scan), under a random link ID with no account or Character ID. Anyone with the link can read it, and anyone with a Survey link can add scans. It stops working after 7 days and is then deleted automatically, up to a day later. It can't be deleted sooner.",
           "removal": "Removing a character clears it from this device only; adding it back restores its synced copy. That copy is deleted after 90 days with no device syncing it, or right away from Settings › Log out & delete › Delete all data.",
+          "fleetOps": "A fleet op you keep Private stays on this device. One you share with a corporation, alliance, Community or anyone with a link is stored on our server (Google Firebase): the op and its doctrine fits, sign-ups and waitlist (character name and ID, ship, fit, role and, if the pilot shares it, the skill check), and attendance, which holds the character ID of every pilot seen in the fleet, including pilots who never used Neocom Desk, with times, ships and solar systems. An op that reimburses losses also stores its terms and each loss claim: the pilot's name and ID, the killmail link, when and in which ship the loss happened, its value, the claim's state, the amount and any reason the op's creator wrote. The op's creator can also add a claim for any pilot from that pilot's killmail. A claim is seen by the pilot it is for and the op's creator, and is removed with the op. To find the ops shared with you, the app sends each logged-in Character's short-lived EVE access token to our server while it is open and online: about every minute while a shared op you hold is live, every 5 minutes while you hold any other shared op, and every 30 minutes otherwise. The server verifies it, may use it to read that Character's corporation roles, and does not store it.",
           "writes": "Writes to EVE, only when you act: opening a mail marks it read in EVE, answering a calendar invite sends your reply, Mail sends what you wrote through your account (so do Community invite mails and Pledge mails, once you press Send, and the result mail an SRP officer's Approve or Reject sends the pilot), saving a Fitting to EVE creates or replaces it there, Route Safety's Set waypoints in game replaces your autopilot waypoints, and Open in EVE opens a window in your client. Nothing else is ever written.",
           "export": "Backups (Settings › App & backup) are password-encrypted files, login tokens included. One is written only when you press the button, and saved only where you put it. We never see it."
         },
@@ -17085,7 +17226,11 @@
           "mailDrafts": "Unsent mail drafts:",
           "mailDraftsKept": "30 days after you last edited them.",
           "market": "Market prices and history:",
-          "marketKept": "7 days after they were last downloaded."
+          "marketKept": "7 days after they were last downloaded.",
+          "fleetOps": "Fleet ops you plan or track, with sign-ups, attendance and any loss claims. Attendance includes pilots who never logged in to Neocom Desk:",
+          "fleetOpsKept": "1 year after the op ends.",
+          "fleetPilots": "Your notes on pilots:",
+          "fleetPilotsKept": "until you delete them or all data."
         },
         "server": {
           "title": "On our server (Firebase)",
@@ -17105,6 +17250,8 @@
           "communityRequestsKept": "30 days after posting or your last Extend, then 7 more days before they are deleted. A closed Request is deleted 7 days after it closes.",
           "shareLinks": "Share Links:",
           "shareLinksKept": "7 days, then deleted automatically (up to a day later).",
+          "fleetOps": "Shared fleet ops, with sign-ups, attendance and any loss claims:",
+          "fleetOpsKept": "30 days after the op ends. Deleting an op removes its contents at once and leaves an empty marker for 30 days. A started op that is never ended counts as ended once 24 hours pass with no new attendance reading.",
           "srp": "SRP Claims:",
           "srpKept": "a Paid or Rejected claim is deleted 365 days after it closes (checked daily), and its lines in the SRP log (the filing and each officer action on it) go with it. A Pending or Approved claim, the SRP settings and the log's other lines have no expiry; Doctrine Fits stay until a Director or the CEO deletes them.",
           "corpTaxBook": "Corp Tax Book:",
@@ -17274,6 +17421,7 @@
         "marketOrderUndercut": "Market order undercut",
         "newCalendarEvent": "New calendar event",
         "calendarEventStarting": "Calendar event starting",
+        "fleetOpStarting": "Fleet op starting",
         "contractAccepted": "Contract accepted",
         "contractCompleted": "Contract completed",
         "contractFailed": "Contract failed",
@@ -17417,6 +17565,7 @@
         "industryPi": "Industry and PI",
         "market": "Market and contracts",
         "mailCalendar": "Mail and calendar",
+        "fleet": "Fleet ops",
         "world": "Space and community",
         "corp": "Corp",
         "eve": "EVE notifications"
@@ -17606,6 +17755,7 @@
       "askAgain": "Ask again",
       "askAgainAria": "Ask again for {{permission}}",
       "unlocks": {
+        "fleets": "Unlocks fleet tracking while you are fleet boss",
         "corp": "Unlocks Corp Board, Members, Corp Wallet, Corp Assets, Moons, SRP officer view",
         "corpProjects": "Unlocks Corp projects in Build Opportunities",
         "killmails": "Unlocks the SRP lost-ship list",
@@ -18286,7 +18436,12 @@
       "hostile": "Hostile",
       "ourLosses": "Our losses to them",
       "theirLosses": "Their losses to us",
-      "lastHostile": "Last hostile"
+      "lastHostile": "Last hostile",
+      "opsTogether": "Ops together"
+    },
+    "fleet": {
+      "detail": "{{name}} {{theirs}} min in a {{hull}} · you {{yours}} min",
+      "theirs": "{{name}} {{theirs}} min in a {{hull}}"
     },
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
@@ -18296,7 +18451,8 @@
       "contract": "Contracts",
       "mail": "Mail",
       "kill": "Killmails",
-      "book": "Corp book"
+      "book": "Corp book",
+      "fleet": "Fleet ops"
     },
     "type": {
       "donation": "Donation",
@@ -18316,7 +18472,8 @@
       "youKilled": "You killed",
       "theyKilledYou": "They killed you",
       "weLost": "We lost",
-      "weKilled": "We killed"
+      "weKilled": "We killed",
+      "flewTogether": "Fleet op"
     },
     "state": {
       "completed": "Completed",
@@ -18553,13 +18710,10 @@
     "courierTitle": "Courier Contract Search",
     "courierSearchPlaceholder": "Search pickup or drop-off…",
     "originRegionLabel": "From region",
-    "fromMyRegion": "From my region",
-    "fromMyRegionUnavailable": "Your current location is unavailable",
-    "noHaulsFromMyRegion": "No hauls start in your region",
     "destinationRegionLabel": "To region",
     "minRewardLabel": "Min reward",
     "maxCollateralLabel": "Max collateral",
-    "maxVolumeLabel": "Max volume (m³)",
+    "maxVolumeLabel": "Max m³",
     "minDaysLabel": "Min days",
     "routeColumn": "Route",
     "rewardColumn": "Reward",
@@ -18571,10 +18725,18 @@
     "pickupJumpsColumn": "To pickup",
     "pickupJumpsTooltip": "Jumps from where you are in game to where the haul is picked up, under the Route Preference and your Avoided Systems.",
     "pickupJumpsPickedTooltip": "Jumps from the Current System you picked to where the haul is picked up, under the Route Preference and your Avoided Systems.",
-    "pickupJumpsNoOriginTooltip": "We don't know where you are. Set your Current System to count the jumps to each pickup.",
-    "pickupJumpsUnavailableHint": "No stargate route from your Current System to this pickup.",
+    "pickupJumpsFromTooltip": "Jumps from your From system to where the haul is picked up, under the Route Preference and your Avoided Systems.",
+    "pickupJumpsNoOriginTooltip": "We don't know where you are. Set From system to count the jumps to each pickup.",
+    "pickupJumpsUnavailableHint": "No stargate route from the From system to this pickup.",
     "pickupJumpsUnplacedHint": "We can't place this pickup, so we can't count the jumps to it.",
-    "maxPickupJumpsLabel": "Max jumps to pickup",
+    "pickupRangeLabel": "Pickup Range",
+    "deliveryRangeLabel": "Delivery Range",
+    "thisSystemOnly": "This system only",
+    "fromSystemLabel": "From system",
+    "toSystemLabel": "To system",
+    "allSystems": "All systems",
+    "currentSystem": "Current System",
+    "useCurrentSystem": "Use my Current System",
     "iskPerJumpColumn": "ISK/jump",
     "iskPerVolumeColumn": "ISK/m³",
     "courierModalTitle": "Courier · {{origin}} → {{destination}}",
@@ -18876,6 +19038,18 @@
     "unconfirmed": "The connection timed out. Check your EVE client to see if it opened."
   },
   "travel": {
+    "killReport": {
+      "title": "Killmail",
+      "zkill": "View on zKillboard",
+      "fitPrice": "Fit price",
+      "damage": "Damage",
+      "damageTaken": "{{amount}} damage taken",
+      "items": "Fit and cargo",
+      "other": "Other",
+      "droppedKey": "Highlighted = dropped",
+      "droppedCount": "{{quantity}} dropped",
+      "attackers": "Attackers"
+    },
     "sovRaids": {
       "noAlliance": "This Character is in no alliance, so it has no space to defend.",
       "noSov": "Your alliance holds no sovereignty, so it has no skyhooks to defend.",
@@ -19742,6 +19916,7 @@
         "lossSummary": {
           "title": "Loss summary",
           "heading": "What it cost, at {{hub}} buy-now prices",
+          "headingPercent": "What it cost, at {{percent}}% of {{hub}} buy-now prices",
           "loading": "Pricing the loss…",
           "pricesFailed": "Market prices couldn't be loaded, so this loss can't be priced right now.",
           "hull": "Hull",
@@ -19752,8 +19927,8 @@
           "insuranceEstimate": "Insurance (estimate)",
           "net": "Net loss",
           "dropped": "Of which {{value}} dropped as loot.",
-          "unpriced_one": "{{count}} item has no buy-now price here and counts as zero.",
-          "unpriced_other": "{{count}} items have no buy-now price here and count as zero.",
+          "unpriced_one": "{{names}} has no buy-now price here and counts as zero.",
+          "unpriced_other": "{{names}} have no buy-now price here and count as zero.",
           "abyssal_one": "{{count}} abyssal module isn't priced. Its value depends on its rolls, and a killmail doesn't record them. It's left out of the loss.",
           "abyssal_other": "{{count}} abyssal modules aren't priced. Their value depends on their rolls, and a killmail doesn't record them. They're left out of the loss.",
           "zkb": "zKillboard valued it at {{value}} when it died."
@@ -19996,11 +20171,9 @@
         "minutesAgo": "{{time}} ago",
         "attackers_one": "{{count}} attacker",
         "attackers_other": "{{count}} attackers",
-        "attackersShown": "{{shown}} of {{total}} attackers",
         "attackersMore_one": "and {{count}} more",
         "attackersMore_other": "and {{count}} more",
         "finalBlow": "Final blow",
-        "killmail": "Killmail on zKillboard",
         "systemOnZkill": "System on zKillboard"
       }
     },
@@ -20181,11 +20354,26 @@
       "dismissAction": "Dismiss",
       "dismissHint": "Hide this. You can grant it later in Settings → Permissions.",
       "done": "Waypoints set. Your client plans the path between them with its own settings.",
+      "everyAction": "Set every waypoint",
+      "everyOptions": "More waypoint options",
+      "everyOptionsForLeg": "More waypoint options for leg {{n}}",
+      "everyItem": "Every waypoint",
+      "destinationItem": "Destination only",
+      "everyDone": "Every waypoint set, so your client follows this route.",
+      "everyPartSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so set every waypoint again at {{system}} for the next part.",
+      "noLocation": "No waypoints set: EVE did not say which system the character is in.",
+      "noRouteData": "No waypoints set: the route data did not load. Try again.",
+      "noRoute": "No waypoints set: your route rules find no route there from the character's system.",
       "partSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so press again at {{system}} for the next part.",
       "cutOff": {
         "jump": "Waypoints set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "hole": "Waypoints set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "bridge": "Waypoints set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings."
+      },
+      "everyCutOff": {
+        "jump": "Every waypoint set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}.",
+        "hole": "Every waypoint set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}.",
+        "bridge": "Every waypoint set to {{entrance}}. Take the bridge there, then set the rest from {{exit}}."
       },
       "nothing": {
         "jump": "No waypoints set: the trip leaves {{entrance}} by jump drive. Jump to {{exit}}, then set the rest from there.",
@@ -22944,35 +23132,21 @@
     }
   },
   "srpKillmail": {
-    "close": "Close",
     "file": "File claim",
     "covered": "Covered",
     "officerWillReview": "An officer will review your claim",
     "previewFailed": "Couldn't check this loss. You can still file it.",
     "openFailed": "Couldn't open this killmail. Close this and try again.",
-    "offDoctrine_one": "{{count}} module off doctrine. You can still file; an officer will see this.",
-    "offDoctrine_other": "{{count}} modules off doctrine. You can still file; an officer will see this.",
-    "offDoctrineMissing": "Your fit is missing doctrine modules. You can still file; an officer will see this.",
-    "checkedAgainst": "Fit checked against {{name}}",
-    "system": "System",
-    "lost": "Lost",
+    "claimed": "Payout",
+    "pays": "SRP pays",
+    "title": "Killmail · {{hull}}",
     "killmailValue": "Killmail value",
-    "hullFit": "Hull / fit",
-    "attackers": "Attackers",
-    "attackersFinalBlow": "{{count}} · final blow {{ship}}",
-    "fitFailed": "Couldn't load this fit",
-    "noFit": "Nothing was fitted",
-    "slot": {
-      "high": "High",
-      "medium": "Mid",
-      "low": "Low",
-      "rig": "Rig",
-      "subsystem": "Subsystem",
-      "drone": "Drones"
-    },
+    "hull": "Hull",
+    "fit": "Fit",
     "mark": {
       "doctrine": "Doctrine",
-      "off": "Off doctrine"
+      "off": "Off doctrine",
+      "offSome": "{{off}} of {{quantity}} off doctrine"
     },
     "openKillmail": "Open killmail",
     "appraisal": {
@@ -23111,9 +23285,11 @@
       "carets": "Carets and openers",
       "menusRows": "Menus and rows",
       "states": "States",
-      "starMap": "Star Map"
+      "starMap": "Star Map",
+      "ringShip": "Fitting Ring ship"
     },
     "rules": {
+      "markedLine": "A tinted line with words: this one had the outcome",
       "planIt": "Plan it on a Blueprint picker Invent row",
       "accentText": "Accent text: clickable (entity links)",
       "inlineLink": "Solid underline at rest: link inside a sentence",
@@ -23176,7 +23352,8 @@
       "starMapZoomStack": "Stacked + / − / Fit buttons, bottom right of the Star Map",
       "starMapSelection": "Bold links, named neighbours, everything else dimmed (Star Map selection)",
       "starMapClick": "Click on the Star Map canvas",
-      "starMapFollow": "Strip at the Star Map's top left, accent ring on a system: following a Character"
+      "starMapFollow": "Strip at the Star Map's top left, accent ring on a system: following a Character",
+      "ringShipWarp": "Double arrow with an accent tint at the foot of the 3D ship: the ship's parts are in their warp pose; corner arrows beside it expand the ship"
     },
     "notes": {
       "planIt": "Makes an Invention Plan for that decryptor that feeds this Build Plan and opens it; never picks the row. On a phone it sits in the row's card, where a tap elsewhere picks.",
@@ -23202,6 +23379,9 @@
       "cardChevron": "A table's leading caret is hidden on a card, since the card is the tap target; this chevron stands in for it. A card that cannot open has none. Tap the sample."
     },
     "samples": {
+      "markedLine": "Heavy Missile Launcher II x6",
+      "markedOutcome": "2 dropped",
+      "plainLine": "Ballistic Control System II x3",
       "planItRow": "Invent · Parity Decryptor · 2 copies × 4 runs",
       "altActionRow": "Jita IV - Moon 4",
       "altActionButton": "Set waypoint",
@@ -23351,8 +23531,7 @@
         "class-fixed": "Class price",
         "killmail-percent": "Killmail value × {{percent}}%",
         "appraisal-percent": "Jita appraisal × {{percent}}%",
-        "none": "No amount: officer types it",
-        "suggested": "Suggested {{isk}} ISK ({{basis}})"
+        "none": "No amount: officer types it"
       },
       "amountChanged": "changed by {{name}}",
       "amountTyped": "typed by {{name}}",
@@ -23597,7 +23776,10 @@
           "pay-fixed": "Pay: fixed ISK",
           "pay-percent": "Pay: corp percent",
           "not-covered": "Not covered",
-          "officer-decides": "Officer decides"
+          "officer-decides": "Officer decides",
+          "pay-percent_fleet": "Pay: percent",
+          "officer-decides_fleet": "I decide",
+          "not-covered_fleet": "Not covered"
         },
         "percentKillmail": "{{pct}}% of killmail value",
         "percentAppraisal": "{{pct}}% of Jita Appraisal",
@@ -23605,7 +23787,11 @@
         "followsPercent": "Follows percent: {{note}}",
         "followsClass": "Follows {{name}}",
         "officerTypes": "Officer types it",
-        "notCoveredNote": "Pilots cannot file it"
+        "officerTypes_fleet": "You type the amount",
+        "percentNeeded_fleet": "Set a percent, here or above",
+        "percentFor": "Percent for {{name}}",
+        "notCoveredNote": "Pilots cannot file it",
+        "notCoveredNote_fleet": "The rules pay nothing for it"
       },
       "doctrines": {
         "title": "Doctrine Fits",
@@ -23713,6 +23899,7 @@
         "basis": "Priced by",
         "computedAmount": "Worked-out amount (ISK)",
         "suggested": "Suggested (ISK)",
+        "fleetOp": "Fleet op",
         "fleetOrFc": "Fleet or FC",
         "note": "Note",
         "refiled": "Times refiled",
@@ -24947,6 +25134,808 @@
       "label": "Watch this page's video",
       "menuLabel": "Watch this page's videos",
       "menuTooltip": "Videos for this page"
+    }
+  },
+  "fleets": {
+    "settings": {
+      "payoutDefaults": "Payout defaults",
+      "rule": "Split rule",
+      "hub": "Loot pricing hub",
+      "marketHub": "My market hub"
+    },
+    "reimbursement": {
+      "title": "Loss reimbursement",
+      "sets": "Reimbursement rule sets",
+      "noSets": "No rule sets yet. A rule set says how much of a lost ship you pay back on a Community or public-link op.",
+      "none": "No reimbursement",
+      "keep": "{{name}} (as set on this op)",
+      "upTo": "up to {{isk}} ISK",
+      "editShort": "Edit",
+      "editNamed": "Edit {{name}}",
+      "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "Ops that already use it keep their copy of the terms.",
+      "corpNote": "Corporation ops use corp SRP.",
+      "corpLink": "Open corp SRP",
+      "noClaims": "No loss claims.",
+      "claims": "Loss claims",
+      "terms": {
+        "pays": "Pays",
+        "ofLoss": "{{pct}}% of the loss",
+        "max": "Most per claim",
+        "isk": "{{isk}} ISK",
+        "window": "Claim within",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "notCovered": "Not covered",
+        "ofAppraisal": "{{pct}}% of Jita Appraisal",
+        "either": "{{loss}}, or {{appraisal}} with no loss value",
+        "decided": "Decided per claim",
+        "doctrine": "Doctrine fits",
+        "doctrineOnly": "Only these are paid"
+      },
+      "set": {
+        "new": "New rule set",
+        "edit": "Edit rule set",
+        "save": "Save rule set",
+        "name": "Name",
+        "max": "Most per claim (optional)",
+        "window": "Claim window, in days",
+        "windowNote": "1 to {{max}} days after the loss.",
+        "overrides": "Different rules for a hull or hull class (optional)",
+        "blocked": {
+          "name": "Give the rule set a name.",
+          "percent": "Enter percents from 1 to 100, and one for any rule that pays a percent.",
+          "max": "The most per claim is not an ISK amount.",
+          "window": "The claim window is 1 to 30 days.",
+          "override": "Finish the hull rules.",
+          "doctrine": "Enter a matching fit percent from 1 to 100.",
+          "tooMany": "Too many hull rules."
+        },
+        "doctrine": "Op's doctrine fits",
+        "doctrineNote": "A claim matches when the lost ship has exactly the modules and rigs of one of the op's fits.",
+        "doctrineChoice": {
+          "any": "Pay any fit",
+          "only": "Pay only a matching fit",
+          "percent": "Pay a matching fit differently"
+        },
+        "doctrinePct": "Matching fit percent",
+        "doctrinePctNote": "Replaces the percents above for a matching fit. Hull rules still win."
+      },
+      "claim": {
+        "pilot": "Pilot",
+        "link": "Killmail link",
+        "file": "Claim loss",
+        "noValue": "No loss value",
+        "lost": "{{isk}} ISK lost",
+        "suggested": "Rules suggest {{isk}} ISK",
+        "suggestedCapped": "Rules suggest {{isk}} ISK, the most per claim",
+        "notCovered": "The rules do not cover this hull",
+        "enterAmount": "Enter an amount",
+        "amountFor": "Amount for {{name}}",
+        "approve": "Approve",
+        "approveNamed": "Approve the claim of {{name}}",
+        "reject": "Reject",
+        "rejectNamed": "Reject the claim of {{name}}",
+        "rejectTitle": "Reject the claim of {{name}}",
+        "reason": "Reason, shown to the pilot",
+        "because": "Reason: {{reason}}",
+        "saveAmount": "Save amount",
+        "linkNote_one": "The zKillboard or ESI link to your own loss during this op, within {{count}} day.",
+        "linkNote_other": "The zKillboard or ESI link to your own loss during this op, within {{count}} days.",
+        "add": "Add claim",
+        "addNote": "A zKillboard or ESI link to any pilot's loss, even one tracking missed.",
+        "openKillmail": "Open {{ship}} killmail, lost by {{name}}",
+        "appraisal": "Jita Appraisal",
+        "yourCall": "Your call on this hull",
+        "yourCallHint": "Your call on this hull. By percent: {{isk}} ISK",
+        "offDoctrine": "Not a doctrine fit, so the rules do not cover it",
+        "checkingFit": "Checking the fit",
+        "fitUnchecked": "Couldn't check the fit. Enter an amount",
+        "markPaid": "Mark paid",
+        "markPaidNamed": "Mark the claim of {{name}} paid",
+        "undoPaid": "Undo paid",
+        "undoPaidNamed": "Undo paid for {{name}}",
+        "edit": "Edit",
+        "editNamed": "Edit the claim of {{name}}",
+        "killmail": "{{ship}} killmail"
+      },
+      "state": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "paid": "Paid"
+      },
+      "flag": {
+        "not-seen": "Not seen on the op",
+        "other-hull": "Flew a different hull",
+        "outside-window": "Outside the claim window",
+        "outside-op": "Lost outside the op's time",
+        "not-tracked": "Op was not tracked",
+        "tracking-gap": "Lost during a tracking gap"
+      },
+      "error": {
+        "bad-killmail-link": "Paste a zKillboard or ESI killmail link.",
+        "killmail-not-found": "EVE has no such killmail.",
+        "hash-unavailable": "Couldn't look up that killmail. Paste its ESI link, or try again shortly.",
+        "not-your-loss": "You can only claim your own losses.",
+        "not-on-op": "Tracking did not see this pilot on the op.",
+        "already-claimed": "That loss is already claimed.",
+        "too-many-claims": "This op takes no more claims.",
+        "rate-limited": "Too many lookups. Wait a minute and try again.",
+        "no-reimbursement": "This op reimburses no losses.",
+        "not-run": "This op has not started yet.",
+        "no-op": "This op is no longer on the server, so it takes no new claims.",
+        "failed": "Couldn't send the claim. Try again when you are online.",
+        "decide": "Couldn't save that. Try again when you are online.",
+        "outside-op": "That loss was not during this op.",
+        "outside-window": "The claim window for that loss has closed.",
+        "no-pilot": "That killmail has no pilot to pay.",
+        "not-yours": "Only the op's creator can add a claim."
+      },
+      "addedByYou": "Added by you",
+      "addedByOrganiser": "Added by the organiser",
+      "notSeen": "Only pilots tracking saw on this op can claim a loss, and none of yours were.",
+      "windowClosed_one": "Claims closed {{count}} day after the op ended.",
+      "windowClosed_other": "Claims closed {{count}} days after the op ended.",
+      "chooseFirst": "This op reimburses no losses. Pick a rule set to add claims.",
+      "useSet": "Use on this op"
+    },
+    "op": {
+      "title": "Fleet op",
+      "back": "‹ Fleets",
+      "missing": "Fleet op not found",
+      "missingHint": "It may have been deleted, or it is on another device.",
+      "unnamedPilot": "Unnamed pilot",
+      "save": "Save",
+      "cancel": "Cancel",
+      "state": {
+        "planned": "Planned",
+        "live": "Live",
+        "done": "Done"
+      },
+      "role": {
+        "dps": "DPS",
+        "logistics": "Logistics",
+        "boosts": "Boosts",
+        "tackle": "Tackle",
+        "scout": "Scout",
+        "miner": "Miner",
+        "hauler": "Hauler",
+        "defence": "Defence"
+      },
+      "type": {
+        "combat": "Combat",
+        "mining": "Mining",
+        "hauling": "Hauling",
+        "other": "Other"
+      },
+      "tabs": {
+        "label": "Fleet op views",
+        "overview": "Overview",
+        "signUps": "Sign-ups ({{count}})",
+        "signUpsWaiting": "Sign-ups ({{count}}) · {{waiting}} waiting",
+        "roster": "Pilots ({{count}})",
+        "attendance": "Attendance",
+        "summary": "Summary",
+        "signUpsShort": "Sign-ups"
+      },
+      "notice": {
+        "tracked": "Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.",
+        "recorded": "Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk."
+      },
+      "refused": {
+        "publish": "The server refused to share this op. Only this device has your latest changes.",
+        "invalid": "The server refused to share this op because a field is not accepted, such as one that is too long. Edit the op to try again.",
+        "tooManyOps": "This op is not shared: you have too many open ops. Delete or end some.",
+        "notInAudience": "This op is not shared: you are not in its audience.",
+        "attendance": "The server refused the attendance for this op. Only this device has all of it."
+      },
+      "actions": {
+        "end": "End op",
+        "edit": "Edit",
+        "duplicate": "Duplicate",
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied",
+        "widen": "Share with a corp or Community",
+        "delete": "Delete op"
+      },
+      "confirm": {
+        "keep": "Keep op",
+        "endTitle": "End this op?",
+        "endBody": "Tracking stops. Sign-ups and the waitlist are kept with the op.",
+        "deleteTitle": "Delete this op?",
+        "deleteBody": "Its sign-ups and attendance are deleted from this device. This can't be undone.",
+        "deletePayouts": "Its payout split and paid marks are deleted with it.",
+        "deleteShared": "It is also deleted from the server, so signed-up pilots and everyone else it was shared with lose the op."
+      },
+      "widen": {
+        "title": "Share this op",
+        "confirm": "Share op",
+        "none": "You are not in a corp or Community to share with.",
+        "warning": {
+          "corp": "Officers of {{name}} will see this op, including its sign-ups and attendance. This can't be undone.",
+          "community": "Admins of {{name}} will see this op, including its sign-ups and attendance. This can't be undone."
+        }
+      },
+      "tracking": {
+        "start": "Start tracking",
+        "stop": "Stop tracking",
+        "resume": "Resume tracking",
+        "reopen": "Reopen op",
+        "label": {
+          "running": "Tracking",
+          "paused": "Tracking paused",
+          "fleet-gone": "Tracking paused",
+          "stopped": "Tracking stopped",
+          "by-other": "Live",
+          "live": "Live",
+          "boss-changed": "Tracking paused",
+          "not-boss": "Not fleet boss",
+          "unreachable": "EVE unreachable",
+          "no-access": "No access",
+          "off": "Not tracking"
+        },
+        "detail": {
+          "running": "Keep this tab open. Reads can slow or stop while it is hidden.",
+          "by-other": "{{boss}} is tracking this fleet.",
+          "live": "The fleet is live. {{boss}} is fleet boss and records attendance.",
+          "waitingBoss": "{{boss}} records attendance as fleet boss.",
+          "fleet-gone": "EVE did not find your fleet. The op ends if the next reads do not find it either.",
+          "stopped": "Attendance up to {{time}} is recorded. Nothing more is recorded until you resume.",
+          "offLive": "Nothing is recorded until you resume.",
+          "paused": "No reads since {{time}}. Attendance has a gap from then.",
+          "noReads": "No reads yet.",
+          "boss-changed": "Fleet boss changed. The new boss has to start tracking to carry on.",
+          "not-boss": "Only the fleet boss can read the fleet. {{boss}} is not boss in game.",
+          "unreachable": "The last read failed. It is tried again every minute.",
+          "no-access": "EVE refused the read. Grant the fleet Permission, then resume.",
+          "off": "Attendance is recorded once you start."
+        }
+      },
+      "briefing": "Briefing",
+      "details": {
+        "title": "Details",
+        "starts": "Starts",
+        "formUp": "Form up",
+        "type": "Type",
+        "runByBoss": "Run by (fleet boss)",
+        "runBy": "Run by",
+        "boss": "Fleet boss",
+        "audience": "Who can see it",
+        "pilotLimit": "Pilot limit",
+        "calendar": "In-game calendar",
+        "openCalendar": "Open Calendar"
+      },
+      "ships": {
+        "title": "Doctrine ships",
+        "search": "Ship, fit name or role",
+        "wanted": "{{count}} wanted",
+        "viewFit": "View fit"
+      },
+      "roles": {
+        "title": "Roles",
+        "of": "{{have}} of {{wanted}}",
+        "filled": "{{role}} filled"
+      },
+      "you": {
+        "title": "You",
+        "boss": "You are fleet boss.",
+        "signedUp": {
+          "coming": "Signed up as {{role}} in a <ship>{{ship}}</ship>.",
+          "maybe": "Signed up as maybe: {{role}} in a <ship>{{ship}}</ship>."
+        },
+        "notSignedUp": "You have not signed up.",
+        "onWaitlist": "You are on the waitlist.",
+        "waitlistPosition": "You are #{{position}} of {{total}} on the waitlist.",
+        "full": "This op is full ({{limit}} pilots). A new sign-up joins the waitlist.",
+        "fullNoWaitlist": "This op is full ({{limit}} pilots).",
+        "fullTitle": "This op is full",
+        "signUpAnyway": "Sign up anyway",
+        "flew": "You were in this fleet for {{length}}.",
+        "notSeen": "You were not seen in this fleet.",
+        "signUp": "Sign up",
+        "changeSignUp": "Change sign-up",
+        "withdraw": "Withdraw sign-up",
+        "xUp": "x-up for an invite",
+        "changeXUp": "Change x-up",
+        "leaveWaitlist": "Leave waitlist"
+      }
+    },
+    "stats": {
+      "title": "Fleet stats",
+      "back": "‹ Fleets",
+      "whose": "Whose ops",
+      "scope": {
+        "mine": "Mine",
+        "corp": "Corp",
+        "alliance": "Alliance",
+        "community": "Community"
+      },
+      "opsRun": "Ops run",
+      "last30": "last 30 days",
+      "pilotsSeen": "Pilots seen",
+      "averageFleet": "Average fleet",
+      "goneQuiet": "Gone quiet",
+      "goneQuietMeta": "Seen in the last 90 days, not in the last 30",
+      "regulars": "Regulars",
+      "fcs": "FCs",
+      "column": {
+        "pilot": "Pilot",
+        "ops30": "Ops, 30 days",
+        "ops90": "Ops, 90 days",
+        "time30": "Time, 30 days",
+        "showRate": "Show rate",
+        "lastSeen": "Last seen",
+        "actions": "Actions",
+        "fc": "FC",
+        "opsRun": "Ops run",
+        "avgPilots": "Avg pilots",
+        "avgLength": "Avg length"
+      },
+      "today": "today",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "noSignUps": "No sign-ups",
+      "percent": "{{value}}%",
+      "showRateSuffix": "show rate",
+      "opsSuffix_one": "op",
+      "opsSuffix_other": "ops",
+      "in30": "in 30 days",
+      "seenPrefix": "seen",
+      "opsIn90_one": "op in 90 days",
+      "opsIn90_other": "ops in 90 days",
+      "pilotsOnAverage_one": "pilot on average",
+      "pilotsOnAverage_other": "pilots on average",
+      "long": "long",
+      "archive": "Archive",
+      "restore": "Restore {{count}} archived",
+      "empty": "No finished ops yet",
+      "emptyHint": "Stats appear once a tracked op has ended.",
+      "fcsMeta": "Last 90 days"
+    },
+    "payouts": {
+      "title": "Fleet payouts",
+      "column": {
+        "payout": "Payout",
+        "op": "Fleet op",
+        "amount": "Amount",
+        "status": "Status"
+      },
+      "noOp": "No op",
+      "toSplit": "{{isk}} ISK to split",
+      "yourShare": "Your share {{isk}} ISK",
+      "fromOp": "From fleet op",
+      "remove": "Remove payout",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "The split and its paid marks are deleted from this device.",
+      "empty": "No fleet payouts",
+      "emptyHint": "Split loot from a finished op, and it shows here.",
+      "split": {
+        "title": "Split payout",
+        "defaultName": "{{name}} loot",
+        "loot": "Loot value (ISK)",
+        "lootAs": "Enter the loot as",
+        "sourceIsk": "ISK amount",
+        "sourceItems": "Item list",
+        "summary": "{{name}} · {{count}} pilots · {{pct}}% held back ({{isk}} ISK)",
+        "shares": "Shares",
+        "minutes": "{{count}} min",
+        "change": "Change split or pilots",
+        "byMinutes": "By minutes",
+        "create": "Create payout",
+        "noPilots": "No pilots were seen in this op."
+      },
+      "actionsFor": "More actions for {{name}}",
+      "copied": "Copied"
+    },
+    "list": {
+      "new": "New fleet op",
+      "newShort": "New",
+      "payouts": "Payouts",
+      "stats": "Fleet stats",
+      "tabsLabel": "Fleet ops by time",
+      "tab": {
+        "upcoming": "Upcoming",
+        "live": "Live",
+        "past": "Past"
+      },
+      "filter": {
+        "private": "Private",
+        "community": "Community",
+        "corp": "Corp",
+        "alliance": "Alliance",
+        "link": "Public link"
+      },
+      "column": {
+        "op": "Fleet op",
+        "starts": "Starts",
+        "audience": "Audience",
+        "runBy": "Run by",
+        "doctrine": "Doctrine",
+        "waiting": "Waiting"
+      },
+      "count": {
+        "upcoming": "Signed up",
+        "live": "In fleet",
+        "past": "Attended"
+      },
+      "countAfter": {
+        "upcoming": "signed up",
+        "live": "in fleet",
+        "past": "attended",
+        "waiting": "waiting"
+      },
+      "anyShip": "Any ship",
+      "fitsMore": "{{name}} +{{number}}",
+      "eveTime": "{{time}} EVE",
+      "localTime": "{{time}} local",
+      "bothTimes": "{{first}} ({{second}})",
+      "tableLabel": "Fleet ops",
+      "empty": "No fleet ops yet",
+      "emptyHint": "Plan one for yourself, your corp, your alliance, a Community or anyone with a link. Ops shared with you show up here too.",
+      "nothingMatches": "Nothing matches this audience",
+      "clearFilter": "Clear filter",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "copyLink": "Copy link",
+      "splitPayout": "Split payout",
+      "trackMine": "Track my fleet"
+    },
+    "dialog": {
+      "newTitle": "New fleet op",
+      "editTitle": "Edit fleet op",
+      "create": "Create op",
+      "save": "Save",
+      "saveFailed": "That could not be saved. Try again.",
+      "name": "Name",
+      "namePlaceholder": "Saturday roam",
+      "type": "Type",
+      "roles": "Roles: {{roles}}",
+      "starts": "Starts ({{zone}})",
+      "yourTime": "your time",
+      "eveTime": "EVE time",
+      "useZone": "Use {{zone}}",
+      "otherZone": "{{time}} {{zone}}",
+      "linkEvent": "Link an in-game calendar event",
+      "event": "In-game calendar event",
+      "eventNote": "The game does not let apps create events. Make it in EVE, then pick it here.",
+      "notLinked": "Not linked",
+      "linkedEvent": "Linked event",
+      "formUp": "Form up",
+      "formUpPlaceholder": "System",
+      "briefing": "Briefing",
+      "shipsAllowed": "Ships allowed, {{count}} ticked (none means any ship)",
+      "roleOf": "{{ship}} role",
+      "wantedOf": "{{ship}} wanted",
+      "wanted": "Wanted",
+      "pickRole": "Pick a role",
+      "roleGone": "Was {{role}}. {{type}} ops have no such role. Pick another.",
+      "startPast": "That is more than 24 hours ago. Pick a later time.",
+      "blocked": {
+        "name": "Enter a name.",
+        "past": "Start can be at most 24 hours ago.",
+        "role": "Pick a role for every ticked ship.",
+        "limit": "Fix the pilot limit.",
+        "pilot": "Log in a Character first."
+      },
+      "sharesFit": "This shares your ship and fit with people who can see this op.",
+      "sharesFitAndSkills": "This shares your ship and fit with people who can see this op, and your skill check with those who run it.",
+      "addCorpFit": "Add from corp doctrine",
+      "addSavedFit": "Add my fitting",
+      "pasteFit": "Paste a fit",
+      "addPasted": "Add fit",
+      "whoCanSee": "Who can see it",
+      "audience": {
+        "private": "Private",
+        "community": "A Community",
+        "corp": "My corp",
+        "alliance": "My alliance",
+        "link": "Anyone with the link"
+      },
+      "audienceHint": {
+        "private": "Only you can see this op.",
+        "community": "Members of the Community you pick.",
+        "named": "Anyone in {{name}}.",
+        "link": "No login needed to read it."
+      },
+      "audienceFixed": "A shared corp or Community op keeps its audience.",
+      "community": "Community",
+      "takeSignUps": "Take sign-ups",
+      "takeSignUpsHint": "Before the op: who plans to come.",
+      "waitlist": "Open a waitlist",
+      "waitlistHint": "While the op is live: pilots x-up for an invite.",
+      "limit": "Pilot limit",
+      "limitNote": "1 to {{max}}. Sign-ups past this join the waitlist.",
+      "trackTitle": "Start tracking",
+      "startTracking": "Start tracking",
+      "unplanned": "No op is planned, so this starts a Private one. Only you can see it.",
+      "unplannedName": "Unplanned fleet",
+      "trackHint": "Keep the app open. Attendance can have gaps while the window is hidden or the computer sleeps.",
+      "readHint": "Tracking and the waitlist need to see who is in your fleet. We read it only while you are tracking.",
+      "signUpTitle": "Sign up: {{name}}",
+      "xUpTitle": "x-up: {{name}}",
+      "signUp": "Sign up",
+      "joinWaitlist": "Join waitlist",
+      "pilot": "Pilot",
+      "areYouComing": "Are you coming?",
+      "coming": "Coming",
+      "maybe": "Maybe",
+      "role": "Role",
+      "shareSkills": "Share my skill check with the FC",
+      "shareSkillsHint": "Whether you can fly it (skills and implants), what is missing, and which doctrine ships you can fly.",
+      "trackedNotice": "Attendance is tracked for every pilot in the fleet.",
+      "refused": {
+        "fleet-gone": "{{name}} is not in a fleet. Form the fleet in game, then start tracking.",
+        "not-boss": "{{name}} is not the fleet boss. Only the boss can read the fleet.",
+        "no-access": "EVE refused the read. Grant the fleet Permission, then try again.",
+        "unreachable": "EVE did not answer. Try again in a minute."
+      }
+    },
+    "signups": {
+      "title": "Sign-ups",
+      "search": "Search pilots",
+      "pilot": "Pilot",
+      "role": "Role",
+      "anyRole": "Any role",
+      "ship": "Ship",
+      "inFleet": "In fleet",
+      "notYet": "Not yet",
+      "left": "Left {{time}}",
+      "waitlisted": "Waitlist #{{position}}",
+      "overLimit": "Over limit",
+      "fitCheck": "Fit check",
+      "answer": "Answer",
+      "answers": {
+        "coming": "Coming",
+        "maybe": "Maybe"
+      },
+      "signedUpAt": "Signed up",
+      "skillsNotShared": "Skills not shared",
+      "canFlyNow": "Can fly: {{fits}}",
+      "empty": "No sign-ups yet",
+      "off": "Sign-ups are off for this op.",
+      "meta": {
+        "planned_one": "{{count}} pilot",
+        "planned_other": "{{count}} pilots",
+        "inFleet_one": "{{count}} pilot, {{present}} in fleet",
+        "inFleet_other": "{{count}} pilots, {{present}} in fleet"
+      },
+      "menu": {
+        "viewFit": "View fit",
+        "publicChecks": "Public checks",
+        "standingNote": "Standing and note…",
+        "changeRole": "Change role",
+        "copyName": "Copy name",
+        "remove": "Remove sign-up"
+      },
+      "dialog": {
+        "checks": "Public checks for {{name}}",
+        "note": "Standing and note for {{name}}"
+      },
+      "note": {
+        "standing": "Your contacts give this pilot {{value}}.",
+        "noStanding": "No standing in your contacts.",
+        "label": "Your note",
+        "hint": "The note stays on this device. Nobody else sees it."
+      },
+      "checks": {
+        "unknown": "Unknown",
+        "newCorp": "New to their corp",
+        "killedOurs": "Killed our pilots",
+        "corporation": "Corporation",
+        "inItFor": "In it for",
+        "before": "Before that",
+        "corpsInSixMonths_one": "{{count}} corp in 6 months",
+        "corpsInSixMonths_other": "{{count}} corps in 6 months",
+        "kills": "Kills, 90 days",
+        "losses": "Losses, 90 days",
+        "ourLosses": "Killed our pilots",
+        "watchlist": "Corp watchlist",
+        "standing": {
+          "personal": "Your standing",
+          "corporation": "Corp standing",
+          "alliance": "Alliance standing"
+        },
+        "note": "Public data, your own contacts and what your corp keeps. The pilot is not asked for anything.",
+        "requestReview": "Request review"
+      }
+    },
+    "waitlist": {
+      "title": "Waitlist",
+      "waiting": "Waiting",
+      "actions": "Actions",
+      "meta_one": "{{count}} waiting, longest {{longest}}",
+      "meta_other": "{{count}} waiting, longest {{longest}}",
+      "inviteHint": "To invite a pilot, copy their name and paste it into the invite box of your fleet window.",
+      "moveToTop": "Move to top",
+      "remove": "Remove from waitlist"
+    },
+    "attendance": {
+      "title": "Attendance",
+      "titleLive": "In fleet now",
+      "titleLast": "In fleet at last read",
+      "metaLast_one": "{{count}} pilot at {{time}}, {{seen}} seen",
+      "metaLast_other": "{{count}} pilots at {{time}}, {{seen}} seen",
+      "system": "System",
+      "lastSystem": "Last system",
+      "time": "Time",
+      "range": "{{from}} to {{to}}",
+      "inFleetTimes": "In fleet {{times}}",
+      "gapTimes": "Not tracked {{times}}",
+      "gapNote": "No reads {{times}}. Nobody is counted for that time, and it does not mean they left.",
+      "doctrine": "Doctrine",
+      "notListed": "Not listed",
+      "noSignUp": "No sign-up",
+      "kept": "Saved on this device until {{date}}.",
+      "empty": "Nobody seen yet",
+      "emptyHint": "Pilots appear once your fleet has been read.",
+      "metaLive_one": "{{count}} pilot in fleet, {{seen}} seen",
+      "metaLive_other": "{{count}} pilots in fleet, {{seen}} seen",
+      "metaMember_one": "{{count}} pilot, everyone in this fleet can see the list",
+      "metaMember_other": "{{count}} pilots, everyone in this fleet can see the list"
+    },
+    "roster": {
+      "title": "Pilots",
+      "signedUp": "Signed up",
+      "flew": "Flew",
+      "left": "Left",
+      "outcome": "Outcome",
+      "outcomes": {
+        "attended": "Attended",
+        "walk-in": "Walk-in",
+        "no-show": "No show",
+        "not-invited": "Not invited",
+        "maybe": "Maybe, did not come"
+      },
+      "meta_one": "{{count}} pilot listed, {{flew}} flew, over {{length}}",
+      "meta_other": "{{count}} pilots listed, {{flew}} flew, over {{length}}",
+      "empty": "Nobody to list",
+      "emptyHint": "No sign-ups, waitlist or attendance for this op."
+    },
+    "summary": {
+      "pilots": "Flew",
+      "turnedOut": "Turned out",
+      "ofSignedUp": "of {{count}} signed up",
+      "walkIns": "Walk-ins",
+      "noSignUp": "no sign-up",
+      "length": "Length",
+      "minutes": "Minutes",
+      "split": "Split payout",
+      "srp": "SRP claims",
+      "openSrp": "Open your SRP claims",
+      "copy": "Copy report",
+      "copied": "Report copied",
+      "download": "Download",
+      "hulls": "Hulls against doctrine",
+      "csv": {
+        "joined": "Joined (EVE)",
+        "left": "Left (EVE)"
+      },
+      "noShows": "No shows",
+      "notInvited": "Waitlisted, not invited",
+      "signedShip": "Signed-up ship",
+      "flownShip": "Ship flown",
+      "report": {
+        "noShows": "No shows: {{count}}",
+        "notInvited": "Not invited: {{count}}",
+        "outcomeLine": "{{pilot}}, {{outcome}}",
+        "walkInLine": "{{pilot}}, {{ship}}, {{time}}, walk-in",
+        "pilots": "Pilots: {{count}}",
+        "turnedOut": "Turned out: {{seen}} of {{signed}} signed up",
+        "walkIns": "Walk-ins: {{count}}",
+        "length": "Length: {{length}}",
+        "line": "{{pilot}}, {{ship}}, {{time}}"
+      },
+      "noPayouts": "Not split yet.",
+      "srpSuggests": "Rules suggest"
+    },
+    "fit": {
+      "full": "Full doctrine",
+      "partial": "Partial doctrine",
+      "none": "Not doctrine",
+      "markLabel": "{{ship}}: {{mark}}",
+      "fullDetail": "Every module and rig matches.",
+      "noneDetail": "This op has no doctrine fit for this ship.",
+      "missing": "Missing",
+      "extra": "Extra",
+      "counted": "{{name}} x{{number}}",
+      "canFly": "Can fly",
+      "short_one": "{{count}} skill short",
+      "short_other": "{{count}} skills short",
+      "toTrain": "Skills to train",
+      "skillLevel": "{{name}} {{level}}",
+      "planName": "Fleet skills",
+      "addToPlan": "Add to skill plan",
+      "youAreMissing": "You are missing: {{skills}}",
+      "openInFittings": "Open in Fittings",
+      "shipYouBring": "The ship you will bring",
+      "sourceDoctrine": "Doctrine fit",
+      "sourceSaved": "My fittings",
+      "sourcePaste": "Paste",
+      "search": "Search fits",
+      "searchPlaceholder": "Ship, fit name or role",
+      "fitting": "Fitting",
+      "pickFitting": "Pick a fitting",
+      "searchSaved": "Search fittings",
+      "noMatch": "No fitting matches",
+      "noSaved": "This Character has no saved fittings.",
+      "fitText": "Fit text",
+      "fitTextNote": "Copy it from the in-game fitting window.",
+      "unreadable": "That fit could not be read.",
+      "skillsUnknown": "Skills unknown"
+    },
+    "share": {
+      "runBy": "A fleet op run by {{name}}.",
+      "signUp": "Sign up",
+      "logIn": "Log in with EVE at the top to sign up or join the waitlist.",
+      "privacy": "Signing up shares your character name, corp, the role and ship you pick, its fit and, if you leave the box ticked, your skill check.",
+      "fits": "Doctrine ships",
+      "done": "This op is over.",
+      "missing": "Fleet op not available",
+      "missingHint": "This link does not open a public fleet op on this device."
+    },
+    "common": {},
+    "shell": {},
+    "integrations": {
+      "state": {
+        "live": "Live",
+        "planned": "Planned",
+        "done": "Done"
+      },
+      "audiencePrivate": "Private",
+      "audienceLink": "Anyone with the link",
+      "opsGroup": "Fleet ops",
+      "opKeywords": "fleet op",
+      "newOp": "New fleet op",
+      "startTracking": "Start tracking my fleet",
+      "startTrackingDetail": "Reads the fleet {{name}} is boss of",
+      "kind": "Fleet op",
+      "liveNow": "Live now",
+      "inGameEvent": "In-game event",
+      "eventHeading": "Fleet op",
+      "makeFromEvent": "Make a fleet op from this event",
+      "linkToOp": "Link to a fleet op",
+      "linkPick": "Fleet op to link",
+      "link": "Link",
+      "openOp": "Open {{name}}",
+      "community": {
+        "columns": {
+          "op": "Op",
+          "starts": "Starts",
+          "creator": "Creator",
+          "state": "State",
+          "pilots": "Pilots"
+        },
+        "newOp": "New op",
+        "empty": "No fleet ops yet",
+        "emptyHint": "Ops shared with this Community show here.",
+        "allPayouts": "All payouts",
+        "attended": "{{count}} attended",
+        "signedUp": "{{count}} signed up"
+      },
+      "srp": {
+        "fleetOp": "Fleet op",
+        "untracked": "Not on a tracked op",
+        "untrackedNote": "You can still file. Your officer sees that no tracked op matches.",
+        "pickedNote": "Your officer sees this op on the claim.",
+        "onOp": "In fleet {{from}} to {{to}} · {{hull}}",
+        "noneAt": "No tracked op has this pilot in fleet at {{when}}.",
+        "flag": {
+          "not-seen": "Not seen in {{op}} at loss time",
+          "other-hull": "Flew another hull in {{op}}"
+        }
+      },
+      "noteTitle": "Standing and note: {{name}}",
+      "noteColumn": "Note",
+      "deleteTitle": "Your fleet ops",
+      "deleteBody": "Deletes the ops you ran for yourself, your alliance or a public link.",
+      "watchlist": {
+        "title": "Watchlist",
+        "hint": "One list for your corp. Vetting and fleet public checks both read it.",
+        "placeholder": "Pilot, corp or alliance"
+      }
     }
   }
 }

@@ -5,6 +5,7 @@ import { ensureSignedIn } from '@/sync/syncAuth';
 import { uidForCharacter } from '@/sync/uid';
 import { communityBackendOverride } from './backendOverride';
 import { callCommunity } from './communityStore';
+import { noteFleetPayouts } from '@/features/fleets/fleetPayoutsSeen';
 import { underFirebaseSession } from './pledgeWrites';
 
 function readPayout(id: string, d: Record<string, unknown>): FleetPayout | null {
@@ -50,7 +51,10 @@ export async function loadFleetPayouts(
   communityId: string
 ): Promise<FleetPayout[]> {
   const override = communityBackendOverride();
-  const readAll = (list: FleetPayout[]) => [...list].sort((a, b) => b.createdAt - a.createdAt);
+  const readAll = async (list: FleetPayout[]) => {
+    if (list.length > 0) await noteFleetPayouts();
+    return [...list].sort((a, b) => b.createdAt - a.createdAt);
+  };
   if (override?.loadFleetPayouts) return readAll(override.loadFleetPayouts(communityId));
   const snap = await underFirebaseSession(async () => {
     await ensureSignedIn(characterId);
@@ -131,16 +135,17 @@ export async function loadMyFleetShare(
   );
 }
 
-export function createFleetPayout(
+export async function createFleetPayout(
   characterId: number,
   communityId: string,
   draft: FleetPayoutDraft
 ) {
-  return callCommunity<FleetPayoutDraft & { communityId: string }, { payoutId: string }>(
-    characterId,
-    'createCommunityFleetPayoutCallable',
-    { communityId, ...draft }
-  );
+  const created = await callCommunity<
+    FleetPayoutDraft & { communityId: string },
+    { payoutId: string }
+  >(characterId, 'createCommunityFleetPayoutCallable', { communityId, ...draft });
+  await noteFleetPayouts();
+  return created;
 }
 
 export async function setFleetShareDone(

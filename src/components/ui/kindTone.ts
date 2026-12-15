@@ -15,6 +15,7 @@ export const KIND_FILL: Record<CharacterBoardItemKind, string> = {
   skyhookRaid: 'bg-kind-skyhook-raid',
   contractExpiry: 'bg-kind-contract-expiry',
   orderExpiry: 'bg-kind-order-expiry',
+  fleetOp: 'bg-accent',
 };
 
 export const KIND_TEXT: Record<CharacterBoardItemKind, string> = {
@@ -32,6 +33,7 @@ export const KIND_TEXT: Record<CharacterBoardItemKind, string> = {
   skyhookRaid: 'text-kind-skyhook-raid',
   contractExpiry: 'text-kind-contract-expiry',
   orderExpiry: 'text-kind-order-expiry',
+  fleetOp: 'text-accent',
 };
 
 export function kindSegmentClassName(kind: CharacterBoardItemKind): string {

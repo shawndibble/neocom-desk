@@ -60,6 +60,7 @@ export interface OrderDetail {
   loadStructure: (characterId: number, locationId: number) => void;
   retryStructure: (characterId: number, locationId: number) => void;
   checkDeeper: (rows: readonly OpenOrderRow[]) => void;
+  dropRegionBooks: () => void;
 }
 
 export function useOrderDetail(): OrderDetail {
@@ -105,6 +106,7 @@ export function useOrderDetail(): OrderDetail {
   );
 
   const loadRegionBook = regionBooks.load;
+  const dropRegionBooks = regionBooks.clear;
   const loadStructureBook = structureBooks.load;
   const resetStructureBook = structureBooks.reset;
   const loadHistory = history.load;
@@ -129,6 +131,7 @@ export function useOrderDetail(): OrderDetail {
     };
 
     return {
+      dropRegionBooks,
       loadOnOpen: (row) => {
         void loadRegion(row.regionId, row.typeId);
         void loadHistory(itemKey(row.regionId, row.typeId), () =>
@@ -167,6 +170,7 @@ export function useOrderDetail(): OrderDetail {
   }, [
     loaders,
     loadRegionBook,
+    dropRegionBooks,
     loadStructureBook,
     resetStructureBook,
     loadHistory,

@@ -171,22 +171,28 @@ describe('hologram routes', () => {
   const index = (href: string) => isHologramIndex(at(href));
 
   it('keeps hulls, their normal maps, the backdrop, skin sets, decals, plane and effect textures and recess shading', () => {
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/hulls/a.1234.hull')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/normals/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/stances/a.json')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/hulls/a.1234.hull')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/normals/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/stances/a.json')).toBe(true);
     expect(asset('/hologram/grid.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/sets/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/decals/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/planes/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/effects/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/occlusion/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/skins.json')).toBe(false);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/v3/ships.json')).toBe(false);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/sets/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/decals/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/planes/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/effects/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/effects/a.1234.json')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/occlusion/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/warps/a.1234.json')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/turrets/a.1234.hull')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/paints/index.1234.json')).toBe(
+      true
+    );
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/skins.json')).toBe(false);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v4/ships.json')).toBe(false);
   });
 
   it('keeps the two file lists apart, since they change in place', () => {
-    expect(index('https://data.neocomdesk.com/hologram-skins/v3/skins.json')).toBe(true);
-    expect(index('https://data.neocomdesk.com/hologram-skins/v3/ships.json')).toBe(true);
-    expect(index('https://data.neocomdesk.com/hologram-skins/v3/hulls/a.hull')).toBe(false);
+    expect(index('https://data.neocomdesk.com/hologram-skins/v4/skins.json')).toBe(true);
+    expect(index('https://data.neocomdesk.com/hologram-skins/v4/ships.json')).toBe(true);
+    expect(index('https://data.neocomdesk.com/hologram-skins/v4/hulls/a.hull')).toBe(false);
   });
 });

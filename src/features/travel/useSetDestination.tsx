@@ -7,6 +7,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { useHasDestination } from '@/stores/waypointDestination';
 import { setWaypointsInGame } from './sendWaypoints';
+import { useEveryStep } from './useEveryStep';
 import type { ScopeGroup } from '@/esi/registry';
 import { WAYPOINT_ENDPOINTS, WAYPOINT_GROUPS, waypointOutcome } from './waypointOutcome';
 
@@ -18,6 +19,9 @@ interface SetDestination {
   outcome: Outcome | null;
   hasDestination: boolean;
   send: () => void;
+  sendEvery: () => void;
+  everyBlockedReason: string | null;
+  everyGrantGroups: readonly ScopeGroup[];
 }
 
 export function useSetDestination(
@@ -35,6 +39,8 @@ export function useSetDestination(
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inFlight = useRef(false);
+
+  const every = useEveryStep(characterId);
 
   const blockedReason =
     characterId === null ? (
@@ -60,7 +66,24 @@ export function useSetDestination(
     }
   }
 
+  async function sendEvery() {
+    inFlight.current = true;
+    setSending(true);
+    setOutcome(null);
+    try {
+      setOutcome(await every.send([locationId]));
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+    }
+  }
+
   return {
+    everyBlockedReason: every.reason,
+    everyGrantGroups: every.grantGroups,
+    sendEvery: () => {
+      if (every.reason === null && !inFlight.current) void sendEvery();
+    },
     blockedReason,
     offline: characterId !== null && !lacksScope && !online,
     missingGroups: lacksScope && characterId !== null ? WAYPOINT_GROUPS : [],

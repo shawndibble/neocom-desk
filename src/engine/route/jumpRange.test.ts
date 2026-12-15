@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  snapJumpRange,
   adoptGameBaseline,
   effectiveCurrentSystem,
   jumpRangeLimit,
@@ -113,5 +114,22 @@ describe('jumpRangeLimit', () => {
     expect(jumpRangeLimit('any')).toBeNull();
     expect(jumpRangeLimit('system')).toBe(0);
     expect(jumpRangeLimit('15')).toBe(15);
+  });
+});
+
+describe('snapJumpRange', () => {
+  it.each([
+    ['any', 'any'],
+    ['system', 'system'],
+    ['5', '5'],
+    ['', 'any'],
+    ['0', 'system'],
+    ['1', '3'],
+    ['7', '10'],
+    ['20', '20'],
+    ['21', 'any'],
+    ['nonsense', 'any'],
+  ])('reads %j as %s', (raw, range) => {
+    expect(snapJumpRange(raw)).toBe(range);
   });
 });

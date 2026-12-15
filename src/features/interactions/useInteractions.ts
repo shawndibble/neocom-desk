@@ -26,6 +26,7 @@ const personalSources = (): Promise<PersonalSource[]> =>
     import('./contractSource').then((m) => m.contractSource),
     import('./mailSource').then((m) => m.mailSource),
     import('./killSource').then((m) => m.killSource),
+    import('./fleetSource').then((m) => m.fleetSource),
   ]);
 
 const corpSourceList = (): Promise<readonly CorpSource[]> =>

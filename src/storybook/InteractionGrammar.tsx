@@ -547,6 +547,23 @@ export function InteractionGrammar() {
         </Cue>
       </Group>
 
+      <Group title={k('groups.ringShip')}>
+        <Cue rule={k('rules.ringShipWarp')}>
+          <div className="flex gap-1">
+            <IconButton
+              size="sm"
+              icon={<Icon.Warp />}
+              label={t('fittings.ring.warpShip')}
+              pressed
+            />
+            <IconButton
+              size="sm"
+              icon={<Icon.Fullscreen />}
+              label={t('fittings.ring.expandShip')}
+            />
+          </div>
+        </Cue>
+      </Group>
       <Group title={k('groups.carets')}>
         <Cue rule={k('rules.rowCaret')}>
           <a
@@ -613,6 +630,15 @@ export function InteractionGrammar() {
             <Icon.Pending size={Icon.ICON_SIZE.sm} aria-hidden="true" />
             {k('samples.pending')}
           </span>
+        </Cue>
+        <Cue rule={k('rules.markedLine')}>
+          <ul className="w-72 max-w-full text-xs">
+            <li className="rounded-xs bg-success/10 px-1 py-0.5">
+              {k('samples.markedLine')}
+              <span className="text-success"> · {k('samples.markedOutcome')}</span>
+            </li>
+            <li className="px-1 py-0.5">{k('samples.plainLine')}</li>
+          </ul>
         </Cue>
         <Cue rule={k('rules.pagerCarets')}>
           <IconButton icon={<Icon.Back />} label={k('samples.previous')} />

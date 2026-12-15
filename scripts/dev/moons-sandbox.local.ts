@@ -4,6 +4,7 @@ import { installEsiMock } from '../../e2e/support/mockEsi';
 import { installSsoMock } from '../../e2e/support/mockSso';
 import { installPersonalEsi } from './sandbox/personalEsi';
 import { installOpenPrices } from './sandbox/prices';
+import { installFleetEsi, seedFleets } from './sandbox/fleetSeed';
 import { mockPlannerColonies } from '../../e2e/support/piColonies';
 import { vettingAnswer } from './sandbox/vettingMocks';
 import { CHARACTER_ID, CORPORATION_ID, OWNER_HASH, SCOPES } from '../../e2e/support/fixtureData';
@@ -26,6 +27,7 @@ test('moons sandbox', async ({ page }) => {
   await mockPlannerColonies(page);
   await installPersonalEsi(page);
   await installOpenPrices(page);
+  await installFleetEsi(page);
   await page.route('**/mintFirebaseToken', async (route) => {
     if (route.request().method() === 'OPTIONS')
       return route.fulfill({ status: 204, headers: CORS });
@@ -115,6 +117,10 @@ test('moons sandbox', async ({ page }) => {
       body: JSON.stringify({ result: answer }),
     });
   });
-  await signInAndGoto(page, './corp/members', scopes);
+  const start = process.env.SANDBOX_START ?? './fleets';
+  await signInAndGoto(page, start, scopes);
+  await page.getByRole('heading').first().waitFor();
+  await seedFleets(page);
+  await page.reload();
   await page.waitForEvent('close', { timeout: 0 });
 });

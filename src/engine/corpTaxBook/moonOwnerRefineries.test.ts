@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   REFINERY_IDLE_DAYS,
-  refineryMonths,
   refineryRows,
   type RefineryExtraction,
   type RefineryMining,
@@ -113,24 +112,5 @@ describe('refineryRows', () => {
     });
     expect(out.active.map((r) => r.structureId)).toEqual([3, 1]);
     expect(out.archived.map((r) => r.structureId)).toEqual([2]);
-  });
-});
-
-describe('refineryMonths', () => {
-  it('sums a refinery by month, newest first, counting distinct miners', () => {
-    const out = refineryMonths(
-      [
-        mined(1, '2026-11-02', { characterId: 1 }),
-        mined(1, '2026-11-09', { characterId: 1 }),
-        mined(1, '2026-11-10', { characterId: 2, quantity: 5, value: 20 }),
-        mined(1, '2026-10-30', { characterId: 3 }),
-        mined(2, '2026-11-10'),
-      ],
-      1
-    );
-    expect(out).toEqual([
-      { month: '2026-11', miners: 2, quantity: 25, value: 220 },
-      { month: '2026-10', miners: 1, quantity: 10, value: 100 },
-    ]);
   });
 });

@@ -112,6 +112,7 @@ function renderModal({
           hubs={undefined}
           hubsFailed={false}
           relistFees={relistFees(row, skills)}
+          raise={null}
           onCheckDeeper={onCheckDeeper}
           onClose={onClose}
           {...overrides}
@@ -212,6 +213,7 @@ describe('OrderDetailModal', () => {
           hubs={undefined}
           hubsFailed={false}
           relistFees={null}
+          raise={null}
           onCheckDeeper={vi.fn()}
           onClose={vi.fn()}
         />
@@ -238,6 +240,7 @@ describe('OrderDetailModal', () => {
           hubs={undefined}
           hubsFailed={false}
           relistFees={null}
+          raise={null}
           onCheckDeeper={vi.fn()}
           onClose={vi.fn()}
         />
@@ -782,12 +785,34 @@ describe('OrderDetailModal', () => {
       expect(screen.getByText('Lower price or wait out other sellers.')).toBeInTheDocument();
       expect(screen.queryByText('Do not chase this one')).not.toBeInTheDocument();
       expect(screen.getByText('Cheapest here').nextElementSibling).toHaveTextContent('450.00');
+      expect(screen.queryByText(/Station cheapest is/)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Copy 449.90' })).toBeInTheDocument();
       expect(
         screen.getByText(
           'Link a build, or buy with this character, and we can work out what each way out is worth.'
         )
       ).toBeInTheDocument();
+    });
+
+    it('counts the sellers under you as its own fact, even with no price summary', () => {
+      const rival = {
+        scope: 'station' as const,
+        price: 450,
+        gapIsk: 50,
+        gapPct: 10,
+        volumeRemain: 5,
+        locationId: UNDERCUT_ROW.locationId,
+        systemId: 30000142,
+        ordersBeatingMe: 41,
+        unitsBeatingMe: 200,
+      };
+      renderModal({
+        row: { ...UNDERCUT_ROW, deepUndercut: { worst: rival, byScope: { station: rival } } },
+        stationChecked: false,
+      });
+
+      expect(screen.getByText('Cheapest here').nextElementSibling).toHaveTextContent('450.00');
+      expect(screen.getByText('Sellers under you').nextElementSibling).toHaveTextContent('41');
     });
 
     it('calls it once a floor exists, and prices the exits', () => {
@@ -885,6 +910,7 @@ describe('OrderDetailModal', () => {
                   hubs={undefined}
                   hubsFailed={false}
                   relistFees={null}
+                  raise={null}
                   onCheckDeeper={vi.fn()}
                   onClose={vi.fn()}
                   walking
@@ -1246,6 +1272,22 @@ describe('OrderDetailModal — buy order copy (#1733)', () => {
     expect(screen.queryByText(/Who is cheaper/)).not.toBeInTheDocument();
   });
 
+  it('states the station bid as a labelled fact, not a sentence', () => {
+    renderModal({
+      row: {
+        ...BUY_ROW,
+        problem: 'outbid',
+        problems: ['outbid'],
+        worstScope: 'station',
+        station: { bestPrice: 520, beatsMe: true, gapIsk: 20, gapPct: 4 },
+      },
+      stationChecked: true,
+    });
+
+    expect(screen.getByText('Top bid here').nextElementSibling).toHaveTextContent('520.00');
+    expect(screen.queryByText(/A rival bids/)).not.toBeInTheDocument();
+  });
+
   it('renders no cost-basis or better-exit section for a buy order', () => {
     renderModal({ row: BUY_ROW });
     expandAll();
@@ -1364,5 +1406,28 @@ describe('OrderDetailContent — campaign turn-in (#6708)', () => {
   it('leaves the turn-in out of a sell order it does not beat', () => {
     renderModal({ row: { ...BASE_ROW, turnInEach: 400 }, turnIn: FAILOVER });
     expect(screen.queryByText('Secure Strength Trader · Onnamon')).not.toBeInTheDocument();
+  });
+});
+
+describe('OrderDetailModal — room to raise (#7425)', () => {
+  it('words the next price as an option under a cheapest-here line', () => {
+    renderModal({
+      stationChecked: true,
+      deep: { competitors: [], fetchedAt: Date.now(), truncated: false },
+      row: { ...BASE_ROW, deepUndercut: { worst: null, byScope: { system: null, region: null } } },
+      raise: { nextAsk: 650, price: 649.9, netGain: 1200 },
+    });
+    expandAll();
+    expect(screen.getByText('You are the cheapest seller here')).toBeInTheDocument();
+    expect(
+      screen.getByText(/The next seller here asks 650.* You could raise to/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '649.90' })).toBeInTheDocument();
+  });
+
+  it('says nothing about raising without room', () => {
+    renderModal({});
+    expandAll();
+    expect(screen.queryByText(/You could raise to/)).not.toBeInTheDocument();
   });
 });

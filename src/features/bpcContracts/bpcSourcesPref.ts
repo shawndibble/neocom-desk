@@ -18,4 +18,5 @@ export const useBpcSources = createLocalSetting<readonly SourceToggle[]>({
     if (!Array.isArray(raw) || raw.length === 0) return null;
     return raw.every(isSourceToggle) ? (raw as SourceToggle[]) : null;
   },
+  internal: true,
 });

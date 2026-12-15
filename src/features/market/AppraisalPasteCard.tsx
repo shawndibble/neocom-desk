@@ -39,6 +39,7 @@ interface AppraisalPasteCardProps {
   percentText: string;
   onPercentChange: (next: string) => void;
   minusOwned: boolean;
+  ownedFailed: boolean;
   lacksAssets: boolean;
   ownedPref: AppraisalOwnedPref;
   setOwnedPref: (next: AppraisalOwnedPref) => Promise<void>;
@@ -59,6 +60,7 @@ export function AppraisalPasteCard({
   percentText,
   onPercentChange,
   minusOwned,
+  ownedFailed,
   lacksAssets,
   ownedPref,
   setOwnedPref,
@@ -219,6 +221,23 @@ export function AppraisalPasteCard({
                 ))}
               </SelectContent>
             </Select>
+            <label
+              className={`flex w-full items-center gap-2 pl-6 text-xs ${tappableRowClassName}`}
+            >
+              <Checkbox
+                checked={ownedPref.includeShips}
+                disabled={!minusOwned}
+                onChange={(event) =>
+                  void setOwnedPref({ ...ownedPref, includeShips: event.target.checked })
+                }
+              />
+              {t('market.appraisal.minusOwnedIncludeShips')}
+            </label>
+            {ownedFailed && (
+              <p role="status" className="w-full text-xs text-warning">
+                {t('market.appraisal.minusOwnedFailed')}
+              </p>
+            )}
           </div>
           {needsCharacter && (
             <p id={ownedReasonId} className="text-[0.6875rem] text-text-dim">

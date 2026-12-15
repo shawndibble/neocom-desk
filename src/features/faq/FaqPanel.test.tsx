@@ -26,9 +26,9 @@ const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
 const functionsFile = (file: string) =>
   readFileSync(resolve(process.cwd(), 'functions/src', file), 'utf8');
 const daysIn = (source: string, name: string) =>
-  Number(new RegExp(`${name} = (\\d+) \\* 24`).exec(source)?.[1]);
+  Number(new RegExp(`${name} = (\\d+) \\* DAY_MS`).exec(source)?.[1]);
 
-const QUESTIONS = 26;
+const QUESTIONS = 27;
 
 function renderFaq(initialEntry = '/help/faq') {
   const result = render(
@@ -64,6 +64,8 @@ const SETTING_KEY_TO_PHRASE: Readonly<Record<string, RegExp>> = {
   'sync.moonsHiddenCorps': /corporations you hid/i,
   'sync.corpDarkAfterDays': /dark threshold/i,
   'sync.defaultCharacterFilter': /default characters shown/i,
+  'sync.fleetPayoutDefaults': /fleet payout defaults/i,
+  'sync.fleetReimbursement': /reimbursement rule sets/i,
   'sync.spExtractionMonitoringEnabled': /SP Extraction monitoring/i,
   'sync.spExtractionThresholdSp': /SP Extraction monitoring and its threshold/i,
   'sync.spFarmCharacters': /marked as SP Farm/i,
@@ -307,7 +309,7 @@ describe('FaqPanel: New to EVE?', () => {
     const hrefOf = (name: string) =>
       screen.getByRole('link', { name: new RegExp(`^${name}$`) }).getAttribute('href');
     expect(hrefOf('Wallet › LP Store')).toBe('/wallet/lp-store');
-    expect(hrefOf('Mining')).toBe('/mining/overview');
+    expect(hrefOf('Mining')).toBe('/mining/logs');
     expect(hrefOf('Market › Appraisal')).toBe('/market/appraisal');
     expect(hrefOf('Contracts › Courier')).toBe('/contracts/search/courier');
     expect(hrefOf('Ships › Tree')).toBe('/ships/tree');

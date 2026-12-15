@@ -1,3 +1,4 @@
+import type { DoctrineCheckRecord } from '../srpTypes';
 import { DAY_MS } from '@/lib/age';
 import { callableErrorReason } from '@/lib/callableError';
 import type { DoctrinePreview, HullRule, SrpClaimBasis, SrpClaimState } from '../srpTypes';
@@ -16,7 +17,9 @@ export interface MemberClaim {
   rejectionReason: string | null;
   refileCount: number;
   fleetOrFc?: string | null;
+  fleetOp?: { id: string; name: string };
   note?: string | null;
+  doctrineCheck?: DoctrineCheckRecord;
 }
 
 export interface LostLoss {
