@@ -33,7 +33,7 @@ interface ShipAppearancePanelProps {
   current: number | null;
   onPick: (materialSetId: number | null) => void;
   wearing: boolean;
-  background?: AppearanceBackground;
+  background: AppearanceBackground;
   placement: keyof typeof DRAWER_CLASS;
 }
 
@@ -47,7 +47,7 @@ export function ShipAppearancePanel({
 }: ShipAppearancePanelProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
-  const title = t(background ? 'fittings.ring.appearance' : 'fittings.ring.shipSkin');
+  const title = t('fittings.ring.appearance');
   const body = <AppearanceBody {...list} background={background} />;
   if (phone)
     return (
@@ -81,7 +81,6 @@ function AppearanceBody({
   const skinList = skins.length > 0 && (
     <SkinList skins={skins} current={current} onPick={onPick} wearing={wearing} />
   );
-  if (!background) return skinList;
   const skinName = skins.find((skin) => skin.materialSetId === current)?.name;
   return (
     <div className="space-y-2">
