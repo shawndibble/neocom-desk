@@ -38,13 +38,11 @@ const subsystemTypes = (modules: readonly FittingModule[]) =>
 export function ShipHologram({
   typeId,
   name,
-  compact = false,
   stance,
   modules = [],
 }: {
   typeId: number;
   name: string;
-  compact?: boolean;
   stance?: TacticalModeKind;
   modules?: readonly FittingModule[];
 }) {
@@ -137,7 +135,6 @@ export function ShipHologram({
             subsystems: sentSubsystems,
             animate: animate.current,
             glide: false,
-            compact,
             onLost: () => setStatus('failed'),
             skin: pickedNow.current?.typeId === typeId ? pickedNow.current.skin : readSkin(typeId),
           }),
@@ -166,7 +163,7 @@ export function ShipHologram({
       drawn.remove();
       setCanvas(null);
     };
-  }, [typeId, unavailable, compact]);
+  }, [typeId, unavailable]);
 
   useEffect(() => {
     expandedNow.current = open;
