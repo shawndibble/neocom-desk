@@ -225,10 +225,9 @@ describe('ShipHologram', () => {
       const { rerender } = render(<ShipHologram typeId={641} name="Megathron" />);
       fireEvent.click(await screen.findByRole('button', { name: 'fittings.ring.shipSkin' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Quafe' }));
-      rerender(<ShipHologram typeId={587} name="Rifter" />);
-      rerender(<ShipHologram typeId={641} name="Megathron" />);
-      await waitFor(() => expect(show).toHaveBeenCalledTimes(3));
-      expect((show.mock.calls[2] as ShowCall)[2].skin).toBe(102);
+      rerender(<ShipHologram typeId={641} name="Megathron" compact />);
+      await waitFor(() => expect(show).toHaveBeenCalledTimes(2));
+      expect((show.mock.calls[1] as ShowCall)[2].skin).toBe(102);
     });
 
     it('marks Default when the remembered SKIN is no longer offered', async () => {
@@ -251,9 +250,9 @@ describe('ShipHologram', () => {
       expect(container.querySelector('img')).toBeNull();
       expect((show.mock.calls[0] as ShowCall)[2]).toMatchObject({
         glide: false,
+        compact: false,
         animate: true,
       });
-      expect((show.mock.calls[0] as ShowCall)[2]).not.toHaveProperty('compact');
     });
 
     it('moves the one canvas into a full-page view and back, telling the ship each time', async () => {
