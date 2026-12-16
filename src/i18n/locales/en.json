@@ -1411,6 +1411,7 @@
       "budgetChange": "{{resource}} {{beforeUsed}} / {{beforeTotal}} → {{afterUsed}} / {{afterTotal}} {{unit}}",
       "addAllLabel": "Add to plan: every skill this fit needs"
     },
+    "visitorTrain": "Sign in to check if you can fly it and see which skills to train.",
     "whatToTrain": {
       "noCharacter": "Sign in to check if you can fly it, see what to train and how long it takes.",
       "planOn": "Choose Own skills to rank what to train.",

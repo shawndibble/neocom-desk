@@ -564,9 +564,9 @@ function LadderClass({
                 >
                   {s.name}
                 </span>
-                <span className="shrink-0 text-xs text-text-dim">
-                  {hasPilot ? rowLabel(t, status) : ''}
-                </span>
+                {hasPilot && (
+                  <span className="shrink-0 text-xs text-text-dim">{rowLabel(t, status)}</span>
+                )}
               </button>
             </li>
           );
