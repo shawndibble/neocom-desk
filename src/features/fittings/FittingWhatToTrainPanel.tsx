@@ -55,6 +55,7 @@ import { StatNote } from './StatFacts';
 import { Expanded } from '@/components/ui/icons';
 import { STAT_DETAIL, STAT_EYEBROW_TYPE, joinDetail } from './statKit';
 import { TrainRow } from './FittingTrainRow';
+import { VisitorSignInCard } from './VisitorSignInCard';
 
 export interface WhatToTrainRow extends SkillGain {
   name: string;
@@ -80,7 +81,8 @@ export function FittingWhatToTrainPanel({
   const { t } = useTranslation();
   const overridden = useSkillOverrides((state) => hasSkillOverrides(state.skills));
   const planApplied = useSkillOverrides((state) => state.skills.planId !== undefined);
-  if (characterId === null) return <StatNote>{t('fittings.whatToTrain.noCharacter')}</StatNote>;
+  if (characterId === null)
+    return <VisitorSignInCard>{t('fittings.whatToTrain.noCharacter')}</VisitorSignInCard>;
   if (overridden)
     return (
       <StatNote>{t(`fittings.whatToTrain.${planApplied ? 'planOn' : 'overridesOn'}`)}</StatNote>

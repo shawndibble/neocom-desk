@@ -13,8 +13,9 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
 
-  it('marks no real route visitor until a page ticket does', () => {
-    expect(Object.values(ROUTE_REQUIREMENTS)).not.toContain(VISITOR);
+  it('marks the ships routes visitor', () => {
+    expect(ROUTE_REQUIREMENTS['/ships']).toBe(VISITOR);
+    expect(ROUTE_REQUIREMENTS['/ships/fittings/compare']).toBe(VISITOR);
   });
 
   it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {

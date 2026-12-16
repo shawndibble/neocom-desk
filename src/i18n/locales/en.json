@@ -145,7 +145,7 @@
       "loadFailedHint": "Check your connection, then try again.",
       "loadFailedOffline": "The ship tree isn't downloaded on this device yet. Connect once, then try again.",
       "masteriesUnavailable": "Mastery badges need data that isn't downloaded on this device yet.",
-      "noCharacter": "No character selected — every hull shows as untrained. Log in to see which you can fly.",
+      "noCharacter": "Sign in to see which of these ships you can fly.",
       "credit": "Ship tree icons, emblems and hull silhouettes are EVE Online artwork © CCP hf., copied from the EVE University wiki and the game. EVE Online and the EVE logo are trademarks of CCP hf.",
       "view": {
         "label": "Ship tree view",
@@ -838,6 +838,7 @@
       "tabInGame": "In-game",
       "searchFittings": "Search fittings",
       "searchFittingsPlaceholder": "Search by name or hull…",
+      "visitorSaved": "Sign in to see your saved and in-game fittings. Fits you paste here stay on this device and are kept when you sign in.",
       "importButton": "Import",
       "importAction": "Import",
       "listLabel": "Your fittings",
@@ -1411,7 +1412,7 @@
       "addAllLabel": "Add to plan: every skill this fit needs"
     },
     "whatToTrain": {
-      "noCharacter": "Log in a Character to see which skill to train next for this fit.",
+      "noCharacter": "Sign in to check if you can fly it, see what to train and how long it takes.",
       "planOn": "Choose Own skills to rank what to train.",
       "overridesOn": "Clear the skill overrides to rank skills. Each +1 level is counted from the Character's real skills.",
       "loading": "Working out each skill's next level…",

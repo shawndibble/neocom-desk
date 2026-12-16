@@ -11,6 +11,7 @@ import { useOnline } from '@/stores/network';
 import { FactionBar } from './FactionBar';
 import { ShipInfoWindow } from './ShipInfoWindow';
 import { ShipTreeLadder } from './ShipTreeLadder';
+import { VisitorSignInCard } from '../VisitorSignInCard';
 import { ShipTreeMap } from './ShipTreeMap';
 import {
   DEFAULT_FACTION_ID,
@@ -73,9 +74,7 @@ export function ShipTreeTab() {
           <span>{t('ships.tree.loading')}</span>
         </div>
       )}
-      {characterId === null && (
-        <p className="text-xs text-text-dim">{t('ships.tree.noCharacter')}</p>
-      )}
+      {characterId === null && <VisitorSignInCard>{t('ships.tree.noCharacter')}</VisitorSignInCard>}
       <p className="text-[0.6875rem] text-text-dim">{t('ships.tree.credit')}</p>
     </div>
   );

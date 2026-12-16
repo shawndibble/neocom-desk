@@ -1,4 +1,5 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
+import { VisitorSignInCard } from './VisitorSignInCard';
 import { LiveNote } from '@/components/ui/LiveStatus';
 import {
   focusRingInsetClassName,
@@ -517,6 +518,7 @@ export function FittingStartScreen({
       )}
       {pageTabs}
       <MaybeTabPanel panel={pageTabsPanel}>
+        {!hasCharacter && <VisitorSignInCard>{t('fittings.start.visitorSaved')}</VisitorSignInCard>}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex min-w-64 flex-1 gap-2">
             <div className="min-w-0 flex-1">
