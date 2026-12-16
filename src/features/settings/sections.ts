@@ -40,10 +40,26 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   },
 ];
 
-export function visibleSettingsGroups(access: { corp: boolean }): SettingsGroup[] {
+const CHARACTER_BOUND_SECTIONS: readonly SettingsSectionId[] = [
+  'notifications',
+  'characters',
+  'corporation',
+  'permissions',
+];
+
+export function isHiddenFromVisitor(id: SettingsSectionId): boolean {
+  return CHARACTER_BOUND_SECTIONS.includes(id);
+}
+
+export function visibleSettingsGroups(access: {
+  corp: boolean;
+  visitor: boolean;
+}): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    sections: group.sections.filter((id) => id !== 'corporation' || access.corp),
+    sections: group.sections.filter(
+      (id) => (id !== 'corporation' || access.corp) && !(access.visitor && isHiddenFromVisitor(id))
+    ),
   }));
 }
 

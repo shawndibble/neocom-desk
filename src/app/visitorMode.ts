@@ -4,7 +4,7 @@ import { tabbedPageFor } from './pageTabs';
 import {
   ROUTE_REQUIREMENTS,
   VISITOR,
-  VISITOR_OPEN_PATHS,
+  VISITOR_OPEN_PREFIXES,
   type RouteRequirement,
 } from './routeScopes';
 
@@ -12,14 +12,14 @@ export function isVisitorPath(
   pathname: string,
   table: Readonly<Record<string, RouteRequirement>> = ROUTE_REQUIREMENTS
 ): boolean {
-  if (VISITOR_OPEN_PATHS.some((open) => pathname === open || pathname.startsWith(`${open}/`))) {
+  if (VISITOR_OPEN_PREFIXES.some((open) => pathname === open || pathname.startsWith(`${open}/`))) {
     return true;
   }
   return table[tabbedPageFor(pathname)?.base ?? pagePathFor(pathname)] === VISITOR;
 }
 
-export function hasVisitorPage(path: string): boolean {
-  return isVisitorPath(path) || VISITOR_OPEN_PATHS.some((open) => open.startsWith(`${path}/`));
+export function hasVisitorOpenTab(path: string): boolean {
+  return isVisitorPath(path) || VISITOR_OPEN_PREFIXES.some((open) => open.startsWith(`${path}/`));
 }
 
 export function useVisitorMode(): boolean {
@@ -31,7 +31,7 @@ export function useHasCharacter(): boolean {
 }
 
 export function visitorLocked(visitor: boolean, path: string, scopeLocked: boolean): boolean {
-  return visitor ? !hasVisitorPage(path) : scopeLocked;
+  return visitor ? !hasVisitorOpenTab(path) : scopeLocked;
 }
 
 export function lockedTipKey(visitor: boolean): string {

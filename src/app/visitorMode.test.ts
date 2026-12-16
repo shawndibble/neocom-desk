@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasVisitorPage, isVisitorPath, lockedTipKey, visitorLocked } from './visitorMode';
+import { hasVisitorOpenTab, isVisitorPath, lockedTipKey, visitorLocked } from './visitorMode';
 import { ROUTE_REQUIREMENTS, VISITOR } from './routeScopes';
 
 const TABLE = { '/market': VISITOR, '/corp/assets/*': VISITOR, '/wallet': 'ungated' } as const;
@@ -26,14 +26,15 @@ describe('visitorMode', () => {
   it('opens the Survey tab and the LP store, but not the rest of Mining or Wallet', () => {
     expect(isVisitorPath('/mining/survey')).toBe(true);
     expect(isVisitorPath('/wallet/lp-store/1000035')).toBe(true);
+    expect(isVisitorPath('/wallet/loyalty/1000035')).toBe(true);
     expect(isVisitorPath('/mining/tax')).toBe(false);
     expect(isVisitorPath('/wallet/journal')).toBe(false);
   });
 
   it('keeps a page unlocked in the nav when one of its tabs is open', () => {
-    expect(hasVisitorPage('/mining')).toBe(true);
-    expect(hasVisitorPage('/wallet')).toBe(true);
-    expect(hasVisitorPage('/mail')).toBe(false);
+    expect(hasVisitorOpenTab('/mining')).toBe(true);
+    expect(hasVisitorOpenTab('/wallet')).toBe(true);
+    expect(hasVisitorOpenTab('/mail')).toBe(false);
   });
 
   it('keeps pilot-only pages off the visitor list', () => {
