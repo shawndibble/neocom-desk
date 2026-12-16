@@ -14966,10 +14966,10 @@
   },
   "market": {
     "visitor": {
-      "orders": "Sign in to see your open orders.",
-      "history": "Sign in to see your wallet transactions.",
-      "stock": "Sign in to track stock targets against your assets.",
-      "hauling": "Using the fees and order slots of a new pilot. Sign in to use yours."
+      "orders": "Log in to see your open orders.",
+      "history": "Log in to see your wallet transactions.",
+      "stock": "Log in to track stock targets against your assets.",
+      "hauling": "Using the fees and order slots of a new pilot. Log in to use yours."
     },
     "mutamarket": {
       "priceFrom": "Price from MutaMarket",
@@ -18945,7 +18945,7 @@
     "gameHint": "From the game. Pick another system if this is out of date.",
     "pickedHint": "Set by you. It resets when the game reports that you moved.",
     "noGameHint": "The game did not report where you are. Pick your system.",
-    "visitorHint": "Your starting system. Sign in to use your pilot's location instead.",
+    "visitorHint": "Your starting system. Log in to use your pilot's location instead.",
     "searchPlaceholder": "Search solar systems…",
     "useGameLocation": "Use game location",
     "noOrigin": "Set your current system to filter by distance.",
