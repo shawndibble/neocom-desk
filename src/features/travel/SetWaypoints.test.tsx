@@ -119,7 +119,7 @@ describe('SetWaypoints', () => {
     show([leg([JITA, PERIMETER])]);
 
     expect(
-      await screen.findByText('Sign in to set this route as waypoints in your EVE client.')
+      await screen.findByText('Log in to set this route as waypoints in your EVE client.')
     ).toBeInTheDocument();
     expect(screen.getByText('facts')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set waypoints in game' })).toBeNull();
