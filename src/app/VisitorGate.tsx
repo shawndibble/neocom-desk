@@ -1,19 +1,22 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { PageHeader, Tabs, useTabsId } from '@/components/ui';
+import { PageHeader, Spinner, Tabs, useTabsId } from '@/components/ui';
+import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import { usePageTab } from '@/lib/usePageTab';
 import type { PageTabs } from '@/lib/pageTabs';
 import { pageTitleFor } from './documentTitle';
 import { PAGE_TABS } from './pageTabs';
 import type { AppRoutePath } from './routeScopes';
 import { VisitorSignInCard } from './VisitorSignInCard';
-import { isVisitorPath, useVisitorMode } from './visitorMode';
+import { isVisitorPath } from './visitorMode';
 
 export function VisitorGate({ path, children }: { path: AppRoutePath; children: ReactNode }) {
-  const visitor = useVisitorMode();
+  const { t } = useTranslation();
+  const characterCount = useCharacterCountOrLoading();
   const { pathname } = useLocation();
-  if (!visitor || isVisitorPath(pathname)) return <>{children}</>;
+  if (characterCount === undefined) return <Spinner block="page" label={t('common.loading')} />;
+  if (characterCount > 0 || isVisitorPath(pathname)) return <>{children}</>;
   return <VisitorBlankPage path={path} />;
 }
 

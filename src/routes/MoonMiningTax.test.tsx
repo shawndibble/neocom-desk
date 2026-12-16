@@ -1,20 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { resetRouteSnapshots } from '@/lib/routeSnapshotCache';
 import { loadMiningTabPresence } from '@/features/miningTax/tabPresence';
 import { MoonMiningTax } from './MoonMiningTax';
 
-const visitorMode = vi.hoisted(() => ({ value: false }));
-
 vi.mock('@/features/miningTax/tabPresence', async (original) => ({
   ...(await original<typeof import('@/features/miningTax/tabPresence')>()),
   loadMiningTabPresence: vi.fn(),
 }));
-vi.mock('@/app/visitorMode', () => ({ useVisitorMode: () => visitorMode.value }));
 vi.mock('@/features/miningTax/TaxTab', () => ({
   TaxTab: ({ tabBar }: { tabBar: React.ReactNode }) => <>{tabBar}</>,
 }));
@@ -91,15 +88,10 @@ describe('MoonMiningTax tabs', () => {
   });
 });
 
-describe('MoonMiningTax as a Visitor', () => {
+describe('MoonMiningTax on the Survey tab with no active Character', () => {
   beforeEach(() => {
     resetRouteSnapshots();
     useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
-    visitorMode.value = true;
-  });
-
-  afterEach(() => {
-    visitorMode.value = false;
   });
 
   it('stays on the Survey tab with no Character instead of redirecting to Characters', async () => {

@@ -12,7 +12,7 @@ import {
   miningLandingTab,
 } from '@/features/miningTax/tabPresence';
 import { MINING_TABS } from '@/app/pageTabs';
-import { useVisitorMode } from '@/app/visitorMode';
+import { isVisitorPath } from '@/app/visitorMode';
 import { named, preloadFrom } from '@/app/routeChunks';
 
 const TAB_LOADERS = {
@@ -29,10 +29,9 @@ export function MoonMiningTax() {
   const { t } = useTranslation();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const hydrated = useActiveCharacter((state) => state.hydrated);
-  const visitor = useVisitorMode();
   const [tab, setTab] = usePageTab(MINING_TABS);
   const tabsId = useTabsId();
-  const { search, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const { data: presence, loading } = useRouteSnapshot(loadMiningTabPresence, undefined, {
     cacheKey: 'miningTabPresence',
   });
@@ -48,13 +47,15 @@ export function MoonMiningTax() {
   if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null && !visitor) return <Navigate to="/characters" replace />;
+  if (activeCharacterId === null && !isVisitorPath(pathname)) {
+    return <Navigate to="/characters" replace />;
+  }
   if (choosingDefaultTab) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
   if (!loading && tab === 'logs' && presence && !presence.hasLogs) {
-    const pathname = tabPath(MINING_TABS, miningLandingTab(presence));
-    return <Navigate to={{ pathname, search, hash }} replace />;
+    const landing = tabPath(MINING_TABS, miningLandingTab(presence));
+    return <Navigate to={{ pathname: landing, search, hash }} replace />;
   }
 
   const tabBar = (
