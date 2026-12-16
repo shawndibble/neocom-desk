@@ -145,7 +145,7 @@
       "loadFailedHint": "Check your connection, then try again.",
       "loadFailedOffline": "The ship tree isn't downloaded on this device yet. Connect once, then try again.",
       "masteriesUnavailable": "Mastery badges need data that isn't downloaded on this device yet.",
-      "noCharacter": "No character selected — every hull shows as untrained. Log in to see which you can fly.",
+      "noCharacter": "Log in to see which of these ships you can fly.",
       "credit": "Ship tree icons, emblems and hull silhouettes are EVE Online artwork © CCP hf., copied from the EVE University wiki and the game. EVE Online and the EVE logo are trademarks of CCP hf.",
       "view": {
         "label": "Ship tree view",
@@ -838,6 +838,7 @@
       "tabInGame": "In-game",
       "searchFittings": "Search fittings",
       "searchFittingsPlaceholder": "Search by name or hull…",
+      "visitorSaved": "Log in to see your saved and in-game fittings. Fits you paste here stay on this device and are kept when you log in.",
       "importButton": "Import",
       "importAction": "Import",
       "listLabel": "Your fittings",
@@ -858,7 +859,7 @@
       "activeLag": "Lags the game by up to an hour.",
       "activeLagLabel": "About the active fit",
       "emptyTitle": "No fittings yet",
-      "emptyHint": "A fitting is the set of modules on a ship. Start from the ship you fly, search for a hull above, or see which ships you can fly in the <shipTree>Ship Tree</shipTree>.",
+      "emptyHint": "A fitting is the set of modules on a ship. Start from the ship you fly, search for a hull above, or browse the <shipTree>Ship Tree</shipTree>.",
       "fitFlown": "Fit your {{ship}}",
       "importHint": "Paste an EFT block (the fit text EVE and other fitting tools copy) or a link, or pick a fittings file. You can also press Ctrl+V anywhere in the app to paste an EFT block.",
       "importHint_touch": "Paste an EFT block (the fit text EVE and other fitting tools copy) or a link, or pick a fittings file.",
@@ -1410,8 +1411,9 @@
       "budgetChange": "{{resource}} {{beforeUsed}} / {{beforeTotal}} → {{afterUsed}} / {{afterTotal}} {{unit}}",
       "addAllLabel": "Add to plan: every skill this fit needs"
     },
+    "visitorTrain": "Log in to check if you can fly it and see which skills to train.",
     "whatToTrain": {
-      "noCharacter": "Log in a Character to see which skill to train next for this fit.",
+      "noCharacter": "Log in to check if you can fly it, see what to train and how long it takes.",
       "planOn": "Choose Own skills to rank what to train.",
       "overridesOn": "Clear the skill overrides to rank skills. Each +1 level is counted from the Character's real skills.",
       "loading": "Working out each skill's next level…",
@@ -14970,6 +14972,12 @@
     "installAndroidFirefoxCta": "Install Neocom Desk: open Firefox's menu (⋮), then choose Add app to Home screen."
   },
   "market": {
+    "visitor": {
+      "orders": "Log in to see your open orders.",
+      "history": "Log in to see your wallet transactions.",
+      "stock": "Log in to track stock targets against your assets.",
+      "hauling": "Using the fees and order slots of a new pilot. Log in to use yours."
+    },
     "mutamarket": {
       "priceFrom": "Price from MutaMarket",
       "estimateNote": "MutaMarket's model estimate for this exact roll, not a sale price."
@@ -18944,6 +18952,7 @@
     "gameHint": "From the game. Pick another system if this is out of date.",
     "pickedHint": "Set by you. It resets when the game reports that you moved.",
     "noGameHint": "The game did not report where you are. Pick your system.",
+    "visitorHint": "Your starting system. Log in to use your pilot's location instead.",
     "searchPlaceholder": "Search solar systems…",
     "useGameLocation": "Use game location",
     "noOrigin": "Set your current system to filter by distance.",

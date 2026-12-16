@@ -17,6 +17,11 @@ describe('visitorMode', () => {
     expect(ROUTE_REQUIREMENTS['/wallet']).not.toBe(VISITOR);
   });
 
+  it('marks the ships routes visitor', () => {
+    expect(ROUTE_REQUIREMENTS['/ships']).toBe(VISITOR);
+    expect(ROUTE_REQUIREMENTS['/ships/fittings/compare']).toBe(VISITOR);
+  });
+
   it('marks Travel and Pilot lookup visitor routes', () => {
     expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
     expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);

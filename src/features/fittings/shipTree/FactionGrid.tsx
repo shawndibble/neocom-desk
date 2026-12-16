@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { useHasPilotData } from './pilotDataContext';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@/components/ui';
 import type { ShipTreeHullStatus } from '@/engine/shipTree/types';
@@ -18,6 +19,7 @@ export const FactionGrid = memo(function FactionGrid({
   onFaction: (factionID: number) => void;
 }) {
   const { t } = useTranslation();
+  const hasPilot = useHasPilotData();
   const factions = useMemo(() => inGameFactionOrder(data.factions), [data]);
   const counts = useMemo(
     () =>
@@ -43,7 +45,10 @@ export const FactionGrid = memo(function FactionGrid({
           const c = counts.get(f.id) ?? { flyable: 0, total: 0 };
           const emblem = factionEmblemUrl(f.id);
           return (
-            <Tooltip key={f.id} content={`${f.name} — ${t('ships.tree.flyableOfTotal', c)}`}>
+            <Tooltip
+              key={f.id}
+              content={hasPilot ? `${f.name} — ${t('ships.tree.flyableOfTotal', c)}` : f.name}
+            >
               <button
                 type="button"
                 aria-pressed={f.id === factionID}
@@ -67,9 +72,11 @@ export const FactionGrid = memo(function FactionGrid({
             {currentEmblem && <img src={currentEmblem} alt="" width={24} height={24} />}
             <div className="min-w-0">
               <div className="truncate font-semibold text-text">{current.name}</div>
-              <div className="text-text-dim tabular-nums">
-                {t('ships.tree.flyableOfTotal', currentCount)}
-              </div>
+              {hasPilot && (
+                <div className="text-text-dim tabular-nums">
+                  {t('ships.tree.flyableOfTotal', currentCount)}
+                </div>
+              )}
             </div>
           </div>
           {current.description && (

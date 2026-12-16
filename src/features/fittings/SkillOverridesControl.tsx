@@ -207,12 +207,14 @@ export function SkillOverridesControl() {
   const { plans } = useTargetPlan(characterId);
   const plan = useAppliedPlan();
   const label = t('fittings.skillOverrides.label');
+  const visitor = characterId === null;
+  const base = visitor && skills.base === 'character' ? 'allV' : skills.base;
   const customCount = Object.keys(skills.levels).length;
   const overridden = hasSkillOverrides(skills);
   const shown = [
     plan
       ? t('fittings.skillOverrides.ownPlus', { plan: plan.name })
-      : t(`fittings.skillOverrides.base.${skills.base}`),
+      : t(`fittings.skillOverrides.base.${base}`),
     customCount > 0 && t('fittings.skillOverrides.customCount', { count: customCount }),
   ]
     .filter(Boolean)
@@ -223,7 +225,7 @@ export function SkillOverridesControl() {
       <Select
         open={open}
         onOpenChange={setOpen}
-        value={skills.planId === undefined ? skills.base : `${PLAN_PREFIX}${skills.planId}`}
+        value={skills.planId === undefined ? base : `${PLAN_PREFIX}${skills.planId}`}
         onValueChange={(value) => {
           if (value === CUSTOM_ENTRY) setEditing(true);
           else if (value.startsWith(PLAN_PREFIX))
@@ -238,9 +240,9 @@ export function SkillOverridesControl() {
           </span>
         </SelectTrigger>
         <SelectContent>
-          {BASES.map((base) => (
-            <SelectItem key={base} value={base}>
-              {t(`fittings.skillOverrides.base.${base}`)}
+          {BASES.filter((option) => !visitor || option !== 'character').map((option) => (
+            <SelectItem key={option} value={option}>
+              {t(`fittings.skillOverrides.base.${option}`)}
             </SelectItem>
           ))}
           {open && characterId !== null && plans && plans.length > 0 && (

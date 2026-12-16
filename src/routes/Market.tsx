@@ -35,6 +35,8 @@ import * as Icon from '@/components/ui/icons';
 import { industryTabHref } from '@/features/industry/industryTabs';
 import { assetsSearchHref } from '@/features/assets/assetsSearchHref';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { useVisitorMode } from '@/app/visitorMode';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { useOnline } from '@/stores/network';
 import { orderBookFailedOffline } from '@/features/market/orderBookView';
 import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
@@ -132,7 +134,9 @@ export function Market() {
     setExpandCompareOnAppraisal(expandCompare);
   }
   const isPhone = useIsPhone();
-  const tabOwnsHeader = tab === 'orders' || tab === 'history';
+  const visitor = useVisitorMode();
+  const pilotTab = tab === 'orders' || tab === 'history' || tab === 'stock';
+  const tabOwnsHeader = !visitor && (tab === 'orders' || tab === 'history');
   const { slots: headerSlots, metaSlot, scopeSlot, actionsSlot } = usePageHeaderSlots();
   const viewsTabsId = useTabsId();
   const itemTabsId = useTabsId();
@@ -601,10 +605,13 @@ export function Market() {
 
         <TabPanel tabsId={viewsTabsId} tabId={tab}>
           <Suspense fallback={<Spinner block="panel" label={t('common.loading')} />}>
-            {tab === 'orders' && <OrdersTab headerSlots={headerSlots} />}
-            {tab === 'stock' && <StockTab activeCharacterId={activeCharacterId} />}
+            {visitor && pilotTab && (
+              <VisitorSignInCard>{t(`market.visitor.${tab}`)}</VisitorSignInCard>
+            )}
+            {!visitor && tab === 'orders' && <OrdersTab headerSlots={headerSlots} />}
+            {!visitor && tab === 'stock' && <StockTab activeCharacterId={activeCharacterId} />}
 
-            {tab === 'history' && <TransactionsPanel headerSlots={headerSlots} />}
+            {!visitor && tab === 'history' && <TransactionsPanel headerSlots={headerSlots} />}
 
             {tab === 'appraisal' && (
               <AppraisalPanel
