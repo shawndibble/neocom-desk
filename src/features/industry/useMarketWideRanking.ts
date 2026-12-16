@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { iskPerDay } from '@/engine/industry/iskPerDay';
+import { useVisitorMode } from '@/app/visitorMode';
 import { evaluateSkillGate, type SkillGateVerdict } from '@/engine/industry/skillGate';
 import { useAccountSkillLevels } from '@/features/skills/useAccountSkillLevels';
 import type { TradeHub } from '@/market/hubs';
@@ -29,18 +30,19 @@ export function useMarketWideRanking({
   characterIds: number[];
   filter: MarketWideFilterState;
 }) {
+  const visitor = useVisitorMode();
   const accountSkills = useAccountSkillLevels(characterIds);
 
   const skillGateByProductTypeID = useMemo(() => {
     const verdicts = new Map<number, SkillGateVerdict>();
-    if (!catalog || characterIds.length === 0) return verdicts;
+    if (!catalog || visitor) return verdicts;
     for (const row of rows) {
       const requirements =
         catalog.byBlueprintTypeID.get(row.blueprintTypeID)?.blueprint.skills ?? [];
       verdicts.set(row.productTypeID, evaluateSkillGate(requirements, accountSkills));
     }
     return verdicts;
-  }, [rows, catalog, accountSkills, characterIds.length]);
+  }, [rows, catalog, accountSkills, visitor]);
 
   const commonGate = useMemo(
     () => commonGateKey(skillGateByProductTypeID),

@@ -3559,11 +3559,11 @@
     "differingOnlyEmptyHint": "No differences. These characters have the same skills at the same levels."
   },
   "industry": {
-    "visitorAssumptions": "Using public prices and new-pilot defaults: base standings, no skills, no owned blueprints. Sign in to use yours.",
-    "visitorOwnedRanking": "Sign in to rank builds by the blueprints and skills you own.",
-    "visitorJobs": "Sign in to see your running jobs and free job slots.",
-    "visitorLogs": "Sign in to keep a production log and Records of what you built and sold.",
-    "visitorOwnedStock": "Sign in to count the materials you already own.",
+    "visitorAssumptions": "Using public prices and new-pilot defaults: base standings, no skills, no owned blueprints. Log in to use yours.",
+    "visitorOwnedRanking": "Log in to rank builds by the blueprints and skills you own.",
+    "visitorJobs": "Log in to see your running jobs and free job slots.",
+    "visitorLogs": "Log in to keep a production log and Records of what you built and sold.",
+    "visitorOwnedStock": "Log in to count the materials you already own.",
     "compareNeedsTwo": "Check at least two plans to compare",
     "logProductionNeedsProduct": "This plan has no product to log",
     "copyShoppingListNothing": "Nothing to copy yet",
