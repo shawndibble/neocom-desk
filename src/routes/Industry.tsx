@@ -1,7 +1,7 @@
 import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { BuildPlanRecord } from '@/db';
@@ -22,6 +22,7 @@ import * as Icon from '@/components/ui/icons';
 import { guarded, preloadRouteChunk } from '@/app/routeChunks';
 import { useIndustryWorkspace } from '@/features/industry/useIndustryWorkspace';
 import { loadActivityFacilityDefaults } from '@/features/industry/facilityDefaults';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { IndustryHeader } from '@/features/industry/IndustryHeader';
 import { useAutoSaleLinks } from '@/features/industry/useAutoSaleLinks';
 import {
@@ -138,6 +139,7 @@ export function Industry() {
   const { hydrated: industryHubHydrated } = useHubFor('industry');
   const {
     activeCharacterId,
+    visitor,
     hydrated,
     catalog,
     catalogFailed,
@@ -154,7 +156,7 @@ export function Industry() {
     assumedTe,
     facilityDefaults,
   } = workspace;
-  useAutoSaleLinks(activeCharacterId);
+  useAutoSaleLinks(visitor ? null : activeCharacterId);
   const { assumedMe } = pricingInputs;
   const [marketWideTrees, setMarketWideTrees] = useState<MarketWideTreeMap | null>(null);
   const {
@@ -185,7 +187,6 @@ export function Industry() {
 
   const pendingDeletes = useDeferredCommits();
   const plansQuery = useLiveQuery(async () => {
-    if (activeCharacterId === null) return undefined;
     return {
       characterId: activeCharacterId,
       rows: await loadBuildPlans(activeCharacterId),
@@ -226,7 +227,7 @@ export function Industry() {
   useEffect(() => {
     const text = (location.state as Partial<IndustryBlueprintListState> | null)?.blueprintListText;
     if (!text || handledBlueprintPasteKey.current === location.key) return;
-    if (activeCharacterId === null || !plans || !catalog || !buildGroupsHydrated) return;
+    if (!plans || !catalog || !buildGroupsHydrated) return;
     handledBlueprintPasteKey.current = location.key;
     void (async () => {
       try {
@@ -306,7 +307,6 @@ export function Industry() {
       blueprintPrice: number | null = null,
       research: { me: number; te: number } | null = null
     ): Promise<string | null> => {
-      if (activeCharacterId === null) return null;
       const owned = findOwnedBlueprint(ownedBlueprints, entry.blueprintTypeID);
       const currentFacilityDefaults = await loadActivityFacilityDefaults();
       const plan = newBuildPlan(
@@ -356,7 +356,7 @@ export function Industry() {
   const planSeed = useMemo(() => parsePlanSeed(searchParams), [searchParams]);
   const blueprintPriceSeed = useMemo(() => parseBlueprintPriceSeed(searchParams), [searchParams]);
   useEffect(() => {
-    if (activeCharacterId === null || !plans || !catalog) return;
+    if (!plans || !catalog) return;
     if (productParam) {
       const entry = catalog.byProductTypeID.get(Number(productParam)) ?? null;
       const existing = entry
@@ -422,11 +422,11 @@ export function Industry() {
   ]);
 
   const groups = useMemo(
-    () => (activeCharacterId === null ? [] : buildGroupsFor(buildGroups, activeCharacterId)),
+    () => buildGroupsFor(buildGroups, activeCharacterId),
     [buildGroups, activeCharacterId]
   );
   const expandedGroupIds = useMemo(
-    () => new Set(activeCharacterId === null ? [] : (expandedGroups[activeCharacterId] ?? [])),
+    () => new Set(expandedGroups[activeCharacterId] ?? []),
     [expandedGroups, activeCharacterId]
   );
   const membersOfGroup = useCallback(
@@ -515,7 +515,6 @@ export function Industry() {
   if (!hydrated || !industryHubHydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
 
   async function handleDuplicate(id: string) {
     const source = plans?.find((p) => p.id === id);
@@ -524,7 +523,6 @@ export function Industry() {
   }
 
   function handleDelete(id: string) {
-    if (activeCharacterId === null) return;
     const characterId = activeCharacterId;
     const name = plans?.find((p) => p.id === id)?.name ?? '';
     pendingDeletes.defer({
@@ -552,14 +550,12 @@ export function Industry() {
   }
 
   async function setGroupExpanded(groupId: string, expanded: boolean) {
-    if (activeCharacterId === null) return;
     await setExpandedGroups(
       withGroupExpanded(expandedGroups, activeCharacterId, groupId, expanded)
     );
   }
 
   async function handleCreateGroup() {
-    if (activeCharacterId === null) return;
     const id = crypto.randomUUID();
     await setBuildGroups(
       addBuildGroup(buildGroups, activeCharacterId, { id, name: t('industry.newGroupName') })
@@ -568,7 +564,6 @@ export function Industry() {
   }
 
   async function handleRenameGroup(groupId: string, name: string) {
-    if (activeCharacterId === null) return;
     await setBuildGroups(renameBuildGroup(buildGroups, activeCharacterId, groupId, name));
   }
 
@@ -578,7 +573,6 @@ export function Industry() {
   }
 
   async function handleDeleteGroup(groupId: string) {
-    if (activeCharacterId === null) return;
     setDeletingGroupId(null);
     await deleteBuildGroup(groupId, membersOfGroup(groupId), {
       characterId: activeCharacterId,
@@ -593,7 +587,7 @@ export function Industry() {
   }
 
   async function handleFitImport(preview: FitToBuildPlansResult) {
-    if (activeCharacterId === null || !catalog) return;
+    if (!catalog) return;
     const result = await applyFitImport(preview, {
       characterId: activeCharacterId,
       catalog,
@@ -623,7 +617,7 @@ export function Industry() {
   }
 
   async function handleAddOpportunitiesToCompare(rows: readonly OpportunityRow[]) {
-    if (activeCharacterId === null || rows.length === 0) return;
+    if (rows.length === 0) return;
     const currentFacilityDefaults = await loadActivityFacilityDefaults();
     await seedCompare(
       rows.map((row) =>
@@ -641,7 +635,7 @@ export function Industry() {
   }
 
   async function handleAddProjectsToCompare(plans: readonly BuildPlanRecord[]) {
-    if (activeCharacterId === null || plans.length === 0) return;
+    if (plans.length === 0) return;
     await seedCompare(
       plans.map((plan) => ({
         ...plan,
@@ -670,7 +664,7 @@ export function Industry() {
   }
 
   async function handleCreateInventionPlan(entry: BlueprintCatalogEntry) {
-    if (activeCharacterId === null || startingPlanRef.current) return;
+    if (startingPlanRef.current) return;
     startingPlanRef.current = true;
     try {
       const id = await createInventionPlan(activeCharacterId, entry.blueprintTypeID, {
@@ -688,7 +682,7 @@ export function Industry() {
     entry: BlueprintCatalogEntry,
     seed?: OpportunityPlanSeed
   ): Promise<boolean> {
-    if (!seed || activeCharacterId === null) return handleStartPlan(entry);
+    if (!seed) return handleStartPlan(entry);
     if (startingPlanRef.current) return false;
     startingPlanRef.current = true;
     try {
@@ -740,7 +734,9 @@ export function Industry() {
       assumedTe={assumedTe}
     />
   );
-  const ownedRankingPanel = !catalog ? null : !pricingInputs.hydrated ? (
+  const ownedRankingPanel = !catalog ? null : visitor ? (
+    <VisitorSignInCard key="owned-ranking">{t('industry.visitorOwnedRanking')}</VisitorSignInCard>
+  ) : !pricingInputs.hydrated ? (
     <div key="owned-ranking" className="flex justify-center py-16">
       <Spinner label={t('common.loading')} />
     </div>
@@ -766,6 +762,7 @@ export function Industry() {
       <div className="mx-auto max-w-page space-y-4">
         <IndustryHeader
           activeCharacterId={activeCharacterId}
+          visitor={visitor}
           activeTab={tab}
           onTabChange={setTab}
           blueprintsNeedsReauth={blueprintsNeedsReauth}
@@ -815,6 +812,8 @@ export function Industry() {
                 <Suspense fallback={<Spinner block="page" label={t('common.loading')} />}>
                   {tab === 'opportunities' ? (
                     <div className="flex flex-col gap-4">{opportunitiesPanels}</div>
+                  ) : tab === 'logs' && visitor ? (
+                    <VisitorSignInCard>{t('industry.visitorLogs')}</VisitorSignInCard>
                   ) : tab === 'logs' ? (
                     <div className="space-y-4">
                       <ProductionLogPanel

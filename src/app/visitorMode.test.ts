@@ -13,8 +13,8 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
 
-  it('marks no real route visitor until a page ticket does', () => {
-    expect(Object.values(ROUTE_REQUIREMENTS)).not.toContain(VISITOR);
+  it('keeps pilot-only pages off the visitor list', () => {
+    expect(ROUTE_REQUIREMENTS['/wallet']).not.toBe(VISITOR);
   });
 
   it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {

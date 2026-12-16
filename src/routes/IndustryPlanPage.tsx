@@ -31,6 +31,7 @@ export function IndustryPlanPage() {
   const workspace = useIndustryWorkspace();
   const {
     activeCharacterId,
+    visitor,
     catalog,
     catalogFailed,
     retryCatalog,
@@ -64,7 +65,7 @@ export function IndustryPlanPage() {
   const buildGroupId = planQuery?.plan?.buildGroupId;
   useDocumentTitleName(planQuery?.plan?.name);
   const groupMembers = useLiveQuery(async () => {
-    if (activeCharacterId === null || buildGroupId === undefined) return [];
+    if (buildGroupId === undefined) return [];
     return (await loadManufacturingPlans(activeCharacterId)).filter(
       (p) => p.buildGroupId === buildGroupId
     );
@@ -73,7 +74,6 @@ export function IndustryPlanPage() {
   if (!workspace.hydrated || planQuery === undefined) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
 
   const plan = planQuery.plan;
   if (!plan || plan.characterId !== activeCharacterId) {
@@ -92,6 +92,7 @@ export function IndustryPlanPage() {
       <div className="mx-auto max-w-page space-y-4">
         <IndustryHeader
           activeCharacterId={activeCharacterId}
+          visitor={visitor}
           activeTab="plans"
           onTabChange={(id) => navigate(industryTabHref(id as IndustryTab))}
           tabsActivation="manual"

@@ -33,14 +33,14 @@ export function useMarketWideRanking({
 
   const skillGateByProductTypeID = useMemo(() => {
     const verdicts = new Map<number, SkillGateVerdict>();
-    if (!catalog) return verdicts;
+    if (!catalog || characterIds.length === 0) return verdicts;
     for (const row of rows) {
       const requirements =
         catalog.byBlueprintTypeID.get(row.blueprintTypeID)?.blueprint.skills ?? [];
       verdicts.set(row.productTypeID, evaluateSkillGate(requirements, accountSkills));
     }
     return verdicts;
-  }, [rows, catalog, accountSkills]);
+  }, [rows, catalog, accountSkills, characterIds.length]);
 
   const commonGate = useMemo(
     () => commonGateKey(skillGateByProductTypeID),
