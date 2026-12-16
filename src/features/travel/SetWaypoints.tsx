@@ -1,3 +1,5 @@
+import { useVisitorMode } from '@/app/visitorMode';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { useCharacters } from '@/features/character/useCharacters';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +49,7 @@ export function SetWaypoints({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const characters = useCharacters();
+  const visitor = useVisitorMode();
   const activeId = useActiveCharacter((s) => (s.hydrated ? s.activeCharacterId : null));
   const [chosenId, setChosenId] = useState<number | null>(null);
   const characterId =
@@ -158,6 +161,14 @@ export function SetWaypoints({
       {label}
     </WaypointSplitButton>
   );
+  if (visitor) {
+    return (
+      <div className="space-y-2">
+        {children}
+        <VisitorSignInCard>{t('travel.waypoints.visitorSignIn')}</VisitorSignInCard>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

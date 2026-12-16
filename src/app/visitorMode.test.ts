@@ -18,6 +18,11 @@ describe('visitorMode', () => {
     expect(ROUTE_REQUIREMENTS['/ships/fittings/compare']).toBe(VISITOR);
   });
 
+  it('marks Travel and Pilot lookup visitor routes', () => {
+    expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
+    expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);
+  });
+
   it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {
     expect(visitorLocked(true, '/wallet', false)).toBe(true);
     expect(visitorLocked(false, '/wallet', true)).toBe(true);
