@@ -179,10 +179,21 @@ describe('analytics privacy', () => {
       expect.objectContaining({
         page: '/ships',
         characters: '0',
+        visitor: true,
         display_mode: 'standalone',
         app_version: expect.any(String),
       })
     );
+  });
+
+  it('drops the visitor flag once a Character exists', async () => {
+    const { db } = await import('@/db');
+    await db.characters.put({ characterId: 1, name: 'P', ownerHash: 'h', addedAt: 0 });
+    const { trackPageView } = await import('./analytics');
+    await trackPageView('/ships');
+    const view = posthog.capture.mock.calls.find(([name]) => name === '$pageview');
+    expect(view?.[1]).not.toHaveProperty('visitor');
+    await db.characters.clear();
   });
 
   it('tags only the first pageview with the allowlisted landing source', async () => {

@@ -16,7 +16,10 @@ export interface GatedRoute {
   readonly endpoints: readonly EsiEndpointId[];
 }
 
-export type RouteRequirement = Ungated | GatedRoute;
+export const VISITOR = 'visitor';
+export type Visitor = typeof VISITOR;
+
+export type RouteRequirement = Ungated | Visitor | GatedRoute;
 
 const LP_STORE_REQUIREMENT: GatedRoute = {
   endpoints: ['getCharacterLoyaltyPoints'],
@@ -95,16 +98,16 @@ export const ROUTE_REQUIREMENTS = {
 export type AppRoutePath = keyof typeof ROUTE_REQUIREMENTS;
 
 export type GatedRoutePath = {
-  [K in AppRoutePath]: (typeof ROUTE_REQUIREMENTS)[K] extends Ungated ? never : K;
+  [K in AppRoutePath]: (typeof ROUTE_REQUIREMENTS)[K] extends GatedRoute ? K : never;
 }[AppRoutePath];
 
 export function isGatedRoute(path: AppRoutePath): path is GatedRoutePath {
-  return ROUTE_REQUIREMENTS[path] !== UNGATED;
+  return typeof ROUTE_REQUIREMENTS[path] !== 'string';
 }
 
 export function requiredScopesForRoute(path: AppRoutePath): readonly Scope[] {
   const requirement = ROUTE_REQUIREMENTS[path];
-  if (requirement === UNGATED) return [];
+  if (typeof requirement === 'string') return [];
   const declared: ScopeRequirement[] = requirement.endpoints.map(
     (endpoint) => ESI_REGISTRY[endpoint].scope
   );
@@ -136,6 +139,6 @@ export function missingScopesForRoute(
 
 export function permissionsForRoute(path: AppRoutePath): readonly ScopeGroup[] {
   const requirement = ROUTE_REQUIREMENTS[path];
-  if (requirement === UNGATED) return [];
+  if (typeof requirement === 'string') return [];
   return permissionsForEndpoints(requirement.endpoints);
 }

@@ -110,6 +110,7 @@ beforeEach(async () => {
   mockedCorpAccess.mockReturnValue(corpAccess('none'));
   await db.tokens.clear();
   await db.characters.clear();
+  await db.characters.put({ characterId: 9001, name: 'Seed', ownerHash: 'seed', addedAt: 0 });
   useMobileTabs.setState({ value: DEFAULT_MOBILE_TABS, hydrated: true });
   useRecentNav.setState({ value: [], hydrated: true });
   useHiddenNav.setState({ value: [], hydrated: true });

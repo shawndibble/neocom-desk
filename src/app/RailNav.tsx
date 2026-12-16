@@ -30,6 +30,7 @@ import { useActiveCorporationId } from '@/features/corp/owner';
 import { useHiddenTabPaths } from './useHiddenTabPaths';
 import { useCommandPalette } from '@/features/commandPalette/store';
 import { useLockedRoutes } from './useGrantedScopes';
+import { lockedTipKey, useVisitorMode, visitorLocked } from './visitorMode';
 import {
   isNavPageAvailable,
   listNavDestinations,
@@ -106,6 +107,7 @@ interface RailPageProps {
   open: boolean;
   onToggle: (path: string) => void;
   locked: boolean;
+  visitor: boolean;
   hidden: ReadonlySet<string>;
   editing: boolean;
   activeViewPath: string | null;
@@ -122,6 +124,7 @@ const RailPage = memo(function RailPage({
   open,
   onToggle,
   locked,
+  visitor,
   hidden,
   editing,
   activeViewPath,
@@ -148,6 +151,7 @@ const RailPage = memo(function RailPage({
           to={page.path}
           label={label}
           locked={locked}
+          lockedTipKey={lockedTipKey(visitor)}
           badge={badge}
           badgeLabelKey={badgeLabelKey}
           attention={attention}
@@ -210,7 +214,7 @@ const RailPage = memo(function RailPage({
             );
             return (
               <li key={view.path} className="flex items-center">
-                {view.locked ? <Tooltip content={t('reauth.navLocked')}>{link}</Tooltip> : link}
+                {view.locked ? <Tooltip content={t(lockedTipKey(visitor))}>{link}</Tooltip> : link}
                 {editing && view.path !== page.path && (
                   <NavHideToggle path={view.path} label={view.label} hidden={viewHidden} />
                 )}
@@ -238,6 +242,7 @@ const RailNavBody = memo(function RailNavBody({
 }) {
   const { t } = useTranslation();
   const locked = useLockedRoutes(NAV_LOCK_PATHS);
+  const visitor = useVisitorMode();
   const navBadge = useNavBadges();
   const { state: corpState } = useCorpAccess();
   const capabilities = useCorpViewCapabilities();
@@ -356,7 +361,12 @@ const RailNavBody = memo(function RailNavBody({
                     views={views.get(page.path) ?? []}
                     open={open.path === page.path}
                     onToggle={toggleOpen}
-                    locked={page.gating === 'scope' && locked.has(page.path)}
+                    locked={visitorLocked(
+                      visitor,
+                      page.path,
+                      page.gating === 'scope' && locked.has(page.path)
+                    )}
+                    visitor={visitor}
                     hidden={hidden}
                     editing={editing}
                     activeViewPath={activeViewPath}
