@@ -38,6 +38,7 @@ export const usePickedSystems = createLocalSetting<PickedSystems>({
 });
 
 export interface CurrentSystemState extends CurrentSystem {
+  visitor: boolean;
   loaded: boolean;
   pick: (systemId: number) => void;
   clearPick: () => void;
@@ -45,7 +46,6 @@ export interface CurrentSystemState extends CurrentSystem {
 
 export function useCurrentSystem(): CurrentSystemState {
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
-  const pickKey = characterId === null ? VISITOR_PICK_KEY : String(characterId);
   const picks = usePickedSystems((state) => state.value);
   const picksHydrated = useHydratedStore(usePickedSystems);
   const setPicks = usePickedSystems((state) => state.setValue);
@@ -59,6 +59,7 @@ export function useCurrentSystem(): CurrentSystemState {
   const game = useKeyedLoad(characterId === null ? null : String(characterId), loadGameSystem);
 
   const gameSystemId = game.status === 'ready' ? game.data : null;
+  const pickKey = characterId === null ? VISITOR_PICK_KEY : String(characterId);
   const picked = picks[pickKey] ?? null;
   const current = effectiveCurrentSystem(gameSystemId, picked);
 
@@ -70,6 +71,7 @@ export function useCurrentSystem(): CurrentSystemState {
 
   return {
     ...current,
+    visitor: characterId === null,
     loaded: picksHydrated && (characterId === null || game.status === 'ready'),
     pick: (systemId) => {
       void setPicks({ ...picks, [pickKey]: { systemId, gameSystemId } });
