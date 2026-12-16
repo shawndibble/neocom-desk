@@ -27,6 +27,17 @@ describe('visitorMode', () => {
     expect(ROUTE_REQUIREMENTS['/ships/fittings/compare']).toBe(VISITOR);
   });
 
+  it('opens the video deep links signed out', () => {
+    for (const path of [
+      '/market/browser',
+      '/market/appraisal',
+      '/ships/fittings',
+      '/travel/route',
+    ]) {
+      expect(isVisitorPath(path)).toBe(true);
+    }
+  });
+
   it('marks Travel and Pilot lookup visitor routes', () => {
     expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
     expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);

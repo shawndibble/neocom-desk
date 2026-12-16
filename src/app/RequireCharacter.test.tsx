@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import '@/i18n';
 import { db } from '@/db';
 import { RequireCharacter } from './RequireCharacter';
+import { isVisitorPath } from './visitorMode';
 
 function LoginStub() {
   const location = useLocation();
@@ -93,4 +94,22 @@ describe('RequireCharacter', () => {
     expect(await screen.findByText('character list')).toBeInTheDocument();
     expect(screen.queryByText(/login page/)).not.toBeInTheDocument();
   });
+
+  it.each(['/market/browser', '/market/appraisal', '/ships/fittings', '/travel/route'])(
+    'opens the video link %s signed out with no redirect',
+    async (path) => {
+      render(
+        <MemoryRouter initialEntries={[`${path}?src=youtube`]}>
+          <Routes>
+            <Route path="/login" element={<LoginStub />} />
+            <Route element={<RequireCharacter isVisitorPath={isVisitorPath} />}>
+              <Route path="*" element={<p>visitor page</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      );
+      expect(await screen.findByText('visitor page')).toBeInTheDocument();
+      expect(screen.queryByText(/login page/)).not.toBeInTheDocument();
+    }
+  );
 });

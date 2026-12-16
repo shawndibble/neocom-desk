@@ -104,7 +104,10 @@ describe('Shared D-Scan', () => {
     expect(within(banner).getByRole('link', { name: 'Neocom Desk' })).toHaveAttribute('href', '/');
     expect(within(banner).getByRole('button', { name: 'Log in' })).toBeTruthy();
     expect(within(banner).getByRole('button', { name: 'Choose permissions' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Open Neocom Desk' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open Neocom Desk' })).toHaveAttribute(
+      'href',
+      '/travel/pilot?share=abc'
+    );
   });
 
   it('says so when the stored payload is not a readable scan', () => {

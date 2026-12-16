@@ -26,6 +26,7 @@ import { DESKTOP_SIZE, type Screenshot } from './screenshots';
 export interface Feature {
   icon: ComponentType<IconProps>;
   key: string;
+  visitorPath?: string;
 }
 
 export interface ShowcaseTab {
@@ -44,7 +45,7 @@ export const SHOWCASE_TABS: ShowcaseTab[] = [
     shot: desktop('desktop-market', 'market'),
     items: ['cheapest', 'orders', 'courier'],
     features: [
-      { icon: Market, key: 'market' },
+      { icon: Market, key: 'market', visitorPath: '/market/browser' },
       { icon: Orders, key: 'orders' },
       { icon: Wallet, key: 'walletOrders' },
       { icon: Container, key: 'assets' },
@@ -69,9 +70,9 @@ export const SHOWCASE_TABS: ShowcaseTab[] = [
     items: ['fit', 'route', 'pilot'],
     features: [
       { icon: Skills, key: 'skills' },
-      { icon: Ships, key: 'ships' },
+      { icon: Ships, key: 'ships', visitorPath: '/ships/fittings' },
       { icon: Clones, key: 'clones' },
-      { icon: NavTravel, key: 'travel' },
+      { icon: NavTravel, key: 'travel', visitorPath: '/travel/route' },
     ],
     videos: ['skills', 'undock', 'moving'],
   },

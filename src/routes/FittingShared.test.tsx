@@ -101,10 +101,10 @@ describe('FittingShared', () => {
       await screen.findByRole('button', { name: /125mm Gatling AutoCannon I/ })
     ).toBeInTheDocument();
     await waitFor(() => expect(computeFittingStats).toHaveBeenCalled());
-    expect(screen.getByRole('link', { name: /Neocom Desk/ })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Neocom Desk' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Choose permissions/ })).toBeInTheDocument();
-    const header = screen.getByRole('link', { name: /Neocom Desk/ }).closest('header')!;
+    const header = screen.getByRole('link', { name: 'Neocom Desk' }).closest('header')!;
     expect(within(header).getByRole('button', { name: 'Log in' })).toBeInTheDocument();
     expect(within(header).queryByRole('button', { name: 'Copy Fitting' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open in Neocom Desk' })).not.toBeInTheDocument();
