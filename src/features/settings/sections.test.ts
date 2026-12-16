@@ -40,8 +40,17 @@ describe('settings sections', () => {
 
   it('shows Corporation only when the character can reach a corporation', () => {
     const ids = (corp: boolean) =>
-      visibleSettingsGroups({ corp }).flatMap((group) => group.sections);
+      visibleSettingsGroups({ corp, visitor: false }).flatMap((group) => group.sections);
     expect(ids(true)).toContain('corporation');
     expect(ids(false)).not.toContain('corporation');
+  });
+
+  it('hides the Character-bound sections from a Visitor and keeps the device ones', () => {
+    const ids = visibleSettingsGroups({ corp: true, visitor: true }).flatMap(
+      (group) => group.sections
+    );
+    for (const hidden of ['notifications', 'characters', 'corporation', 'permissions'])
+      expect(ids).not.toContain(hidden);
+    for (const shown of ['display', 'app', 'device', 'travel']) expect(ids).toContain(shown);
   });
 });

@@ -1,28 +1,37 @@
 import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
-import { useActiveCharacter } from '@/stores/activeCharacter';
 import { pagePathFor } from './pagePathFor';
 import { tabbedPageFor } from './pageTabs';
-import { ROUTE_REQUIREMENTS, VISITOR, type RouteRequirement } from './routeScopes';
+import {
+  ROUTE_REQUIREMENTS,
+  VISITOR,
+  VISITOR_OPEN_PREFIXES,
+  type RouteRequirement,
+} from './routeScopes';
 
 export function isVisitorPath(
   pathname: string,
   table: Readonly<Record<string, RouteRequirement>> = ROUTE_REQUIREMENTS
 ): boolean {
+  if (VISITOR_OPEN_PREFIXES.some((open) => pathname === open || pathname.startsWith(`${open}/`))) {
+    return true;
+  }
   return table[tabbedPageFor(pathname)?.base ?? pagePathFor(pathname)] === VISITOR;
 }
 
+export function hasVisitorOpenTab(path: string): boolean {
+  return isVisitorPath(path) || VISITOR_OPEN_PREFIXES.some((open) => open.startsWith(`${path}/`));
+}
+
 export function useVisitorMode(): boolean {
-  const activeId = useActiveCharacter((state) => state.activeCharacterId);
-  return useCharacterCountOrLoading() === 0 && activeId === null;
+  return useCharacterCountOrLoading() === 0;
 }
 
 export function useHasCharacter(): boolean {
-  const activeId = useActiveCharacter((state) => state.activeCharacterId);
-  return (useCharacterCountOrLoading() ?? 0) > 0 || activeId !== null;
+  return (useCharacterCountOrLoading() ?? 0) > 0;
 }
 
 export function visitorLocked(visitor: boolean, path: string, scopeLocked: boolean): boolean {
-  return visitor ? !isVisitorPath(path) : scopeLocked;
+  return visitor ? !hasVisitorOpenTab(path) : scopeLocked;
 }
 
 export function lockedTipKey(visitor: boolean): string {

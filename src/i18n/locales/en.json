@@ -39,6 +39,9 @@
     "green": "Green",
     "teal": "Teal"
   },
+  "visitor": {
+    "pageNeedsLogin": "Log in to see your own data on this page."
+  },
   "nav": {
     "visitorLocked": "Log in to use this page",
     "skipToContent": "Skip to content",

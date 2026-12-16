@@ -1,5 +1,6 @@
 import { useCharacters } from '@/features/character/useCharacters';
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, Field, Fields, Modal, Panel, Tooltip } from '@/components/ui';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
@@ -32,6 +33,7 @@ export function DevicePanel() {
   const [leaveCommunities, setLeaveCommunities] = useState(true);
   const syncConfigured = isSyncConfigured();
   const cancelLogoutRef = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
 
   function openDialog(next: Dialog) {
     setFailed(false);
@@ -61,6 +63,7 @@ export function DevicePanel() {
     run(async () => {
       await logoutAllCharacters(syncConfigured, removeShared);
       setDialog(null);
+      void navigate('/login');
     });
 
   const confirmDelete = () =>

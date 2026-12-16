@@ -104,14 +104,17 @@ export function SurveyTab({ tabBar, tabsId }: SurveyTabProps) {
 
   const startWith = useCallback(
     async (text: string): Promise<AddScanResult> => {
-      if (characterId === null) return 'failed';
-      const ownerName = (await db.characters.get(characterId))?.name;
-      if (ownerName === undefined) return 'failed';
+      const ownerName = await submitterName(characterId);
       const started = await startSurvey({
-        owner: { characterId, ownerName },
+        owner: characterId !== null && ownerName !== null ? { characterId, ownerName } : undefined,
         prefill: draftToInfo(startDraft),
       });
-      await addSurveyScan({ id: started.id, text, expiresAt: started.expiresAt, by: ownerName });
+      await addSurveyScan({
+        id: started.id,
+        text,
+        expiresAt: started.expiresAt,
+        by: ownerName,
+      });
       setStartTemplateId(null);
       setStartDraft(EMPTY_START_DRAFT);
       noteSubmittedScan();

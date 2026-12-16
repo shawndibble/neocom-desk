@@ -33,7 +33,6 @@ import { ROUTER_BASENAME } from './routerPath';
 import { Spinner, TooltipProvider } from '@/components/ui';
 import { useTranslation } from 'react-i18next';
 import { RequireCharacter } from './RequireCharacter';
-import { isVisitorPath } from './visitorMode';
 import { routePatternFor } from './pageTabs';
 import { configureAppEsi, featureRouteElement, useAppStateHydration } from './appWiring';
 import { InfoModals } from './InfoModals';
@@ -267,11 +266,7 @@ export function App() {
               <Route path="/" element={<Root />} />
               <Route path="/login" element={<Login />} />
               <Route path="/callback" element={<Callback />} />
-              <Route
-                element={
-                  <RequireCharacter isKnownPath={isFeaturePath} isVisitorPath={isVisitorPath} />
-                }
-              >
+              <Route element={<RequireCharacter isKnownPath={isFeaturePath} />}>
                 <Route element={<SignedInShell />}>
                   {FEATURE_ROUTES.map(([path, element]) => (
                     <Route

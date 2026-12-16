@@ -239,7 +239,9 @@ describe('Settings — Notifications (issue #170)', () => {
       renderSettingsPage();
       await notificationsPanel();
 
-      expect(await screen.findByText(/notifications are off for this app/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/notifications are off for this app/i, { selector: 'p' })
+      ).toBeInTheDocument();
       expect(screen.queryByText(/site settings/i)).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /open notification settings/i }));
@@ -266,7 +268,9 @@ describe('Settings — Notifications (issue #170)', () => {
       stubNotification('denied');
       renderSettingsPage();
       await notificationsPanel();
-      expect(await screen.findByText(/notifications are off for this app/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/notifications are off for this app/i, { selector: 'p' })
+      ).toBeInTheDocument();
 
       stubNotification('granted');
       act(() => {
