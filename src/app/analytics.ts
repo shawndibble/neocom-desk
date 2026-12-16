@@ -140,7 +140,8 @@ export async function trackPageView(pagePath: string, pageTitle?: string): Promi
   await Promise.all([
     leftPage,
     withAnalytics(async (posthog) => {
-      const characters = sizeBucket(await countCharacters());
+      const characterCount = await countCharacters();
+      const characters = sizeBucket(characterCount);
       posthog.capture('$pageview', {
         page: pagePath,
         page_path: pagePath,
@@ -149,6 +150,7 @@ export async function trackPageView(pagePath: string, pageTitle?: string): Promi
         display_mode: displayMode(),
         app_version: __APP_VERSION__,
         ...(landingSource && { landing_source: landingSource }),
+        ...(characterCount === 0 && { visitor: true }),
       });
     }),
   ]);

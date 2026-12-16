@@ -49,6 +49,8 @@ import { NetWorthSnapshotRecorder } from '@/features/netWorth/NetWorthSnapshotRe
 import { AlertsPanelProvider } from '@/features/notifications/AlertsPanelContext';
 import { useRequestBadgePoll } from '@/features/communities/requestBadge';
 import { useMoonsAttentionPoll } from '@/features/corp/moons/moonsNavAttention';
+import { VisitorSignIn } from './VisitorSignIn';
+import { lockedTipKey, useHasCharacter, useVisitorMode, visitorLocked } from './visitorMode';
 import { useAlertBadge } from '@/features/notifications/useUnreadAlertCount';
 import { barTabs, NAV_LABEL_KEYS, useMobileTabs } from '@/lib/mobileTabs';
 import { CorpGrantPrompt } from '@/features/corp/CorpGrantPrompt';
@@ -186,6 +188,20 @@ function MoreTab({
   );
 }
 
+function CharacterLoops() {
+  useRequestBadgePoll();
+  useMoonsAttentionPoll();
+  return (
+    <>
+      <CorpGrantPrompt />
+      <ForegroundNotificationPoller />
+      <FleetTracker />
+      <FinishSetupHost />
+      <NetWorthSnapshotRecorder />
+    </>
+  );
+}
+
 function RecentNavRecorder() {
   const { pathname } = useLocation();
   const viewPath = viewPathFor(pathname);
@@ -229,8 +245,8 @@ export const Layout = memo(function Layout() {
 
   const [moreOpen, setMoreOpen] = useState(false);
   const alertBadge = useAlertBadge();
-  useRequestBadgePoll();
-  useMoonsAttentionPoll();
+  const visitor = useVisitorMode();
+  const hasCharacter = useHasCharacter();
   const navBadge = useNavBadges();
   const settingsAttention = useSettingsNeedsAttention();
   const railSettingsAttention = useRailSettingsNeedsAttention();
@@ -274,28 +290,41 @@ export const Layout = memo(function Layout() {
                     <NavItem
                       to={page.path}
                       label={t(page.labelKey)}
-                      locked={false}
+                      locked={visitorLocked(visitor, page.path, false)}
+                      lockedTipKey={lockedTipKey(visitor)}
                       attention={railSettingsAttention}
                       className="flex-1"
                     />
                     {isDesktop && <RailUpgradeButton />}
                   </div>
                 ) : (
-                  <NavItem key={page.path} to={page.path} label={t(page.labelKey)} locked={false} />
+                  <NavItem
+                    key={page.path}
+                    to={page.path}
+                    label={t(page.labelKey)}
+                    locked={visitorLocked(visitor, page.path, false)}
+                    lockedTipKey={lockedTipKey(visitor)}
+                  />
                 )
               )}
             </div>
-            <div className="flex shrink-0 items-center pr-2">
-              <div className="min-w-0 flex-1">
-                <RailCharacterFooterLink activeCharacter={activeCharacter} />
+            {visitor ? (
+              <div className="flex shrink-0 justify-center p-2">
+                <VisitorSignIn />
               </div>
-              <CharacterSwitcher />
-            </div>
+            ) : (
+              <div className="flex shrink-0 items-center pr-2">
+                <div className="min-w-0 flex-1">
+                  <RailCharacterFooterLink activeCharacter={activeCharacter} />
+                </div>
+                <CharacterSwitcher />
+              </div>
+            )}
           </aside>
 
           <main className="min-w-0 flex-1 px-2 py-4 pb-[max(calc(5rem_+_env(safe-area-inset-bottom)),var(--compare-drawer-space,0px),calc(var(--sticky-clearance)_+_var(--bottom-nav-clearance)_+_1rem))] md:px-4 md:pb-[max(1rem,var(--compare-drawer-space,0px),calc(var(--sticky-clearance)_+_1rem))]">
             <PageHeaderSlotProvider>
-              <MailQueueMount />
+              {hasCharacter && <MailQueueMount />}
               <PageVideoHost />
               <OfflineBanner />
               <AlertCharacterSwitch />
@@ -317,7 +346,8 @@ export const Layout = memo(function Layout() {
                 key={path}
                 to={path}
                 label={t(NAV_LABEL_KEYS[path])}
-                locked={locked.has(path)}
+                locked={visitorLocked(visitor, path, locked.has(path))}
+                lockedTipKey={lockedTipKey(visitor)}
                 presentation="tab"
                 {...navBadge(path)}
               />
@@ -349,12 +379,8 @@ export const Layout = memo(function Layout() {
           <KeyboardShortcuts />
           <GlobalPasteRouter />
           <CommandPaletteHost />
-          <CorpGrantPrompt />
           <InstallPrompt />
-          <ForegroundNotificationPoller />
-          <FleetTracker />
-          <FinishSetupHost />
-          <NetWorthSnapshotRecorder />
+          {hasCharacter && <CharacterLoops />}
 
           <RecentNavRecorder />
 
@@ -363,20 +389,27 @@ export const Layout = memo(function Layout() {
               open={moreOpen}
               onClose={() => setMoreOpen(false)}
               locked={locked}
-              renderCharacterLink={(originPath) => (
-                <div className="flex items-center">
-                  <div className="min-w-0 flex-1">
-                    <CharacterFooterLink
-                      activeCharacter={activeCharacter}
-                      size="sm"
-                      className="min-h-9 rounded-xs"
-                      onClick={() => setMoreOpen(false)}
-                      originPath={originPath}
-                    />
+              visitor={visitor}
+              renderCharacterLink={(originPath) =>
+                visitor ? (
+                  <div className="flex justify-center pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                    <VisitorSignIn />
                   </div>
-                  <CharacterSwitcher onNavigate={() => setMoreOpen(false)} />
-                </div>
-              )}
+                ) : (
+                  <div className="flex items-center">
+                    <div className="min-w-0 flex-1">
+                      <CharacterFooterLink
+                        activeCharacter={activeCharacter}
+                        size="sm"
+                        className="min-h-9 rounded-xs"
+                        onClick={() => setMoreOpen(false)}
+                        originPath={originPath}
+                      />
+                    </div>
+                    <CharacterSwitcher onNavigate={() => setMoreOpen(false)} />
+                  </div>
+                )
+              }
             />
           )}
         </div>

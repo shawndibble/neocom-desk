@@ -16,7 +16,14 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/login" element={<LoginStub />} />
-        <Route element={<RequireCharacter isKnownPath={(p) => p !== '/nowhere'} />}>
+        <Route
+          element={
+            <RequireCharacter
+              isKnownPath={(p) => p !== '/nowhere'}
+              isVisitorPath={(p) => p === '/characters'}
+            />
+          }
+        >
           <Route path="/market" element={<p>market browser</p>} />
           <Route path="/characters" element={<p>character list</p>} />
           <Route path="*" element={<p>shell not found</p>} />
@@ -79,5 +86,11 @@ describe('RequireCharacter', () => {
     await addCharacter();
     renderAt('/characters');
     expect(await screen.findByText('character list')).toBeInTheDocument();
+  });
+
+  it('renders a visitor route with no Character, and still redirects an unmarked one', async () => {
+    renderAt('/characters');
+    expect(await screen.findByText('character list')).toBeInTheDocument();
+    expect(screen.queryByText(/login page/)).not.toBeInTheDocument();
   });
 });

@@ -921,3 +921,4 @@ here — they go one per file in `docs/context/decisions/`.
 - **Yours**: The pill on a **Feeder** whose corporation is one of the viewer's own, joined through "Add my other
   corps" (the CEO is a Character on the viewer's account) rather than an invite. It owes no owner rate and takes no
   payouts: the row is always settled otherwise.
+- **Visitor** / **Visitor mode**: Someone with no **Character** added, using the pages marked `visitor` in `ROUTE_REQUIREMENTS` (they run on public EVE data). The shell shows every other page locked and the EVE SSO button where the Character switcher sits. Not a **Guest**, which is a Corp Tax Book term. Pageviews carry `visitor: true`.

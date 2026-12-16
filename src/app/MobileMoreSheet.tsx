@@ -21,6 +21,7 @@ import {
 import { canHide, FOOTER_PAGES, recentNavFor, viewPathFor } from './navRail';
 import { useHiddenNav, useRecentNav } from './navPreferences';
 import { NavColorPicker, NavHideToggle, NavItem } from './NavItem';
+import { lockedTipKey, visitorLocked } from './visitorMode';
 import { MoreSheetUpdateRow } from './MoreSheetUpdateRow';
 import { useSettingsNeedsAttention } from './settingsAttention';
 
@@ -48,6 +49,7 @@ interface MobileMoreSheetProps {
   open: boolean;
   onClose: () => void;
   locked: ReadonlySet<string>;
+  visitor?: boolean;
   renderCharacterLink: (originPath: string) => ReactNode;
 }
 
@@ -55,6 +57,7 @@ export function MobileMoreSheet({
   open,
   onClose,
   locked,
+  visitor = false,
   renderCharacterLink,
 }: MobileMoreSheetProps) {
   const { t } = useTranslation();
@@ -113,7 +116,8 @@ export function MobileMoreSheet({
         key={page.path}
         to={page.path}
         label={t(page.labelKey)}
-        locked={page.gating === 'scope' && locked.has(page.path)}
+        locked={visitorLocked(visitor, page.path, page.gating === 'scope' && locked.has(page.path))}
+        lockedTipKey={lockedTipKey(visitor)}
         presentation={presentation}
         className={editing ? (bar ? 'pr-24' : 'pt-9') : undefined}
         onClick={onClose}
@@ -236,7 +240,8 @@ export function MobileMoreSheet({
                 key={page.path}
                 to={page.path}
                 label={t(page.labelKey)}
-                locked={false}
+                locked={visitorLocked(visitor, page.path, false)}
+                lockedTipKey={lockedTipKey(visitor)}
                 attention={page.path === '/settings' && settingsAttention}
                 onClick={onClose}
               />

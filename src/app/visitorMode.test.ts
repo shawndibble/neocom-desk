@@ -1,0 +1,27 @@
+import { describe, it, expect } from 'vitest';
+import { isVisitorPath, lockedTipKey, visitorLocked } from './visitorMode';
+import { ROUTE_REQUIREMENTS, VISITOR } from './routeScopes';
+
+const TABLE = { '/market': VISITOR, '/corp/assets/*': VISITOR, '/wallet': 'ungated' } as const;
+
+describe('visitorMode', () => {
+  it('matches only routes marked visitor, wildcards included', () => {
+    expect(isVisitorPath('/market', TABLE)).toBe(true);
+    expect(isVisitorPath('/corp/assets/a/b', TABLE)).toBe(true);
+    expect(isVisitorPath('/market/orders', TABLE)).toBe(true);
+    expect(isVisitorPath('/wallet', TABLE)).toBe(false);
+    expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
+  });
+
+  it('marks no real route visitor until a page ticket does', () => {
+    expect(Object.values(ROUTE_REQUIREMENTS)).not.toContain(VISITOR);
+  });
+
+  it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {
+    expect(visitorLocked(true, '/wallet', false)).toBe(true);
+    expect(visitorLocked(false, '/wallet', true)).toBe(true);
+    expect(visitorLocked(false, '/wallet', false)).toBe(false);
+    expect(lockedTipKey(true)).toBe('nav.visitorLocked');
+    expect(lockedTipKey(false)).toBe('reauth.navLocked');
+  });
+});

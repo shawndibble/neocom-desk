@@ -51,6 +51,7 @@ export interface NavItemProps {
   to: AppRoutePath;
   label: string;
   locked: boolean;
+  lockedTipKey?: string;
   badge?: number;
   badgeLabelKey?: string;
   attention?: boolean;
@@ -63,6 +64,7 @@ export function NavItem({
   to,
   label,
   locked,
+  lockedTipKey = 'reauth.navLocked',
   badge,
   badgeLabelKey,
   attention = false,
@@ -149,7 +151,7 @@ export function NavItem({
       )}
     </Link>
   );
-  return locked ? <Tooltip content={t('reauth.navLocked')}>{link}</Tooltip> : link;
+  return locked ? <Tooltip content={t(lockedTipKey)}>{link}</Tooltip> : link;
 }
 
 export function NavHideToggle({
