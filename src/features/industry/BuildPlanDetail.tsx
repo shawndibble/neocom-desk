@@ -20,6 +20,7 @@ import { PlanSetupPanel, type PlanSetupSectionId } from './PlanSetupPanel';
 import { PlanRunsControl } from './PlanRunsControl';
 import { planStockRuns } from './planStockRuns';
 import { offerableStock } from '@/engine/industry/ownedStockOffer';
+import { useVisitorMode } from '@/app/visitorMode';
 import { PlanVerdictHero } from './PlanVerdictHero';
 import { ProductionRunsPanel } from './ProductionRunsPanel';
 import type { MaterialsTableHandle } from './MaterialsTable';
@@ -68,6 +69,7 @@ export function BuildPlanDetail({
   pendingLogProductionKey,
 }: BuildPlanDetailProps) {
   const { t } = useTranslation();
+  const visitor = useVisitorMode();
 
   const entry = catalog.byBlueprintTypeID.get(plan.blueprintTypeID) ?? null;
   const blueprint = useMemo(() => (entry ? toIndustryBlueprint(entry.blueprint) : null), [entry]);
@@ -517,17 +519,19 @@ export function BuildPlanDetail({
         )}
       </div>
 
-      <ProductionRunsPanel
-        blueprintTypeId={plan.blueprintTypeID}
-        characterId={plan.characterId}
-        buildPlanId={plan.id}
-        defaults={productionLogDefaults(jobLogSeed, logRequest, result, productQuantity)}
-        productTypeID={entry.productTypeID}
-        productName={entry.productName}
-        skills={modifiers.skills}
-        standing={standing}
-        logRequest={logRequest}
-      />
+      {!visitor && (
+        <ProductionRunsPanel
+          blueprintTypeId={plan.blueprintTypeID}
+          characterId={plan.characterId}
+          buildPlanId={plan.id}
+          defaults={productionLogDefaults(jobLogSeed, logRequest, result, productQuantity)}
+          productTypeID={entry.productTypeID}
+          productName={entry.productName}
+          skills={modifiers.skills}
+          standing={standing}
+          logRequest={logRequest}
+        />
+      )}
       {strategyUndo && (
         <Toast
           message={t('industry.strategyApplied', { count: strategyUndo.built })}

@@ -42,6 +42,7 @@ describe('Industry in Visitor mode', () => {
 
     expect((await screen.findAllByText(/new-pilot defaults/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Sign in to see your running jobs/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Log production/i })).not.toBeInTheDocument();
     expect(authedCalls).toEqual([]);
   });
 

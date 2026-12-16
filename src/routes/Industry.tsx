@@ -756,7 +756,9 @@ export function Industry() {
       onDataAgeChange={setOpportunitiesDataAge}
     />
   );
-  const opportunitiesPanels = [marketWidePanel, ownedRankingPanel];
+  const opportunitiesPanels = visitor
+    ? [ownedRankingPanel, marketWidePanel]
+    : [marketWidePanel, ownedRankingPanel];
   return (
     <ItemActionsProvider page={itemActions}>
       <div className="mx-auto max-w-page space-y-4">

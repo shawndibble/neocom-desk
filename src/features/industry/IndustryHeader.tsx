@@ -83,7 +83,7 @@ export function IndustryHeader({
         }
       />
       {visitor ? (
-        <VisitorSignInCard>{t('industry.visitorJobs')}</VisitorSignInCard>
+        activeTab === 'plans' && <VisitorSignInCard>{t('industry.visitorJobs')}</VisitorSignInCard>
       ) : (
         <ActiveJobsPanel characterId={activeCharacterId} />
       )}
