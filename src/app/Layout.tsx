@@ -392,7 +392,9 @@ export const Layout = memo(function Layout() {
               visitor={visitor}
               renderCharacterLink={(originPath) =>
                 visitor ? (
-                  <VisitorSignIn />
+                  <div className="flex justify-center pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                    <VisitorSignIn />
+                  </div>
                 ) : (
                   <div className="flex items-center">
                     <div className="min-w-0 flex-1">

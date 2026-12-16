@@ -1,16 +1,14 @@
-import { matchPath } from 'react-router-dom';
 import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { pagePathFor } from './pagePathFor';
+import { tabbedPageFor } from './pageTabs';
 import { ROUTE_REQUIREMENTS, VISITOR, type RouteRequirement } from './routeScopes';
 
 export function isVisitorPath(
   pathname: string,
   table: Readonly<Record<string, RouteRequirement>> = ROUTE_REQUIREMENTS
 ): boolean {
-  return Object.entries(table).some(
-    ([pattern, requirement]) =>
-      requirement === VISITOR && matchPath({ path: pattern, end: true }, pathname) !== null
-  );
+  return table[tabbedPageFor(pathname)?.base ?? pagePathFor(pathname)] === VISITOR;
 }
 
 export function useVisitorMode(): boolean {

@@ -8,6 +8,7 @@ describe('visitorMode', () => {
   it('matches only routes marked visitor, wildcards included', () => {
     expect(isVisitorPath('/market', TABLE)).toBe(true);
     expect(isVisitorPath('/corp/assets/a/b', TABLE)).toBe(true);
+    expect(isVisitorPath('/market/orders', TABLE)).toBe(true);
     expect(isVisitorPath('/wallet', TABLE)).toBe(false);
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
