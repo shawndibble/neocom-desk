@@ -56,7 +56,7 @@ export function ShareShell({
   const visitable = isVisitorPath(target.path.split(/[?#]/)[0] ?? '');
 
   const loginControls = (
-    <div className="flex flex-col items-end gap-1">
+    <div className={visitable ? 'flex items-center gap-3' : 'flex flex-col items-end gap-1'}>
       {visitable ? (
         <button
           type="button"
