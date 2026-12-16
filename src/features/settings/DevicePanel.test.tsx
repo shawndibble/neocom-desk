@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import { db } from '@/db';
 import { DevicePanel } from './DevicePanel';
@@ -36,7 +37,11 @@ afterEach(() => {
 
 async function openDeleteDialog() {
   const user = userEvent.setup();
-  render(<DevicePanel />);
+  render(
+    <MemoryRouter>
+      <DevicePanel />
+    </MemoryRouter>
+  );
   await user.click(await screen.findByRole('button', { name: 'Delete all' }));
   const dialog = await screen.findByRole('dialog');
   return { user, dialog };
@@ -55,7 +60,11 @@ describe('DevicePanel log out', () => {
 
   async function openLogoutDialog() {
     const user = userEvent.setup();
-    render(<DevicePanel />);
+    render(
+      <MemoryRouter>
+        <DevicePanel />
+      </MemoryRouter>
+    );
     await user.click(await screen.findByRole('button', { name: 'Log out' }));
     return within(await screen.findByRole('dialog'));
   }
