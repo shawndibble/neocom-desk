@@ -126,6 +126,12 @@ describe('analytics privacy', () => {
     expect(sent?.properties.$geoip_disable).toBe(true);
   });
 
+  it('lets the landing source through the scrub', async () => {
+    await init();
+    const sent = beforeSend()(result({ landing_source: 'youtube' }));
+    expect(sent?.properties.landing_source).toBe('youtube');
+  });
+
   it('strips the previous page path and the document title', async () => {
     await init();
     const sent = beforeSend()(

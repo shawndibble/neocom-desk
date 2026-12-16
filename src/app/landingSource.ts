@@ -19,9 +19,13 @@ function isLandingSource(value: string): value is LandingSource {
   return (LANDING_SOURCES as readonly string[]).includes(value);
 }
 
-export function landingSourceFrom(search: string): LandingSource | undefined {
-  const value = new URLSearchParams(search).get(PARAM)?.toLowerCase();
+function sourceIn(params: URLSearchParams): LandingSource | undefined {
+  const value = params.get(PARAM)?.toLowerCase();
   return value && isLandingSource(value) ? value : undefined;
+}
+
+export function landingSourceFrom(search: string): LandingSource | undefined {
+  return sourceIn(new URLSearchParams(search));
 }
 
 export function captureLandingSource(
@@ -30,7 +34,7 @@ export function captureLandingSource(
 ): void {
   const params = new URLSearchParams(location.search);
   if (!params.has(PARAM)) return;
-  pending = landingSourceFrom(location.search);
+  pending = sourceIn(params);
   params.delete(PARAM);
   const rest = params.toString();
   history.replaceState(
