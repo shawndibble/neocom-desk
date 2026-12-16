@@ -717,7 +717,7 @@ describe('ShipTreeTab — no character', () => {
   it('renders the whole tree dim without crashing, and says why', async () => {
     const { container } = renderTab();
     await screen.findByRole('region', { name: 'Caldari State ship tree' });
-    expect(screen.getByText(/Sign in to see which of these ships you can fly/)).toBeVisible();
+    expect(screen.getByText(/Log in to see which of these ships you can fly/)).toBeVisible();
     for (const id of [MERLIN, HOOKBILL, CROW, TENGU]) {
       expect(tile(container, id).dataset.tone).toBe('locked');
     }
