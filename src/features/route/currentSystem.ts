@@ -14,6 +14,14 @@ import { localJumpDistances, type LocalJumpDistances } from '@/features/route/lo
 import { useJumpBasis, type JumpBasis } from '@/features/route/jumpBasis';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { DEFAULT_TRADE_HUB } from '@/market/hubs';
+
+export const VISITOR_PICK_KEY = 'visitor';
+
+const VISITOR_DEFAULT_PICK: PickedSystem = {
+  systemId: DEFAULT_TRADE_HUB.systemId,
+  gameSystemId: null,
+};
 
 type PickedSystems = Record<string, PickedSystem>;
 
@@ -36,6 +44,7 @@ export const usePickedSystems = createLocalSetting<PickedSystems>({
 });
 
 export interface CurrentSystemState extends CurrentSystem {
+  visitor: boolean;
   loaded: boolean;
   pick: (systemId: number) => void;
   clearPick: () => void;
@@ -56,8 +65,12 @@ export function useCurrentSystem(): CurrentSystemState {
   const game = useKeyedLoad(characterId === null ? null : String(characterId), loadGameSystem);
 
   const gameSystemId = game.status === 'ready' ? game.data : null;
-  const picked = characterId === null ? null : (picks[String(characterId)] ?? null);
-  const current = effectiveCurrentSystem(gameSystemId, picked);
+  const pickKey = characterId === null ? VISITOR_PICK_KEY : String(characterId);
+  const picked = picks[pickKey] ?? (characterId === null ? VISITOR_DEFAULT_PICK : null);
+  const current: CurrentSystem =
+    characterId === null
+      ? { systemId: picked?.systemId ?? null, source: null }
+      : effectiveCurrentSystem(gameSystemId, picked);
 
   useEffect(() => {
     if (characterId === null) return;
@@ -67,15 +80,14 @@ export function useCurrentSystem(): CurrentSystemState {
 
   return {
     ...current,
+    visitor: characterId === null,
     loaded: picksHydrated && (characterId === null || game.status === 'ready'),
     pick: (systemId) => {
-      if (characterId === null) return;
-      void setPicks({ ...picks, [String(characterId)]: { systemId, gameSystemId } });
+      void setPicks({ ...picks, [pickKey]: { systemId, gameSystemId } });
     },
     clearPick: () => {
-      if (characterId === null) return;
       const rest = { ...picks };
-      delete rest[String(characterId)];
+      delete rest[pickKey];
       void setPicks(rest);
     },
   };

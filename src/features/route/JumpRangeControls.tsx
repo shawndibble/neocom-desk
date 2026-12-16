@@ -88,11 +88,13 @@ export function CurrentSystemPicker({ current }: CurrentSystemPickerProps) {
         </>
       }
       hint={
-        current.source === 'picked'
-          ? t('jumpRange.pickedHint')
-          : current.source === 'game'
-            ? t('jumpRange.gameHint')
-            : t('jumpRange.noGameHint')
+        current.visitor
+          ? t('jumpRange.visitorHint')
+          : current.source === 'picked'
+            ? t('jumpRange.pickedHint')
+            : current.source === 'game'
+              ? t('jumpRange.gameHint')
+              : t('jumpRange.noGameHint')
       }
       footer={(close) =>
         current.source === 'picked' && (

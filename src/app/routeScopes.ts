@@ -27,7 +27,7 @@ const LP_STORE_REQUIREMENT: GatedRoute = {
 
 export const ROUTE_REQUIREMENTS = {
   '/characters': UNGATED,
-  '/market': UNGATED,
+  '/market': VISITOR,
   '/skills/plans': UNGATED,
   '/skills/plans/:planId': UNGATED,
   '/skills/compare': UNGATED,

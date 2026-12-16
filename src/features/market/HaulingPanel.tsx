@@ -49,6 +49,7 @@ import { useTurnInOffersByHub } from '@/features/campaigns/useTurnIns';
 import { loadMarketGroups } from '@/sde/loadMarketSde';
 import type { MarketGroupNode } from '@/sde/marketTypes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import * as Icon from '@/components/ui/icons';
 import { HaulingCargoControl } from './HaulingCargoControl';
@@ -1030,6 +1031,9 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
 
   return (
     <div ref={layoutRef} className="flex flex-col gap-4">
+      {activeCharacterId === null && (
+        <VisitorSignInCard>{t('market.visitor.hauling')}</VisitorSignInCard>
+      )}
       <Panel padded={false}>
         <FilterBar
           value={filterValue}
