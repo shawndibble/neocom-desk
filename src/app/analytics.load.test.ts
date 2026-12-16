@@ -179,6 +179,20 @@ describe('analytics privacy', () => {
     );
   });
 
+  it('tags only the first pageview with the allowlisted landing source', async () => {
+    const { captureLandingSource } = await import('./landingSource');
+    captureLandingSource(
+      { pathname: '/ships', search: '?src=youtube', hash: '' },
+      { state: null, replaceState: vi.fn() }
+    );
+    const { trackPageView } = await import('./analytics');
+    await trackPageView('/ships');
+    await trackPageView('/market/browser');
+    const views = posthog.capture.mock.calls.filter(([name]) => name === '$pageview');
+    expect(views[0][1]).toEqual(expect.objectContaining({ landing_source: 'youtube' }));
+    expect(views[1][1]).not.toHaveProperty('landing_source');
+  });
+
   it('reports how long the page just left was open, on the page it names', async () => {
     const { trackPageView } = await import('./analytics');
     await trackPageView('/a');

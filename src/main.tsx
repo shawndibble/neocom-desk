@@ -18,6 +18,7 @@ import { db } from './db';
 import { isRouteChunkFailure } from './app/routeChunks';
 import { LANDING_SHELL_BACKSTOP_MS, releaseLandingShell } from './app/landingShell';
 import { installTranslateGuard } from './app/translateGuard';
+import { captureLandingSource } from './app/landingSource';
 import {
   canRecoverFromStaleBuild,
   defaultStaleBuildEnv,
@@ -41,6 +42,7 @@ window.addEventListener('vite:preloadError', (event) => {
   });
 });
 
+captureLandingSource();
 installTranslateGuard();
 installInputModality();
 
