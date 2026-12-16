@@ -74,8 +74,8 @@ export const ROUTE_REQUIREMENTS = {
   '/fleets/payouts': UNGATED,
   '/fleets/:opId': UNGATED,
   '/communities': UNGATED,
-  '/travel': UNGATED,
-  '/pilot-lookup': UNGATED,
+  '/travel': VISITOR,
+  '/pilot-lookup': VISITOR,
   '/contracts': UNGATED,
   '/bpc-contracts': UNGATED,
   '/clones': {
