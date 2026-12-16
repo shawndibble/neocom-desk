@@ -1,3 +1,4 @@
+import { useVisitorMode } from '@/app/visitorMode';
 import { Pill } from '@/components/ui/Pill';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { formatCount } from '@/lib/formatCount';
@@ -47,6 +48,7 @@ export function PlanetTypesPanel({
   onWhatIf: (type: PlanetType) => void;
 }) {
   const { t } = useTranslation();
+  const visitor = useVisitorMode();
   const typeName = useTypeName();
   const title = hasColonies ? t('piPlan.find.typesTitle') : t('piPlan.find.typesTitleNone');
   return (
@@ -102,7 +104,13 @@ export function PlanetTypesPanel({
           <p>
             {hasColonies
               ? t('piPlan.find.guideColonies')
-              : t(coloniesUnknown ? 'piPlan.find.guideUnknown' : 'piPlan.find.guideNone')}
+              : t(
+                  visitor
+                    ? 'piPlan.find.guideVisitor'
+                    : coloniesUnknown
+                      ? 'piPlan.find.guideUnknown'
+                      : 'piPlan.find.guideNone'
+                )}
           </p>
           <p>
             {t('piPlan.find.guideRanked', { source: priceSource })}{' '}

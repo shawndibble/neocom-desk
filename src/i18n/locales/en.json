@@ -12146,6 +12146,7 @@
       "whatIfChip_unlocks": "+ {{type}} · unlocks {{count}}",
       "whatIfChip_nothing": "+ {{type}} · nothing new",
       "guideColonies": "Your colonies' planet types are already on. Tap one to switch it off. Tap a + planet to see what it unlocks.",
+      "guideVisitor": "Showing every planet type. Log in to limit them to what your colonies can reach. Tap one you can't reach to hide it.",
       "guideNone": "You have no colonies yet, so every type is in play. Tap one you can't reach to hide it.",
       "guideUnknown": "Your colonies could not be read, so every type is in play. Tap one you can't reach to hide it.",
       "guideRanked": "Ranked by ISK/day per planet at {{source}}, after customs. New to PI?",
