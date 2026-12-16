@@ -2434,6 +2434,7 @@
       "quantityConfirm": "Set quantity",
       "quantityInvalid": "Enter a whole number, 0 or more.",
       "fitFirstFree": "Fit to first free slot",
+      "replaceModule": "Replace module",
       "addToBay": "Add to drone bay",
       "addCargo": "Add cargo",
       "cargoHold": "{{used}} / {{total}} m³",
