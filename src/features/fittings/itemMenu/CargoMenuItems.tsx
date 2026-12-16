@@ -21,9 +21,7 @@ export function CargoMenuItems({ typeId }: { typeId: number }) {
       ) : (
         <>
           <GuardedMenuItem
-            reason={
-              actions.canFitFirstFree(typeId, moduleRack) ? null : t('fittings.item.noFreeSlot')
-            }
+            reason={actions.canFitFromCargo(moduleRack) ? null : t('fittings.item.noFreeSlot')}
             onSelect={() => actions.fitFromCargo(typeId, moduleRack, 'firstFree')}
           >
             {t('fittings.item.fitFirstFree')}

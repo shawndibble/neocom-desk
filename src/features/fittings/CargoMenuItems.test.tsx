@@ -11,7 +11,7 @@ import { fakeItemActions } from './__fixtures__/itemActions';
 function renderMenu(full: boolean) {
   const actions = fakeItemActions(
     { names: { 3090: 'Railgun' }, racks: { 3090: 'high' } },
-    { canFitFirstFree: () => !full, slotCount: () => 3 }
+    { canFitFromCargo: () => !full, slotCount: () => 3 }
   );
   render(
     <MemoryRouter>

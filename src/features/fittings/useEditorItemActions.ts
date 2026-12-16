@@ -313,6 +313,10 @@ export function useEditorItemActions({
               }
               fitAt(rack, 'firstFree', typeId);
             },
+            canFitFromCargo: (rack) =>
+              fitting !== null &&
+              slotCounts !== null &&
+              firstFreeSlotIndex(fitting, rack, slotCounts[rack]) !== null,
             fitFromCargo: (typeId, rack, index) => fitAt(rack, index, typeId, true),
             dropHandlers: dragEnabled
               ? {
@@ -346,6 +350,7 @@ export function useEditorItemActions({
       mutaplasmids,
       openMutation,
       canPlace,
+      fitting,
       droneBay,
       dragEnabled,
       drop,
