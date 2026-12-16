@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
-import { DAY_MS, MINUTE_MS } from '../../../../../src/lib/age';
-import { CAST, MIRA, STATIONS, SYSTEMS } from '../../world/cast';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
+import { ARDEN, CAST, MIRA, STATIONS, SYSTEMS } from '../../world/cast';
 import { worldNow } from '../../world/clock';
 import { blueprints } from '../../world/industry';
 import { openScene, type Scene, type SceneOptions } from '../../world/scene';
@@ -77,9 +77,110 @@ async function installBlueprints(page: Page) {
   );
 }
 
+export type Phase = 'plan' | 'running' | 'delivered';
+let phase: Phase = 'plan';
+export const setPhase = (next: Phase) => {
+  phase = next;
+};
+
+const INVENT_SECONDS = (1 * 24 + 21) * 3600 + 32 * 60;
+const iso = (ms: number) => new Date(ms).toISOString();
+
+interface ScienceSpec {
+  activity: number;
+  blueprint: number;
+  product?: number;
+  runs: number;
+  startH: number;
+  endH: number;
+  status: 'active' | 'ready' | 'delivered';
+  successful?: number;
+}
+
+function scienceJobs(owner: number, base: number, specs: ScienceSpec[]) {
+  return specs.map((spec, index) => ({
+    job_id: base + index,
+    installer_id: owner,
+    activity_id: spec.activity,
+    blueprint_id: 3_100_000_000 + base + index,
+    blueprint_type_id: spec.blueprint,
+    facility_id: STATIONS.tunttaras,
+    station_id: STATIONS.tunttaras,
+    output_location_id: STATIONS.tunttaras,
+    runs: spec.runs,
+    start_date: iso(NOW + spec.startH * HOUR_MS),
+    end_date: iso(NOW + spec.endH * HOUR_MS),
+    status: spec.status,
+    cost: 180_000 + index * 9_000,
+    licensed_runs: spec.runs,
+    ...(spec.product === undefined ? {} : { product_type_id: spec.product }),
+    ...(spec.successful === undefined ? {} : { successful_runs: spec.successful }),
+  }));
+}
+
+const RESEARCH_BPS = [24703, 691, 17479, 3842, 2739, 11288, 2467, 1406];
+const research = (count: number, offset: number): ScienceSpec[] =>
+  Array.from({ length: count }, (_, i) => ({
+    activity: i % 2 === 0 ? 4 : 3,
+    blueprint: RESEARCH_BPS[(i + offset) % RESEARCH_BPS.length]!,
+    runs: 1,
+    startH: -20 - i * 3,
+    endH: 60 + i * 9,
+    status: 'active' as const,
+  }));
+
+const inventStatus = (): 'active' | 'delivered' => (phase === 'delivered' ? 'delivered' : 'active');
+const inventEnd = 0.5 + INVENT_SECONDS / 3600;
+
+function inventions(count: number, succeeded: number): ScienceSpec[] {
+  return Array.from({ length: count }, (_, i) => ({
+    activity: 8,
+    blueprint: TT.vexorBlueprint,
+    product: TT.ishtarBlueprint,
+    runs: 1,
+    startH: 0.5,
+    endH: inventEnd + i * 0.01,
+    status: inventStatus(),
+    ...(phase === 'delivered' ? { successful: i < succeeded ? 1 : 0 } : {}),
+  }));
+}
+
+function extraJobs(characterId: number) {
+  if (characterId === MIRA.id) {
+    const specs = research(7, 0);
+    if (phase !== 'plan') {
+      specs.push({
+        activity: 5,
+        blueprint: TT.vexorBlueprint,
+        runs: 9,
+        startH: -2.5,
+        endH: 0.3,
+        status: 'delivered',
+      });
+      specs.push(...inventions(4, 1));
+    }
+    return scienceJobs(MIRA.id, 830_000, specs);
+  }
+  if (characterId === ARDEN.id) {
+    const specs = research(6, 3);
+    if (phase !== 'plan') specs.push(...inventions(5, 3));
+    return scienceJobs(ARDEN.id, 840_000, specs);
+  }
+  return [];
+}
+
+async function installJobs(page: Page) {
+  await page.route(/characters\/(\d+)\/industry\/jobs/, (route) => {
+    const id = Number(/characters\/(\d+)\//.exec(route.request().url())![1]);
+    if (id !== MIRA.id && id !== ARDEN.id) return route.fallback();
+    return json(route, extraJobs(id));
+  });
+}
+
 export async function installV20(page: Page): Promise<void> {
   registerPrices();
   await installBlueprints(page);
+  await installJobs(page);
   await installIndustrySystems(page);
   await installAsks(page);
 }
