@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
+import { VisitorSignInCard } from './VisitorSignInCard';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Caret, textActionClassName, Toast } from '@/components/ui';
@@ -29,9 +30,12 @@ interface Props {
 }
 
 export function ImproveTrain({ goal, characterId, ...rest }: Props) {
+  const { t } = useTranslation();
   const overridden = useSkillOverrides((state) => hasSkillOverrides(state.skills));
   const sort = TRAIN_SORT[goal];
-  if (characterId === null || overridden || !sort) return null;
+  if (overridden || !sort) return null;
+  if (characterId === null)
+    return <VisitorSignInCard>{t('fittings.visitorTrain')}</VisitorSignInCard>;
   return <Train key={characterId} characterId={characterId} goal={goal} {...rest} />;
 }
 

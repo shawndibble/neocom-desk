@@ -15,6 +15,7 @@ import { InventionDecryptorPanel } from './InventionDecryptorPanel';
 import { InventionInputsPanel } from './InventionInputsPanel';
 import { InventionInventorsPanel } from './InventionInventorsPanel';
 import { InventionPlanHero, InventionCopiesInput } from './InventionPlanHero';
+import { useVisitorMode } from '@/app/visitorMode';
 import { InventionRunsPanel } from './InventionRunsPanel';
 import { InventionSetupPanel, type InventionSetupSectionId } from './InventionSetupPanel';
 import { InventionSetupStrip } from './InventionSetupStrip';
@@ -50,6 +51,7 @@ export function InventionPlanDetail({
   onChange,
 }: InventionPlanDetailProps) {
   const { t } = useTranslation();
+  const visitor = useVisitorMode();
   const [setupSection, setSetupSection] = useState<InventionSetupSectionId | null>(null);
   const [roomRef, roomStyle] = useSlideOverRoom();
   const hub = getTradeHub(plan.hubId) ?? DEFAULT_TRADE_HUB;
@@ -218,7 +220,7 @@ export function InventionPlanDetail({
         />
       </div>
 
-      <InventionRunsPanel plan={plan} model={model} />
+      {!visitor && <InventionRunsPanel plan={plan} model={model} />}
     </div>
   );
 }

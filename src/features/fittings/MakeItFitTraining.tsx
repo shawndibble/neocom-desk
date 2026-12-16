@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { VisitorSignInCard } from './VisitorSignInCard';
 import { useTranslation } from 'react-i18next';
 import { Spinner, Toast } from '@/components/ui';
 import { hasSkillOverrides } from '@/engine/fittings/skillOverrides';
@@ -19,8 +20,11 @@ interface Props {
 }
 
 export function MakeItFitTraining({ open, evaluator, characterId, fittingName }: Props) {
+  const { t } = useTranslation();
   const overridden = useSkillOverrides((state) => hasSkillOverrides(state.skills));
-  if (characterId === null || overridden) return null;
+  if (overridden) return null;
+  if (characterId === null)
+    return <VisitorSignInCard>{t('fittings.visitorTrain')}</VisitorSignInCard>;
   return (
     <Training
       key={characterId}
