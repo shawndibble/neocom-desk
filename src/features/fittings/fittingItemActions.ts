@@ -70,6 +70,7 @@ export interface FittingItemActions {
   canFitFirstFree: (typeId: number, rack: CandidateRack) => boolean;
   fitFirstFree: (typeId: number, rack: CandidateRack) => void;
   canFitFromCargo: (rack: FittingSlotKind) => boolean;
+  fittedIn: (rack: FittingSlotKind) => { typeId: number; index: number }[];
   fitFromCargo: (typeId: number, rack: FittingSlotKind, index: number | 'firstFree') => void;
 
   dropHandlers: FittingDropHandlers;

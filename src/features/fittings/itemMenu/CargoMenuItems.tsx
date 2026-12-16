@@ -3,7 +3,6 @@ import { MenuItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from
 import { OpenInEveItemMenuItems, ShowInfoMenuItem } from '@/features/market/ItemContextMenu';
 import { ViewInMarketMenuItem } from '@/features/market/ViewInMarketMenuItem';
 import { useFittingItemActions } from '../fittingItemActions';
-import { slotName } from './menuContext';
 import { ChargeLoadItems, GuardedMenuItem } from './shared';
 
 export function CargoMenuItems({ typeId }: { typeId: number }) {
@@ -13,7 +12,7 @@ export function CargoMenuItems({ typeId }: { typeId: number }) {
   const name = actions.typeName(typeId);
   const rack = actions.rackOf(typeId);
   const moduleRack = rack === null || rack === 'drone' ? null : rack;
-  const count = moduleRack === null ? null : actions.slotCount(moduleRack);
+  const fitted = moduleRack === null ? [] : actions.fittedIn(moduleRack);
   return (
     <>
       {moduleRack === null ? (
@@ -27,11 +26,16 @@ export function CargoMenuItems({ typeId }: { typeId: number }) {
             {t('fittings.item.fitFirstFree')}
           </GuardedMenuItem>
           <MenuSub>
-            <MenuSubTrigger disabled={!count}>{t('fittings.item.fitInto')}</MenuSubTrigger>
+            <MenuSubTrigger disabled={fitted.length === 0}>
+              {t('fittings.item.replaceModule')}
+            </MenuSubTrigger>
             <MenuSubContent>
-              {Array.from({ length: count ?? 0 }, (_, to) => (
-                <MenuItem key={to} onSelect={() => actions.fitFromCargo(typeId, moduleRack, to)}>
-                  {slotName(t, moduleRack, to)}
+              {fitted.map((module) => (
+                <MenuItem
+                  key={module.typeId}
+                  onSelect={() => actions.fitFromCargo(typeId, moduleRack, module.index)}
+                >
+                  {actions.typeName(module.typeId)}
                 </MenuItem>
               ))}
             </MenuSubContent>

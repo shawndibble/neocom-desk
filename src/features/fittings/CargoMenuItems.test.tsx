@@ -10,8 +10,11 @@ import { fakeItemActions } from './__fixtures__/itemActions';
 
 function renderMenu(full: boolean) {
   const actions = fakeItemActions(
-    { names: { 3090: 'Railgun' }, racks: { 3090: 'high' } },
-    { canFitFromCargo: () => !full, slotCount: () => 3 }
+    { names: { 3090: 'Railgun', 3091: 'Blaster' }, racks: { 3090: 'high' } },
+    {
+      canFitFromCargo: () => !full,
+      fittedIn: () => [{ typeId: 3091, index: 1 }],
+    }
   );
   render(
     <MemoryRouter>
@@ -41,12 +44,12 @@ describe('cargo module menu', () => {
     expect(screen.queryByText('Nothing fitted takes this')).toBeNull();
   });
 
-  it('fits into a chosen slot', async () => {
+  it('replaces a fitted module', async () => {
     const actions = renderMenu(false);
-    const trigger = await screen.findByRole('menuitem', { name: 'Fit into' });
+    const trigger = await screen.findByRole('menuitem', { name: 'Replace module' });
     trigger.focus();
     fireEvent.keyDown(trigger, { key: 'ArrowRight' });
-    fireEvent.click(await screen.findByRole('menuitem', { name: /2$/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Blaster' }));
     expect(actions.fitFromCargo).toHaveBeenCalledWith(3090, 'high', 1);
   });
 

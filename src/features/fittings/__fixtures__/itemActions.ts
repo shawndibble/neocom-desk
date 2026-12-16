@@ -62,6 +62,7 @@ export function fakeItemActions(
     canFitFirstFree: () => true,
     fitFirstFree: vi.fn(),
     canFitFromCargo: () => true,
+    fittedIn: () => [],
     fitFromCargo: vi.fn(),
     dropHandlers: {
       addType: true,
