@@ -36,4 +36,18 @@ describe('ShareShell wide', () => {
     expect(screen.getByRole('button', { name: 'Copy it' })).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Expires soon');
   });
+
+  it('offers Open Neocom Desk first, then Log in, when the target is a visitor page', async () => {
+    render(
+      <MemoryRouter>
+        <ShareShell title="Shared fitting" openInApp={{ path: '/ships/fittings/edit?x=1' }}>
+          <p>body</p>
+        </ShareShell>
+      </MemoryRouter>
+    );
+    const header = screen.getByRole('heading', { name: 'Shared fitting' }).closest('header')!;
+    expect(await within(header).findByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    const open = within(header).getByRole('link', { name: 'Open Neocom Desk' });
+    expect(open).toHaveAttribute('href', '/ships/fittings/edit?x=1');
+  });
 });

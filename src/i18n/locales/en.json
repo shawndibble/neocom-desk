@@ -5104,6 +5104,7 @@
   },
   "login": {
     "button": "Log in with EVE Online",
+    "lookAround": "Look around first",
     "permissionsBar": "Every permission, by area, with the reason it is needed.",
     "permissionsOpen": "Open the full list",
     "permissionsClose": "Hide the full list",

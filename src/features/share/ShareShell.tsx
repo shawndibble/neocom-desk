@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { setLoginReturnTo } from '@/auth/loginReturnTo';
 import { beginAddCharacterLogin } from '@/app/loginFlow';
 import { buttonClassName, EveSsoButton, LogoMark, plainTextActionClassName } from '@/components/ui';
+import { isVisitorPath } from '@/app/visitorMode';
 import { CustomizePermissionsDialog } from '@/features/permissions/CustomizePermissionsDialog';
 
 export interface OpenInApp {
@@ -52,9 +53,22 @@ export function ShareShell({
     setCustomizing(true);
   }
 
+  const visitable = isVisitorPath(target.path.split(/[?#]/)[0] ?? '');
+
   const loginControls = (
     <div className="flex flex-col items-end gap-1">
-      <EveSsoButton size="small" pending={loggingIn} onClick={logIn} label={t('share.logIn')} />
+      {visitable ? (
+        <button
+          type="button"
+          className={plainTextActionClassName('-my-1 py-1')}
+          onClick={logIn}
+          disabled={loggingIn}
+        >
+          {t('share.logIn')}
+        </button>
+      ) : (
+        <EveSsoButton size="small" pending={loggingIn} onClick={logIn} label={t('share.logIn')} />
+      )}
       <button
         type="button"
         className={plainTextActionClassName('-my-1 py-1')}
@@ -90,7 +104,10 @@ export function ShareShell({
           <span className="max-[369px]:sr-only">{t('share.brand')}</span>
         </Link>
         <h1 className="sr-only">{title}</h1>
-        <span className="ml-auto shrink-0">{signedOut ? loginControls : openInAppLink}</span>
+        <span className="ml-auto flex shrink-0 flex-col items-end gap-1">
+          {signedOut && visitable && openInAppLink}
+          {signedOut ? loginControls : openInAppLink}
+        </span>
       </header>
 
       <main className="flex flex-1 flex-col gap-4">
