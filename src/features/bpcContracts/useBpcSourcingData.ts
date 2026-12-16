@@ -46,7 +46,7 @@ export function useBpcSourcingData() {
   const { data, error, loading, hydrated, activeCharacterId, refresh } = useRouteSnapshot(
     loadBpcContractsSnapshot,
     undefined,
-    { cacheKey: 'bpcContracts' }
+    { cacheKey: 'bpcContracts', anonymous: true }
   );
 
   const contractsResult = data?.contractsResult ?? null;

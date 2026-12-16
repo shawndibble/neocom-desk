@@ -1,3 +1,5 @@
+import { useVisitorMode } from '@/app/visitorMode';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { formatCount } from '@/lib/formatCount';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import {
@@ -96,6 +98,7 @@ export function BpcSourcingPanel({
   onHeaderChange?: (state: BpcSourcingHeaderState | null) => void;
 } = {}) {
   const { t } = useTranslation();
+  const visitor = useVisitorMode();
   const {
     data,
     error,
@@ -470,7 +473,7 @@ export function BpcSourcingPanel({
     columns: csvColumns,
   });
 
-  if (!hydrated || activeCharacterId === null) {
+  if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
 
@@ -520,6 +523,7 @@ export function BpcSourcingPanel({
               ? t('common.contractIndexUnreachableTitle')
               : ''}
       </LiveStatus>
+      {visitor && <VisitorSignInCard>{t('bpcContracts.visitorOwned')}</VisitorSignInCard>}
       <Panel padded={false}>
         {loading && !data ? (
           <Spinner block="page" label={t('common.loading')} />

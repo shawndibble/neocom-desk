@@ -328,7 +328,7 @@ function LaneGroupHeader({
 interface CourierResultsProps {
   rows: readonly CourierRouteRow[];
   regionNames: ReadonlyMap<number, string>;
-  characterId: number;
+  characterId: number | null;
   currentSystem: Pick<CurrentSystemState, 'systemId' | 'source' | 'loaded'>;
   onStructurePlaced?: (endpoint: CourierEndpoint) => void;
 }

@@ -1,3 +1,4 @@
+import { VISITOR_OWNER_ID } from '@/lib/visitorOwner';
 import {
   createContext,
   createElement,
@@ -133,6 +134,8 @@ function useLiveAdviceInputs(
   const nowMs = snapshot?.nowMs ?? null;
   const loadSkills = useCallback(async (): Promise<Skills> => {
     if (characterId === null || nowMs === null) throw new Error('no character');
+    if (characterId === VISITOR_OWNER_ID)
+      return { commandCenterUpgrades: null, interplanetaryConsolidation: null };
     const [commandCenterUpgrades, interplanetaryConsolidation] = await Promise.all([
       loadCommandCenterUpgrades(characterId, nowMs).catch(() => null),
       loadInterplanetaryConsolidation(characterId, nowMs).catch(() => null),
