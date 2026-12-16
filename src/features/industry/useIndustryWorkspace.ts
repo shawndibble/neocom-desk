@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { hydrateActivityFacilityDefaults, useFacilityDefaults } from './facilityDefaults';
 import { useReactionFacilityDefaults } from './reactionFacilityDefaults';
 import type { ActivityFacilityDefaults } from './facilityDefaults';
+import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
 import type { CharacterBlueprint } from '@/esi/endpoints';
@@ -28,6 +29,7 @@ export interface IndustryWorkspace {
   hydrated: boolean;
   activeCharacterId: number;
   visitor: boolean;
+  noActiveCharacter: boolean;
   facilityDefaults: ActivityFacilityDefaults;
   catalog: BlueprintCatalog | null;
   characterLoaded: boolean;
@@ -59,7 +61,9 @@ export function useIndustryWorkspace(): IndustryWorkspace {
 
   const realCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const activeCharacterId = ownerIdFor(realCharacterId);
-  const visitor = realCharacterId === null;
+  const characterCount = useCharacterCountOrLoading();
+  const visitor = realCharacterId === null && characterCount === 0;
+  const noActiveCharacter = realCharacterId === null && (characterCount ?? 0) > 0;
   const hydrated = useActiveCharacter((state) => state.hydrated);
 
   const ownedStockSnapshot = useOwnedStockSnapshot();
@@ -124,7 +128,7 @@ export function useIndustryWorkspace(): IndustryWorkspace {
   }, [activeCharacterId, catalogAttempt, failCatalog, clearCatalogFailure]);
 
   useEffect(() => {
-    if (visitor) return;
+    if (realCharacterId === null) return;
     let cancelled = false;
     void (async () => {
       const [owned, loadedModifiers] = await Promise.allSettled([
@@ -156,12 +160,13 @@ export function useIndustryWorkspace(): IndustryWorkspace {
     return () => {
       cancelled = true;
     };
-  }, [activeCharacterId, visitor]);
+  }, [activeCharacterId, realCharacterId]);
 
   return {
     hydrated,
     activeCharacterId,
     visitor,
+    noActiveCharacter,
     facilityDefaults,
     characterLoaded,
     catalog: characterLoaded ? catalog : null,

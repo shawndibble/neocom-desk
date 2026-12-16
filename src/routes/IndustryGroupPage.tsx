@@ -42,6 +42,7 @@ export function IndustryGroupPage() {
   const {
     activeCharacterId,
     visitor,
+    noActiveCharacter,
     catalog,
     catalogFailed,
     retryCatalog,
@@ -53,7 +54,7 @@ export function IndustryGroupPage() {
     blueprintsNeedsReauth,
   } = workspace;
 
-  const itemActions = usePageItemActions({ activeCharacterId });
+  const itemActions = usePageItemActions({ activeCharacterId: visitor ? null : activeCharacterId });
 
   const [pasteNote, setPasteNote] = useState<string | null>(() => {
     const notice = (location.state as Partial<BlueprintPasteNoticeState> | null)
@@ -140,6 +141,8 @@ export function IndustryGroupPage() {
       withGroupOwnedStockScope(workspace.buildGroups, activeCharacterId, groupId, scope)
     );
   }
+
+  if (noActiveCharacter) return <Navigate to="/characters" replace />;
 
   if (!workspace.hydrated || !workspace.buildGroupsHydrated || plansQuery === undefined) {
     return <Spinner block="page" label={t('common.loading')} />;

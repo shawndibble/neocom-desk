@@ -1,7 +1,7 @@
 import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { BuildPlanRecord } from '@/db';
@@ -140,6 +140,7 @@ export function Industry() {
   const {
     activeCharacterId,
     visitor,
+    noActiveCharacter,
     hydrated,
     catalog,
     catalogFailed,
@@ -199,7 +200,7 @@ export function Industry() {
     [allPlans, hiddenPlanIds]
   );
 
-  const itemActions = usePageItemActions({ activeCharacterId });
+  const itemActions = usePageItemActions({ activeCharacterId: visitor ? null : activeCharacterId });
 
   const expandedGroups = useExpandedGroups((state) => state.value);
   const expandedGroupsHydrated = useHydratedStore(useExpandedGroups);
@@ -521,6 +522,8 @@ export function Industry() {
     if (!source) return;
     await duplicateBuildPlan(source, t('industry.copySuffix', { name: source.name }));
   }
+
+  if (noActiveCharacter) return <Navigate to="/characters" replace />;
 
   function handleDelete(id: string) {
     const characterId = activeCharacterId;

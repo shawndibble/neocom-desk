@@ -32,6 +32,7 @@ export function IndustryPlanPage() {
   const {
     activeCharacterId,
     visitor,
+    noActiveCharacter,
     catalog,
     catalogFailed,
     retryCatalog,
@@ -56,7 +57,7 @@ export function IndustryPlanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reapplication is gated on `location.key` via the ref above, not a dependency list; `pendingLogProduction` is derived from `location.state` each render and would otherwise report false churn
   }, [location.key, catalog]);
 
-  const itemActions = usePageItemActions({ activeCharacterId });
+  const itemActions = usePageItemActions({ activeCharacterId: visitor ? null : activeCharacterId });
 
   const planQuery = useLiveQuery(async () => {
     if (planId === undefined) return undefined;
@@ -70,6 +71,8 @@ export function IndustryPlanPage() {
       (p) => p.buildGroupId === buildGroupId
     );
   }, [activeCharacterId, buildGroupId]);
+
+  if (noActiveCharacter) return <Navigate to="/characters" replace />;
 
   if (!workspace.hydrated || planQuery === undefined) {
     return <Spinner block="page" label={t('common.loading')} />;
