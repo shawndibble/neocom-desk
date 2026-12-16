@@ -14,16 +14,10 @@ import { localJumpDistances, type LocalJumpDistances } from '@/features/route/lo
 import { useJumpBasis, type JumpBasis } from '@/features/route/jumpBasis';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { DEFAULT_TRADE_HUB } from '@/market/hubs';
-
-export const VISITOR_PICK_KEY = 'visitor';
-
-const VISITOR_DEFAULT_PICK: PickedSystem = {
-  systemId: DEFAULT_TRADE_HUB.systemId,
-  gameSystemId: null,
-};
 
 type PickedSystems = Record<string, PickedSystem>;
+
+const VISITOR_PICK_KEY = 'visitor';
 
 function isPickedSystem(raw: unknown): raw is PickedSystem {
   if (typeof raw !== 'object' || raw === null) return false;
@@ -66,17 +60,14 @@ export function useCurrentSystem(): CurrentSystemState {
 
   const gameSystemId = game.status === 'ready' ? game.data : null;
   const pickKey = characterId === null ? VISITOR_PICK_KEY : String(characterId);
-  const picked = picks[pickKey] ?? (characterId === null ? VISITOR_DEFAULT_PICK : null);
-  const current: CurrentSystem =
-    characterId === null
-      ? { systemId: picked?.systemId ?? null, source: null }
-      : effectiveCurrentSystem(gameSystemId, picked);
+  const picked = picks[pickKey] ?? null;
+  const current = effectiveCurrentSystem(gameSystemId, picked);
 
   useEffect(() => {
     if (characterId === null) return;
     const adopted = adoptGameBaseline(picked, gameSystemId);
-    if (adopted !== null) void setPicks({ ...picks, [String(characterId)]: adopted });
-  }, [characterId, picked, gameSystemId, picks, setPicks]);
+    if (adopted !== null) void setPicks({ ...picks, [pickKey]: adopted });
+  }, [characterId, pickKey, picked, gameSystemId, picks, setPicks]);
 
   return {
     ...current,

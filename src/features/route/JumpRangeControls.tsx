@@ -97,9 +97,8 @@ export function CurrentSystemPicker({ current }: CurrentSystemPickerProps) {
               : t('jumpRange.noGameHint')
       }
       footer={(close) =>
-        current.source === 'picked' && (
-          <UseGameLocationButton onReset={current.clearPick} close={close} />
-        )
+        current.source === 'picked' &&
+        !current.visitor && <UseGameLocationButton onReset={current.clearPick} close={close} />
       }
     />
   );

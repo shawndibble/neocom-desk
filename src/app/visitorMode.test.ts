@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isVisitorPath, lockedTipKey, visitorLocked } from './visitorMode';
-import { VISITOR } from './routeScopes';
+import { ROUTE_REQUIREMENTS, VISITOR } from './routeScopes';
 
 const TABLE = { '/market': VISITOR, '/corp/assets/*': VISITOR, '/wallet': 'ungated' } as const;
 
@@ -11,6 +11,11 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/market/orders', TABLE)).toBe(true);
     expect(isVisitorPath('/wallet', TABLE)).toBe(false);
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
+  });
+
+  it('marks Travel and Pilot lookup visitor routes', () => {
+    expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
+    expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);
   });
 
   it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {
