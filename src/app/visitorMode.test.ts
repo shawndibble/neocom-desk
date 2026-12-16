@@ -13,8 +13,9 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
 
-  it('marks no real route visitor until a page ticket does', () => {
-    expect(Object.values(ROUTE_REQUIREMENTS)).not.toContain(VISITOR);
+  it('marks Travel and Pilot lookup visitor routes', () => {
+    expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
+    expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);
   });
 
   it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {

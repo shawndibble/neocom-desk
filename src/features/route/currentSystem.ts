@@ -17,6 +17,8 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 
 type PickedSystems = Record<string, PickedSystem>;
 
+const VISITOR_PICK_KEY = 'visitor';
+
 function isPickedSystem(raw: unknown): raw is PickedSystem {
   if (typeof raw !== 'object' || raw === null) return false;
   const r = raw as Record<string, unknown>;
@@ -43,6 +45,7 @@ export interface CurrentSystemState extends CurrentSystem {
 
 export function useCurrentSystem(): CurrentSystemState {
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
+  const pickKey = characterId === null ? VISITOR_PICK_KEY : String(characterId);
   const picks = usePickedSystems((state) => state.value);
   const picksHydrated = useHydratedStore(usePickedSystems);
   const setPicks = usePickedSystems((state) => state.setValue);
@@ -56,26 +59,24 @@ export function useCurrentSystem(): CurrentSystemState {
   const game = useKeyedLoad(characterId === null ? null : String(characterId), loadGameSystem);
 
   const gameSystemId = game.status === 'ready' ? game.data : null;
-  const picked = characterId === null ? null : (picks[String(characterId)] ?? null);
+  const picked = picks[pickKey] ?? null;
   const current = effectiveCurrentSystem(gameSystemId, picked);
 
   useEffect(() => {
     if (characterId === null) return;
     const adopted = adoptGameBaseline(picked, gameSystemId);
-    if (adopted !== null) void setPicks({ ...picks, [String(characterId)]: adopted });
-  }, [characterId, picked, gameSystemId, picks, setPicks]);
+    if (adopted !== null) void setPicks({ ...picks, [pickKey]: adopted });
+  }, [characterId, pickKey, picked, gameSystemId, picks, setPicks]);
 
   return {
     ...current,
     loaded: picksHydrated && (characterId === null || game.status === 'ready'),
     pick: (systemId) => {
-      if (characterId === null) return;
-      void setPicks({ ...picks, [String(characterId)]: { systemId, gameSystemId } });
+      void setPicks({ ...picks, [pickKey]: { systemId, gameSystemId } });
     },
     clearPick: () => {
-      if (characterId === null) return;
       const rest = { ...picks };
-      delete rest[String(characterId)];
+      delete rest[pickKey];
       void setPicks(rest);
     },
   };

@@ -114,6 +114,17 @@ beforeEach(async () => {
 });
 
 describe('SetWaypoints', () => {
+  it('shows the sign-in card instead of the send button with no Character', async () => {
+    useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
+    show([leg([JITA, PERIMETER])]);
+
+    expect(
+      await screen.findByText('Sign in to set this route as waypoints in your EVE client.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('facts')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set waypoints in game' })).toBeNull();
+  });
+
   it('clears and sets each Stop in order, then says the client plans the path', async () => {
     await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
     show([leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA])]);
