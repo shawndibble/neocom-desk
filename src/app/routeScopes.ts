@@ -21,6 +21,8 @@ export type Visitor = typeof VISITOR;
 
 export type RouteRequirement = Ungated | Visitor | GatedRoute;
 
+export const VISITOR_OPEN_PATHS: readonly string[] = ['/mining/survey', '/wallet/lp-store'];
+
 const LP_STORE_REQUIREMENT: GatedRoute = {
   endpoints: ['getCharacterLoyaltyPoints'],
 };
@@ -33,11 +35,11 @@ export const ROUTE_REQUIREMENTS = {
   '/skills/compare': UNGATED,
   '/skills/certificates': UNGATED,
   '/skills': UNGATED,
-  '/settings': UNGATED,
-  '/settings/shortcuts': UNGATED,
-  '/settings/faq': UNGATED,
-  '/settings/help': UNGATED,
-  '/help': UNGATED,
+  '/settings': VISITOR,
+  '/settings/shortcuts': VISITOR,
+  '/settings/faq': VISITOR,
+  '/settings/help': VISITOR,
+  '/help': VISITOR,
   '/alerts': UNGATED,
 
   '/overview': UNGATED,

@@ -12,6 +12,7 @@ import {
   miningLandingTab,
 } from '@/features/miningTax/tabPresence';
 import { MINING_TABS } from '@/app/pageTabs';
+import { useVisitorMode } from '@/app/visitorMode';
 import { named, preloadFrom } from '@/app/routeChunks';
 
 const TAB_LOADERS = {
@@ -28,6 +29,7 @@ export function MoonMiningTax() {
   const { t } = useTranslation();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const hydrated = useActiveCharacter((state) => state.hydrated);
+  const visitor = useVisitorMode();
   const [tab, setTab] = usePageTab(MINING_TABS);
   const tabsId = useTabsId();
   const { search, hash } = useLocation();
@@ -46,7 +48,7 @@ export function MoonMiningTax() {
   if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
+  if (activeCharacterId === null && !visitor) return <Navigate to="/characters" replace />;
   if (choosingDefaultTab) {
     return <Spinner block="page" label={t('common.loading')} />;
   }

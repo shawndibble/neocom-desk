@@ -79,7 +79,7 @@ describe('Layout in Visitor mode', () => {
       await within(rail).findByRole('button', { name: 'Log in with EVE Online' })
     ).toBeVisible();
     expect(within(rail).queryByRole('link', { name: 'Switch character' })).not.toBeInTheDocument();
-    const wallet = within(rail).getByRole('link', { name: /wallet/i });
+    const wallet = within(rail).getByRole('link', { name: /assets/i });
     expect(wallet).toHaveAttribute('data-locked', 'true');
   });
 

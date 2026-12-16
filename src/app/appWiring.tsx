@@ -14,6 +14,7 @@ import { useHiddenNav, useNavColors, useRecentNav } from './navPreferences';
 import { getAccessTokenReportingFailures } from './tokenProvider';
 import { ScopeGate } from './ScopeGate';
 import { TabRoute } from './TabRoute';
+import { VisitorGate } from './VisitorGate';
 import { PAGE_LEGACY_LOCATIONS, PAGE_TABS } from './pageTabs';
 import type { AppRoutePath } from './routeScopes';
 
@@ -24,7 +25,11 @@ export function configureAppEsi(): void {
 
 export function featureRouteElement(path: AppRoutePath, element: ReactElement): ReactElement {
   const tabs = PAGE_TABS[path];
-  const gated = <ScopeGate path={path}>{element}</ScopeGate>;
+  const gated = (
+    <VisitorGate path={path}>
+      <ScopeGate path={path}>{element}</ScopeGate>
+    </VisitorGate>
+  );
   return tabs ? (
     <TabRoute page={tabs} legacy={PAGE_LEGACY_LOCATIONS[path]}>
       {gated}
