@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { PageHeader, Panel, Tabs } from '@/components/ui';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { GrantBanner } from '@/app/GrantNote';
 import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
 import { IndustrySettingsForm } from '@/features/settings/IndustrySettingsForm';
@@ -15,6 +16,7 @@ import { INDUSTRY_TABS_ID, industryTabs, type IndustryTab } from './industryTabs
 
 export interface IndustryHeaderProps {
   activeCharacterId: number;
+  visitor?: boolean;
   activeTab: IndustryTab;
   onTabChange: (tab: IndustryTab) => void;
   blueprintsNeedsReauth: boolean;
@@ -50,6 +52,7 @@ function tabSettings(tab: IndustryTab, t: TFunction): ReactNode {
 
 export function IndustryHeader({
   activeCharacterId,
+  visitor = false,
   activeTab,
   onTabChange,
   blueprintsNeedsReauth,
@@ -58,7 +61,7 @@ export function IndustryHeader({
   actions,
 }: IndustryHeaderProps) {
   const { t } = useTranslation();
-  const showLogs = useHasProductionLogs();
+  const showLogs = useHasProductionLogs() || visitor;
   const isPhone = useIsPhone();
   const tabs = industryTabs(t, { showLogs, activeTab });
   const onChange = (id: string) => onTabChange(id as IndustryTab);
@@ -68,7 +71,9 @@ export function IndustryHeader({
         title={t('nav.industry')}
         meta={meta}
         actionsOwnRow={isPhone}
-        scope={<IndustryCharacterPicker activeCharacterId={activeCharacterId} />}
+        scope={
+          visitor ? undefined : <IndustryCharacterPicker activeCharacterId={activeCharacterId} />
+        }
         actions={
           <>
             {!(isPhone && actions) && <IndustryExplainerTrigger />}
@@ -77,7 +82,11 @@ export function IndustryHeader({
           </>
         }
       />
-      <ActiveJobsPanel characterId={activeCharacterId} />
+      {visitor ? (
+        activeTab === 'plans' && <VisitorSignInCard>{t('industry.visitorJobs')}</VisitorSignInCard>
+      ) : (
+        <ActiveJobsPanel characterId={activeCharacterId} />
+      )}
 
       {blueprintsNeedsReauth && (
         <Panel title={t('industry.blueprintsTitle')}>

@@ -15,6 +15,7 @@ import {
 } from './buildPlanDetailHarness.testutil';
 import { loadMarketSnapshot, breakEvenRuns, implantsGrant } from './buildPlanDetailMocks.testutil';
 
+vi.mock('@/app/visitorMode', () => ({ useVisitorMode: () => false }));
 vi.mock('@/features/market/priceVsMedian', async () =>
   (await import('./buildPlanDetailMocks.testutil')).priceVsMedianMock()
 );

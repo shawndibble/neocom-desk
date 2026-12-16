@@ -13,6 +13,10 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
 
+  it('keeps pilot-only pages off the visitor list', () => {
+    expect(ROUTE_REQUIREMENTS['/wallet']).not.toBe(VISITOR);
+  });
+
   it('marks the ships routes visitor', () => {
     expect(ROUTE_REQUIREMENTS['/ships']).toBe(VISITOR);
     expect(ROUTE_REQUIREMENTS['/ships/fittings/compare']).toBe(VISITOR);

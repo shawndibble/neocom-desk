@@ -1,5 +1,6 @@
 import { collection, doc, setDoc } from 'firebase/firestore/lite';
 import { db } from '@/db';
+import { VISITOR_OWNER_ID } from '@/lib/visitorOwner';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { annotateFailure } from '@/observability/reportFailure';
 import { syncEditableCollection, type SyncContext } from './collectionSync';
@@ -198,7 +199,11 @@ export async function deleteSyncedSetting(key: string): Promise<void> {
 }
 
 export { type ScheduleSyncOptions, type SyncPriority, type SyncScope } from './syncScheduler';
-const { scheduleSync, triggerSync, haltSync, resetSyncHalt } = createSyncScheduler(syncCharacter);
+const scheduler = createSyncScheduler(syncCharacter);
+const { triggerSync, haltSync, resetSyncHalt } = scheduler;
+const scheduleSync: typeof scheduler.scheduleSync = (characterId, options) => {
+  if (characterId !== VISITOR_OWNER_ID) scheduler.scheduleSync(characterId, options);
+};
 export { triggerSync, scheduleSync, haltSync, resetSyncHalt };
 
 export async function markProductionRunDeleted(characterId: number, runId: string): Promise<void> {

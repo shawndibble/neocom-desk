@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { hydrateActivityFacilityDefaults, useFacilityDefaults } from './facilityDefaults';
 import { useReactionFacilityDefaults } from './reactionFacilityDefaults';
 import type { ActivityFacilityDefaults } from './facilityDefaults';
+import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
 import type { CharacterBlueprint } from '@/esi/endpoints';
@@ -22,10 +23,13 @@ import { useBuildPlanPricingInputs, type BuildPlanPricingInputs } from './buildP
 import { useAssumedTe } from './assumedTe';
 import type { OwnedStockSnapshot } from './ownedStockDetection';
 import { useHydratedStore } from '@/lib/useHydratedStore';
+import { ownerIdFor } from '@/lib/visitorOwner';
 
 export interface IndustryWorkspace {
   hydrated: boolean;
-  activeCharacterId: number | null;
+  activeCharacterId: number;
+  visitor: boolean;
+  noActiveCharacter: boolean;
   facilityDefaults: ActivityFacilityDefaults;
   catalog: BlueprintCatalog | null;
   characterLoaded: boolean;
@@ -55,12 +59,16 @@ export function useIndustryWorkspace(): IndustryWorkspace {
     [manufacturingDefaults, reactionDefaults]
   );
 
-  const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
+  const realCharacterId = useActiveCharacter((state) => state.activeCharacterId);
+  const activeCharacterId = ownerIdFor(realCharacterId);
+  const characterCount = useCharacterCountOrLoading();
+  const visitor = realCharacterId === null && characterCount === 0;
+  const noActiveCharacter = realCharacterId === null && (characterCount ?? 0) > 0;
   const hydrated = useActiveCharacter((state) => state.hydrated);
 
   const ownedStockSnapshot = useOwnedStockSnapshot();
   const corpOwnedStock = useCorpOwnedStockSource();
-  const pricingInputs = useBuildPlanPricingInputs(activeCharacterId);
+  const pricingInputs = useBuildPlanPricingInputs(realCharacterId);
 
   const buildGroups = useBuildGroups((state) => state.value);
   const setBuildGroups = useBuildGroups((state) => state.setValue);
@@ -91,10 +99,10 @@ export function useIndustryWorkspace(): IndustryWorkspace {
   const [characterLoadedFor, setCharacterLoadedFor] = useState<number | null>(
     initial?.characterLoaded ? activeCharacterId : null
   );
-  const characterLoaded = characterLoadedFor !== null && characterLoadedFor === activeCharacterId;
+  const characterLoaded =
+    visitor || (characterLoadedFor !== null && characterLoadedFor === activeCharacterId);
 
   useEffect(() => {
-    if (activeCharacterId === null) return;
     let cancelled = false;
     clearCatalogFailure();
     void (async () => {
@@ -120,7 +128,7 @@ export function useIndustryWorkspace(): IndustryWorkspace {
   }, [activeCharacterId, catalogAttempt, failCatalog, clearCatalogFailure]);
 
   useEffect(() => {
-    if (activeCharacterId === null) return;
+    if (realCharacterId === null) return;
     let cancelled = false;
     void (async () => {
       const [owned, loadedModifiers] = await Promise.allSettled([
@@ -152,11 +160,13 @@ export function useIndustryWorkspace(): IndustryWorkspace {
     return () => {
       cancelled = true;
     };
-  }, [activeCharacterId]);
+  }, [activeCharacterId, realCharacterId]);
 
   return {
     hydrated,
     activeCharacterId,
+    visitor,
+    noActiveCharacter,
     facilityDefaults,
     characterLoaded,
     catalog: characterLoaded ? catalog : null,
