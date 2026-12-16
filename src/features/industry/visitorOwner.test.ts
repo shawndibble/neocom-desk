@@ -69,6 +69,9 @@ describe('visitor owner', () => {
 
   it('does nothing when the visitor made nothing', async () => {
     await useBuildGroups.getState().hydrate();
+    await useExpandedGroups.getState().hydrate();
+    await useExpandedGroups.getState().setValue({ 7: ['g9'] });
     expect(await adoptVisitorBuilds(42)).toBe(false);
+    expect(useExpandedGroups.getState().value).toEqual({ 7: ['g9'] });
   });
 });

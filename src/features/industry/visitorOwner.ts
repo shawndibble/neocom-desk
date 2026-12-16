@@ -22,7 +22,7 @@ export async function adoptVisitorBuilds(characterId: number): Promise<boolean> 
         ])
       );
   }
-  const movedExpanded = await adoptVisitorExpandedGroups(characterId);
+  const movedExpanded = await adoptVisitorExpandedGroups(characterId).catch(() => false);
   return moved > 0 || visitorGroups.length > 0 || movedExpanded;
 }
 
