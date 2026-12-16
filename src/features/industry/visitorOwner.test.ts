@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, type BuildPlanRecord } from '@/db';
 import { useBuildGroups } from './buildGroups';
+import { useExpandedGroups } from './expandedGroups';
 import { ownerIdFor, VISITOR_OWNER_ID } from '@/lib/visitorOwner';
 import { adoptVisitorBuilds } from './visitorOwner';
 
@@ -48,6 +49,22 @@ describe('visitor owner', () => {
     expect(groups[VISITOR_OWNER_ID]).toBeUndefined();
     expect(groups[42]?.map((g) => g.id)).toEqual(['g1']);
     expect(groups[7]?.map((g) => g.id)).toEqual(['g0']);
+  });
+
+  it('moves the groups a visitor expanded to the new Character, merged with theirs', async () => {
+    await useExpandedGroups.getState().hydrate();
+    await useExpandedGroups.getState().setValue({
+      [VISITOR_OWNER_ID]: ['g1', 'g2'],
+      42: ['g2', 'g3'],
+      7: ['g9'],
+    });
+
+    expect(await adoptVisitorBuilds(42)).toBe(true);
+
+    const expanded = useExpandedGroups.getState().value;
+    expect(expanded[VISITOR_OWNER_ID]).toBeUndefined();
+    expect(expanded[42]).toEqual(['g2', 'g3', 'g1']);
+    expect(expanded[7]).toEqual(['g9']);
   });
 
   it('does nothing when the visitor made nothing', async () => {

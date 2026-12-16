@@ -8,18 +8,20 @@ import {
   type RouteRequirement,
 } from './routeScopes';
 
+function isWithin(base: string, pathname: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
 export function isVisitorPath(
   pathname: string,
   table: Readonly<Record<string, RouteRequirement>> = ROUTE_REQUIREMENTS
 ): boolean {
-  if (VISITOR_OPEN_PREFIXES.some((open) => pathname === open || pathname.startsWith(`${open}/`))) {
-    return true;
-  }
+  if (VISITOR_OPEN_PREFIXES.some((open) => isWithin(open, pathname))) return true;
   return table[tabbedPageFor(pathname)?.base ?? pagePathFor(pathname)] === VISITOR;
 }
 
 export function hasVisitorOpenTab(path: string): boolean {
-  return isVisitorPath(path) || VISITOR_OPEN_PREFIXES.some((open) => open.startsWith(`${path}/`));
+  return isVisitorPath(path) || VISITOR_OPEN_PREFIXES.some((open) => isWithin(path, open));
 }
 
 export function useVisitorMode(): boolean {

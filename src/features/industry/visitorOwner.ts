@@ -1,6 +1,7 @@
 import { db } from '@/db';
 import { VISITOR_OWNER_ID } from '@/lib/visitorOwner';
 import { buildGroupsFor, useBuildGroups, withBuildGroups } from './buildGroups';
+import { useExpandedGroups } from './expandedGroups';
 
 export async function adoptVisitorBuilds(characterId: number): Promise<boolean> {
   const moved = await db.buildPlans
@@ -21,5 +22,18 @@ export async function adoptVisitorBuilds(characterId: number): Promise<boolean> 
         ])
       );
   }
-  return moved > 0 || visitorGroups.length > 0;
+  const movedExpanded = await adoptVisitorExpandedGroups(characterId);
+  return moved > 0 || visitorGroups.length > 0 || movedExpanded;
+}
+
+async function adoptVisitorExpandedGroups(characterId: number): Promise<boolean> {
+  await useExpandedGroups.getState().hydrate();
+  const { [VISITOR_OWNER_ID]: visitorIds = [], ...rest } = useExpandedGroups.getState().value;
+  if (visitorIds.length === 0) return false;
+  const own = rest[characterId] ?? [];
+  await useExpandedGroups.getState().setValue({
+    ...rest,
+    [characterId]: [...own, ...visitorIds.filter((id) => !own.includes(id))],
+  });
+  return true;
 }
