@@ -2,6 +2,7 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { usePricesUnavailableLabel } from '@/features/market/usePricesUnavailableLabel';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useVisitorMode } from '@/app/visitorMode';
 import {
   Button,
   IconButton,
@@ -157,6 +158,7 @@ export function PlanVerdictHero({
   footer,
 }: PlanVerdictHeroProps) {
   const { t } = useTranslation();
+  const visitor = useVisitorMode();
   const pricesUnavailableLabel = usePricesUnavailableLabel();
 
   const profit = pricesReady ? figures.profit : null;
@@ -203,19 +205,21 @@ export function PlanVerdictHero({
             {slotLine}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Tooltip
-              content={logProductionDisabled ? t('industry.logProductionNeedsProduct') : null}
-            >
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={onLogProduction}
-                aria-disabled={logProductionDisabled || undefined}
+            {!visitor && (
+              <Tooltip
+                content={logProductionDisabled ? t('industry.logProductionNeedsProduct') : null}
               >
-                <Icon.AddToPlan size={Icon.ICON_SIZE.sm} aria-hidden="true" />
-                {t('industry.logProduction')}
-              </Button>
-            </Tooltip>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={onLogProduction}
+                  aria-disabled={logProductionDisabled || undefined}
+                >
+                  <Icon.AddToPlan size={Icon.ICON_SIZE.sm} aria-hidden="true" />
+                  {t('industry.logProduction')}
+                </Button>
+              </Tooltip>
+            )}
             {hasItemActions && itemActionsFor(productTypeID, true)}
           </div>
         </div>

@@ -41,6 +41,8 @@ export function IndustryGroupPage() {
   const workspace = useIndustryWorkspace();
   const {
     activeCharacterId,
+    visitor,
+    noActiveCharacter,
     catalog,
     catalogFailed,
     retryCatalog,
@@ -52,7 +54,7 @@ export function IndustryGroupPage() {
     blueprintsNeedsReauth,
   } = workspace;
 
-  const itemActions = usePageItemActions({ activeCharacterId });
+  const itemActions = usePageItemActions({ activeCharacterId: visitor ? null : activeCharacterId });
 
   const [pasteNote, setPasteNote] = useState<string | null>(() => {
     const notice = (location.state as Partial<BlueprintPasteNoticeState> | null)
@@ -67,7 +69,7 @@ export function IndustryGroupPage() {
   });
 
   const plansQuery = useLiveQuery(async () => {
-    if (activeCharacterId === null || groupId === undefined) return undefined;
+    if (groupId === undefined) return undefined;
     return (await loadManufacturingPlans(activeCharacterId)).filter(
       (p) => p.buildGroupId === groupId
     );
@@ -83,7 +85,7 @@ export function IndustryGroupPage() {
     target: Parameters<typeof retargetBuildGroup>[1],
     planIds: readonly string[]
   ) {
-    if (activeCharacterId === null || groupId === undefined) return;
+    if (groupId === undefined) return;
     await retargetBuildGroup(groupId, target, planIds, {
       characterId: activeCharacterId,
       buildGroups: workspace.buildGroups,
@@ -97,7 +99,7 @@ export function IndustryGroupPage() {
     strategy: BuildStrategy;
     depth: number;
   }): Promise<number> {
-    if (activeCharacterId === null || groupId === undefined || !catalog) return 0;
+    if (groupId === undefined || !catalog) return 0;
     await workspace.setBuildGroups(
       withGroupAutoBuildDefault(workspace.buildGroups, activeCharacterId, groupId, {
         strategy: options.strategy,
@@ -127,23 +129,24 @@ export function IndustryGroupPage() {
   }
 
   async function handleGroupOwnedStockChange(ownedStock: Record<number, number>) {
-    if (activeCharacterId === null || groupId === undefined) return;
+    if (groupId === undefined) return;
     await workspace.setBuildGroups(
       withGroupOwnedStock(workspace.buildGroups, activeCharacterId, groupId, ownedStock)
     );
   }
 
   async function handleGroupOwnedStockScopeChange(scope: OwnedStockScope | undefined) {
-    if (activeCharacterId === null || groupId === undefined) return;
+    if (groupId === undefined) return;
     await workspace.setBuildGroups(
       withGroupOwnedStockScope(workspace.buildGroups, activeCharacterId, groupId, scope)
     );
   }
 
+  if (noActiveCharacter) return <Navigate to="/characters" replace />;
+
   if (!workspace.hydrated || !workspace.buildGroupsHydrated || plansQuery === undefined) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
   if (groupId === undefined) return <Navigate to={industryTabHref('plans')} replace />;
 
   const group = buildGroupsFor(workspace.buildGroups, activeCharacterId).find(
@@ -156,6 +159,7 @@ export function IndustryGroupPage() {
       <div className="mx-auto max-w-page space-y-4">
         <IndustryHeader
           activeCharacterId={activeCharacterId}
+          visitor={visitor}
           activeTab="plans"
           onTabChange={(id) => navigate(industryTabHref(id as IndustryTab))}
           tabsActivation="manual"
