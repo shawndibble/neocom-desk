@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useHasPilotData } from './pilotDataContext';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -427,6 +428,7 @@ function LadderClass({
 }) {
   const { t } = useTranslation();
   const { data, statuses, trainedLevel, skillName } = source;
+  const hasPilot = useHasPilotData();
   const id = section.def.id;
   const group = tree.group(id);
   const all = tree.hulls.get(id) ?? [];
@@ -496,7 +498,9 @@ function LadderClass({
           <span className="text-xs text-text-dim tabular-nums">
             {isShipTreeFiltered(filter)
               ? t('ships.tree.matchesOfTotal', { n: matched, total })
-              : t('ships.tree.flyableOfTotal', { flyable, total })}
+              : hasPilot
+                ? t('ships.tree.flyableOfTotal', { flyable, total })
+                : total}
           </span>
         </span>
       </summary>
@@ -560,7 +564,9 @@ function LadderClass({
                 >
                   {s.name}
                 </span>
-                <span className="shrink-0 text-xs text-text-dim">{rowLabel(t, status)}</span>
+                <span className="shrink-0 text-xs text-text-dim">
+                  {hasPilot ? rowLabel(t, status) : ''}
+                </span>
               </button>
             </li>
           );

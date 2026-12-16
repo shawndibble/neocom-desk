@@ -82,7 +82,11 @@ export function FittingWhatToTrainPanel({
   const overridden = useSkillOverrides((state) => hasSkillOverrides(state.skills));
   const planApplied = useSkillOverrides((state) => state.skills.planId !== undefined);
   if (characterId === null)
-    return <VisitorSignInCard>{t('fittings.whatToTrain.noCharacter')}</VisitorSignInCard>;
+    return (
+      <VisitorSignInCard className="sm:flex-col! sm:items-start!">
+        {t('fittings.whatToTrain.noCharacter')}
+      </VisitorSignInCard>
+    );
   if (overridden)
     return (
       <StatNote>{t(`fittings.whatToTrain.${planApplied ? 'planOn' : 'overridesOn'}`)}</StatNote>

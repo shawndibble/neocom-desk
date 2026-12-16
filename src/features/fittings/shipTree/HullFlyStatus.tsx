@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useHasPilotData } from './pilotDataContext';
 import { romanLevel } from '@/engine/projection';
 import type { ShipTreeHullStatus } from '@/engine/shipTree/types';
 import { cx } from '@/lib/cx';
@@ -8,13 +9,16 @@ import { MasteryBadge } from './IsisTile';
 
 export function HullFlyStatus({ status }: { status: ShipTreeHullStatus | undefined }) {
   const { t } = useTranslation();
+  const hasPilot = useHasPilotData();
   const mastery = status?.mastery ?? 0;
   return (
     <>
-      <div className="flex items-center gap-2">
-        <FlyDot status={status} />
-        <span>{flyLabel(t, status)}</span>
-      </div>
+      {hasPilot && (
+        <div className="flex items-center gap-2">
+          <FlyDot status={status} />
+          <span>{flyLabel(t, status)}</span>
+        </div>
+      )}
       <div className="flex items-center gap-2 text-text-dim">
         <MasteryBadge
           mastery={mastery}

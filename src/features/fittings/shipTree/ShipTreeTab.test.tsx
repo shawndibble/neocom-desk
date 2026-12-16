@@ -717,12 +717,12 @@ describe('ShipTreeTab — no character', () => {
   it('renders the whole tree dim without crashing, and says why', async () => {
     const { container } = renderTab();
     await screen.findByRole('region', { name: 'Caldari State ship tree' });
-    expect(screen.getByText(/No character selected/)).toBeVisible();
+    expect(screen.getByText(/Sign in to see which of these ships you can fly/)).toBeVisible();
     for (const id of [MERLIN, HOOKBILL, CROW, TENGU]) {
       expect(tile(container, id).dataset.tone).toBe('locked');
     }
     expect(tile(container, IBIS).dataset.tone).toBe('canFly');
-    expect(screen.getByText('1 / 5 hulls flyable')).toBeVisible();
+    expect(screen.queryByText(/hulls flyable/)).toBeNull();
     expect(container.querySelectorAll('[data-omega]')).toHaveLength(1);
     expect(container.querySelector('[data-lit="true"]')).toBeNull();
     expect(tile(container, WORM)).toBeNull();

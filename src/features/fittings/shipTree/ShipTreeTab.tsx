@@ -12,6 +12,7 @@ import { FactionBar } from './FactionBar';
 import { ShipInfoWindow } from './ShipInfoWindow';
 import { ShipTreeLadder } from './ShipTreeLadder';
 import { VisitorSignInCard } from '../VisitorSignInCard';
+import { PilotDataContext } from './pilotDataContext';
 import { ShipTreeMap } from './ShipTreeMap';
 import {
   DEFAULT_FACTION_ID,
@@ -50,33 +51,37 @@ export function ShipTreeTab() {
     characterId
   );
   return (
-    <div ref={focusRef} tabIndex={-1} className="space-y-2 focus:outline-none">
-      {source === 'failed' ? (
-        <EmptyState
-          title={t('ships.tree.loadFailed')}
-          hint={t(online ? 'ships.tree.loadFailedHint' : 'ships.tree.loadFailedOffline')}
-          action={
-            <Button
-              onClick={() => {
-                holdFocus();
-                retry();
-              }}
-            >
-              {t('common.retry')}
-            </Button>
-          }
-        />
-      ) : source ? (
-        <ShipTree source={source} />
-      ) : (
-        <div className="flex items-center gap-2 py-8 text-sm text-text-dim">
-          <Spinner size="sm" />
-          <span>{t('ships.tree.loading')}</span>
-        </div>
-      )}
-      {characterId === null && <VisitorSignInCard>{t('ships.tree.noCharacter')}</VisitorSignInCard>}
-      <p className="text-[0.6875rem] text-text-dim">{t('ships.tree.credit')}</p>
-    </div>
+    <PilotDataContext.Provider value={characterId !== null}>
+      <div ref={focusRef} tabIndex={-1} className="space-y-2 focus:outline-none">
+        {characterId === null && (
+          <VisitorSignInCard>{t('ships.tree.noCharacter')}</VisitorSignInCard>
+        )}
+        {source === 'failed' ? (
+          <EmptyState
+            title={t('ships.tree.loadFailed')}
+            hint={t(online ? 'ships.tree.loadFailedHint' : 'ships.tree.loadFailedOffline')}
+            action={
+              <Button
+                onClick={() => {
+                  holdFocus();
+                  retry();
+                }}
+              >
+                {t('common.retry')}
+              </Button>
+            }
+          />
+        ) : source ? (
+          <ShipTree source={source} />
+        ) : (
+          <div className="flex items-center gap-2 py-8 text-sm text-text-dim">
+            <Spinner size="sm" />
+            <span>{t('ships.tree.loading')}</span>
+          </div>
+        )}
+        <p className="text-[0.6875rem] text-text-dim">{t('ships.tree.credit')}</p>
+      </div>
+    </PilotDataContext.Provider>
   );
 }
 
