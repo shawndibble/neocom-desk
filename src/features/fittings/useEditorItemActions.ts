@@ -313,6 +313,7 @@ export function useEditorItemActions({
               }
               fitAt(rack, 'firstFree', typeId);
             },
+            fitFromCargo: (typeId, rack, index) => fitAt(rack, index, typeId, true),
             dropHandlers: dragEnabled
               ? {
                   addType: true,

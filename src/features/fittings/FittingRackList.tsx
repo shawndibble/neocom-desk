@@ -16,7 +16,7 @@ import {
 } from '@/engine/fittings/types';
 import { moduleKey } from '@/engine/fittings/skillGaps';
 import { showsDrones } from '@/engine/fittings/stats';
-import { EmptySlotMenuItems, FittingItemMenu } from './FittingItemMenu';
+import { CargoMenuItems, EmptySlotMenuItems, FittingItemMenu } from './FittingItemMenu';
 import {
   cargoDragPayload,
   useFittingDropTarget,
@@ -276,6 +276,7 @@ function CargoSection({
         return (
           <SlotCard
             key={item.typeId}
+            menu={actions && { name, items: <CargoMenuItems typeId={item.typeId} /> }}
             grip={
               draggable && actions
                 ? (() => {
