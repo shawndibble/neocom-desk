@@ -11662,6 +11662,7 @@
     "implantBonus": "+{{value}} {{attribute}}"
   },
   "pi": {
+    "visitorColonies": "Log in to see your colonies, extractors and timers.",
     "title": "Planetary Industry",
     "refresh": "Refresh",
     "emptyTitle": "No planetary colonies loaded",
@@ -13045,6 +13046,7 @@
     "current": "Current"
   },
   "contracts": {
+    "visitorHistory": "Log in to see your own contracts and their history.",
     "title": "Contracts",
     "tabsLabel": "Contracts sections",
     "historyTab": "My contracts",
@@ -13289,6 +13291,7 @@
     "buybackDiffers": "Price differs from quote · {{quoted}} ISK quoted"
   },
   "bpcContracts": {
+    "visitorOwned": "Log in to also see blueprints you own, loyalty-point offers and community offers.",
     "title": "BPC Sourcing",
     "refresh": "Refresh BPC Sourcing",
     "searchPlaceholder": "Search blueprint name…",

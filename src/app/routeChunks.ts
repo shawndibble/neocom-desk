@@ -73,6 +73,7 @@ export const loadSkillCertificates = named(
   () => import('@/routes/SkillCertificates'),
   'SkillCertificates'
 );
+export const loadBpcContracts = named(() => import('@/routes/BpcContracts'), 'BpcContracts');
 export const loadIndustry = named(() => import('@/routes/Industry'), 'Industry');
 export const loadIndustryPlanPage = named(
   () => import('@/routes/IndustryPlanPage'),
@@ -192,7 +193,7 @@ const PRELOADERS: Record<AppRoutePath, () => Promise<RouteModule>> = {
   '/fleets/:opId': loadFleetOpPage,
   '/communities': loadCommunities,
   '/contracts': loadContracts,
-  '/bpc-contracts': loadIndustry,
+  '/bpc-contracts': loadBpcContracts,
   '/contacts': loadContacts,
   '/travel': loadTravel,
   '/pilot-lookup': loadTravel,

@@ -1,3 +1,4 @@
+import { VISITOR_OWNER_ID } from '@/lib/visitorOwner';
 import { loadPi, loadPiPlanetRadius } from '@/sde/loadSde';
 import { db } from '@/db';
 import type { TradeHub } from '@/market/hubs';
@@ -29,12 +30,16 @@ export interface GoalPlannerSnapshot extends PlannerSnapshot {
 
 export async function loadGoalPlannerSnapshot(characterId: number): Promise<GoalPlannerSnapshot> {
   const nowMs = Date.now();
+  const visitor = characterId === VISITOR_OWNER_ID;
+  const noPlanets = { cached: null, needsReauth: false, fetchFailed: false } as Awaited<
+    ReturnType<typeof loadCharacterPlanets>
+  >;
   const [pi, radiusRaw, planets, customsSkill, accountingLevel, overridesRow] = await Promise.all([
     loadPi(),
     loadPiPlanetRadius().catch(() => ({}) as Record<string, number>),
-    loadCharacterPlanets(characterId),
-    loadCustomsCodeExpertise(characterId, nowMs).catch(() => null),
-    loadAccountingLevel(characterId, nowMs).catch(() => null),
+    visitor ? noPlanets : loadCharacterPlanets(characterId),
+    visitor ? null : loadCustomsCodeExpertise(characterId, nowMs).catch(() => null),
+    visitor ? null : loadAccountingLevel(characterId, nowMs).catch(() => null),
     db.settings.get(SYNCED_PI_CUSTOMS_KEY).catch(() => undefined),
   ]);
   const colonies: CharacterPlanet[] = planets.cached?.data ?? [];

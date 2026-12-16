@@ -421,10 +421,12 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
   const offers = useRouteSnapshot(loadPublicContractOffers, undefined, {
     cacheKey: 'contractSearchOffers',
     staleWhileRevalidate: true,
+    anonymous: true,
   });
   const courier = useRouteSnapshot(loadPublicCourierContracts, undefined, {
     cacheKey: 'contractSearchCourier',
     staleWhileRevalidate: true,
+    anonymous: true,
   });
   const { hydrated, activeCharacterId } = offers;
 
@@ -763,7 +765,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
     return chips;
   };
 
-  if (!hydrated || activeCharacterId === null) {
+  if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
 
@@ -1037,7 +1039,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
           )}
         </>
       </Panel>
-      {selectedRow && activeCharacterId !== null && (
+      {selectedRow && (
         <PublicContractDetailModal
           title={typeNames.get(selectedRow.typeId) ?? `#${selectedRow.typeId}`}
           characterId={activeCharacterId}

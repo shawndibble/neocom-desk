@@ -63,7 +63,7 @@ export interface PublicContractDetailModalStatChip {
 
 export interface PublicContractDetailModalProps {
   title: string;
-  characterId: number;
+  characterId: number | null;
   contractId: number;
   locationId: number;
   regionName: string;
@@ -111,7 +111,10 @@ export function PublicContractDetailModal({
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const isAbyssalType = useMutaplasmidLookup()?.isAbyssalType;
   const loadLocation = useCallback(
-    () => loadContractLocationName(characterId, locationId),
+    () =>
+      characterId === null
+        ? Promise.resolve(null)
+        : loadContractLocationName(characterId, locationId),
     [characterId, locationId]
   );
   const location = useKeyedLoad(`${characterId}:${locationId}`, loadLocation).data;

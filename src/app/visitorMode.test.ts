@@ -13,6 +13,11 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
 
+  it('marks Contracts, BPC contracts and PI visitor routes', () => {
+    for (const path of ['/contracts', '/bpc-contracts', '/planetary-industry'] as const)
+      expect(ROUTE_REQUIREMENTS[path]).toBe(VISITOR);
+  });
+
   it('marks Travel and Pilot lookup visitor routes', () => {
     expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
     expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);

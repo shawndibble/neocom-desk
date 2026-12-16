@@ -39,6 +39,9 @@ import {
   type ContractSearchStatus,
 } from '@/features/contractSearch/ContractSearchPanel';
 import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
+import { useVisitorMode } from '@/app/visitorMode';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
+import { useDataDrivenDefaultTab } from '@/lib/usePageTab';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { contractsCsvColumns } from '@/features/character/contractsCsv';
@@ -88,7 +91,7 @@ const HISTORY_FILTER_PARAMS = {
 };
 const HISTORY_SORT = { columnId: 'issued', direction: 'desc' } as const;
 
-export function Contracts() {
+function SignedInContracts() {
   const { t } = useTranslation();
 
   const [picked, setPicked] = useState<{ scope: string; contract: Contract } | null>(null);
@@ -469,4 +472,77 @@ export function Contracts() {
       )}
     </div>
   );
+}
+
+function VisitorContracts() {
+  const { t } = useTranslation();
+  const [tabId, setTabId] = usePageTab(CONTRACTS_TABS);
+  const tabsId = useTabsId();
+  const [searchStatus, setSearchStatus] = useState<ContractSearchStatus | null>(null);
+  const choosing = useDataDrivenDefaultTab(CONTRACTS_TABS, { ready: true, tab: 'search/items' });
+  const tabs = useMemo(
+    () => [
+      { id: 'history', label: t('contracts.historyTab') },
+      { id: 'search/items', label: t('contracts.itemSearchTab') },
+      { id: 'search/courier', label: t('contracts.courierTab') },
+    ],
+    [t]
+  );
+  if (choosing) return <Spinner block="page" label={t('common.loading')} />;
+  const searching = tabId !== 'history';
+  return (
+    <div className="mx-auto max-w-page space-y-2 sm:space-y-4">
+      <PageHeader
+        title={t('contracts.title')}
+        meta={
+          searchStatus?.lastSyncedAt != null ? (
+            <DataAgeBadge date={new Date(searchStatus.lastSyncedAt)} />
+          ) : undefined
+        }
+        actions={
+          searching ? (
+            <>
+              <IconButton
+                icon={<Icon.Refresh />}
+                label={t('contractSearch.refresh')}
+                onClick={() => searchStatus?.refresh()}
+                busy={searchStatus === null || searchStatus.loading}
+              />
+              <PageSettingsButton pageName={t('contracts.title')} section="market">
+                <ContractFlagSettingsForm />
+              </PageSettingsButton>
+            </>
+          ) : undefined
+        }
+      />
+      <Tabs
+        tabsId={tabsId}
+        tabs={tabs}
+        value={tabId}
+        onChange={(next) =>
+          setTabId(next === 'search/items' || next === 'search/courier' ? next : 'history')
+        }
+        label={t('contracts.tabsLabel')}
+      />
+      <TabPanel tabsId={tabsId} tabId={tabId} className="space-y-2 sm:space-y-4">
+        {searching ? (
+          <ContractSearchPanel
+            mode={tabId === 'search/courier' ? 'courier' : 'items'}
+            onStatusChange={setSearchStatus}
+          />
+        ) : (
+          <VisitorSignInCard>{t('contracts.visitorHistory')}</VisitorSignInCard>
+        )}
+      </TabPanel>
+    </div>
+  );
+}
+
+export function Contracts() {
+  const { t } = useTranslation();
+  const visitor = useVisitorMode();
+  if (useCharacterCountOrLoading() === undefined) {
+    return <Spinner block="page" label={t('common.loading')} />;
+  }
+  return visitor ? <VisitorContracts /> : <SignedInContracts />;
 }

@@ -5,6 +5,10 @@ import { ItemActionsProvider } from '@/features/market/ItemActionsProvider';
 import { JumpBasisProvider } from '@/features/route/jumpBasis';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
 import { hrefWithout, MAP_ONLY_PARAMS } from '@/features/pi/piPlanLink';
+import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
+import { useVisitorMode } from '@/app/visitorMode';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
+import { ownerIdFor } from '@/lib/visitorOwner';
 import { useTranslation } from 'react-i18next';
 import { useExpiringWindowHours } from '@/features/pi/expiringWindow';
 import {
@@ -86,15 +90,31 @@ export function PlanetaryIndustry() {
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [{ type: seedTypeId, goals, off: disabledColonies, colony: linkedColonyId }, setPiParams] =
     useUrlParams(PI_URL_PARAMS);
-  const { data, error, loading, hydrated, activeCharacterId, refresh, refreshCount } =
-    useRouteSnapshot(loadPiSnapshot, undefined, { cacheKey: 'planetary-industry' });
-  const itemActions = usePageItemActions({ activeCharacterId, lazyBlueprints: true });
+  const visitor = useVisitorMode();
+  const characterCount = useCharacterCountOrLoading();
+  const {
+    data,
+    error,
+    loading,
+    hydrated,
+    activeCharacterId: realCharacterId,
+    refresh,
+    refreshCount,
+  } = useRouteSnapshot(loadPiSnapshot, undefined, {
+    cacheKey: 'planetary-industry',
+    skip: visitor,
+  });
+  const activeCharacterId = ownerIdFor(realCharacterId);
+  const itemActions = usePageItemActions({
+    activeCharacterId: realCharacterId,
+    lazyBlueprints: true,
+  });
   const hasColonies =
     (data?.planetsResult?.data.length ?? 0) > 0 ||
     (showAltColonies && (data?.roster.colonies.length ?? 0) > 0);
   const choosingDefaultTab = useDataDrivenDefaultTab(PI_TABS, {
-    ready: hydrated && altPrefHydrated && (data !== null || !loading),
-    tab: hasColonies ? 'colonies' : 'plan',
+    ready: hydrated && altPrefHydrated && (visitor || data !== null || !loading),
+    tab: hasColonies && !visitor ? 'colonies' : 'plan',
   });
 
   const location = useLocation();
@@ -148,7 +168,15 @@ export function PlanetaryIndustry() {
       </div>
     );
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
+  if (realCharacterId === null && !visitor) {
+    return characterCount === undefined ? (
+      <div className="flex justify-center py-16">
+        <Spinner label={t('common.loading')} />
+      </div>
+    ) : (
+      <Navigate to="/characters" replace />
+    );
+  }
   if (choosingDefaultTab) {
     return (
       <div className="flex justify-center py-16">
@@ -185,12 +213,14 @@ export function PlanetaryIndustry() {
                     <PageSettingsButton pageName={t('pi.title')} section="industry">
                       <PiSettingsForm />
                     </PageSettingsButton>
-                    <IconButton
-                      icon={<Icon.Refresh />}
-                      label={t('pi.refresh')}
-                      onClick={refresh}
-                      busy={loading}
-                    />
+                    {!visitor && (
+                      <IconButton
+                        icon={<Icon.Refresh />}
+                        label={t('pi.refresh')}
+                        onClick={refresh}
+                        busy={loading}
+                      />
+                    )}
                   </>
                 }
               />
@@ -256,6 +286,8 @@ export function PlanetaryIndustry() {
                             disabled={disabledColonies}
                             onDisabledChange={setDisabledColonies}
                           />
+                        ) : visitor ? (
+                          <VisitorSignInCard>{t('pi.visitorColonies')}</VisitorSignInCard>
                         ) : loading && !data ? (
                           <div className="flex justify-center py-16">
                             <Spinner label={t('common.loading')} />

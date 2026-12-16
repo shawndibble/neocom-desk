@@ -18,6 +18,8 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 type PickedSystems = Record<string, PickedSystem>;
 
 const VISITOR_PICK_KEY = 'visitor';
+const JITA_SYSTEM_ID = 30000142;
+const VISITOR_DEFAULT_PICK: PickedSystem = { systemId: JITA_SYSTEM_ID, gameSystemId: null };
 
 function isPickedSystem(raw: unknown): raw is PickedSystem {
   if (typeof raw !== 'object' || raw === null) return false;
@@ -60,7 +62,10 @@ export function useCurrentSystem(): CurrentSystemState {
 
   const gameSystemId = game.status === 'ready' ? game.data : null;
   const picked = picks[pickKey] ?? null;
-  const current = effectiveCurrentSystem(gameSystemId, picked);
+  const current = effectiveCurrentSystem(
+    gameSystemId,
+    picked ?? (characterId === null ? VISITOR_DEFAULT_PICK : null)
+  );
 
   useEffect(() => {
     if (characterId === null) return;
