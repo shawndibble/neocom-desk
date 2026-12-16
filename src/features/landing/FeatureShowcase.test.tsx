@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { FeatureShowcase } from './FeatureShowcase';
@@ -7,7 +8,11 @@ import { SHOWCASE_TABS } from './showcaseTabs';
 
 describe('FeatureShowcase', () => {
   it('opens on Trade with its screenshot, three questions and its pages', () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     expect(screen.getByRole('tab', { name: 'Trade', selected: true })).toBeInTheDocument();
     const panel = within(screen.getByRole('tabpanel'));
     expect(panel.getByRole('img', { name: /the market page/i })).toHaveAttribute(
@@ -23,8 +28,21 @@ describe('FeatureShowcase', () => {
     }
   });
 
+  it('links the Market tile to its visitor page', () => {
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Market' })).toHaveAttribute('href', '/market/browser');
+  });
+
   it('switches the screenshot, the questions and the pages with the tab', async () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole('tab', { name: 'Run a corp' }));
     const panel = within(screen.getByRole('tabpanel'));
@@ -39,7 +57,11 @@ describe('FeatureShowcase', () => {
   });
 
   it('enlarges a screenshot in a dialog and closes it again', async () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /enlarge: the market page/i }));
     const dialog = await screen.findByRole('dialog');
@@ -49,7 +71,11 @@ describe('FeatureShowcase', () => {
   });
 
   it('moves between tabs with the arrow keys', async () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
     screen.getByRole('tab', { name: 'Trade' }).focus();
     await user.keyboard('{ArrowRight}');
@@ -57,7 +83,11 @@ describe('FeatureShowcase', () => {
   });
 
   it('gives every tab three questions with real copy', async () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
     for (const [index, { items }] of SHOWCASE_TABS.entries()) {
       expect(items).toHaveLength(3);
@@ -69,7 +99,11 @@ describe('FeatureShowcase', () => {
 
 describe('FeatureShowcase tour videos', () => {
   it('puts each walkthrough on the area it explains, under its short label', async () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
     const watch: Record<string, string[]> = {
       Trade: ['A full evening', 'Pricing loot and LP'],
@@ -93,7 +127,11 @@ describe('FeatureShowcase tour videos', () => {
   });
 
   it('plays a walkthrough in a dialog titled with the full video name', async () => {
-    render(<FeatureShowcase />);
+    render(
+      <MemoryRouter>
+        <FeatureShowcase />
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole('tab', { name: 'Fly' }));
     await user.click(screen.getByRole('button', { name: 'Skill queue' }));

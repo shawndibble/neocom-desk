@@ -1,7 +1,7 @@
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { BootScreen } from '@/app/BootScreen';
 import { releaseLandingShell } from '@/app/landingShell';
 import { beginAddCharacterLogin } from '@/app/loginFlow';
@@ -148,7 +148,12 @@ export function Login() {
                 </div>
                 {loginFailed && <InlineError>{t('login.failed')}</InlineError>}
                 <TrustLine className="lg:justify-start" />
-                <CustomizeLink onClick={() => setCustomizing(true)} />
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 lg:justify-start">
+                  <CustomizeLink onClick={() => setCustomizing(true)} />
+                  <Link to="/market/browser" className={plainTextActionClassName()}>
+                    {t('login.lookAround')}
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

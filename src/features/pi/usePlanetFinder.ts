@@ -1,3 +1,5 @@
+import { VISITOR_OWNER_ID } from '@/lib/visitorOwner';
+import { useCurrentSystem } from '@/features/route/currentSystem';
 import { useCallback, useMemo } from 'react';
 import type { PlanetType } from '@/engine/pi/goalTypes';
 import {
@@ -37,10 +39,14 @@ export function useFinderOrigin(
   colonySystemIds: readonly number[]
 ): FinderOrigin {
   const fromColonies = homeSystemId(colonySystemIds);
+  const picked = useCurrentSystem().systemId;
   const loader = useCallback(async (): Promise<FinderOrigin> => {
     try {
       const systemId =
-        fromColonies ?? (await loadCharacterSolarSystemId(characterId).catch(() => null));
+        fromColonies ??
+        (characterId === VISITOR_OWNER_ID
+          ? picked
+          : await loadCharacterSolarSystemId(characterId).catch(() => null));
       if (systemId === null) return UNKNOWN;
       const systems = await loadSolarSystemsById().catch(() => null);
       const entry = systems?.get(systemId);
@@ -54,8 +60,8 @@ export function useFinderOrigin(
     } catch {
       return UNKNOWN;
     }
-  }, [characterId, fromColonies]);
-  const load = useKeyedLoad(`${characterId}|${fromColonies}`, loader);
+  }, [characterId, fromColonies, picked]);
+  const load = useKeyedLoad(`${characterId}|${fromColonies}|${picked}`, loader);
   return load.data ?? LOADING;
 }
 

@@ -13,6 +13,11 @@ describe('visitorMode', () => {
     expect(isVisitorPath('/nowhere', TABLE)).toBe(false);
   });
 
+  it('marks Contracts, BPC contracts and PI visitor routes', () => {
+    for (const path of ['/contracts', '/bpc-contracts', '/planetary-industry'] as const)
+      expect(ROUTE_REQUIREMENTS[path]).toBe(VISITOR);
+  });
+
   it('keeps pilot-only pages off the visitor list', () => {
     expect(ROUTE_REQUIREMENTS['/wallet']).not.toBe(VISITOR);
   });
@@ -20,6 +25,17 @@ describe('visitorMode', () => {
   it('marks the ships routes visitor', () => {
     expect(ROUTE_REQUIREMENTS['/ships']).toBe(VISITOR);
     expect(ROUTE_REQUIREMENTS['/ships/fittings/compare']).toBe(VISITOR);
+  });
+
+  it('opens the video deep links signed out', () => {
+    for (const path of [
+      '/market/browser',
+      '/market/appraisal',
+      '/ships/fittings',
+      '/travel/route',
+    ]) {
+      expect(isVisitorPath(path)).toBe(true);
+    }
   });
 
   it('marks Travel and Pilot lookup visitor routes', () => {

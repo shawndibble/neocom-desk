@@ -1,3 +1,4 @@
+import { GLOBAL_CACHE_CHARACTER_ID } from '@/esi/cache';
 import { bpcOfferRows } from '@/features/bpcContracts/bpcOfferRows';
 import {
   loadBlueprintLocation,
@@ -30,10 +31,11 @@ export async function loadBpcContractsSnapshot(
   characterId: number,
   signal: RouteSnapshotSignal
 ): Promise<Snapshot> {
+  const anonymous = characterId === GLOBAL_CACHE_CHARACTER_ID;
   const [contractsResult, blueprintMap, ownedResult] = await Promise.all([
     loadPublicBpcContracts(),
     loadBlueprints(),
-    loadCharacterBlueprints(characterId),
+    anonymous ? Promise.resolve(null) : loadCharacterBlueprints(characterId),
   ]);
   const blueprintNames = new Map(
     Object.entries(blueprintMap).map(([typeId, bp]) => [Number(typeId), bp.name])
@@ -55,7 +57,7 @@ export async function loadBpcContractsSnapshot(
   );
   const regionNames = new Map(regionEntries.filter((entry) => entry !== null));
 
-  const ownedBlueprints = ownedResult.cached?.data ?? [];
+  const ownedBlueprints = ownedResult?.cached?.data ?? [];
 
   const contractLocationIds = signal.cancelled ? [] : [...new Set(rows.map((r) => r.locationId))];
   const contractLocationEntries = await Promise.all(

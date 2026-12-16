@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { invalidateFreshness, onCacheRevalidated } from '@/esi/cache';
+import { GLOBAL_CACHE_CHARACTER_ID, invalidateFreshness, onCacheRevalidated } from '@/esi/cache';
 import { readRouteSnapshot, routeSnapshotEpoch, writeRouteSnapshot } from './routeSnapshotCache';
 import { useRouteSnapshotHydration } from './useRouteSnapshotHydration';
 
@@ -26,6 +26,7 @@ export interface RouteSnapshotOptions {
   cacheKey?: string;
   staleWhileRevalidate?: boolean;
   skip?: boolean;
+  anonymous?: boolean;
 }
 
 export interface RouteSnapshot<T> {
@@ -52,7 +53,11 @@ export function useRouteSnapshot<T>(
   const skip = options?.skip ?? false;
   const storeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const storeHydrated = useActiveCharacter((state) => state.hydrated);
-  const activeCharacterId = propCharacterId ?? storeCharacterId;
+  const anonymousId =
+    options?.anonymous && storeHydrated && storeCharacterId === null
+      ? GLOBAL_CACHE_CHARACTER_ID
+      : null;
+  const activeCharacterId = propCharacterId ?? storeCharacterId ?? anonymousId;
   const hydrated = propCharacterId !== undefined ? true : storeHydrated;
 
   const [lifecycle, setLifecycle] = useState<Lifecycle>({
@@ -181,7 +186,7 @@ export function useRouteSnapshot<T>(
     error: current?.error ?? null,
     loading: current === null || current.partial === true,
     hydrated,
-    activeCharacterId,
+    activeCharacterId: propCharacterId ?? storeCharacterId,
     refreshCount: lifecycle.refreshCount,
     refresh: useCallback(() => {
       invalidateFreshness();

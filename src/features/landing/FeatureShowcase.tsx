@@ -1,9 +1,14 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { TabPanel, Tabs, useTabsId } from '@/components/ui';
 import { ICON_SIZE } from '@/components/ui/icons';
-import { focusRingInsetClassName } from '@/components/ui/controlStyles';
+import {
+  focusRingClassName,
+  focusRingInsetClassName,
+  interactiveClassName,
+} from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { screenshotSrc, screenshotSrcSet, type Screenshot } from './screenshots';
 import { ScreenshotZoom, ZoomBadge } from './ScreenshotZoom';
@@ -43,15 +48,29 @@ export function FeatureShowcase() {
             </ul>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <span className={eyebrowClassName}>{t('login.showcase.covers')}</span>
-              {tab.features.map(({ icon: Icon, key }) => (
-                <span
-                  key={key}
-                  className="flex items-center gap-2 rounded-xs border border-line bg-panel px-3 py-1.5 text-sm"
-                >
-                  <Icon size={ICON_SIZE.md} aria-hidden="true" className="shrink-0 text-accent" />
-                  {t(`login.features.${key}.name`)}
-                </span>
-              ))}
+              {tab.features.map(({ icon: Icon, key, visitorPath }) => {
+                const tile = (
+                  <>
+                    <Icon size={ICON_SIZE.md} aria-hidden="true" className="shrink-0 text-accent" />
+                    {t(`login.features.${key}.name`)}
+                  </>
+                );
+                const className =
+                  'flex items-center gap-2 rounded-xs border border-line bg-panel px-3 py-1.5 text-sm';
+                return visitorPath ? (
+                  <Link
+                    key={key}
+                    to={visitorPath}
+                    className={cx(className, interactiveClassName, focusRingClassName)}
+                  >
+                    {tile}
+                  </Link>
+                ) : (
+                  <span key={key} className={className}>
+                    {tile}
+                  </span>
+                );
+              })}
             </div>
             {tab.videos.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">

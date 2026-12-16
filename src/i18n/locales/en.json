@@ -5109,6 +5109,7 @@
   },
   "login": {
     "button": "Log in with EVE Online",
+    "lookAround": "Look around first",
     "permissionsBar": "Every permission, by area, with the reason it is needed.",
     "permissionsOpen": "Open the full list",
     "permissionsClose": "Hide the full list",
@@ -11669,6 +11670,7 @@
     "implantBonus": "+{{value}} {{attribute}}"
   },
   "pi": {
+    "visitorColonies": "Log in to see your colonies, extractors and timers.",
     "title": "Planetary Industry",
     "refresh": "Refresh",
     "emptyTitle": "No planetary colonies loaded",
@@ -12152,6 +12154,7 @@
       "whatIfChip_unlocks": "+ {{type}} · unlocks {{count}}",
       "whatIfChip_nothing": "+ {{type}} · nothing new",
       "guideColonies": "Your colonies' planet types are already on. Tap one to switch it off. Tap a + planet to see what it unlocks.",
+      "guideVisitor": "Showing every planet type. Log in to limit them to what your colonies can reach. Tap one you can't reach to hide it.",
       "guideNone": "You have no colonies yet, so every type is in play. Tap one you can't reach to hide it.",
       "guideUnknown": "Your colonies could not be read, so every type is in play. Tap one you can't reach to hide it.",
       "guideRanked": "Ranked by ISK/day per planet at {{source}}, after customs. New to PI?",
@@ -13052,6 +13055,7 @@
     "current": "Current"
   },
   "contracts": {
+    "visitorHistory": "Log in to see your own contracts and their history.",
     "title": "Contracts",
     "tabsLabel": "Contracts sections",
     "historyTab": "My contracts",
@@ -13296,6 +13300,7 @@
     "buybackDiffers": "Price differs from quote · {{quoted}} ISK quoted"
   },
   "bpcContracts": {
+    "visitorOwned": "Log in to also see blueprints you own, loyalty-point offers and community offers.",
     "title": "BPC Sourcing",
     "refresh": "Refresh BPC Sourcing",
     "searchPlaceholder": "Search blueprint name…",
