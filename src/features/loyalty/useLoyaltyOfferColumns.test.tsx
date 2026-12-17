@@ -86,6 +86,7 @@ describe('phone card (dense stack)', () => {
       'sellsPerDay',
       'profit',
       'iskPerLp',
+      'stillNeeded',
     ]);
     vi.doUnmock('@/lib/useIsPhone');
   });
@@ -104,6 +105,7 @@ describe('phone card (dense stack)', () => {
       'sellsPerDay',
       'profit',
       'iskPerLp',
+      'stillNeeded',
     ]);
   });
 });

@@ -43,6 +43,40 @@ export function itemShortfalls(row: LoyaltyOfferRow): ItemShortfall[] {
   );
 }
 
+export interface HeldCurrency {
+  typeId: number;
+  name: string;
+  owned: number;
+}
+
+export function heldCurrencies(rows: readonly LoyaltyOfferRow[]): HeldCurrency[] {
+  const held = new Map<number, HeldCurrency>();
+  for (const row of rows) {
+    const item = row.currency?.item;
+    if (item && item.owned != null && !held.has(item.typeId))
+      held.set(item.typeId, { typeId: item.typeId, name: item.name, owned: item.owned });
+  }
+  return [...held.values()];
+}
+
+export function stillNeeded(row: LoyaltyOfferRow, playerLp: number | null): string | null {
+  const parts: string[] = [];
+  const lp = lpShortfall(row, playerLp);
+  if (lp !== null) parts.push(`${formatCount(lp)} LP`);
+  for (const item of itemShortfalls(row))
+    parts.push(
+      row.currency ? formatCount(item.missing) : `${formatCount(item.missing)} ${item.name}`
+    );
+  return parts.length === 0 ? null : parts.join(' + ');
+}
+
+export function missingCount(row: LoyaltyOfferRow, playerLp: number | null): number {
+  return (
+    (lpShortfall(row, playerLp) ?? 0) +
+    itemShortfalls(row).reduce((sum, item) => sum + item.missing, 0)
+  );
+}
+
 export function isAffordable(row: LoyaltyOfferRow): boolean {
   return row.profit.affordableLp !== false && itemShortfalls(row).length === 0;
 }

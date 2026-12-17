@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   costSortValue,
+  heldCurrencies,
   isAffordable,
   isLowVolume,
   itemShortfalls,
   lpShortfall,
   LOW_SELLS_PER_DAY,
+  missingCount,
+  stillNeeded,
 } from './offerRowDisplay';
 import type { LoyaltyOfferRow } from './offerRows';
 
@@ -77,5 +80,31 @@ describe('costSortValue', () => {
   it('sorts by LP, or by the item count when the offer costs no LP', () => {
     expect(costSortValue(row({ lpCost: 2400 }))).toBe(2400);
     expect(costSortValue(itemRow([{ quantity: 600 }, { quantity: 40 }]))).toBe(640);
+  });
+});
+
+describe('stillNeeded and heldCurrencies', () => {
+  it('lists what the pilot still needs, LP and items together, or nothing when covered', () => {
+    const short = itemRow([{ quantity: 600, owned: 250 }], { offer: { lp_cost: 2400 } });
+    expect(stillNeeded(short, 1200)).toBe('1,200 LP + 350 Item 1');
+    expect(stillNeeded(itemRow([{ quantity: 600, owned: 600 }]), 0)).toBeNull();
+    expect(missingCount(short, 1200)).toBe(1550);
+    const inGroup = {
+      ...itemRow([{ quantity: 600, owned: 250 }]),
+      currency: {},
+    } as LoyaltyOfferRow;
+    expect(stillNeeded(inGroup, 0)).toBe('350');
+  });
+  it('names each store currency the pilot holds once, skipping unknown holdings', () => {
+    const paidIn = (typeId: number, owned: number | undefined) =>
+      ({
+        currency: { item: { typeId, name: `C${typeId}`, owned }, worth: 1 },
+      }) as unknown as LoyaltyOfferRow;
+    expect(
+      heldCurrencies([paidIn(1, 4200), paidIn(1, 4200), paidIn(2, undefined), paidIn(3, 0)])
+    ).toEqual([
+      { typeId: 1, name: 'C1', owned: 4200 },
+      { typeId: 3, name: 'C3', owned: 0 },
+    ]);
   });
 });

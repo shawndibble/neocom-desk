@@ -65,3 +65,20 @@ test('event store, holdings', async ({ page }) => {
   await page.waitForTimeout(4000);
   await shot(page, `store-costs-${process.env.VW ?? 1440}`);
 });
+
+test('event store, column picker', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await openV21(page, `./wallet/lp-store/${NEXUS_FREENET}`, SYS.kausaaja);
+  await page
+    .getByText(/Perseverance/)
+    .first()
+    .waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(3000);
+  await page.getByRole('button', { name: 'Columns' }).last().click();
+  await page.waitForTimeout(600);
+  await shot(page, 'picker-open');
+  await page.getByRole('menuitemcheckbox', { name: /Still needed/ }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  await shot(page, 'picker-on');
+});
