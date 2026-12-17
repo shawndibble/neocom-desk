@@ -26104,6 +26104,15 @@
         "hint": "One list for your corp. Vetting and fleet public checks both read it.",
         "placeholder": "Pilot, corp or alliance"
       }
+    },
+    "ping": {
+      "starts": "Starts {{local}} ({{relative}}) · {{eve}} EVE",
+      "formUp": "Form up: {{place}}",
+      "doctrine": "Doctrine: {{ships}}",
+      "ship": "{{ship}} ({{role}})",
+      "link": "Sign up: {{link}}",
+      "copy": "Copy Discord ping",
+      "copied": "Discord ping copied"
     }
   }
 }
