@@ -405,6 +405,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
             {...offersExport.tableProps}
             label={t('loyaltyStore.title')}
             columns={columns}
+            hideEmptyColumns
             rows={filteredRows}
             rowKey={offerRowKey}
             density="compact"
@@ -493,6 +494,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
               affordableCount={affordableCount}
               columnVisibility={offersColumnVisibility}
               columnsById={optionalOfferColumns}
+              rows={filteredRows}
             />
           </div>
 

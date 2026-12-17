@@ -468,6 +468,7 @@ export function AppraisalPanel({
                   janice={{ handleOpenInJanice, canOpen: canOpenInJanice }}
                   characterId={characterId}
                   rowCount={rows.length}
+                  tableRows={tableRows}
                 />
               )
             }
@@ -519,6 +520,7 @@ export function AppraisalPanel({
                   <DataTable
                     {...tableExport.tableProps}
                     columns={columns}
+                    hideEmptyColumns
                     rows={tableRows}
                     rowKey={(row) => row.typeId}
                     label={t('market.appraisal.resultTitle')}

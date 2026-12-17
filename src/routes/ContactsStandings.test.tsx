@@ -267,7 +267,8 @@ describe('ContactsStandings table', () => {
     expect(within(table).queryByRole('columnheader', { name: /^Standing/ })).toBeNull();
     expect(within(table).getByRole('columnheader', { name: /^Base/ })).toBeVisible();
     expect(within(corp).getByText('5.00')).toBeInTheDocument();
-    expect(within(corp).getAllByText('—')).toHaveLength(1);
+    expect(within(table).queryByRole('columnheader', { name: /^Access/ })).toBeNull();
+    expect(within(corp).queryByText('—')).toBeNull();
   });
 
   it('links the jumps to the nearest station, an agent to its own, and plainly says 0 jumps when already there', async () => {
@@ -309,7 +310,10 @@ describe('ContactsStandings table', () => {
     const row = (await screen.findByText('#3009777')).closest('tr') as HTMLElement;
     expect(within(row).queryByText('Open')).toBeNull();
     expect(within(row).queryByText(/Agents up to level/)).toBeNull();
-    expect(within(row).getAllByText('—')).toHaveLength(3);
+    const table = screen.getByRole('table', { name: 'NPC Standings' });
+    expect(within(table).queryByRole('columnheader', { name: /^Belongs to/ })).toBeNull();
+    expect(within(table).queryByRole('columnheader', { name: /^Access/ })).toBeNull();
+    expect(within(row).queryByText('—')).toBeNull();
   });
 
   it("opens the row's info when its name is clicked", async () => {

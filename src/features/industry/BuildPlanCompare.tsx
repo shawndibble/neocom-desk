@@ -417,7 +417,6 @@ export function BuildPlanCompare({
             </SelectContent>
           </Select>
           <ColumnPickerMenu
-            rows={rows}
             available={COMPARE_COLUMN_IDS}
             visible={visible}
             columnsById={columnsById}
@@ -446,7 +445,6 @@ export function BuildPlanCompare({
       {isDesktop ? (
         <TableScroll>
           <DataTable
-            hideEmptyColumns
             {...compareExport.tableProps}
             columns={shownColumns}
             rows={rows}

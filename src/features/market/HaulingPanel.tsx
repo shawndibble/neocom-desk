@@ -882,6 +882,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
             {...tableExport.tableProps}
             label={t('market.hauling.title')}
             columns={visibleColumns}
+            hideEmptyColumns
             rows={tableRows}
             virtualize="auto"
             rowKey={(row) => row.typeId}
@@ -1107,6 +1108,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
                   available={availableColumnIds}
                   visible={columnVisibility.visible}
                   columnsById={hideableColumnsById}
+                  rows={tableRows}
                   onToggle={columnVisibility.toggle}
                   onReset={columnVisibility.reset}
                   {...pickerText}

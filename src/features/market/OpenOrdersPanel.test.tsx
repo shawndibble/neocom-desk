@@ -285,6 +285,7 @@ describe('OpenOrdersPanel', () => {
     renderPanel();
 
     const table = await screen.findByRole('table', NEEDS_YOU_TABLE);
+    await within(table).findByRole('columnheader', { name: 'Location' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
       expect.stringContaining('Tritanium'),
@@ -1099,7 +1100,9 @@ describe('OpenOrdersPanel — Corporation source', () => {
     mockedLoadAll.mockResolvedValue(snapshot([entry([BELOW_FLOOR_ORDER])]));
     mockedCostBases.mockResolvedValue(new Map([[101, costBasis(600)]]));
     const first = renderPanel();
-    const characterHeaders = headers(await screen.findByRole('table', NEEDS_YOU_TABLE));
+    const characterTable = await screen.findByRole('table', NEEDS_YOU_TABLE);
+    await within(characterTable).findByRole('columnheader', { name: 'Location' });
+    const characterHeaders = headers(characterTable).filter((name) => name !== 'Location');
     first.unmount();
 
     vi.mocked(loadCorpOrdersFeed).mockResolvedValue(corpFeed([BELOW_FLOOR_ORDER], [[7, 'Efa']]));
