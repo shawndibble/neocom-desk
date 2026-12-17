@@ -28,11 +28,13 @@ import {
 import { formatAge } from '@/lib/age';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
+import { useIsPhone } from '@/lib/useIsPhone';
 
 import { useRouteSnapshot, type RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 import { loadCorporationId } from './boardData';
 import { CharacterRowMenu } from './corpRowMenus';
 import { loadRoleAudit, type RoleAuditData } from './roleAudit';
+import { ChangeFeed, HolderCards } from './RoleAuditPhone';
 
 const HISTORY_DAYS = 30;
 
@@ -56,7 +58,8 @@ async function loadSnapshot(
   return { audit: result.data, needsReauth: false, loadedAt };
 }
 
-interface HolderRow {
+export interface HolderRow {
+  roleList: string[];
   characterId: number;
   name: string | null;
   roles: string;
@@ -68,7 +71,7 @@ interface HolderRow {
   mainName: string | null;
 }
 
-interface HistoryRow {
+export interface HistoryRow {
   key: string;
   change: RoleChange;
   member: string | null;
@@ -179,6 +182,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
     cacheKey: 'corp-role-audit',
   });
   const [showOlder, setShowOlder] = useState(false);
+  const phone = useIsPhone();
   const data = snapshot.data;
   const audit = data?.audit ?? null;
 
@@ -193,6 +197,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
       .map((holder) => ({
         characterId: holder.characterId,
         name: audit.names.get(holder.characterId) ?? null,
+        roleList: holder.roles,
         roles: holder.roles.map(roleLabel).join(', '),
         isDirector: holder.roles.includes('Director'),
         isCeo: holder.characterId === audit.ceoId,
@@ -274,7 +279,6 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
         id: 'titles',
         header: t('corp.roles.columnTitles'),
         className: 'truncate',
-        cardHiddenWhen: (row) => row.titles === '',
         render: (row) => row.titles || DASH,
         sortValue: (row) => row.titles || undefined,
       });
@@ -283,7 +287,6 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
       id: 'lastChange',
       header: t('corp.roles.columnLastChange'),
       className: 'whitespace-nowrap tabular-nums text-text-dim',
-      cardHiddenWhen: (row) => row.lastChangeMs === null,
       render: (row) =>
         row.lastChangeMs === null ? DASH : formatAge(Math.max(0, loadedAt - row.lastChangeMs), t),
       sortValue: (row) => row.lastChangeMs ?? undefined,
@@ -357,6 +360,8 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   hint={t('corp.roles.holdersEmptyHint')}
                   className="py-8"
                 />
+              ) : phone ? (
+                <HolderCards rows={holders} loadedAt={loadedAt} />
               ) : (
                 <DataTable
                   columns={columns}
@@ -392,6 +397,8 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   title={t('corp.roles.historyEmpty', { days: HISTORY_DAYS })}
                   className="py-8"
                 />
+              ) : phone ? (
+                <ChangeFeed rows={shownHistory} loadedAt={loadedAt} />
               ) : (
                 <HistoryTable rows={shownHistory} />
               )}

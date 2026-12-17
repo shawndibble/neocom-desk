@@ -21,7 +21,6 @@ export interface DataTableColumn<T> {
   headerTooltip?: string;
   headerContent?: ReactNode;
   phoneHidden?: boolean;
-  cardHiddenWhen?: (row: T) => boolean;
   render: (row: T) => ReactNode;
   sortValue?: (row: T) => string | number | undefined;
   sortFirst?: 'asc' | 'desc';

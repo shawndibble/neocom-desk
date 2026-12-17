@@ -13,6 +13,9 @@ const fixture = vi.hoisted(() => ({
   risks: undefined as unknown,
 }));
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => phone.value }));
+
 vi.mock('@/lib/useRouteSnapshot', () => ({
   useRouteSnapshot: () => ({
     hydrated: true,
@@ -60,6 +63,30 @@ afterEach(() => {
 const originalTz = process.env.TZ;
 
 describe('CorpRoleAudit', () => {
+  it('shows holders and changes as lists, not tables, on a phone', () => {
+    phone.value = true;
+    fixture.loadedAt = CHANGED_AT;
+    fixture.changes = [
+      {
+        characterId: 1,
+        issuerId: 2,
+        changedAtMs: CHANGED_AT,
+        granted: ['Director'],
+        removed: ['Accountant'],
+      },
+    ];
+    render(
+      <MemoryRouter>
+        <CorpRoleAudit tabs={{ bar: null, tabsId: 't', tabId: 'x' }} />
+      </MemoryRouter>
+    );
+    phone.value = false;
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('list')).toHaveLength(2);
+    expect(screen.getByText('+ Director')).toBeInTheDocument();
+    expect(screen.getByText('− Accountant')).toBeInTheDocument();
+  });
+
   it('prints a role change in EVE time when the Time format says so', () => {
     process.env.TZ = 'Pacific/Auckland';
     fixture.loadedAt = CHANGED_AT;

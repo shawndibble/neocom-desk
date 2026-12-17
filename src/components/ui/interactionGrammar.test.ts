@@ -139,6 +139,7 @@ describe('interaction grammar source guards (DESIGN.md §6c)', () => {
       'src/features/corp/CorpAssetContents.tsx',
       'src/features/assets/MyShipsView.tsx',
       'src/features/communities/CommunityMemberList.tsx',
+      'src/features/corp/RoleAuditPhone.tsx',
       'src/features/contracts/PublicContractDetailModal.tsx',
       'src/features/fittings/AddCargoTab.tsx',
       'src/features/fittings/AddChargesTab.tsx',

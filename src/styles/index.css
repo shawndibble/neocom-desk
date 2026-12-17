@@ -434,10 +434,6 @@
     text-overflow: clip;
   }
 
-  .dt-stacked td.dt-card-empty {
-    display: none;
-  }
-
   .dt-stacked td::before {
     content: attr(data-label);
     position: absolute;

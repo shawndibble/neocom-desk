@@ -53,13 +53,12 @@ function isHoleStep(row: TableRow): row is HoleStep | BridgeStep {
 }
 
 function systemColumn(column: DataTableColumn<RouteSafetyTripRow>): DataTableColumn<TableRow> {
-  const { render, cellClassName, sortValue, cardHiddenWhen, ...rest } = column;
+  const { render, cellClassName, sortValue, ...rest } = column;
   return {
     ...rest,
     render: (row) => (isHoleStep(row) ? null : render(row)),
     cellClassName: cellClassName && ((row) => (isHoleStep(row) ? undefined : cellClassName(row))),
     sortValue: sortValue && ((row) => (isHoleStep(row) ? undefined : sortValue(row))),
-    cardHiddenWhen: cardHiddenWhen && ((row) => (isHoleStep(row) ? false : cardHiddenWhen(row))),
   };
 }
 
