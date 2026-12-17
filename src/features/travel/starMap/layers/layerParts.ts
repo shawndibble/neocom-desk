@@ -73,6 +73,7 @@ export function countLayer<T>({
 }): MapLayer {
   const n = (v: T | undefined) => (v === undefined ? 0 : count(v));
   const p = (v: T | undefined) => (v === undefined || !pods ? 0 : pods(v));
+  const countText = (v: T | undefined) => (p(v) > 0 ? `${n(v) - p(v)}+${p(v)}` : String(n(v)));
   return defineLayer<T>({
     id,
     order,
@@ -84,8 +85,8 @@ export function countLayer<T>({
       return { values, fetchedAt: activity.fetchedAt };
     },
     dot: (_s, v) => bucketDot(buckets, n(v), p(v) > 0 ? DANGER_COLOR : undefined),
-    figure: (_s, v) =>
-      n(v) > 0 ? { text: p(v) > 0 ? `${n(v) - p(v)}+${p(v)}` : String(n(v)) } : null,
+    figure: (_s, v) => (n(v) > 0 ? { text: countText(v) } : null),
+    badge: (_s, v) => ({ text: countText(v) }),
     heat: (_s, v) => bucketHeat(buckets, n(v)),
     legend: (_data, t) => [
       ...bucketLegend(buckets),

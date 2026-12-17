@@ -92,3 +92,38 @@ export function strokeRings(
   circlesPath(ctx, inView, radius * markScale(view));
   ctx.stroke();
 }
+
+export const BADGE_RADIUS = 8;
+export const BADGE_MIN_SCALE = 2;
+const BADGE_TEXT_PAD = 3;
+
+export function badgeFont(): string {
+  return mapFont('600 10px');
+}
+
+export function badgeRadius(ctx: CanvasRenderingContext2D, text: string | null, scale: number) {
+  const textR = text ? ctx.measureText(text).width / 2 + BADGE_TEXT_PAD : 0;
+  return Math.max(BADGE_RADIUS * scale, textR);
+}
+
+export function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  ring: string,
+  figure: { text: string; color: string } | null
+): void {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = MAP_BG;
+  ctx.fill();
+  ctx.strokeStyle = ring;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  if (!figure) return;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = figure.color;
+  ctx.fillText(figure.text, x, y + 0.5);
+}

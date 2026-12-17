@@ -114,6 +114,7 @@ function percentLayer(
     load,
     dot: (_s, v) => (v == null ? { fill: NO_VALUE, r: 2 } : bucketDot(buckets, v)),
     figure: (_s, v) => (v == null ? null : { text: formatCostIndex(v) }),
+    badge: (_s, v) => (v == null ? null : { text: formatCostIndex(v) }),
     legend: (_data, t) => [...bucketLegend(buckets), { color: NO_VALUE, label: t(missingKey) }],
     ageNote: ageNote('travel.starMap.currentWindow'),
   });

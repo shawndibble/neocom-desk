@@ -19479,15 +19479,11 @@
         "killsUnknown": "{{system}}: gate kills unknown"
       },
       "area": {
-        "markHere": "Mark area around here",
-        "legend": "Marked area",
-        "title": "Area around {{system}}",
-        "systems_one": "{{count}} system",
-        "systems_other": "{{count}} systems",
-        "radius": "Area radius",
+        "markHere": "Mark area",
+        "legend": "Marked area: {{radius}} around {{system}}",
         "radiusValue_one": "{{count}} jump",
         "radiusValue_other": "{{count}} jumps",
-        "clear": "Clear area"
+        "off": "Off"
       }
     },
     "pilot": {

@@ -9,7 +9,7 @@ export interface MapView {
   model: StarMapModel;
   selectedId: number | null;
   toScreen: (systemId: number) => { x: number; y: number } | null;
-  figureOf: (systemId: number) => { text: string; color?: string } | null;
+  badgeOf: (systemId: number) => { text: string; color?: string } | null;
   dotOf: (systemId: number) => DotStyle | null;
 }
 

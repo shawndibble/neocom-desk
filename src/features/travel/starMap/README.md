@@ -48,14 +48,21 @@ overlays and the panel all work.
 
 ## Marked area
 
-`?area=<systemId>&areaJumps=<1-5>` (`area/useMarkedArea.ts`, default radius 2). "Mark area
-around here" in the system menu and the panel's ⋮ toggles it. `areaSystems` in
+`?area=<systemId>&areaJumps=<1-5>` (`area/useMarkedArea.ts`, default radius 2). The system
+menu and the panel's ⋮ carry a "Mark area" submenu (Off, 1–5 jumps). `areaSystems` in
 `src/engine/starMap/markedArea.ts` walks the full model's stargate `neighbours` (so a region
 view still rings the whole area); `markedAreaOverlay.tsx` (order 35, so a Jump Drive Range's
-`focusIds` wins) draws each system as a ringed disc with the active layer's figure inside
-(`MapView.figureOf`; `figureInDotIds` keeps `mapLabels` from repeating it beside the name),
-frames the camera on it (`fitIds`) and renders `area/AreaChip.tsx` (radius, Clear) at the map's
-bottom left. Copy public link carries the area.
+`focusIds` wins) draws each system as a violet-ringed disc with the layer's badge inside
+(`MapView.badgeOf`; `figureInDotIds` keeps `mapLabels` from repeating it beside the name), frames
+the camera on it (`fitIds`) and names it in the legend. Copy public link carries the area.
+
+## Numbers in the circles
+
+A layer's `badge(system, value)` is the short figure that fits inside a circle (counts,
+security, cost index; `prepareLayer` keeps it only once the feed is ready). From
+`BADGE_MIN_SCALE` zoom, `drawMapBadges` in `mapLabels.ts` draws every visible system with a
+badge as a disc ringed in its layer colour with the number inside (`canvasKit.drawBadge`), and the
+label drops its figure.
 
 ## Follow
 

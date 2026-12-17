@@ -66,9 +66,9 @@ export function mapView(ctx: CanvasRenderingContext2D, st: FrameState): MapView 
       const s = model.byId.get(id);
       return s ? toScreen(cam, s) : null;
     },
-    figureOf: (id) => {
+    badgeOf: (id) => {
       const i = model.indexOf.get(id);
-      return i === undefined ? null : (st.layer.figures[i] ?? null);
+      return i === undefined ? null : (st.layer.badges[i] ?? null);
     },
     dotOf: (id) => {
       const i = model.indexOf.get(id);

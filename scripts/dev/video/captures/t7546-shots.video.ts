@@ -148,20 +148,32 @@ async function shot(page: Page, name: string, size: keyof typeof SIZES) {
 test('marked area on the Star Map', async ({ page }) => {
   await open(page, `./travel/map?colorBy=npcKills&area=${AMARR}`, 30002053);
   await page
-    .getByText(/^Area around Amarr/)
+    .getByText(/^Marked area: 2 jumps around Amarr/)
     .first()
     .waitFor({ timeout: 90_000 });
   for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius2', size);
+});
 
-  await page.setViewportSize(SIZES.desktop);
-  await page.getByRole('combobox', { name: 'Area radius' }).click();
-  await page.getByRole('option', { name: '1 jump', exact: true }).click();
-  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius1', size);
+test('marked area, 1 jump, colored by jumps', async ({ page }) => {
+  await open(page, `./travel/map?colorBy=jumps&area=${AMARR}&areaJumps=1`, 30002053);
+  await page
+    .getByText(/^Marked area: 1 jump around Amarr/)
+    .first()
+    .waitFor({ timeout: 90_000 });
+  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius1-jumps', size);
+});
 
+test('numbers in every circle when zoomed in', async ({ page }) => {
+  await open(page, `./travel/map?colorBy=npcKills&system=30002659`, 30002053);
+  await page.getByRole('combobox', { name: 'Color by' }).waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(800);
+  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'map-numbers', size);
   await page.setViewportSize(SIZES.desktop);
   await page.getByRole('combobox', { name: 'Color by' }).click();
-  await page.getByRole('option', { name: 'Jumps', exact: true }).click();
-  await shot(page, 'area-radius1-jumps', 'desktop');
+  await page.getByRole('option', { name: 'Security', exact: true }).click();
+  await shot(page, 'map-numbers-security', 'desktop');
 });
 
 test('system menu offers Mark area', async ({ page }) => {
@@ -172,7 +184,8 @@ test('system menu offers Mark area', async ({ page }) => {
     .getByRole('button', { name: /More actions/ })
     .first()
     .click();
-  await page.waitForTimeout(500);
+  await page.getByRole('menuitem', { name: 'Mark area' }).hover();
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/area-menu-desktop.png` });
 });
 

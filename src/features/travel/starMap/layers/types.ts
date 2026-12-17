@@ -42,6 +42,7 @@ export interface MapLayer<V = unknown> {
   dot(system: MapSystem, value: V | undefined): DotStyle;
   figure?(system: MapSystem, value: V | undefined): { text: string; color?: string } | null;
   figureInPanelHeader?: boolean;
+  badge?(system: MapSystem, value: V | undefined): { text: string; color?: string } | null;
   heat?(system: MapSystem, value: V | undefined): HeatSpot | null;
   regionTint?(data: LayerData<V>, systems: readonly MapSystem[]): ReadonlyMap<number, string>;
   legend(data: LayerData<V>, t: TFunction): LegendEntry[];

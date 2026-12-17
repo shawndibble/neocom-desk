@@ -17,21 +17,15 @@ export interface MarkedArea {
 
 export function useAreaParams() {
   const [params, setParams] = useUrlParams(AREA_PARAMS);
-  const toggle = useCallback(
-    (systemId: number) =>
-      setParams(
-        params.area === systemId
-          ? { area: null, areaJumps: DEFAULT_AREA_RADIUS }
-          : { area: systemId }
-      ),
-    [params.area, setParams]
+  const mark = useCallback(
+    (systemId: number, areaJumps: number) => setParams({ area: systemId, areaJumps }),
+    [setParams]
   );
-  const setRadius = useCallback((areaJumps: number) => setParams({ areaJumps }), [setParams]);
   const clear = useCallback(
     () => setParams({ area: null, areaJumps: DEFAULT_AREA_RADIUS }),
     [setParams]
   );
-  return { centreId: params.area, radius: params.areaJumps, toggle, setRadius, clear };
+  return { centreId: params.area, radius: params.areaJumps, mark, clear };
 }
 
 export function useMarkedArea(model: StarMapModel | null): MarkedArea | null {
