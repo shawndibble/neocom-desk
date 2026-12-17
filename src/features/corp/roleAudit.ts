@@ -147,14 +147,15 @@ export async function loadRoleAudit(
       memberStanding(m, Date.now(), darkAfterDays).darkForMs,
     ])
   );
-  const inCorp = new Set(memberIds.cached?.data ?? holders.map((h) => h.characterId));
+  const inCorp = new Set(memberIds.cached?.data ?? []);
+  const knownGroups = memberIds.cached === null ? [] : groups;
   const risks = new Map<number, HolderRisk>();
   for (const holder of holders) {
     const risk = holderRisk(
       holder.characterId,
       standings.get(holder.characterId) ?? null,
       darkAfterDays,
-      groups,
+      knownGroups,
       inCorp
     );
     if (risk) risks.set(holder.characterId, risk);

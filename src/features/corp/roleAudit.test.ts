@@ -96,6 +96,14 @@ describe('loadRoleAudit', () => {
     expect(result.data.names.get(50)).toBe('n50');
   });
 
+  it('skips the main-left rule when the member list could not be read', async () => {
+    memberIds.mockResolvedValue(none);
+    miners.mockResolvedValue([{ mainCharacterId: 50, characterIds: [50, 1] }]);
+    const result = await loadRoleAudit(7, 98, { withTitles: false });
+    if (!('data' in result)) throw new Error('expected data');
+    expect(result.data.risks?.get(1)).toBeUndefined();
+  });
+
   it('reads no titles for the widget', async () => {
     const result = await loadRoleAudit(7, 98, { withTitles: false });
     if (!('data' in result)) throw new Error('expected data');
