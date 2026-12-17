@@ -951,57 +951,10 @@ export function CorpStructures() {
                         }
                       />
                     </label>
-                    <span data-testid="fuel-total" className="tabular-nums">
-                      {unknownNeeded < visible.length &&
-                        t('corp.structures.fuelPlan.total', {
-                          count: totalNeeded,
-                          blocks: formatCount(totalNeeded),
-                          volume: formatCount(totalNeeded * FUEL_BLOCK_VOLUME_M3),
-                        })}
-                      {unknownNeeded > 0 && (
-                        <span className="text-text-dim">
-                          {unknownNeeded < visible.length && ' · '}
-                          {t('corp.structures.fuelPlan.unknown', { count: unknownNeeded })}
-                        </span>
-                      )}
-                    </span>
                     <LiveStatus>
                       {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
                       {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
                     </LiveStatus>
-                    <span data-testid="fuel-hangar" className="tabular-nums">
-                      {hangarSummary
-                        ? t('corp.structures.fuelPlan.inHangars', {
-                            blocks: formatCount(hangarSummary.stock),
-                          })
-                        : `${t('corp.structures.fuelPlan.inHangarsLabel')}: ${t('corp.structures.fuelPlan.noBayAccess')}`}
-                      {hangarSummary?.target && (
-                        <span className="text-text-dim">
-                          {' · '}
-                          {t('corp.structures.fuelPlan.againstTarget', {
-                            owned: formatCount(hangarSummary.target.owned),
-                            target: formatCount(hangarSummary.target.target),
-                          })}
-                        </span>
-                      )}
-                    </span>
-                    {hangarSummary && totalNeeded > 0 && (
-                      <span data-testid="fuel-to-buy" className="tabular-nums">
-                        {t('corp.structures.fuelPlan.toBuy', {
-                          count: hangarSummary.toBuy,
-                          blocks: formatCount(hangarSummary.toBuy),
-                          volume: formatCount(hangarSummary.toBuy * FUEL_BLOCK_VOLUME_M3),
-                        })}
-                      </span>
-                    )}
-                    {totalGas > 0 && (
-                      <span data-testid="gas-total" className="tabular-nums">
-                        {t('corp.structures.fuelPlan.gasTotal', {
-                          gas: formatCount(totalGas),
-                          volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
-                        })}
-                      </span>
-                    )}
                     {hangarSummary && hangarSummary.toBuy > 0 && (
                       <button
                         type="button"
@@ -1025,6 +978,60 @@ export function CorpStructures() {
                             ? t('corp.structures.fuelPlan.copyFailed')
                             : t('corp.structures.fuelPlan.copy')}
                       </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                    <span data-testid="fuel-total" className="tabular-nums">
+                      {unknownNeeded < visible.length &&
+                        t('corp.structures.fuelPlan.total', {
+                          count: totalNeeded,
+                          blocks: formatCount(totalNeeded),
+                          volume: formatCount(totalNeeded * FUEL_BLOCK_VOLUME_M3),
+                        })}
+                      {unknownNeeded > 0 && (
+                        <span className="text-text-dim">
+                          {unknownNeeded < visible.length && ' · '}
+                          {t('corp.structures.fuelPlan.unknown', { count: unknownNeeded })}
+                        </span>
+                      )}
+                    </span>
+                    <span data-testid="fuel-hangar" className="tabular-nums">
+                      {hangarSummary
+                        ? t('corp.structures.fuelPlan.inHangars', {
+                            blocks: formatCount(hangarSummary.stock),
+                          })
+                        : `${t('corp.structures.fuelPlan.inHangarsLabel')}: ${t('corp.structures.fuelPlan.noBayAccess')}`}
+                      {hangarSummary?.target && (
+                        <span className="text-text-dim">
+                          {' · '}
+                          {t('corp.structures.fuelPlan.againstTarget', {
+                            owned: formatCount(hangarSummary.target.owned),
+                            target: formatCount(hangarSummary.target.target),
+                          })}
+                        </span>
+                      )}
+                    </span>
+                    {hangarSummary && totalNeeded > 0 && (
+                      <span data-testid="fuel-to-buy" className="tabular-nums">
+                        {t(
+                          unknownNeeded > 0 && unknownNeeded < visible.length
+                            ? 'corp.structures.fuelPlan.toBuyAtLeast'
+                            : 'corp.structures.fuelPlan.toBuy',
+                          {
+                            count: hangarSummary.toBuy,
+                            blocks: formatCount(hangarSummary.toBuy),
+                            volume: formatCount(hangarSummary.toBuy * FUEL_BLOCK_VOLUME_M3),
+                          }
+                        )}
+                      </span>
+                    )}
+                    {totalGas > 0 && (
+                      <span data-testid="gas-total" className="tabular-nums">
+                        {t('corp.structures.fuelPlan.gasTotal', {
+                          gas: formatCount(totalGas),
+                          volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
+                        })}
+                      </span>
                     )}
                   </div>
                   {hangarPlaces.length > 0 && (

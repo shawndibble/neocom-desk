@@ -10426,6 +10426,8 @@
         "raw": "Raw",
         "edited": "Edited by hand",
         "copy": "Copy pricing as text",
+        "toBuyAtLeast_one": "To buy at least {{blocks}} block · {{volume}} m³",
+        "toBuyAtLeast_other": "To buy at least {{blocks}} blocks · {{volume}} m³",
         "copied": "Copied",
         "copyFailed": "Couldn't copy to the clipboard.",
         "caveat": "Prices are looked up again for the day mined, using your current hub and ore form settings. The bill itself doesn't change.",
