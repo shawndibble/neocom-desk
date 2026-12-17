@@ -192,6 +192,7 @@ function DataTableRowImpl<T>({
             className={cx(
               cellClass[i],
               column.phoneHidden && !isStacked && 'max-sm:hidden',
+              column.cardHiddenWhen?.(row) && 'dt-card-empty',
               i === primaryIndex && 'dt-primary',
               i === cardCornerIndex && 'dt-corner',
               i === cardCornerIndex && cardCornerStart && 'dt-corner-start',

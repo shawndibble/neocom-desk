@@ -87,7 +87,7 @@ describe('CorpRoleAudit', () => {
         <CorpRoleAudit tabs={{ bar: null, tabsId: 't', tabId: 'x' }} />
       </MemoryRouter>
     );
-    expect(screen.getByText('2 Directors. Members with a sensitive role: 3.')).toBeInTheDocument();
+    expect(screen.getByText(/2 Directors · 3 with a sensitive role/)).toBeInTheDocument();
   });
 
   it('chips at-risk holders, counts them and lists them first', () => {
@@ -100,7 +100,7 @@ describe('CorpRoleAudit', () => {
         <CorpRoleAudit tabs={{ bar: null, tabsId: 't', tabId: 'x' }} />
       </MemoryRouter>
     );
-    expect(screen.getByText(/2 at risk\./)).toBeInTheDocument();
+    expect(screen.getByText(/2 at risk/)).toBeInTheDocument();
     const holders = screen.getByRole('table', { name: 'Members with sensitive roles' });
     const rows = holders.querySelectorAll('tbody tr');
     expect(within(rows[0] as HTMLElement).getByText('Alpha')).toBeVisible();

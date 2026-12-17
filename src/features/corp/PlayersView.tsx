@@ -239,6 +239,10 @@ export function PlayersView({
             const row = source(line);
             return row ? c.cellClassName?.(row) : undefined;
           },
+          cardHiddenWhen: (line) => {
+            const row = source(line);
+            return row ? (c.cardHiddenWhen?.(row) ?? false) : false;
+          },
           render: (line) => {
             const row = source(line);
             if (!row) return noData;

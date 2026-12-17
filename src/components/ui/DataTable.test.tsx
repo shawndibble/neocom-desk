@@ -989,6 +989,20 @@ describe('DataTable opt-in phone features', () => {
     }
   });
 
+  describe('cardHiddenWhen', () => {
+    it('marks only the cells whose row matches', () => {
+      const columns = [
+        sortColumns[0]!,
+        { ...sortColumns[1]!, cardHiddenWhen: (row: (typeof sortRows)[number]) => row.id === 1 },
+      ] as DataTableColumn<(typeof sortRows)[number]>[];
+      render(
+        <DataTable columns={columns} rows={sortRows} rowKey={(row) => row.id} label="Values" />
+      );
+      const marked = document.querySelectorAll('td.dt-card-empty');
+      expect(marked).toHaveLength(sortRows.filter((row) => row.id === 1).length);
+    });
+  });
+
   describe('phoneHidden', () => {
     const phoneColumns = [
       sortColumns[0]!,

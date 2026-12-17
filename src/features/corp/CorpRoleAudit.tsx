@@ -235,8 +235,8 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
         primary: true,
         className: 'truncate',
         render: (row) => (
-          <span className="flex min-w-0 items-center gap-1.5">
-            <CharacterLink id={row.characterId} className="truncate">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <CharacterLink id={row.characterId} className="truncate max-sm:basis-full">
               {label(row.name, row.characterId)}
             </CharacterLink>
             {row.isCeo && <Pill className="shrink-0">{t('corp.members.ceo')}</Pill>}
@@ -274,6 +274,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
         id: 'titles',
         header: t('corp.roles.columnTitles'),
         className: 'truncate',
+        cardHiddenWhen: (row) => row.titles === '',
         render: (row) => row.titles || DASH,
         sortValue: (row) => row.titles || undefined,
       });
@@ -282,6 +283,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
       id: 'lastChange',
       header: t('corp.roles.columnLastChange'),
       className: 'whitespace-nowrap tabular-nums text-text-dim',
+      cardHiddenWhen: (row) => row.lastChangeMs === null,
       render: (row) =>
         row.lastChangeMs === null ? DASH : formatAge(Math.max(0, loadedAt - row.lastChangeMs), t),
       sortValue: (row) => row.lastChangeMs ?? undefined,
@@ -337,12 +339,17 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                 {t('corp.roles.holdersHeading')}
               </h2>
               <p className="px-3 pb-2 text-xs text-text-dim">
+                {atRisk > 0 && (
+                  <span className="font-medium text-warning">
+                    {t('corp.roles.atRisk', { count: atRisk })}
+                    {' · '}
+                  </span>
+                )}
                 {t('corp.roles.holdersSummary', {
                   count: directors,
                   directors,
                   holders: holders.length,
                 })}
-                {atRisk > 0 && ` ${t('corp.roles.atRisk', { count: atRisk })}`}
               </p>
               {holders.length === 0 ? (
                 <EmptyState
@@ -357,6 +364,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   rowKey={(row) => row.characterId}
                   label={t('corp.roles.tableLabel')}
                   density="compact"
+                  rowClassName={(row) => (row.risk !== null ? 'border-l-warning!' : undefined)}
                   rowContextMenu={(row, tr) => (
                     <CharacterRowMenu characterId={row.characterId} name={row.name}>
                       {tr}
