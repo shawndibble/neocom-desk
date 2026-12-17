@@ -20,6 +20,15 @@ export const loyaltyStoreOffersColumnsStore = createColumnVisibilitySetting({
   defaultVisible: LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS,
 });
 
+export const LOYALTY_STORE_CURRENCY_DEFAULT_COLUMNS: readonly LoyaltyStoreOffersColumnId[] = [];
+
+export const loyaltyStoreCurrencyColumnsStore = createColumnVisibilitySetting({
+  key: 'loyaltyStoreCurrencyVisibleColumns',
+  ids: LOYALTY_STORE_OFFERS_COLUMN_IDS,
+  defaultVisible: LOYALTY_STORE_CURRENCY_DEFAULT_COLUMNS,
+  allowEmpty: true,
+});
+
 export const LP_LANDING_STORE_COLUMN_IDS = [
   'yourLp',
   'bestOffer',

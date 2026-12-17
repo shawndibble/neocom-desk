@@ -33,7 +33,9 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import {
   LOYALTY_STORE_OFFERS_COLUMN_IDS,
+  LOYALTY_STORE_CURRENCY_DEFAULT_COLUMNS,
   LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS,
+  loyaltyStoreCurrencyColumnsStore,
   loyaltyStoreOffersColumnsStore,
 } from '@/features/loyalty/loyaltyStoreColumns';
 import { loyaltyOfferCsvColumns } from '@/features/loyalty/loyaltyStoreCsv';
@@ -139,9 +141,10 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     ownedStockSnapshot,
   } = useLoyaltyStoreOffers(corporationId);
 
+  const currencyStore = rows.some((row) => row.currency !== null);
   const offersColumnVisibility = useColumnVisibility(
-    loyaltyStoreOffersColumnsStore,
-    LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS
+    currencyStore ? loyaltyStoreCurrencyColumnsStore : loyaltyStoreOffersColumnsStore,
+    currencyStore ? LOYALTY_STORE_CURRENCY_DEFAULT_COLUMNS : LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS
   );
 
   const [filterParams, setFilterParams] = useUrlParams(FILTER_PARAMS);
@@ -230,7 +233,6 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     [catalog]
   );
 
-  const currencyStore = rows.some((row) => row.currency !== null);
   const lpOffers = !currencyStore || rows.some((row) => row.offer.lp_cost > 0);
   const currencyGroups = useMemo<DataTableGroupBy<LoyaltyOfferRow> | undefined>(
     () =>
@@ -325,11 +327,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
         )
       }
       padded={false}
-      className={
-        isDesktop
-          ? `${currencyStore ? 'w-[40rem]' : 'w-[28rem]'} shrink-0 overflow-x-auto`
-          : undefined
-      }
+      className={isDesktop ? 'w-[28rem] shrink-0 overflow-x-auto' : undefined}
     >
       {offersError ? (
         <EmptyState
