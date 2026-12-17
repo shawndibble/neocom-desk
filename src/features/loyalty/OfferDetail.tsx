@@ -71,7 +71,7 @@ export function LoyaltyOfferCost({
   for (const item of row.requiredItems)
     parts.push(
       <span key={item.typeId}>
-        {formatCount(item.quantity)} × {item.name}
+        {formatCount(item.quantity)} {item.name}
       </span>
     );
   return (
@@ -407,7 +407,7 @@ export function OfferDetail({
                     className="flex justify-between gap-4 text-[0.6875rem] text-text-dim"
                   >
                     <dt>
-                      {formatCount(line ? line.unitsNeeded : item.quantity)} ×{' '}
+                      {formatCount(line ? line.unitsNeeded : item.quantity)}{' '}
                       <MarketItemLink typeId={item.typeId} hubId={hubId}>
                         {item.name}
                       </MarketItemLink>

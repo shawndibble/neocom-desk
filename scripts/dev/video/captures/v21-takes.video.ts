@@ -120,7 +120,10 @@ test('V21 b-store', async ({ page }) => {
     await t.hold(4000, 'open-hold');
     t.mark('groups');
     await t.glide(page.getByText(/^Paid in True Cryonic Component/).first(), 'to-group-true', 1100);
-    await t.hold(2500, 'group-hold');
+    await t.hold(1500, 'group-hold');
+    t.mark('costs');
+    await t.glide(page.getByText(/^400 True Cryonic Component/).first(), 'to-cost-line', 1100);
+    await t.hold(3400, 'cost-line-hold');
     t.mark('worth');
     await t.glide(
       page.getByRole('button', { name: 'Worth / item', exact: true }).first(),
@@ -152,7 +155,7 @@ test('V21 b-store', async ({ page }) => {
       300
     );
     await t.hold(1200, 'shadow-detail-settle');
-    await t.glide(page.getByText(/× Cryonic Component for/).first(), 'to-shadow-cost', 1100);
+    await t.glide(page.getByText(/^10,000 Cryonic Component/).first(), 'to-shadow-cost', 1100);
     await t.hold(4500, 'shadow-cost-hold');
     t.mark('others');
     const worths = page
@@ -195,7 +198,7 @@ test('V21 b-store', async ({ page }) => {
     );
     await t.hold(1200, 'perseverance-settle');
     await t.glide(
-      page.getByText(/× True Cryonic Component for/).first(),
+      page.getByText(/^400 True Cryonic Component/).first(),
       'to-perseverance-cost',
       1100
     );
