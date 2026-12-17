@@ -22,6 +22,7 @@ import {
   type ListedPriceCheck,
   type TradedPrices,
 } from '@/engine/market/tradedPriceCheck';
+import { currencyWorth, storeCurrencies, type CurrencyWorth } from '@/engine/loyalty/storeCurrency';
 import {
   loyaltyOfferProfit,
   rankByIskPerLp,
@@ -47,6 +48,7 @@ export interface LoyaltyOfferRow {
   requiredItems: RequiredItemLine[];
   requiredItemsCost: number | null;
   revenueCheck: ListedPriceCheck | null;
+  currency: CurrencyWorth | null;
 }
 
 export interface LoyaltyOfferComputeInputs {
@@ -167,6 +169,7 @@ function computeBlueprintRow(
     requiredItems,
     requiredItemsCost: itemsCost,
     revenueCheck: revenue === null ? null : revenueCheck,
+    currency: null,
   };
 }
 
@@ -202,6 +205,7 @@ function computeItemRow(
     requiredItems,
     requiredItemsCost: itemsCost,
     revenueCheck,
+    currency: null,
   };
 }
 
@@ -244,5 +248,26 @@ export function computeLoyaltyOfferRows(inputs: LoyaltyOfferComputeInputs): Loya
       ? computeBlueprintRow(offer, inputs.catalog, inputs, itemsCost, requiredItems)
       : computeItemRow(offer, inputs.catalog, inputs, itemsCost, requiredItems);
   });
-  return rankByIskPerLp(rows, (r) => r.profit.iskPerLp);
+  return rankByIskPerLp(withCurrencyWorth(rows), (r) => r.profit.iskPerLp);
+}
+
+function withCurrencyWorth(rows: LoyaltyOfferRow[]): LoyaltyOfferRow[] {
+  const offerOf = (row: LoyaltyOfferRow) => ({
+    lpCost: row.offer.lp_cost,
+    requiredItems: row.requiredItems,
+  });
+  const currencies = new Set(storeCurrencies(rows.map(offerOf)));
+  if (currencies.size === 0) return rows;
+  return rows.map((row) => ({
+    ...row,
+    currency: currencyWorth(
+      {
+        ...offerOf(row),
+        netRevenue: row.profit.netRevenue,
+        iskCost: row.offer.isk_cost,
+        buildCost: row.build ? row.build.materialCost + row.build.jobFee.total : 0,
+      },
+      currencies
+    ),
+  }));
 }

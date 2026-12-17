@@ -150,6 +150,7 @@ const ITEM_ROW: LoyaltyOfferRow = {
   requiredItems: [],
   requiredItemsCost: 0,
   revenueCheck: null,
+  currency: null,
 };
 
 const BLUEPRINT_ROW: LoyaltyOfferRow = {
@@ -164,6 +165,7 @@ const BLUEPRINT_ROW: LoyaltyOfferRow = {
   requiredItems: [],
   requiredItemsCost: 0,
   revenueCheck: null,
+  currency: null,
 };
 
 const UNRESOLVED_BLUEPRINT_ROW: LoyaltyOfferRow = {
@@ -178,6 +180,7 @@ const UNRESOLVED_BLUEPRINT_ROW: LoyaltyOfferRow = {
   requiredItems: [],
   requiredItemsCost: 0,
   revenueCheck: null,
+  currency: null,
 };
 
 describe('LoyaltyStore LP Value cog', () => {
@@ -692,6 +695,7 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
     ],
     requiredItemsCost: 5_800_000,
     revenueCheck: null,
+    currency: null,
   };
 
   const UNPRICED_REQUIRED_ITEM_ROW: LoyaltyOfferRow = {
@@ -706,6 +710,7 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
     requiredItems: [{ typeId: 40_002, name: 'Unpriced Faction Tag', quantity: 3, unitPrice: null }],
     requiredItemsCost: null,
     revenueCheck: null,
+    currency: null,
   };
 
   const UNPRICED_MATERIAL_ROW: LoyaltyOfferRow = {
@@ -720,6 +725,7 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
     requiredItems: [],
     requiredItemsCost: 0,
     revenueCheck: null,
+    currency: null,
   };
 
   function mockRows(rows: LoyaltyOfferRow[]) {
@@ -1179,5 +1185,50 @@ describe('LoyaltyStore switching stores through the search', () => {
         true
       )
     );
+  });
+});
+
+describe('LoyaltyStore paid in a store currency', () => {
+  const CRYO = 90_001;
+  const currencyRow = (id: number, name: string, worth: number | null): LoyaltyOfferRow => ({
+    offer: offer({ offer_id: id, type_id: 600 + id, isk_cost: 0, lp_cost: 0 }),
+    itemName: name,
+    isBlueprint: false,
+    productTypeId: null,
+    productName: null,
+    build: null,
+    profit: { ...PROFIT, profit: null, iskPerLp: null },
+    sellsPerDay: null,
+    requiredItems: [{ typeId: CRYO, name: 'Cryonic Component', quantity: 100, unitPrice: null }],
+    requiredItemsCost: null,
+    revenueCheck: null,
+    currency: { typeId: CRYO, worth },
+  });
+
+  it('ranks offers by worth per item, best first, and drops the empty ISK/LP column', () => {
+    useDesktopViewport();
+    useLoyaltyStoreOffers.mockReturnValue({
+      ...useLoyaltyStoreOffers(),
+      corpName: 'Nexus FreeNet',
+      rows: [
+        currencyRow(1, 'Cheap Booster', 2_000),
+        currencyRow(2, 'Good Shield', 41_200),
+        currencyRow(3, 'Unsold SKIN', null),
+      ],
+    });
+    renderStore();
+
+    const table = within(screen.getByRole('dialog')).getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: /Worth \/ item/ })).toBeInTheDocument();
+    expect(
+      within(table).queryByRole('columnheader', { name: /ISK \/ LP/ })
+    ).not.toBeInTheDocument();
+    const names = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => within(r).getAllByRole('cell')[0].textContent ?? '');
+    expect(names[0]).toContain('Good Shield');
+    expect(names[1]).toContain('Cheap Booster');
+    expect(within(table).getAllByText('per Cryonic Component')).toHaveLength(2);
   });
 });

@@ -14519,7 +14519,15 @@
     "unsoldUnits": "{{count}} units no buy order will take",
     "viewInMarket": "View in Market",
     "planInIndustry": "Plan in Industry",
-    "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings."
+    "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings.",
+    "colWorthPerItem": "Worth / item",
+    "colWorthPerItemHint": "This store charges items that have no market price. Each offer's value is what it sells for, less its ISK and any priced items, divided by how many of the charged item it costs.",
+    "perItem": "per {{item}}",
+    "worthPer": "Worth per {{item}}",
+    "worthPerUnpriced": "Nothing prices what this offer gives you.",
+    "worthPerSum_one": "{{count}} {{item}} for {{total}}",
+    "worthPerSum_other": "{{count}} × {{item}} for {{total}}",
+    "csvCurrency": "Paid in"
   },
   "orders": {
     "emptyTitle": "No open orders loaded yet",

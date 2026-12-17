@@ -50,3 +50,7 @@ export function outputUnitsOf(
 export function buildCostOf(row: LoyaltyOfferRow): number {
   return row.build ? row.build.materialCost + row.build.jobFee.total : 0;
 }
+
+export function currencyName(row: LoyaltyOfferRow, typeId: number): string {
+  return row.requiredItems.find((item) => item.typeId === typeId)?.name ?? `#${typeId}`;
+}

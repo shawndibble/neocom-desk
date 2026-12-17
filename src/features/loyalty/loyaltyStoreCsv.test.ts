@@ -52,6 +52,19 @@ describe('loyaltyOfferCsvColumns', () => {
     ]);
   });
 
+  it('adds the store currency and worth per item for a store paid in one', () => {
+    const row = {
+      ...offer(null, null),
+      requiredItems: [{ typeId: 9, name: 'Cryonic Component', quantity: 10, unitPrice: null }],
+      currency: { typeId: 9, worth: 41_200 },
+    } as unknown as LoyaltyOfferRow;
+    const columns = loyaltyOfferCsvColumns(t, { currencyStore: true });
+    expect(columns.slice(-2).map((c) => [c.header, c.value(row)])).toEqual([
+      ['loyaltyStore.csvCurrency', 'Cryonic Component'],
+      ['loyaltyStore.colWorthPerItem', 41_200],
+    ]);
+  });
+
   it('blanks profit and ISK/LP for an offer that cannot be priced', () => {
     const csv = toCsv([offer(null, null)], loyaltyOfferCsvColumns(t));
     expect(csv.split('\r\n')[1]).toBe(
