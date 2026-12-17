@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GrantBanner } from '@/app/GrantNote';
 import { CORP_SCOPES_FOR_CAPABILITY } from '@/features/corp/corpScopes';
@@ -34,7 +34,6 @@ import {
 import { SEVERITY_TEXT } from '@/components/ui/severityTone';
 import * as Icon from '@/components/ui/icons';
 import { LiveNote } from '@/components/ui/LiveStatus';
-import { Collapse } from '@/components/ui/Collapse';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { DataGate } from '@/components/DataGate';
 import type { BoardExtractionSource } from '@/engine/corp/board';
@@ -298,6 +297,16 @@ export function CorpStructures() {
     (row: StructureRow) => fuelRows.get(row.source.structureId),
     [fuelRows]
   );
+  const hangarOf = useCallback(
+    (row: StructureRow) => {
+      const corp =
+        row.source.corporationId === undefined
+          ? undefined
+          : snapshot.data?.fuelBays.get(row.source.corporationId);
+      return corp ? (corp.hangar.byLocation.get(row.source.structureId) ?? 0) : null;
+    },
+    [snapshot.data]
+  );
   const multiCorp = corporations.size > 1;
   const corpOf = useCallback(
     (row: StructureRow) =>
@@ -492,6 +501,22 @@ export function CorpStructures() {
         sortValue: (row) => fuelOf(row)?.plan.needed ?? undefined,
       },
       {
+        id: 'inHangar',
+        header: t(`${C}.inHangar`),
+        align: 'right',
+        stackAffix: { after: t('corp.structures.stackAffix.inHangar') },
+        headerTooltip: t('corp.structures.fuelPlan.inHangarHint'),
+        render: (row) => {
+          const held = hangarOf(row);
+          return held === null ? (
+            <span data-dense-omit>{DASH}</span>
+          ) : (
+            <span className="tabular-nums">{formatCount(held)}</span>
+          );
+        },
+        sortValue: (row) => hangarOf(row) ?? undefined,
+      },
+      {
         id: 'state',
         header: t(`${C}.state`),
         phoneHidden: true,
@@ -564,7 +589,7 @@ export function CorpStructures() {
         sortValue: (row) => row.unanchor?.deadlineMs ?? undefined,
       },
     ];
-  }, [t, multiCorp, corpOf, systemOf, systemName, snapshot.data, fuelOf]);
+  }, [t, multiCorp, corpOf, systemOf, systemName, snapshot.data, fuelOf, hangarOf]);
 
   const {
     visible: visibleColumnIds,
@@ -607,6 +632,7 @@ export function CorpStructures() {
       { header: t(`${C}.fuel`), value: (row) => isoOrNull(row.source.fuelExpiresMs) },
       { header: t(`${C}.blocks`), value: (row) => fuelOf(row)?.blocks ?? null },
       { header: t(`${C}.needed`), value: (row) => fuelOf(row)?.plan.needed ?? null },
+      { header: t(`${C}.inHangar`), value: (row) => hangarOf(row) },
       {
         header: t(`${C}.state`),
         value: (row) => (row.source.state ? structureStateLabel(row.source.state) : null),
@@ -634,7 +660,7 @@ export function CorpStructures() {
       },
       { header: t(`${C}.unanchoring`), value: (row) => isoOrNull(row.unanchor?.deadlineMs) },
     ];
-  }, [t, corpOf, systemOf, fuelOf, snapshot.data]);
+  }, [t, corpOf, systemOf, fuelOf, hangarOf, snapshot.data]);
   const structuresExport = useTableExport({
     surface: 'corp-structures',
     rows,
@@ -678,22 +704,6 @@ export function CorpStructures() {
       }),
     [visible, snapshot.data, totalNeeded, stockTargets]
   );
-  const hangarPlaces = hangarSummary
-    ? [...hangarSummary.byLocation]
-        .map(([id, qty]) => {
-          const place = rows.find((row) => row.source.structureId === id);
-          return {
-            id,
-            qty,
-            name: place
-              ? shortStructureName(place.source.name)
-              : t('corp.structures.fuelPlan.otherPlace'),
-          };
-        })
-        .sort((a, b) => b.qty - a.qty)
-    : [];
-  const [placesOpen, setPlacesOpen] = useState(false);
-  const placesId = useId();
 
   async function copyToBuy() {
     if (!hangarSummary) return;
@@ -1034,37 +1044,6 @@ export function CorpStructures() {
                       </span>
                     )}
                   </div>
-                  {hangarPlaces.length > 0 && (
-                    <div>
-                      <button
-                        type="button"
-                        className={textActionClassName('')}
-                        aria-expanded={placesOpen}
-                        aria-controls={placesId}
-                        onClick={() => setPlacesOpen(!placesOpen)}
-                      >
-                        {t(
-                          placesOpen
-                            ? 'corp.structures.fuelPlan.hidePlaces'
-                            : 'corp.structures.fuelPlan.showPlaces',
-                          { count: hangarPlaces.length }
-                        )}
-                      </button>
-                      <Collapse open={placesOpen} id={placesId} className="pt-1">
-                        <ul
-                          data-testid="fuel-hangar-places"
-                          className="max-h-60 divide-y divide-line overflow-y-auto text-xs"
-                        >
-                          {hangarPlaces.map((place) => (
-                            <li key={place.id} className="flex justify-between gap-3 py-1">
-                              <span className="min-w-0 truncate">{place.name}</span>
-                              <span className="tabular-nums">{formatCount(place.qty)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </Collapse>
-                    </div>
-                  )}
                   {noBayAccess && (
                     <p className="text-xs text-text-dim">
                       {t('corp.structures.fuelPlan.noBayAccessHint')}

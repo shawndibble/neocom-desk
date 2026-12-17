@@ -334,9 +334,8 @@ describe('CorpStructures', () => {
       );
       await userEvent.click(screen.getByRole('button', { name: 'Copy what to buy' }));
       expect(writes).toEqual([`Oxygen Fuel Block ${needed - 10}`]);
-      expect(screen.queryByTestId('fuel-hangar-places')).toBeNull();
-      await userEvent.click(screen.getByRole('button', { name: /Show hangar stock by place/ }));
-      expect(screen.getByTestId('fuel-hangar-places').textContent).toMatch(/10/);
+      const cells = screen.getAllByRole('cell').map((cell) => cell.textContent);
+      expect(cells).toContain('10');
     });
 
     it('states no total when no row’s bay is readable', async () => {

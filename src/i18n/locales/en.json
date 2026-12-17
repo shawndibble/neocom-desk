@@ -17978,7 +17978,8 @@
         "services": "Services",
         "unanchoring": "Unanchoring",
         "blocks": "Fuel blocks",
-        "needed": "Needed"
+        "needed": "Needed",
+        "inHangar": "In hangar"
       },
       "fuelPlan": {
         "until": "Fuel until",
@@ -17997,11 +17998,7 @@
         "copyToBuy": "Copy what to buy",
         "inHangars": "In corp hangars {{blocks}}",
         "inHangarsLabel": "In corp hangars",
-        "otherPlace": "Other place",
-        "showPlaces_one": "Show hangar stock by place ({{count}})",
-        "showPlaces_other": "Show hangar stock by place ({{count}})",
-        "hidePlaces_one": "Hide hangar stock by place",
-        "hidePlaces_other": "Hide hangar stock by place",
+        "inHangarHint": "Fuel blocks held in this structure's corp hangars and deliveries.",
         "againstTarget": "{{owned}} of {{target}} target",
         "toBuy_one": "To buy {{blocks}} block · {{volume}} m³",
         "toBuy_other": "To buy {{blocks}} blocks · {{volume}} m³",
@@ -18046,6 +18043,7 @@
       "stackAffix": {
         "blocks": " blocks",
         "needed": " needed",
+        "inHangar": " in hangar",
         "timer": "Timer "
       }
     },
