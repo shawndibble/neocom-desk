@@ -17997,7 +17997,7 @@
         "unknown_other": "Fuel need unknown for {{count}}",
         "copy": "Copy list",
         "copyToBuy": "Copy what to buy",
-        "inHangars": "In corp hangars {{blocks}}",
+        "inHangars": "In corp hangars {{blocks}} blocks",
         "inHangarsLabel": "In corp hangars",
         "inHangarHint": "Fuel blocks held in this structure's corp hangars and deliveries.",
         "againstTarget": "{{owned}} of {{target}} target",
