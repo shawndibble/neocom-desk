@@ -90,6 +90,19 @@ function input(overrides: Partial<BookViewInput> = {}): BookViewInput {
   };
 }
 
+const overpaid: Partial<BookViewInput> = {
+  payments: [
+    {
+      id: 'pay-credit',
+      minerId: '1',
+      characterId: 1,
+      amount: 50_000_000,
+      at: '2026-09-01T00:00:00Z',
+      source: 'manual',
+    },
+  ],
+};
+
 const verdict: OfficerVerdict = {
   corporationId: CORP,
   isCeo: false,
@@ -192,7 +205,7 @@ describe('MinersTab', () => {
         <MinersTab />
         <LocationProbe />
       </>,
-      {},
+      overpaid,
       '/corp/moons/miners?sort=miner:desc'
     );
     const table = screen.getByRole('table', { name: 'Miners' });
@@ -206,7 +219,7 @@ describe('MinersTab', () => {
   });
 
   it('sorts by Standing and Credit, and the Columns menu hides a column but never the Miner', async () => {
-    renderBook(<MinersTab />);
+    renderBook(<MinersTab />, overpaid);
     const table = screen.getByRole('table', { name: 'Miners' });
     expect(within(table).getByRole('button', { name: /In corp/ })).toBeInTheDocument();
     expect(within(table).getByRole('button', { name: /^Credit/ })).toBeInTheDocument();
