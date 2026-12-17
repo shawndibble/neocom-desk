@@ -1,11 +1,23 @@
 import { createColumnVisibilitySetting } from '@/lib/columnVisibility';
 
-export const LOYALTY_STORE_OFFERS_COLUMN_IDS = ['sellsPerDay', 'profit', 'iskPerLp'] as const;
+export const LOYALTY_STORE_OFFERS_COLUMN_IDS = [
+  'sellsPerDay',
+  'profit',
+  'iskPerLp',
+  'stillNeeded',
+] as const;
 export type LoyaltyStoreOffersColumnId = (typeof LOYALTY_STORE_OFFERS_COLUMN_IDS)[number];
+
+export const LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS: readonly LoyaltyStoreOffersColumnId[] = [
+  'sellsPerDay',
+  'profit',
+  'iskPerLp',
+];
 
 export const loyaltyStoreOffersColumnsStore = createColumnVisibilitySetting({
   key: 'loyaltyStoreOffersVisibleColumns',
   ids: LOYALTY_STORE_OFFERS_COLUMN_IDS,
+  defaultVisible: LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS,
 });
 
 export const LP_LANDING_STORE_COLUMN_IDS = [

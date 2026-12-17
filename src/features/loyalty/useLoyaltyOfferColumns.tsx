@@ -16,6 +16,8 @@ import {
   costSortValue,
   formatSellsPerDay,
   isLowVolume,
+  missingCount,
+  stillNeeded,
   iskPerLpTone,
 } from '@/features/loyalty/offerRowDisplay';
 import type { LoyaltyOfferRow } from '@/features/loyalty/offerRows';
@@ -105,6 +107,14 @@ export function useLoyaltyOfferColumns({
             </>
           ),
       },
+      stillNeeded: {
+        id: 'stillNeeded',
+        header: t('loyaltyStore.colStillNeeded'),
+        width: '18ch',
+        sortValue: (row) => missingCount(row, playerLp),
+        cellClassName: () => 'tabular-nums',
+        render: (row) => stillNeeded(row, playerLp) ?? '—',
+      },
       iskPerLp: {
         id: 'iskPerLp',
         header: t(
@@ -138,7 +148,7 @@ export function useLoyaltyOfferColumns({
         },
       },
     }),
-    [t, lpBasis, concord, concordPending, shownIskPerLp, cornerId, isPhone]
+    [t, lpBasis, concord, concordPending, shownIskPerLp, cornerId, isPhone, playerLp]
   );
   const phoneWarnsInSells = isPhone && isColumnVisible('sellsPerDay') && cornerId !== 'sellsPerDay';
   const itemColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
@@ -151,13 +161,12 @@ export function useLoyaltyOfferColumns({
       render: (row) => (
         <LoyaltyOfferItemCell
           row={row}
-          showCost={!isPhone}
+          showCost={!isPhone && !currencyStore}
           lowVolumeTag={!phoneWarnsInSells}
-          playerLp={playerLp}
         />
       ),
     }),
-    [t, phoneWarnsInSells, isPhone, playerLp]
+    [t, phoneWarnsInSells, isPhone, currencyStore]
   );
   const costColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
     () => ({
@@ -167,14 +176,11 @@ export function useLoyaltyOfferColumns({
       align: isPhone ? undefined : 'right',
       sortValue: costSortValue,
       cellClassName: isPhone ? undefined : () => 'tabular-nums',
+      headerTooltip: isPhone ? undefined : t('loyaltyStore.colCostHint'),
       render: (row) =>
-        isPhone ? (
-          <LoyaltyOfferCost row={row} playerLp={playerLp} />
-        ) : (
-          formatCount(costSortValue(row))
-        ),
+        isPhone || !row.currency ? <LoyaltyOfferCost row={row} /> : formatCount(costSortValue(row)),
     }),
-    [t, playerLp, isPhone]
+    [t, isPhone]
   );
   const currencyColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
     () => ({

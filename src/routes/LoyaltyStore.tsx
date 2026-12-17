@@ -33,6 +33,7 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import {
   LOYALTY_STORE_OFFERS_COLUMN_IDS,
+  LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS,
   loyaltyStoreOffersColumnsStore,
 } from '@/features/loyalty/loyaltyStoreColumns';
 import { loyaltyOfferCsvColumns } from '@/features/loyalty/loyaltyStoreCsv';
@@ -51,7 +52,11 @@ import {
 } from '@/features/loyalty/useLoyaltyOfferColumns';
 import { LoyaltyOfferFilterBar } from '@/features/loyalty/LoyaltyOfferFilterBar';
 import { OfferDetail } from '@/features/loyalty/OfferDetail';
-import { isAffordable, resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
+import {
+  heldCurrencies,
+  isAffordable,
+  resolveLoyaltyRowItem,
+} from '@/features/loyalty/offerRowDisplay';
 import { LoyaltyStoreLanding } from '@/features/loyalty/LoyaltyStoreLanding';
 import { NearestStationLine } from '@/features/loyalty/NearestStationLine';
 import { LpStoreActions } from '@/features/loyalty/LpStoreChrome';
@@ -136,7 +141,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
 
   const offersColumnVisibility = useColumnVisibility(
     loyaltyStoreOffersColumnsStore,
-    LOYALTY_STORE_OFFERS_COLUMN_IDS
+    LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS
   );
 
   const [filterParams, setFilterParams] = useUrlParams(FILTER_PARAMS);
@@ -177,6 +182,12 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     ownedStock: ownedStockSnapshot,
     activeCharacterId,
   });
+
+  const heldCurrencyChips = useMemo(() => heldCurrencies(rows), [rows]);
+
+  const heldChips = heldCurrencyChips.map((held) => (
+    <StatChip key={held.typeId} label={held.name} value={formatNumber(held.owned)} />
+  ));
 
   const affordableCount = useMemo(() => rows.filter(isAffordable).length, [rows]);
 
@@ -314,7 +325,11 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
         )
       }
       padded={false}
-      className={isDesktop ? 'w-[28rem] shrink-0' : undefined}
+      className={
+        isDesktop
+          ? `${currencyStore ? 'w-[40rem]' : 'w-[28rem]'} shrink-0 overflow-x-auto`
+          : undefined
+      }
     >
       {offersError ? (
         <EmptyState
@@ -452,12 +467,14 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
                 value={playerLp === null ? '—' : formatNumber(playerLp)}
                 emphasis
               />
+              {!isPhone && heldChips}
             </StatChips>
             <LpStoreActions />
           </div>
         }
       >
         <div className="flex flex-col gap-3">
+          {isPhone && heldChips.length > 0 && <StatChips dense>{heldChips}</StatChips>}
           <NearestStationLine corporationId={corporationId} />
           <div className="max-sm:sticky max-sm:-top-3 max-sm:z-10 max-sm:-mx-3 max-sm:bg-panel max-sm:px-3 max-sm:py-1.5">
             <LoyaltyOfferFilterBar

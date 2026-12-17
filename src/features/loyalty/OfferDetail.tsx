@@ -27,8 +27,6 @@ import type { CurrencyWorth } from '@/engine/loyalty/storeCurrency';
 import {
   isLowVolume,
   iskPerLpTone,
-  itemShortfalls,
-  lpShortfall,
   resolveLoyaltyRowItem,
   tagWordClassName,
 } from './offerRowDisplay';
@@ -53,16 +51,7 @@ export function PhoneUnit({ children }: { children: string }) {
   );
 }
 
-export function LoyaltyOfferCost({
-  row,
-  playerLp = null,
-}: {
-  row: LoyaltyOfferRow;
-  playerLp?: number | null;
-}) {
-  const { t } = useTranslation();
-  const short = lpShortfall(row, playerLp);
-  const shortItems = itemShortfalls(row);
+export function LoyaltyOfferCost({ row }: { row: LoyaltyOfferRow }) {
   const { lp_cost: lp, isk_cost: isk } = row.offer;
   const parts: ReactNode[] = [];
   if (lp > 0 || (isk === 0 && row.requiredItems.length === 0))
@@ -82,24 +71,6 @@ export function LoyaltyOfferCost({
           {part}
         </Fragment>
       ))}
-      {short !== null && (
-        <span> · {t('loyaltyStore.needMoreLp', { amount: formatCount(short) })}</span>
-      )}
-      {shortItems.map((item) => (
-        <span key={item.typeId}>
-          {' '}
-          ·{' '}
-          {t(
-            row.requiredItems.length === 1
-              ? 'loyaltyStore.needMoreOfIt'
-              : 'loyaltyStore.needMoreItem',
-            {
-              amount: formatCount(item.missing),
-              name: item.name,
-            }
-          )}
-        </span>
-      ))}
     </>
   );
 }
@@ -108,10 +79,8 @@ export function LoyaltyOfferItemCell({
   row,
   showCost = true,
   lowVolumeTag = true,
-  playerLp = null,
 }: {
   row: LoyaltyOfferRow;
-  playerLp?: number | null;
   showCost?: boolean;
   lowVolumeTag?: boolean;
 }) {
@@ -135,7 +104,7 @@ export function LoyaltyOfferItemCell({
       </span>
       {showCost && (
         <span className="text-[0.6875rem] text-text-dim">
-          <LoyaltyOfferCost row={row} playerLp={playerLp} />
+          <LoyaltyOfferCost row={row} />
         </span>
       )}
     </span>
