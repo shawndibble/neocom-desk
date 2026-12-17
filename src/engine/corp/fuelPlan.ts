@@ -26,6 +26,64 @@ export function fuelBays(assets: readonly FuelBayAsset[]): Map<number, number> {
   return bays;
 }
 
+export const FUEL_BLOCK_NAMES: ReadonlyMap<number, string> = new Map([
+  [4051, 'Nitrogen Fuel Block'],
+  [4246, 'Hydrogen Fuel Block'],
+  [4247, 'Helium Fuel Block'],
+  [4312, 'Oxygen Fuel Block'],
+]);
+
+const DEFAULT_FUEL_BLOCK_ID = 4051;
+
+const OFFICE_DIVISION_FLAG = /^CorpSAG[1-7]$/;
+
+export interface HangarFuelAsset extends FuelBayAsset {
+  item_id: number;
+}
+
+export interface HangarFuel {
+  total: number;
+  byLocation: Map<number, number>;
+  byType: Map<number, number>;
+}
+
+export function hangarFuel(assets: readonly HangarFuelAsset[]): HangarFuel {
+  const officeStructure = new Map<number, number>();
+  for (const asset of assets) {
+    if (asset.location_flag === 'OfficeFolder')
+      officeStructure.set(asset.item_id, asset.location_id);
+  }
+  const stock: HangarFuel = { total: 0, byLocation: new Map(), byType: new Map() };
+  for (const asset of assets) {
+    if (!FUEL_BLOCK_TYPE_IDS.has(asset.type_id)) continue;
+    const inDivision = OFFICE_DIVISION_FLAG.test(asset.location_flag);
+    if (!inDivision && asset.location_flag !== 'CorpDeliveries') continue;
+    const place = inDivision
+      ? (officeStructure.get(asset.location_id) ?? asset.location_id)
+      : asset.location_id;
+    stock.total += asset.quantity;
+    stock.byLocation.set(place, (stock.byLocation.get(place) ?? 0) + asset.quantity);
+    stock.byType.set(asset.type_id, (stock.byType.get(asset.type_id) ?? 0) + asset.quantity);
+  }
+  return stock;
+}
+
+export function fuelToBuy(needed: number, held: number): number {
+  return Math.max(0, needed - held);
+}
+
+export function mostHeldFuelBlock(byType: ReadonlyMap<number, number>): number {
+  let best = DEFAULT_FUEL_BLOCK_ID;
+  let bestQty = 0;
+  for (const [typeId, quantity] of byType) {
+    if (quantity > bestQty) {
+      best = typeId;
+      bestQty = quantity;
+    }
+  }
+  return best;
+}
+
 export function fuelUntilMs(date: string): number {
   return Date.parse(shiftUtcDate(date, 1));
 }

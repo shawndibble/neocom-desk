@@ -50,6 +50,9 @@ import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
 import { StructureDetail } from '@/features/corp/structures/StructureDetail';
 import { eveReadAtMs } from '@/features/corp/corpRead';
+import { fuelHangarSummary } from '@/features/corp/structures/fuelHangar';
+import { useCorpStockTargetsStore } from '@/features/corp/stockTargets';
+import { multibuyText } from '@/engine/market/haulingPlan';
 import { loadStructureFuelBays, type CorpFuelBays } from '@/features/corp/structures/fuelBays';
 import { useFuelRates, withMeasuredRates } from '@/features/corp/structures/fuelRatePref';
 import { useFuelUntil } from '@/features/corp/structures/fuelUntilPref';
@@ -636,6 +639,42 @@ export function CorpStructures() {
     (row) => !row.source.tower && (fuelOf(row)?.blocks ?? null) === null
   );
 
+  const stockTargets = useCorpStockTargetsStore((s) => s.value);
+  const hangarSummary = useMemo(
+    () =>
+      fuelHangarSummary({
+        corporationIds: [
+          ...new Set(
+            visible.flatMap((row) =>
+              row.source.corporationId === undefined ? [] : [row.source.corporationId]
+            )
+          ),
+        ],
+        hangars: snapshot.data?.fuelBays ?? new Map(),
+        needed: totalNeeded,
+        targets: stockTargets,
+      }),
+    [visible, snapshot.data, totalNeeded, stockTargets]
+  );
+  const hangarPlaces = hangarSummary
+    ? [...hangarSummary.byLocation].map(([id, qty]) => {
+        const place = rows.find((row) => row.source.structureId === id);
+        return `${place ? shortStructureName(place.source.name) : t('corp.structures.fuelPlan.otherPlace')} ${formatCount(qty)}`;
+      })
+    : [];
+
+  async function copyToBuy() {
+    if (!hangarSummary) return;
+    try {
+      await writeToClipboard(
+        multibuyText([{ name: hangarSummary.buyBlockName, quantity: hangarSummary.toBuy }])
+      );
+      flash('copied');
+    } catch {
+      flash('failed');
+    }
+  }
+
   async function copyList() {
     const lines = shoppingList.map(({ row, needed }) =>
       t('corp.structures.fuelPlan.copyLine', {
@@ -898,6 +937,34 @@ export function CorpStructures() {
                       {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
                       {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
                     </LiveStatus>
+                    <span data-testid="fuel-hangar" className="tabular-nums">
+                      {hangarSummary
+                        ? t('corp.structures.fuelPlan.inHangars', {
+                            blocks: formatCount(hangarSummary.stock),
+                          })
+                        : t('corp.structures.fuelPlan.inHangarsUnreadable')}
+                      {hangarSummary && hangarPlaces.length > 0 && (
+                        <span className="text-text-dim"> · {hangarPlaces.join(' · ')}</span>
+                      )}
+                      {hangarSummary?.target && (
+                        <span className="text-text-dim">
+                          {' · '}
+                          {t('corp.structures.fuelPlan.againstTarget', {
+                            owned: formatCount(hangarSummary.target.owned),
+                            target: formatCount(hangarSummary.target.target),
+                          })}
+                        </span>
+                      )}
+                    </span>
+                    {hangarSummary && totalNeeded > 0 && (
+                      <span data-testid="fuel-to-buy" className="tabular-nums">
+                        {t('corp.structures.fuelPlan.toBuy', {
+                          count: hangarSummary.toBuy,
+                          blocks: formatCount(hangarSummary.toBuy),
+                          volume: formatCount(hangarSummary.toBuy * FUEL_BLOCK_VOLUME_M3),
+                        })}
+                      </span>
+                    )}
                     {totalGas > 0 && (
                       <span data-testid="gas-total" className="tabular-nums">
                         {t('corp.structures.fuelPlan.gasTotal', {
@@ -906,10 +973,21 @@ export function CorpStructures() {
                         })}
                       </span>
                     )}
-                    {(shoppingList.length > 0 || gasList.length > 0) && (
+                    {hangarSummary && hangarSummary.toBuy > 0 && (
                       <button
                         type="button"
                         className={textActionClassName('ml-auto')}
+                        onClick={() => void copyToBuy()}
+                      >
+                        {t('corp.structures.fuelPlan.copyToBuy')}
+                      </button>
+                    )}
+                    {(shoppingList.length > 0 || gasList.length > 0) && (
+                      <button
+                        type="button"
+                        className={textActionClassName(
+                          hangarSummary && hangarSummary.toBuy > 0 ? '' : 'ml-auto'
+                        )}
                         onClick={() => void copyList()}
                       >
                         {copied === 'copied'

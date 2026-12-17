@@ -3,6 +3,9 @@ import { DAY_MS, MINUTE_MS } from '@/lib/age';
 import {
   FUEL_BLOCK_VOLUME_M3,
   fuelBays,
+  fuelToBuy,
+  hangarFuel,
+  mostHeldFuelBlock,
   fuelPlan,
   fuelUntilMs,
   starbaseFuelPlan,
@@ -223,5 +226,70 @@ describe('starbaseFuelPlan', () => {
     expect(
       starbaseFuelPlan({ perDay: null, fuelExpiresMs: NOW + DAY_MS, untilMs: UNTIL }).needed
     ).toBeNull();
+  });
+});
+
+describe('hangarFuel', () => {
+  const held = (over: Record<string, unknown>) => ({
+    item_id: 1,
+    type_id: NITROGEN,
+    quantity: 100,
+    location_id: 500,
+    location_flag: 'CorpSAG1',
+    ...over,
+  });
+  const office = {
+    item_id: 500,
+    type_id: 27,
+    quantity: 1,
+    location_id: 9000,
+    location_flag: 'OfficeFolder',
+  };
+
+  it('sums blocks in office divisions by structure, and in corp deliveries', () => {
+    const stock = hangarFuel([
+      office,
+      held({ quantity: 64000 }),
+      held({ item_id: 2, location_flag: 'CorpSAG7', quantity: 10 }),
+      held({ item_id: 3, location_id: 9001, location_flag: 'CorpDeliveries', quantity: 5 }),
+    ]);
+    expect(stock.total).toBe(64015);
+    expect(stock.byLocation.get(9000)).toBe(64010);
+    expect(stock.byLocation.get(9001)).toBe(5);
+  });
+
+  it('skips fuel bays, other items and other flags', () => {
+    const stock = hangarFuel([
+      office,
+      held({ location_flag: 'StructureFuel' }),
+      held({ type_id: 34 }),
+      held({ location_flag: 'AssetSafety' }),
+    ]);
+    expect(stock.total).toBe(0);
+  });
+
+  it('keeps the office id when the office asset is unknown', () => {
+    expect(hangarFuel([held({})]).byLocation.get(500)).toBe(100);
+  });
+});
+
+describe('fuelToBuy', () => {
+  it('subtracts hangar stock and never goes below zero', () => {
+    expect(fuelToBuy(100000, 64000)).toBe(36000);
+    expect(fuelToBuy(100, 500)).toBe(0);
+  });
+});
+
+describe('mostHeldFuelBlock', () => {
+  it('picks the block type held most, Nitrogen when none', () => {
+    expect(
+      mostHeldFuelBlock(
+        new Map([
+          [OXYGEN, 9],
+          [NITROGEN, 3],
+        ])
+      )
+    ).toBe(OXYGEN);
+    expect(mostHeldFuelBlock(new Map())).toBe(NITROGEN);
   });
 });
