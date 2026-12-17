@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { tabFromPathname, tabPath, type PageTabs, type TabRouteDefaultState } from '@/lib/pageTabs';
 import { useIsPageIndex } from '@/lib/usePageTab';
+import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
+import { visitorLandingTab } from './visitorMode';
 
 function stateRecord(state: unknown): Record<string, unknown> {
   return typeof state === 'object' && state !== null && !Array.isArray(state)
@@ -25,11 +27,20 @@ export function TabRoute({
   if (moved) {
     return <Navigate replace to={{ ...moved, hash: location.hash }} state={location.state} />;
   }
+  return <DefaultTabRedirect page={page} />;
+}
+
+function DefaultTabRedirect({ page }: { page: PageTabs }) {
+  const location = useLocation();
+  const characterCount = useCharacterCountOrLoading();
+  const visitorTab = visitorLandingTab(page);
+  if (visitorTab !== null && characterCount === undefined) return null;
+  const landing = visitorTab !== null && characterCount === 0 ? visitorTab : page.defaultTab;
   return (
     <Navigate
       replace
       to={{
-        pathname: tabPath(page, page.defaultTab),
+        pathname: tabPath(page, landing),
         search: location.search,
         hash: location.hash,
       }}
