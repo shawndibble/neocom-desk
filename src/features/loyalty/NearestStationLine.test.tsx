@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 
 const useNearestStation = vi.fn();
+const useStoreHostNames = vi.fn<(id: number) => string[]>(() => []);
 vi.mock('./useNearestStation', () => ({
   useNearestStation: (id: number) => useNearestStation(id),
+  useStoreHostNames: (id: number) => useStoreHostNames(id),
 }));
 
 import { NearestStationLine } from './NearestStationLine';
@@ -33,6 +35,15 @@ describe('NearestStationLine', () => {
       expect.stringContaining(`info=place-${STATION.stationId}`)
     );
     expect(useNearestStation).toHaveBeenCalledWith(7);
+  });
+
+  it('says where an event store tab lives', () => {
+    useNearestStation.mockReturnValue({ loading: false, station: STATION, jumpsStatus: 'ready' });
+    useStoreHostNames.mockReturnValueOnce(['DED', 'Amarr Navy']);
+    renderLine();
+    expect(screen.getByTestId('nearest-station')).toHaveTextContent(
+      'This store is a tab in the LP Store at DED and Amarr Navy stations.'
+    );
   });
 
   it('uses the singular for one jump', () => {

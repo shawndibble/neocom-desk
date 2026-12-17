@@ -14492,7 +14492,8 @@
       "jumps_other": "{{count}} jumps",
       "loading": "Nearest station: …",
       "noOrigin": "Set your location to see the nearest station",
-      "noStation": "No station of this corporation is reachable from your system"
+      "noStation": "No station of this corporation is reachable from your system",
+      "hostedAt": "This store is a tab in the LP Store at {{hosts}} stations."
     },
     "sellPriceAt": "Sell order price ({{hub}})",
     "buyPriceAt": "Sell now price ({{hub}})",
