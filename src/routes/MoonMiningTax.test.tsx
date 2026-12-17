@@ -100,4 +100,11 @@ describe('MoonMiningTax on the Survey tab with no active Character', () => {
     expect(await screen.findByRole('tab', { name: 'Survey' })).toBeInTheDocument();
     expect(where()).toHaveTextContent('/mining/survey');
   });
+
+  it('opens the Survey tab before the active Character has hydrated', async () => {
+    useActiveCharacter.setState({ activeCharacterId: null, hydrated: false });
+    vi.mocked(loadMiningTabPresence).mockResolvedValue({ hasLogs: false, hasTaxRecords: false });
+    renderAt('/mining/survey');
+    expect(await screen.findByRole('tab', { name: 'Survey' })).toBeInTheDocument();
+  });
 });
