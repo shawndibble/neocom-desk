@@ -28,7 +28,9 @@ export async function adoptVisitorBuilds(characterId: number): Promise<boolean> 
 
 async function adoptVisitorExpandedGroups(characterId: number): Promise<boolean> {
   await useExpandedGroups.getState().hydrate();
-  const { [VISITOR_OWNER_ID]: visitorIds = [], ...rest } = useExpandedGroups.getState().value;
+  const rest = { ...useExpandedGroups.getState().value };
+  const visitorIds = rest[VISITOR_OWNER_ID] ?? [];
+  delete rest[VISITOR_OWNER_ID];
   if (visitorIds.length === 0) return false;
   const own = rest[characterId] ?? [];
   await useExpandedGroups.getState().setValue({
