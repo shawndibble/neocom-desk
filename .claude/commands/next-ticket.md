@@ -142,7 +142,12 @@ pick one and say why in the PR. What changes:
   the first found layout-level problems.
 - Commit the final PNGs (and the capture spec) under
   `docs/design/mockups/<folder>/implemented/`, push, and put them in the PR body
-  as a desktop | mobile table per state so they render. The PR body also lists
+  as a desktop | mobile table per state so they render. Image URL, exactly:
+  `https://raw.githubusercontent.com/neocomdesk/neocom-desk/$(git rev-parse HEAD)/docs/design/mockups/<folder>/implemented/<file>.png`
+  with the pushed commit SHA. Never `HEAD`, `develop` or a relative path: `HEAD`
+  is the default branch (`develop`), which lacks the PNGs until merge, so the
+  images 404. After pushing, `curl -sI <url>` must return 200 before you open
+  the PR; fix the URL if not. The PR body also lists
   the design choice, the review findings and what was fixed or declined.
 - Step 8 still runs (CI green, `/code-review` already done before the PR).
 - Skip step 9: never run `finish.mjs` and never merge. Instead: release the
