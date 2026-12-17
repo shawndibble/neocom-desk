@@ -35,7 +35,8 @@ function DefaultTabRedirect({ page }: { page: PageTabs }) {
   const characterCount = useCharacterCountOrLoading();
   const visitorTab = visitorLandingTab(page);
   if (visitorTab !== null && characterCount === undefined) return null;
-  const landing = visitorTab !== null && characterCount === 0 ? visitorTab : page.defaultTab;
+  const toVisitorTab = visitorTab !== null && characterCount === 0;
+  const landing = toVisitorTab ? visitorTab : page.defaultTab;
   return (
     <Navigate
       replace
@@ -45,7 +46,10 @@ function DefaultTabRedirect({ page }: { page: PageTabs }) {
         hash: location.hash,
       }}
       state={
-        { ...stateRecord(location.state), tabRouteDefaulted: true } satisfies TabRouteDefaultState
+        {
+          ...stateRecord(location.state),
+          tabRouteDefaulted: !toVisitorTab,
+        } satisfies TabRouteDefaultState
       }
     />
   );

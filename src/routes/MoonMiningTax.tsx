@@ -44,7 +44,7 @@ export function MoonMiningTax() {
   if (tab === 'tax' && !openedTax && !choosingDefaultTab) setOpenedTax(true);
   const keepTax = openedTax || tab === 'tax';
 
-  if (!hydrated) {
+  if (!hydrated && !isVisitorPath(pathname)) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
   if (activeCharacterId === null && !isVisitorPath(pathname)) {
