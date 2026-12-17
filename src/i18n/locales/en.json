@@ -19487,27 +19487,7 @@
         "radius": "Area radius",
         "radiusValue_one": "{{count}} jump",
         "radiusValue_other": "{{count}} jumps",
-        "clear": "Clear area",
-        "hint": "Stargate jumps only. Activity is the last hour from ESI.",
-        "lastHourHint": "In the last hour, from ESI.",
-        "activityFailed": "Activity in the area couldn't load",
-        "tableLabel": "Systems in the area around {{system}}",
-        "col": {
-          "system": "System",
-          "region": "Region",
-          "fromCentre": "From centre",
-          "npcKills": "NPC kills",
-          "shipKills": "Ship kills",
-          "jumps": "Jumps",
-          "fromYou": "From you"
-        },
-        "affix": {
-          "fromCentre": " from centre",
-          "npcKills": " NPC kills",
-          "shipKills": " ship kills",
-          "jumps": " jumps",
-          "fromYou": " from you"
-        }
+        "clear": "Clear area"
       }
     },
     "pilot": {

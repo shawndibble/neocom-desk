@@ -41,7 +41,6 @@ import { useColorBy } from './useColorBy';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
 import { FollowSelect, FollowStrip } from './follow/Follow';
-import { MarkedAreaPanel } from './area/MarkedAreaPanel';
 import { useAreaParams } from './area/useMarkedArea';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
@@ -266,14 +265,6 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               )}
             </StarMap>
           </div>
-        )}
-        {map && (
-          <MarkedAreaPanel
-            model={map}
-            currentId={current.systemId}
-            selectedId={selected?.id ?? null}
-            onPick={select}
-          />
         )}
       </TabPanel>
       {isDesktop && map && (

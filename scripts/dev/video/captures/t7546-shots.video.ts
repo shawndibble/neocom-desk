@@ -142,35 +142,26 @@ async function open(page: Page, path: string, systemId?: number) {
 async function shot(page: Page, name: string, size: keyof typeof SIZES) {
   await page.setViewportSize(SIZES[size]);
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: `${OUT}/${name}-${size}.png`, fullPage: size === 'mobile' });
+  await page.screenshot({ path: `${OUT}/${name}-${size}.png`, fullPage: false });
 }
 
 test('marked area on the Star Map', async ({ page }) => {
   await open(page, `./travel/map?colorBy=npcKills&area=${AMARR}`, 30002053);
   await page
-    .getByRole('table', { name: /Systems in the area around Amarr/ })
-    .waitFor({ timeout: 90_000 });
-  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius2', size);
-  await page.setViewportSize(SIZES.desktop);
-  await page
     .getByText(/^Area around Amarr/)
     .first()
-    .scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/area-panel-desktop.png` });
-  await page.evaluate(() => window.scrollTo(0, 0));
+    .waitFor({ timeout: 90_000 });
+  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius2', size);
 
   await page.setViewportSize(SIZES.desktop);
   await page.getByRole('combobox', { name: 'Area radius' }).click();
-  await page.getByRole('option', { name: '3 jumps' }).click();
-  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius3', size);
+  await page.getByRole('option', { name: '1 jump', exact: true }).click();
+  for (const size of ['desktop', 'mobile'] as const) await shot(page, 'area-radius1', size);
 
   await page.setViewportSize(SIZES.desktop);
-  await page
-    .getByRole('table', { name: /Systems in the area/ })
-    .getByRole('columnheader', { name: 'From you' })
-    .click();
-  await shot(page, 'area-sorted-from-you', 'desktop');
+  await page.getByRole('combobox', { name: 'Color by' }).click();
+  await page.getByRole('option', { name: 'Jumps', exact: true }).click();
+  await shot(page, 'area-radius1-jumps', 'desktop');
 });
 
 test('system menu offers Mark area', async ({ page }) => {

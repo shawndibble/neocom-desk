@@ -72,6 +72,8 @@ export function drawLabels(
     hoverId: st.hoverId,
     sources: st.overlays,
   });
+  const inDot = new Set(st.overlays.flatMap((o) => [...(o.figureInDotIds ?? [])]));
+  const figureOf = (i: number) => (inDot.has(systems[i].id) ? null : layer.figures[i]);
   const nameOf = (s: MapSystem) => {
     const note = notes.get(s.id);
     return note ? `${s.name} · ${note}` : s.name;
@@ -100,7 +102,7 @@ export function drawLabels(
     const s = systems[i];
     const strong = rank.has(s.id);
     const font = strong ? strongFont : plainFont;
-    const fig = layer.figures[i];
+    const fig = figureOf(i);
     const figWidth = fig ? textWidth(ctx, font, fig.text) + 4 : 0;
     return {
       kind: 'system',
@@ -145,7 +147,7 @@ export function drawLabels(
     ctx.globalAlpha = focus && !focus.has(s.id) ? 0.3 : 1;
     const name = p.short ? s.name : nameOf(s);
     halo(ctx, name, p.x, p.y, p.strong ? TEXT : TEXT_DIM, st.dpr);
-    const fig = layer.figures[i];
+    const fig = figureOf(i);
     if (fig)
       halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT, st.dpr);
   }

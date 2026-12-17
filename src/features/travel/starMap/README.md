@@ -52,10 +52,10 @@ overlays and the panel all work.
 around here" in the system menu and the panel's ⋮ toggles it. `areaSystems` in
 `src/engine/starMap/markedArea.ts` walks the full model's stargate `neighbours` (so a region
 view still rings the whole area); `markedAreaOverlay.tsx` (order 35, so a Jump Drive Range's
-`focusIds` wins) rings the systems and the centre. `area/MarkedAreaPanel.tsx` sits under the
-map: a `DataTable` of the area, quietest first (`quietestFirst`), with last-hour activity from
-`loadSystemActivity` and jumps from the pilot from `localJumpDistances` under the Jump Basis.
-Copy public link carries the area.
+`focusIds` wins) draws each system as a ringed disc with the active layer's figure inside
+(`MapView.figureOf`; `figureInDotIds` keeps `mapLabels` from repeating it beside the name),
+frames the camera on it (`fitIds`) and renders `area/AreaChip.tsx` (radius, Clear) at the map's
+bottom left. Copy public link carries the area.
 
 ## Follow
 

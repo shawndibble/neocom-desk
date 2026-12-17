@@ -85,6 +85,8 @@ describe('SystemNotesOverlay', () => {
       model: {} as StarMapModel,
       selectedId: null,
       toScreen: (id) => (id === TAMA || id === JITA ? { x: 50, y: 50 } : null),
+      figureOf: () => null,
+      dotOf: () => null,
     } as MapView);
 
     expect(fills).toEqual([TEXT_DIM]);
@@ -115,6 +117,8 @@ describe('SystemNotesOverlay', () => {
       model: {} as StarMapModel,
       selectedId: null,
       toScreen: () => ({ x: 50, y: 50 }),
+      figureOf: () => null,
+      dotOf: () => null,
     } as MapView);
     expect(fills).toEqual([TEXT_DIM, SWATCH_HEX.pink]);
   });
