@@ -299,12 +299,14 @@ export function OfferDetail({
             )}
           </div>
         )}
-        <div>
-          <div className={eyebrowClassName}>{t('loyaltyStore.netProfit')}</div>
-          <div className={`text-xl font-semibold tabular-nums ${iskPerLpTone(profit.profit)}`}>
-            {profit.profit === null ? '—' : <IskAmount value={profit.profit} decimals={0} />}
+        {!row.currency && (
+          <div>
+            <div className={eyebrowClassName}>{t('loyaltyStore.netProfit')}</div>
+            <div className={`text-xl font-semibold tabular-nums ${iskPerLpTone(profit.profit)}`}>
+              {profit.profit === null ? '—' : <IskAmount value={profit.profit} decimals={0} />}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <dl className="flex flex-col gap-1 text-xs">
@@ -421,7 +423,12 @@ export function OfferDetail({
           })}
         </p>
       )}
-      {profit.profit === null && !anyUnfilled && (
+      {row.currency && (
+        <p className="text-xs text-text-dim">
+          {t('loyaltyStore.currencyNote', { item: currencyName(row, row.currency.typeId) })}
+        </p>
+      )}
+      {profit.profit === null && !anyUnfilled && !row.currency && (
         <p className="text-xs text-warning">
           {t(
             requiredItemsCost === null

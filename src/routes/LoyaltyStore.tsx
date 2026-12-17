@@ -24,6 +24,7 @@ import {
   StatChip,
   StatChips,
   CachedNotice,
+  type DataTableGroupBy,
 } from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -50,7 +51,7 @@ import {
 } from '@/features/loyalty/useLoyaltyOfferColumns';
 import { LoyaltyOfferFilterBar } from '@/features/loyalty/LoyaltyOfferFilterBar';
 import { OfferDetail } from '@/features/loyalty/OfferDetail';
-import { resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
+import { currencyName, resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
 import { LoyaltyStoreLanding } from '@/features/loyalty/LoyaltyStoreLanding';
 import { NearestStationLine } from '@/features/loyalty/NearestStationLine';
 import { LpStoreActions } from '@/features/loyalty/LpStoreChrome';
@@ -223,6 +224,23 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
 
   const currencyStore = rows.some((row) => row.currency !== null);
   const lpOffers = !currencyStore || rows.some((row) => row.offer.lp_cost > 0);
+  const currencyGroups = useMemo<DataTableGroupBy<LoyaltyOfferRow> | undefined>(
+    () =>
+      currencyStore
+        ? {
+            key: (row) => (row.currency ? String(row.currency.typeId) : null),
+            renderHeader: (group) =>
+              t('loyaltyStore.paidInGroup', {
+                count: group.length,
+                item: group[0]?.currency ? currencyName(group[0], group[0].currency.typeId) : '',
+              }),
+            defaultExpanded: () => true,
+            allWidths: true,
+            minSize: 1,
+          }
+        : undefined,
+    [t, currencyStore]
+  );
   const offersSortProps = useUrlSort('sort', lpOffers ? OFFERS_SORT : CURRENCY_OFFERS_SORT, [
     'item',
     ...LOYALTY_STORE_OFFERS_COLUMN_IDS,
@@ -390,6 +408,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
             rowContextMenu={rowContextMenu}
             rowMoreActions
             selectedRowKey={selectedOfferId}
+            groupBy={currencyGroups}
           />
         </>
       )}

@@ -38,6 +38,7 @@ export default function MarkedAreaOverlay() {
       labelIds: [area.centre.id],
       focusIds: ids,
       zoomLabelIds: ids,
+      fitIds: [...ids],
       legend: [{ color: AREA_COLOR, label, ring: true }],
       draw: (view) => {
         view.ctx.strokeStyle = AREA_COLOR;

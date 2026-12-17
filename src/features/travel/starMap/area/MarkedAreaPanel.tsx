@@ -98,6 +98,7 @@ export function MarkedAreaPanel({ model, currentId, selectedId, onPick }: Marked
       {
         id: 'fromCentre',
         header: t('travel.starMap.area.col.fromCentre'),
+        stackAffix: { after: t('travel.starMap.area.affix.fromCentre') },
         align: 'right',
         render: (row) => fixed0(row.fromCentre),
         sortValue: (row) => row.fromCentre,
@@ -105,6 +106,7 @@ export function MarkedAreaPanel({ model, currentId, selectedId, onPick }: Marked
       {
         id: 'npcKills',
         header: t('travel.starMap.area.col.npcKills'),
+        stackAffix: { after: t('travel.starMap.area.affix.npcKills') },
         headerTooltip: t('travel.starMap.area.lastHourHint'),
         align: 'right',
         render: (row) => count(row.npcKills),
@@ -113,6 +115,7 @@ export function MarkedAreaPanel({ model, currentId, selectedId, onPick }: Marked
       {
         id: 'shipKills',
         header: t('travel.starMap.area.col.shipKills'),
+        stackAffix: { after: t('travel.starMap.area.affix.shipKills') },
         headerTooltip: t('travel.starMap.area.lastHourHint'),
         align: 'right',
         render: (row) => count(row.shipKills),
@@ -121,6 +124,7 @@ export function MarkedAreaPanel({ model, currentId, selectedId, onPick }: Marked
       {
         id: 'jumps',
         header: t('travel.starMap.area.col.jumps'),
+        stackAffix: { after: t('travel.starMap.area.affix.jumps') },
         headerTooltip: t('travel.starMap.area.lastHourHint'),
         align: 'right',
         render: (row) => count(row.jumps),
@@ -129,6 +133,7 @@ export function MarkedAreaPanel({ model, currentId, selectedId, onPick }: Marked
       {
         id: 'fromYou',
         header: t('travel.starMap.area.col.fromYou'),
+        stackAffix: { after: t('travel.starMap.area.affix.fromYou') },
         align: 'right',
         render: (row) => count(row.fromYou),
         sortValue: (row) => sortable(row.fromYou),

@@ -11,7 +11,6 @@ import {
 import type { LpBasis } from '@/features/loyalty/lpBasis';
 import { LoyaltyOfferCost, LoyaltyOfferItemCell, PhoneUnit } from '@/features/loyalty/OfferDetail';
 import {
-  currencyName,
   formatIskPerLp,
   formatSellsPerDay,
   isLowVolume,
@@ -173,8 +172,7 @@ export function useLoyaltyOfferColumns({
       header: t('loyaltyStore.colWorthPerItem'),
       headerTooltip: t('loyaltyStore.colWorthPerItemHint'),
       align: 'right',
-      width: COL_ISK,
-      headerClassName: 'whitespace-nowrap',
+      width: '15ch',
       cardCorner: !lpOffers,
       sortValue: (row) => row.currency?.worth ?? undefined,
       cellClassName: (row) =>
@@ -183,14 +181,9 @@ export function useLoyaltyOfferColumns({
         row.currency === null || row.currency.worth === null ? (
           '—'
         ) : (
-          <>
-            <span className="font-semibold">
-              <IskAmount value={row.currency.worth} decimals={0} />
-            </span>
-            <span className="block truncate text-[0.6875rem] font-normal text-text-dim">
-              {t('loyaltyStore.perItem', { item: currencyName(row, row.currency.typeId) })}
-            </span>
-          </>
+          <span className="font-semibold">
+            <IskAmount value={row.currency.worth} decimals={0} />
+          </span>
         ),
     }),
     [t, lpOffers]

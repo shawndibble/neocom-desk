@@ -14523,12 +14523,14 @@
     "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings.",
     "colWorthPerItem": "Worth / item",
     "colWorthPerItemHint": "This store charges items that have no market price. Each offer's value is what it sells for, less its ISK and any priced items, divided by how many of the charged item it costs.",
-    "perItem": "per {{item}}",
     "worthPer": "Worth per {{item}}",
     "worthPerUnpriced": "Nothing prices what this offer gives you.",
     "worthPerSum_one": "{{count}} {{item}} for {{total}}",
     "worthPerSum_other": "{{count}} × {{item}} for {{total}}",
-    "csvCurrency": "Paid in"
+    "csvCurrency": "Paid in",
+    "currencyNote": "{{item}} isn't sold on the market, so this offer is valued per {{item}} rather than as profit.",
+    "paidInGroup_one": "Paid in {{item}} · {{count}} offer",
+    "paidInGroup_other": "Paid in {{item}} · {{count}} offers"
   },
   "orders": {
     "emptyTitle": "No open orders loaded yet",
@@ -19486,7 +19488,7 @@
         "radiusValue_one": "{{count}} jump",
         "radiusValue_other": "{{count}} jumps",
         "clear": "Clear area",
-        "hint": "Quietest first. Radius counts stargate jumps only; activity is the last hour from ESI. Select a row to see the system on the map.",
+        "hint": "Stargate jumps only. Activity is the last hour from ESI.",
         "lastHourHint": "In the last hour, from ESI.",
         "activityFailed": "Activity in the area couldn't load",
         "tableLabel": "Systems in the area around {{system}}",
@@ -19498,6 +19500,13 @@
           "shipKills": "Ship kills",
           "jumps": "Jumps",
           "fromYou": "From you"
+        },
+        "affix": {
+          "fromCentre": " from centre",
+          "npcKills": " NPC kills",
+          "shipKills": " ship kills",
+          "jumps": " jumps",
+          "fromYou": " from you"
         }
       }
     },

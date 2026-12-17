@@ -1225,10 +1225,12 @@ describe('LoyaltyStore paid in a store currency', () => {
     ).not.toBeInTheDocument();
     const names = within(table)
       .getAllByRole('row')
-      .slice(1)
+      .slice(2)
       .map((r) => within(r).getAllByRole('cell')[0].textContent ?? '');
     expect(names[0]).toContain('Good Shield');
     expect(names[1]).toContain('Cheap Booster');
-    expect(within(table).getAllByText('per Cryonic Component')).toHaveLength(2);
+    expect(within(table).getAllByRole('row')[1].textContent).toContain(
+      'Paid in Cryonic Component · 3 offers'
+    );
   });
 });
