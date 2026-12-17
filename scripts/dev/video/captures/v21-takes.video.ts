@@ -122,15 +122,45 @@ test('V21 b-store', async ({ page }) => {
     await t.glide(page.getByText(/^Paid in True Cryonic Component/).first(), 'to-group-true', 1100);
     await t.hold(1500, 'group-hold');
     t.mark('costs');
-    await t.glide(page.getByText(/^400 True Cryonic Component/).first(), 'to-cost-line', 1100);
-    await t.hold(3400, 'cost-line-hold');
+    await t.glide(
+      page
+        .getByRole('row', { name: /Perseverance/ })
+        .first()
+        .getByText(/^400$/)
+        .first(),
+      'to-cost-column',
+      1100
+    );
+    await t.hold(1800, 'cost-column-hold');
+    await t.glide(page.getByText(/^Cryonic Component$/).first(), 'to-held', 1100);
+    await t.hold(2200, 'held-hold');
     t.mark('worth');
     await t.glide(
       page.getByRole('button', { name: 'Worth / item', exact: true }).first(),
       'to-worth',
       1000
     );
-    await t.hold(4000, 'worth-hold');
+    await t.hold(2200, 'worth-hold');
+    t.mark('picker');
+    await t.click(page.getByRole('button', { name: 'Columns' }).last(), 'columns-click', 300);
+    await t.hold(900, 'columns-open');
+    await t.click(
+      page.getByRole('menuitemcheckbox', { name: /Still needed/ }),
+      'still-needed-on',
+      300
+    );
+    await page.keyboard.press('Escape');
+    await t.hold(600, 'still-needed-settle');
+    await t.glide(
+      page
+        .getByRole('row', { name: /Shadow/ })
+        .first()
+        .getByText(/^5,800$/)
+        .first(),
+      'to-still-needed',
+      1200
+    );
+    await t.hold(1800, 'still-needed-hold');
     t.mark('scroll-cryo');
     await t.glide(page.getByText(/^Paid in Cryonic Component/).first(), 'to-group-cryo', 1100);
     await t.hold(1500, 'cryo-group-hold');
