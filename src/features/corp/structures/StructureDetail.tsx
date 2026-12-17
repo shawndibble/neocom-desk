@@ -8,6 +8,8 @@ import { SystemLink } from '@/features/entities';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
 import type { SolarSystemEntry } from '@/sde/marketTypes';
+import type { ServiceFact } from '@/engine/corp/structureServices';
+import { formatIsk } from '@/lib/isk';
 import { formatEveDateTime } from '@/lib/eveTime';
 import { formatTimestamp } from '@/lib/timestamp';
 import { structureWhen, type StructureRow } from './structureRows';
@@ -52,6 +54,26 @@ function Clock({ ms, lead }: { ms: number | null; lead?: string }) {
     <span className="flex flex-col items-end">
       {lead !== undefined && <span>{lead}</span>}
       {ms !== null && <ClockLines ms={ms} />}
+    </span>
+  );
+}
+
+function ServiceCost({ fact }: { fact: ServiceFact }) {
+  const { t } = useTranslation();
+  const D = 'corp.structures.detail';
+  return (
+    <span className="flex flex-col items-end">
+      <span>{t(`${D}.serviceFuel`, { count: fact.fuelPerDay })}</span>
+      {fact.monthlyIsk !== null && (
+        <span className="text-text-dim">
+          {t(`${D}.serviceMonthly`, { isk: formatIsk(fact.monthlyIsk) })}
+        </span>
+      )}
+      {fact.jobs !== null && (
+        <span className={fact.unused ? undefined : 'text-text-dim'}>
+          {fact.unused ? t(`${D}.serviceUnused`) : t(`${D}.serviceJobs`, { count: fact.jobs })}
+        </span>
+      )}
     </span>
   );
 }
@@ -115,14 +137,17 @@ export function StructureDetail({
             <section className="space-y-1">
               <Eyebrow>{t('corp.structures.detail.services')}</Eyebrow>
               <ValueList>
-                {row.source.services.map((service) => (
-                  <ValueRow
-                    key={service.name}
-                    label={service.name}
-                    value={t(`${S}.${service.state}`)}
-                    tone={SERVICE_TONE[service.state]}
-                  />
-                ))}
+                {row.source.services.map((service) => {
+                  const fact = row.serviceFacts.find((f) => f.name === service.name);
+                  return (
+                    <ValueRow
+                      key={service.name}
+                      label={service.name}
+                      value={fact ? <ServiceCost fact={fact} /> : t(`${S}.${service.state}`)}
+                      tone={fact?.unused ? 'warning' : SERVICE_TONE[service.state]}
+                    />
+                  );
+                })}
               </ValueList>
             </section>
           )}

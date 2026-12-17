@@ -48,6 +48,9 @@ import { gasPlan, MAGMATIC_GAS_VOLUME_M3, METENOX_TYPE_ID } from '@/engine/corp/
 import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
+import type { ServiceFact } from '@/engine/corp/structureServices';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { loadServiceFacts } from '@/features/corp/structures/serviceFacts';
 import { StructureDetail } from '@/features/corp/structures/StructureDetail';
 import { eveReadAtMs } from '@/features/corp/corpRead';
 import { loadStructureFuelBays, type CorpFuelBays } from '@/features/corp/structures/fuelBays';
@@ -155,6 +158,8 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
   };
 }
 
+const NO_FACTS: ReadonlyMap<number, readonly ServiceFact[]> = new Map();
+
 function isoOrNull(ms: number | null | undefined): string | null {
   return ms == null ? null : new Date(ms).toISOString();
 }
@@ -195,6 +200,15 @@ export function CorpStructures() {
   const towersNeedGrant = CORP_SCOPES_FOR_CAPABILITY.canReadStarbases.some((scope) =>
     missingScopes.includes(scope)
   );
+  const structureSources = data?.structures;
+  const loadFacts = useCallback(
+    () => loadServiceFacts(structureSources ?? [], Date.now()).catch(() => NO_FACTS),
+    [structureSources]
+  );
+  const serviceFacts = useKeyedLoad(
+    structureSources ? structureSources.map((structure) => structure.structureId).join(',') : null,
+    loadFacts
+  );
   const view = useMemo(
     () =>
       data ? structuresView(data, now, towers ? toBoardStarbases(towers, now) : undefined) : null,
@@ -205,10 +219,11 @@ export function CorpStructures() {
       view?.items
         ? structureRows(
             [...(data?.structures ?? []), ...(towers ? toStructureSources(towers, now) : [])],
-            view.items
+            view.items,
+            serviceFacts.data
           ).sort(byUrgency)
         : [],
-    [view, data, towers, now]
+    [view, data, towers, now, serviceFacts.data]
   );
   const corporations = useMemo(
     () =>
@@ -511,6 +526,12 @@ export function CorpStructures() {
                 <span className="text-danger">
                   {' · '}
                   {row.offline.map((item) => item.detail).join(', ')}
+                </span>
+              )}
+              {row.unusedServices.length > 0 && (
+                <span className="text-warning">
+                  {' · '}
+                  {t('corp.structures.servicesUnused', { count: row.unusedServices.length })}
                 </span>
               )}
             </span>
