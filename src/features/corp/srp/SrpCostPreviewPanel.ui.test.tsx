@@ -52,6 +52,26 @@ describe('SrpCostPreviewPanel', () => {
     expect(screen.getAllByText('2/2').length).toBe(2);
   });
 
+  it('shows one total at 30 days and the saving against covering every ship', async () => {
+    load.next = () =>
+      Promise.resolve({
+        partial: false,
+        losses: [
+          { hullTypeId: 1, classId: 25, value: 100e6 },
+          { hullTypeId: 2, classId: 25, value: 40e6 },
+        ],
+      });
+    render(
+      <SrpCostPreviewPanel
+        settings={{ ...settings, hullRules: [{ scope: 'hull', id: 2, kind: 'not-covered' }] }}
+        fits={[]}
+      />
+    );
+    await screen.findByText('Current settings');
+    expect(screen.queryByText('Per month')).not.toBeInTheDocument();
+    expect(screen.getByText(/cost 20M ISK a month less/)).toBeInTheDocument();
+  });
+
   it('follows edited settings without reading losses again', async () => {
     load.next = () =>
       Promise.resolve({

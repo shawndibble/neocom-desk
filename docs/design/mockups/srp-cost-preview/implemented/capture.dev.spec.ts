@@ -3,9 +3,12 @@ import { test, expect } from './support/testBase';
 import { signInAndGoto } from './support/authSeed';
 import { CHARACTER_ID, CORPORATION_ID, SCOPES } from './support/fixtureData';
 import { scopesForGroup } from '../src/esi/scopes';
-import type { setSrpBackendOverride } from '../src/features/corp/srpBackendOverride';
+import type {
+  setSrpBackendOverride,
+  setSrpDoctrineBackendOverride,
+} from '../src/features/corp/srpBackendOverride';
 import type { setSrpOfficerBackendOverride } from '../src/features/corp/srpBackendOverride';
-import type { createSrpFixture } from '../src/storybook/srpFixture';
+import type { createDoctrineFixture, createSrpFixture } from '../src/storybook/srpFixture';
 import type { createSrpOfficerFixture } from '../src/storybook/srpOfficerFixture';
 import type { db } from '../src/db';
 
@@ -24,7 +27,7 @@ async function openSettings(page: Page, mode: 'loaded' | 'empty' | 'down'): Prom
     if (mode === 'down') return route.fulfill({ status: 500, body: '[]' });
     if (mode === 'empty')
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
-    const ships = [587, 626, 24698, 17738, 11993, 29984, 670, 587, 626, 24698];
+    const ships = [587, 626, 24702, 17738, 11993, 24702, 670, 587, 626, 24702];
     const now = Date.now();
     const rows = ships.flatMap((ship, i) =>
       Array.from({ length: 6 }, (_, j) => ({
@@ -66,10 +69,15 @@ async function openSettings(page: Page, mode: 'loaded' | 'empty' | 'down'): Prom
       };
       const srpFixture = (await import(urls.srpFixture)) as {
         createSrpFixture: typeof createSrpFixture;
+        createDoctrineFixture: typeof createDoctrineFixture;
+      };
+      const doctrine = (await import(urls.srp)) as {
+        setSrpDoctrineBackendOverride: typeof setSrpDoctrineBackendOverride;
       };
       const officerFixture = (await import(urls.officerFixture)) as {
         createSrpOfficerFixture: typeof createSrpOfficerFixture;
       };
+      doctrine.setSrpDoctrineBackendOverride(srpFixture.createDoctrineFixture('sample'));
       const store = (await import(urls.db)) as { db: typeof db };
       const updated = await store.db.characters.update(characterId, { corporationId });
       const backend = srpFixture.createSrpFixture('director', 'configured');

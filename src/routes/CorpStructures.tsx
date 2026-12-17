@@ -1008,6 +1008,7 @@ export function CorpStructures() {
                     <span data-testid="fuel-hangar" className="tabular-nums">
                       {hangarSummary
                         ? t('corp.structures.fuelPlan.inHangars', {
+                            count: hangarSummary.stock,
                             blocks: formatCount(hangarSummary.stock),
                           })
                         : `${t('corp.structures.fuelPlan.inHangarsLabel')}: ${t('corp.structures.fuelPlan.noBayAccess')}`}

@@ -12,6 +12,7 @@ import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { SettingsHint } from '@/features/settings/settingsFields';
 import type { DoctrineFit, SrpSettings } from '../srpTypes';
 import { previewSrpCost } from '@/engine/srpCostPreview';
+import { formatIskCompact } from '@/lib/isk';
 import { loadCostPreviewLosses } from './srpCostPreviewLoad';
 
 type Window = '30' | '90';
@@ -52,6 +53,11 @@ export function SrpCostPreviewPanel({ settings, fits }: Props) {
     body = <EmptyState title={t('srp.settings.costPreview.empty')} />;
   } else {
     const { partial } = data;
+    const showPerMonth = days === '90';
+    const saving =
+      preview.everyShip === null
+        ? 0
+        : preview.perMonth(preview.everyShip.isk - preview.current.isk);
     const rows = [
       { key: 'current', cost: preview.current },
       { key: 'everyShip', cost: preview.everyShip },
@@ -66,9 +72,11 @@ export function SrpCostPreviewPanel({ settings, fits }: Props) {
               <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">
                 {t('srp.settings.costPreview.total', { days })}
               </th>
-              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">
-                {t('srp.settings.costPreview.perMonth')}
-              </th>
+              {showPerMonth && (
+                <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">
+                  {t('srp.settings.costPreview.perMonth')}
+                </th>
+              )}
               <th className="whitespace-nowrap py-1 text-right font-medium">
                 {t('srp.settings.costPreview.covered')}
               </th>
@@ -83,9 +91,11 @@ export function SrpCostPreviewPanel({ settings, fits }: Props) {
                 <td className="py-2 pr-3 text-right tabular-nums">
                   {cost === null ? '—' : <IskAmount value={cost.isk} />}
                 </td>
-                <td className="py-2 pr-3 text-right tabular-nums">
-                  {cost === null ? '—' : <IskAmount value={preview.perMonth(cost.isk)} />}
-                </td>
+                {showPerMonth && (
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {cost === null ? '—' : <IskAmount value={preview.perMonth(cost.isk)} />}
+                  </td>
+                )}
                 <td className="py-2 text-right tabular-nums">
                   {cost === null
                     ? '—'
@@ -98,6 +108,11 @@ export function SrpCostPreviewPanel({ settings, fits }: Props) {
             ))}
           </tbody>
         </table>
+        {saving > 0 && (
+          <SettingsHint>
+            {t('srp.settings.costPreview.saving', { isk: formatIskCompact(saving) })}
+          </SettingsHint>
+        )}
         {preview.current.officer > 0 && (
           <SettingsHint>
             {t('srp.settings.costPreview.officerNote', { count: preview.current.officer })}

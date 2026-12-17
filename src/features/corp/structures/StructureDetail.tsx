@@ -9,7 +9,7 @@ import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
 import type { SolarSystemEntry } from '@/sde/marketTypes';
 import type { ServiceFact } from '@/engine/corp/structureServices';
-import { formatIsk } from '@/lib/isk';
+import { formatIskCompact } from '@/lib/isk';
 import { formatEveDateTime } from '@/lib/eveTime';
 import { formatTimestamp } from '@/lib/timestamp';
 import { structureWhen, type StructureRow } from './structureRows';
@@ -66,7 +66,7 @@ function ServiceCost({ fact }: { fact: ServiceFact }) {
       <span>{t(`${D}.serviceFuel`, { count: fact.fuelPerDay })}</span>
       {fact.monthlyIsk !== null && (
         <span className="text-text-dim">
-          {t(`${D}.serviceMonthly`, { isk: formatIsk(fact.monthlyIsk) })}
+          {t(`${D}.serviceMonthly`, { isk: formatIskCompact(fact.monthlyIsk) })}
         </span>
       )}
       {fact.jobs !== null && (

@@ -328,7 +328,7 @@ describe('CorpStructures', () => {
       renderPage();
       await waitFor(() => expect(screen.getByTestId('fuel-total').textContent).toMatch(/Total/));
       const needed = count(screen.getByTestId('fuel-total').textContent!.split('·')[0]!);
-      expect(screen.getByTestId('fuel-hangar').textContent).toMatch(/In corp hangars 10/);
+      expect(screen.getByTestId('fuel-hangar').textContent).toMatch(/In corp hangars 10 blocks/);
       expect(count(screen.getByTestId('fuel-to-buy').textContent!.split('·')[0]!)).toBe(
         needed - 10
       );
