@@ -25,7 +25,8 @@ export const corpRoleAudit: Builder = (feeds, { t, now }) => {
   if (!data) return blank(PATH, statusOf(feed));
   if (!data.readable || data.audit === null) return corpUnreadable(PATH, feed, data.needsReauth, t);
 
-  const { holders, changes, names } = data.audit;
+  const { holders, changes, names, risks } = data.audit;
+  const atRisk = holders.filter((holder) => risks?.has(holder.characterId)).length;
   const directors = holders.filter((holder) => holder.roles.includes('Director')).length;
   const recent = changes === null ? null : recentChanges(changes, now, WIDGET_CHANGE_DAYS);
 
@@ -109,7 +110,9 @@ export const corpRoleAudit: Builder = (feeds, { t, now }) => {
     number: {
       value: count(directors),
       unit: t(`${K}.unit`, { count: directors }),
-      secondary: { text: changeText },
+      secondary: {
+        text: atRisk > 0 ? `${t(`${K}.atRisk`, { count: atRisk })} ${changeText}` : changeText,
+      },
       tone: 'clear',
     },
     rows: sorted.map((holder) => ({
@@ -120,8 +123,10 @@ export const corpRoleAudit: Builder = (feeds, { t, now }) => {
       tone: 'clear' as const,
     })),
     table,
-    summary: [t(`${K}.summary`, { count: directors, holders: holders.length }), changeText].join(
-      ' '
-    ),
+    summary: [
+      t(`${K}.summary`, { count: directors, holders: holders.length }),
+      ...(atRisk > 0 ? [t(`${K}.atRisk`, { count: atRisk })] : []),
+      changeText,
+    ].join(' '),
   };
 };

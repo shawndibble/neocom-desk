@@ -87,6 +87,15 @@ describe('corpRoleAudit', () => {
     expect(rows[1]!.cells[2]).toMatchObject({ tone: undefined });
   });
 
+  it('counts at-risk holders in the number and summary', () => {
+    const view = corpRoleAudit(
+      feeds({ risks: new Map([[3, { darkDays: 41, mainLeftId: null }]]) }),
+      ctx
+    );
+    expect(view.number.secondary?.text).toContain('atRisk{"count":1}');
+    expect(view.summary).toContain('atRisk{"count":1}');
+  });
+
   it('says so when history could not be read, rather than "no changes"', () => {
     const view = corpRoleAudit(feeds({ changes: null }), ctx);
     expect(view.number.secondary?.text).toBe('overview.widgets.corpRoleAudit.changesUnknown');

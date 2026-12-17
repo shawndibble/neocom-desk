@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchCorpLosses,
   fetchHullLosses,
   fetchKillmailHash,
   fetchRegionRecentKills,
@@ -460,5 +461,71 @@ describe('parseEntityAutocomplete', () => {
       ]).map((h) => h.id)
     ).toEqual([1, 3]);
     expect(parseEntityAutocomplete('nope')).toEqual([]);
+  });
+});
+
+describe('fetchCorpLosses', () => {
+  const NOW = Date.parse('2026-12-10T00:00:00Z');
+  const DAY = 86_400_000;
+  const entry = (id: number, time: string, ship: number) => ({
+    killmail_id: id,
+    killmail_time: time,
+    victim: { ship_type_id: ship, items: [] },
+    zkb: { hash: 'h', totalValue: 5000 },
+  });
+  const stubPages = (...pages: unknown[][]) => {
+    const fetchMock = vi.fn();
+    for (const body of pages) {
+      fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(body) });
+    }
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('keeps losses inside the window and stops at the first older one', async () => {
+    const fetchMock = stubPages([
+      entry(1, '2026-12-09T00:00:00Z', 626),
+      entry(2, '2026-01-01T00:00:00Z', 627),
+    ]);
+    const result = await fetchCorpLosses(98000001, NOW - 30 * DAY, new Set());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      ok: true,
+      reachesBack: true,
+      losses: [
+        { killmailId: 1, shipTypeId: 626, value: 5000, time: Date.parse('2026-12-09T00:00:00Z') },
+      ],
+    });
+  });
+
+  it('stops at a stored killmail and skips it', async () => {
+    const fetchMock = stubPages([
+      entry(3, '2026-12-09T00:00:00Z', 626),
+      entry(2, '2026-12-08T00:00:00Z', 626),
+    ]);
+    const result = await fetchCorpLosses(98000003, NOW - 30 * DAY, new Set([2]));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.ok && result.losses.map((l) => l.killmailId)).toEqual([3]);
+  });
+
+  it('reads the next page when a full page is all new, and gives up at the page cap', async () => {
+    const full = (base: number) =>
+      Array.from({ length: 200 }, (_, i) => entry(base + i, '2026-12-09T00:00:00Z', 626));
+    const fetchMock = stubPages(full(1000), full(2000), full(3000), full(4000), full(5000));
+    const result = await fetchCorpLosses(98000004, NOW - 30 * DAY, new Set());
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(result.ok && result.reachesBack).toBe(false);
+    expect(result.ok && result.losses.length).toBe(1000);
+  });
+
+  it('reports the cause when zKillboard refuses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 429, json: () => Promise.resolve([]) })
+    );
+    expect(await fetchCorpLosses(98000002, 0, new Set())).toEqual({
+      ok: false,
+      reason: 'rate-limited',
+    });
   });
 });

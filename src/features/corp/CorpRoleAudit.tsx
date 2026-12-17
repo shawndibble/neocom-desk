@@ -11,6 +11,7 @@ import {
   Panel,
   Spinner,
   TabPanel,
+  Tooltip,
   type DataTableColumn,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
@@ -18,15 +19,22 @@ import { Pill } from '@/components/ui/Pill';
 import { DataGate } from '@/components/DataGate';
 import { CharacterLink } from '@/features/entities';
 import { label } from '@/engine/corp/members';
-import { recentChanges, roleLabel, type RoleChange } from '@/engine/corp/roleAudit';
+import {
+  recentChanges,
+  roleLabel,
+  type HolderRisk,
+  type RoleChange,
+} from '@/engine/corp/roleAudit';
 import { formatAge } from '@/lib/age';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
+import { useIsPhone } from '@/lib/useIsPhone';
 
 import { useRouteSnapshot, type RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 import { loadCorporationId } from './boardData';
 import { CharacterRowMenu } from './corpRowMenus';
 import { loadRoleAudit, type RoleAuditData } from './roleAudit';
+import { ChangeFeed, HolderCards } from './RoleAuditPhone';
 
 const HISTORY_DAYS = 30;
 
@@ -50,7 +58,8 @@ async function loadSnapshot(
   return { audit: result.data, needsReauth: false, loadedAt };
 }
 
-interface HolderRow {
+export interface HolderRow {
+  roleList: string[];
   characterId: number;
   name: string | null;
   roles: string;
@@ -58,9 +67,11 @@ interface HolderRow {
   isCeo: boolean;
   titles: string;
   lastChangeMs: number | null;
+  risk: HolderRisk | null;
+  mainName: string | null;
 }
 
-interface HistoryRow {
+export interface HistoryRow {
   key: string;
   change: RoleChange;
   member: string | null;
@@ -171,6 +182,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
     cacheKey: 'corp-role-audit',
   });
   const [showOlder, setShowOlder] = useState(false);
+  const phone = useIsPhone();
   const data = snapshot.data;
   const audit = data?.audit ?? null;
 
@@ -185,14 +197,18 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
       .map((holder) => ({
         characterId: holder.characterId,
         name: audit.names.get(holder.characterId) ?? null,
+        roleList: holder.roles,
         roles: holder.roles.map(roleLabel).join(', '),
         isDirector: holder.roles.includes('Director'),
         isCeo: holder.characterId === audit.ceoId,
         titles: holder.titles.join(', '),
         lastChangeMs: lastChange.get(holder.characterId) ?? null,
+        risk: audit.risks?.get(holder.characterId) ?? null,
+        mainName: audit.names.get(audit.risks?.get(holder.characterId)?.mainLeftId ?? 0) ?? null,
       }))
       .sort(
         (a, b) =>
+          Number(b.risk !== null) - Number(a.risk !== null) ||
           Number(b.isDirector) - Number(a.isDirector) ||
           label(a.name, a.characterId).localeCompare(label(b.name, b.characterId)) ||
           a.characterId - b.characterId
@@ -224,11 +240,29 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
         primary: true,
         className: 'truncate',
         render: (row) => (
-          <span className="flex min-w-0 items-center gap-1.5">
-            <CharacterLink id={row.characterId} className="truncate">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <CharacterLink id={row.characterId} className="truncate max-sm:basis-full">
               {label(row.name, row.characterId)}
             </CharacterLink>
             {row.isCeo && <Pill className="shrink-0">{t('corp.members.ceo')}</Pill>}
+            {row.risk?.darkDays != null && (
+              <Pill tone="warning" outlined className="shrink-0">
+                {t('corp.roles.riskDark', { days: row.risk.darkDays })}
+              </Pill>
+            )}
+            {row.risk?.mainLeftId != null && (
+              <Tooltip
+                content={t('corp.roles.riskMainLeftTip', {
+                  main: label(row.mainName, row.risk.mainLeftId),
+                })}
+              >
+                <span tabIndex={0} className="inline-flex shrink-0">
+                  <Pill tone="warning" outlined>
+                    {t('corp.roles.riskMainLeft')}
+                  </Pill>
+                </span>
+              </Tooltip>
+            )}
           </span>
         ),
         sortValue: (row) => row.name ?? undefined,
@@ -264,6 +298,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
 
   const loadFailed = data === null || audit === null;
   const directors = holders.filter((holder) => holder.isDirector).length;
+  const atRisk = holders.filter((holder) => holder.risk !== null).length;
   const shownHistory = showOlder ? [...history.recent, ...history.older] : history.recent;
 
   return (
@@ -307,6 +342,12 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                 {t('corp.roles.holdersHeading')}
               </h2>
               <p className="px-3 pb-2 text-xs text-text-dim">
+                {atRisk > 0 && (
+                  <span className="font-medium text-warning">
+                    {t('corp.roles.atRisk', { count: atRisk })}
+                    {' · '}
+                  </span>
+                )}
                 {t('corp.roles.holdersSummary', {
                   count: directors,
                   directors,
@@ -319,6 +360,8 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   hint={t('corp.roles.holdersEmptyHint')}
                   className="py-8"
                 />
+              ) : phone ? (
+                <HolderCards rows={holders} loadedAt={loadedAt} />
               ) : (
                 <DataTable
                   columns={columns}
@@ -326,6 +369,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   rowKey={(row) => row.characterId}
                   label={t('corp.roles.tableLabel')}
                   density="compact"
+                  rowClassName={(row) => (row.risk !== null ? 'border-l-warning!' : undefined)}
                   rowContextMenu={(row, tr) => (
                     <CharacterRowMenu characterId={row.characterId} name={row.name}>
                       {tr}
@@ -353,6 +397,8 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   title={t('corp.roles.historyEmpty', { days: HISTORY_DAYS })}
                   className="py-8"
                 />
+              ) : phone ? (
+                <ChangeFeed rows={shownHistory} loadedAt={loadedAt} />
               ) : (
                 <HistoryTable rows={shownHistory} />
               )}
