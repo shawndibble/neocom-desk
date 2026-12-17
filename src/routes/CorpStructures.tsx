@@ -955,30 +955,30 @@ export function CorpStructures() {
                       {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
                       {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
                     </LiveStatus>
-                    {hangarSummary && hangarSummary.toBuy > 0 && (
-                      <button
-                        type="button"
-                        className={textActionClassName('ml-auto')}
-                        onClick={() => void copyToBuy()}
-                      >
-                        {t('corp.structures.fuelPlan.copyToBuy')}
-                      </button>
-                    )}
-                    {(shoppingList.length > 0 || gasList.length > 0) && (
-                      <button
-                        type="button"
-                        className={textActionClassName(
-                          hangarSummary && hangarSummary.toBuy > 0 ? '' : 'ml-auto'
-                        )}
-                        onClick={() => void copyList()}
-                      >
-                        {copied === 'copied'
-                          ? t('corp.structures.fuelPlan.copied')
-                          : copied === 'failed'
-                            ? t('corp.structures.fuelPlan.copyFailed')
-                            : t('corp.structures.fuelPlan.copy')}
-                      </button>
-                    )}
+                    <div className="ml-auto flex gap-4">
+                      {hangarSummary && hangarSummary.toBuy > 0 && (
+                        <button
+                          type="button"
+                          className={textActionClassName('')}
+                          onClick={() => void copyToBuy()}
+                        >
+                          {t('corp.structures.fuelPlan.copyToBuy')}
+                        </button>
+                      )}
+                      {(shoppingList.length > 0 || gasList.length > 0) && (
+                        <button
+                          type="button"
+                          className={textActionClassName('')}
+                          onClick={() => void copyList()}
+                        >
+                          {copied === 'copied'
+                            ? t('corp.structures.fuelPlan.copied')
+                            : copied === 'failed'
+                              ? t('corp.structures.fuelPlan.copyFailed')
+                              : t('corp.structures.fuelPlan.copy')}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
                     <span data-testid="fuel-total" className="tabular-nums">
