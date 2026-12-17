@@ -9,13 +9,13 @@ import { useRouteJumpsEnabled } from '@/features/route/routeJumpSettings';
 import { useDockPlaces } from '@/features/route/routeDocks';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
-import { circlesPath, markScale, TEXT } from '../canvasKit';
+import { strokeRings, TEXT } from '../canvasKit';
 import { JumpDriveChip } from '../jumpDrive/JumpDriveChip';
 import { JumpPlan } from '../jumpDrive/JumpPlan';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useJumpDriveSetup } from '../jumpDrive/useJumpDriveSetup';
 import { NO_TRIP, useMapOverlay, useStarMap } from '../starMapContext';
-import type { MapView, OverlayFrame } from './types';
+import type { OverlayFrame } from './types';
 import { drawChevrons, drawRoadCasing, drawRoadLine, JUMP_DASH, ROUTE_COLOR } from './routeDrawing';
 
 export const order = 30;
@@ -24,19 +24,6 @@ const NO_LIT: ReadonlySet<number> = new Set();
 const LIT_RADIUS = 6;
 const DOCK_RADIUS = 9;
 const ORIGIN_RADIUS = 9;
-const CULL_PX = 20;
-
-function rings(view: MapView, ids: Iterable<number>, radius: number) {
-  const { ctx, size } = view;
-  const inView = [...ids].flatMap((id) => {
-    const p = view.toScreen(id);
-    if (!p || p.x < -CULL_PX || p.y < -CULL_PX) return [];
-    return p.x > size.width + CULL_PX || p.y > size.height + CULL_PX ? [] : [p];
-  });
-  ctx.beginPath();
-  circlesPath(ctx, inView, radius * markScale(view));
-  ctx.stroke();
-}
 
 export default function JumpDriveRangeOverlay() {
   const { t } = useTranslation();
@@ -131,15 +118,15 @@ export default function JumpDriveRangeOverlay() {
       draw: (view) => {
         view.ctx.strokeStyle = ROUTE_COLOR;
         view.ctx.lineWidth = 1.5;
-        rings(view, reach, LIT_RADIUS);
+        strokeRings(view, reach, LIT_RADIUS);
         if (docked) {
           view.ctx.strokeStyle = TEXT;
           view.ctx.lineWidth = 1;
-          rings(view, docked, DOCK_RADIUS);
+          strokeRings(view, docked, DOCK_RADIUS);
           view.ctx.strokeStyle = ROUTE_COLOR;
         }
         view.ctx.lineWidth = 2.5;
-        rings(view, [origin.id], ORIGIN_RADIUS);
+        strokeRings(view, [origin.id], ORIGIN_RADIUS);
       },
     };
   }, [origin, reach, docked, chainIds, legendLabel, dockLabel]);

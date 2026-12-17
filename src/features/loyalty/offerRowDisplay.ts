@@ -4,6 +4,8 @@ import { formatCount } from '@/lib/formatCount';
 import type { BlueprintCatalog } from '@/features/industry/blueprintCatalog';
 import type { LoyaltyOfferRow } from './offerRows';
 
+export { buildCostOf } from './offerRows';
+
 export const tagWordClassName =
   'shrink-0 px-1 text-[0.6875rem] font-bold tracking-widest whitespace-nowrap text-warning uppercase';
 
@@ -45,12 +47,4 @@ export function outputUnitsOf(
 ): number | null {
   if (!row.isBlueprint) return row.offer.quantity;
   return catalog?.byBlueprintTypeID.get(row.offer.type_id)?.blueprint.products[0]?.quantity ?? null;
-}
-
-export function buildCostOf(row: LoyaltyOfferRow): number {
-  return row.build ? row.build.materialCost + row.build.jobFee.total : 0;
-}
-
-export function currencyName(row: LoyaltyOfferRow, typeId: number): string {
-  return row.requiredItems.find((item) => item.typeId === typeId)?.name ?? `#${typeId}`;
 }

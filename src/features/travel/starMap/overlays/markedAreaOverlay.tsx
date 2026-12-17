@@ -1,28 +1,15 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AREA_COLOR, circlesPath, markScale } from '../canvasKit';
+import { AREA_COLOR, strokeRings } from '../canvasKit';
 import { useMarkedArea } from '../area/useMarkedArea';
 import { useMapOverlay } from '../starMapContext';
 import { useStarMapModel } from '../useStarMapModel';
-import type { MapView, OverlayFrame } from './types';
+import type { OverlayFrame } from './types';
 
 export const order = 35;
 
 const AREA_RADIUS = 7;
 const CENTRE_RADIUS = 10;
-const CULL_PX = 20;
-
-function rings(view: MapView, ids: Iterable<number>, radius: number) {
-  const { ctx, size } = view;
-  const inView = [...ids].flatMap((id) => {
-    const p = view.toScreen(id);
-    if (!p || p.x < -CULL_PX || p.y < -CULL_PX) return [];
-    return p.x > size.width + CULL_PX || p.y > size.height + CULL_PX ? [] : [p];
-  });
-  ctx.beginPath();
-  circlesPath(ctx, inView, radius * markScale(view));
-  ctx.stroke();
-}
 
 export default function MarkedAreaOverlay() {
   const { t } = useTranslation();
@@ -43,9 +30,9 @@ export default function MarkedAreaOverlay() {
       draw: (view) => {
         view.ctx.strokeStyle = AREA_COLOR;
         view.ctx.lineWidth = 1.5;
-        rings(view, ids, AREA_RADIUS);
+        strokeRings(view, ids, AREA_RADIUS);
         view.ctx.lineWidth = 2.5;
-        rings(view, [area.centre.id], CENTRE_RADIUS);
+        strokeRings(view, [area.centre.id], CENTRE_RADIUS);
       },
     };
   }, [area, label]);

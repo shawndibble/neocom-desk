@@ -48,7 +48,7 @@ export interface LoyaltyOfferRow {
   requiredItems: RequiredItemLine[];
   requiredItemsCost: number | null;
   revenueCheck: ListedPriceCheck | null;
-  currency: CurrencyWorth | null;
+  currency: CurrencyWorth<RequiredItemLine> | null;
 }
 
 export interface LoyaltyOfferComputeInputs {
@@ -251,12 +251,16 @@ export function computeLoyaltyOfferRows(inputs: LoyaltyOfferComputeInputs): Loya
   return rankByIskPerLp(withCurrencyWorth(rows), (r) => r.profit.iskPerLp);
 }
 
+export function buildCostOf(row: LoyaltyOfferRow): number {
+  return row.build ? row.build.materialCost + row.build.jobFee.total : 0;
+}
+
 function withCurrencyWorth(rows: LoyaltyOfferRow[]): LoyaltyOfferRow[] {
   const offerOf = (row: LoyaltyOfferRow) => ({
     lpCost: row.offer.lp_cost,
     requiredItems: row.requiredItems,
   });
-  const currencies = new Set(storeCurrencies(rows.map(offerOf)));
+  const currencies = storeCurrencies(rows.map(offerOf));
   if (currencies.size === 0) return rows;
   return rows.map((row) => ({
     ...row,
@@ -265,7 +269,7 @@ function withCurrencyWorth(rows: LoyaltyOfferRow[]): LoyaltyOfferRow[] {
         ...offerOf(row),
         netRevenue: row.profit.netRevenue,
         iskCost: row.offer.isk_cost,
-        buildCost: row.build ? row.build.materialCost + row.build.jobFee.total : 0,
+        buildCost: buildCostOf(row),
       },
       currencies
     ),

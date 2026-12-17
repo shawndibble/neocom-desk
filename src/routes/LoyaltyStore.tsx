@@ -51,7 +51,7 @@ import {
 } from '@/features/loyalty/useLoyaltyOfferColumns';
 import { LoyaltyOfferFilterBar } from '@/features/loyalty/LoyaltyOfferFilterBar';
 import { OfferDetail } from '@/features/loyalty/OfferDetail';
-import { currencyName, resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
+import { resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
 import { LoyaltyStoreLanding } from '@/features/loyalty/LoyaltyStoreLanding';
 import { NearestStationLine } from '@/features/loyalty/NearestStationLine';
 import { LpStoreActions } from '@/features/loyalty/LpStoreChrome';
@@ -228,11 +228,11 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     () =>
       currencyStore
         ? {
-            key: (row) => (row.currency ? String(row.currency.typeId) : null),
+            key: (row) => (row.currency ? String(row.currency.item.typeId) : null),
             renderHeader: (group) =>
               t('loyaltyStore.paidInGroup', {
                 count: group.length,
-                item: group[0]?.currency ? currencyName(group[0], group[0].currency.typeId) : '',
+                item: group[0]?.currency?.item.name ?? '',
               }),
             defaultExpanded: () => true,
             allWidths: true,
@@ -244,7 +244,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
   const offersSortProps = useUrlSort('sort', lpOffers ? OFFERS_SORT : CURRENCY_OFFERS_SORT, [
     'item',
     ...LOYALTY_STORE_OFFERS_COLUMN_IDS,
-    CURRENCY_COLUMN_ID,
+    ...(currencyStore ? [CURRENCY_COLUMN_ID] : []),
   ]);
   const { columns, optionalColumns: optionalOfferColumns } = useLoyaltyOfferColumns({
     lpBasis,

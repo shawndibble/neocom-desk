@@ -705,7 +705,13 @@ describe('computeLoyaltyOfferRows', () => {
       required_items: [{ type_id: 90_002, quantity: 1 }],
     };
     const rows = computeLoyaltyOfferRows({
-      offers: [eventProbes, exchange, probes],
+      offers: [
+        eventProbes,
+        { ...eventProbes, offer_id: 5 },
+        exchange,
+        { ...exchange, offer_id: 6 },
+        probes,
+      ],
       catalog: makeCatalog(),
       hubPrices: { [PROBE_ID]: 1_000_000 },
       adjustedPrices: {},
@@ -718,8 +724,11 @@ describe('computeLoyaltyOfferRows', () => {
     const byId = new Map(rows.map((r) => [r.offer.offer_id, r]));
     const net = byId.get(3)!.profit.netRevenue!;
     expect(byId.get(3)!.profit.profit).toBeNull();
-    expect(byId.get(3)!.currency).toEqual({ typeId: CRYO, worth: (net - 100_000) / 50 });
-    expect(byId.get(4)!.currency).toEqual({ typeId: 90_002, worth: null });
+    expect(byId.get(3)!.currency).toEqual({
+      item: { typeId: CRYO, name: expect.any(String), quantity: 50, unitPrice: null },
+      worth: (net - 100_000) / 50,
+    });
+    expect(byId.get(4)!.currency).toMatchObject({ item: { typeId: 90_002 }, worth: null });
     expect(byId.get(2)!.currency).toBeNull();
   });
 

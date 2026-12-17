@@ -1190,6 +1190,7 @@ describe('LoyaltyStore switching stores through the search', () => {
 
 describe('LoyaltyStore paid in a store currency', () => {
   const CRYO = 90_001;
+  const cryo = { typeId: CRYO, name: 'Cryonic Component', quantity: 100, unitPrice: null };
   const currencyRow = (id: number, name: string, worth: number | null): LoyaltyOfferRow => ({
     offer: offer({ offer_id: id, type_id: 600 + id, isk_cost: 0, lp_cost: 0 }),
     itemName: name,
@@ -1199,10 +1200,10 @@ describe('LoyaltyStore paid in a store currency', () => {
     build: null,
     profit: { ...PROFIT, profit: null, iskPerLp: null },
     sellsPerDay: null,
-    requiredItems: [{ typeId: CRYO, name: 'Cryonic Component', quantity: 100, unitPrice: null }],
+    requiredItems: [cryo],
     requiredItemsCost: null,
     revenueCheck: null,
-    currency: { typeId: CRYO, worth },
+    currency: { item: cryo, worth },
   });
 
   it('ranks offers by worth per item, best first, and drops the empty ISK/LP column', () => {

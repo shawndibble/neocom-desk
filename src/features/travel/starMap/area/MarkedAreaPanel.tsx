@@ -30,7 +30,7 @@ interface MarkedAreaPanelProps {
   onPick: (systemId: number) => void;
 }
 
-const count = (n: number | null) => (n === null ? '–' : fixed0(n));
+const count = (n: number | null) => (n === null ? '—' : fixed0(n));
 const sortable = (n: number | null) => n ?? undefined;
 
 export function MarkedAreaPanel({ model, currentId, selectedId, onPick }: MarkedAreaPanelProps) {

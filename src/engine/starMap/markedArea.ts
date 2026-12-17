@@ -3,7 +3,7 @@ import type { SystemKills } from '@/engine/route/routeSafety';
 
 export const AREA_RADII = [1, 2, 3, 4, 5] as const;
 export const DEFAULT_AREA_RADIUS = 2;
-export const MAX_AREA_RADIUS = 5;
+export const MAX_AREA_RADIUS = AREA_RADII[AREA_RADII.length - 1];
 
 export interface AreaRow {
   systemId: number;

@@ -1,5 +1,5 @@
 import { clamp } from '@/engine/math';
-import type { Camera } from '@/engine/starMap/camera';
+import type { Camera, Size } from '@/engine/starMap/camera';
 
 export const MAP_BG = '#0a0e14';
 export const TEXT = '#dee7ee';
@@ -69,4 +69,26 @@ export function circlesPath(
     ctx.moveTo(p.x + r, p.y);
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
   }
+}
+
+const RING_CULL_PX = 20;
+
+export function strokeRings(
+  view: Scene & {
+    ctx: CanvasRenderingContext2D;
+    size: Size;
+    toScreen: (id: number) => { x: number; y: number } | null;
+  },
+  ids: Iterable<number>,
+  radius: number
+): void {
+  const { ctx, size } = view;
+  const inView = [...ids].flatMap((id) => {
+    const p = view.toScreen(id);
+    if (!p || p.x < -RING_CULL_PX || p.y < -RING_CULL_PX) return [];
+    return p.x > size.width + RING_CULL_PX || p.y > size.height + RING_CULL_PX ? [] : [p];
+  });
+  ctx.beginPath();
+  circlesPath(ctx, inView, radius * markScale(view));
+  ctx.stroke();
 }

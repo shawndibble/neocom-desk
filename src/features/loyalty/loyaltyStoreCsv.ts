@@ -18,11 +18,7 @@ export function loyaltyOfferCsvColumns(
     ? [
         {
           header: t('loyaltyStore.csvCurrency'),
-          value: (row) =>
-            row.currency
-              ? (row.requiredItems.find((item) => item.typeId === row.currency?.typeId)?.name ??
-                null)
-              : null,
+          value: (row) => row.currency?.item.name ?? null,
         },
         { header: t('loyaltyStore.colWorthPerItem'), value: (row) => row.currency?.worth ?? null },
       ]

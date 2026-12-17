@@ -53,10 +53,11 @@ describe('loyaltyOfferCsvColumns', () => {
   });
 
   it('adds the store currency and worth per item for a store paid in one', () => {
+    const cryo = { typeId: 9, name: 'Cryonic Component', quantity: 10, unitPrice: null };
     const row = {
       ...offer(null, null),
-      requiredItems: [{ typeId: 9, name: 'Cryonic Component', quantity: 10, unitPrice: null }],
-      currency: { typeId: 9, worth: 41_200 },
+      requiredItems: [cryo],
+      currency: { item: cryo, worth: 41_200 },
     } as unknown as LoyaltyOfferRow;
     const columns = loyaltyOfferCsvColumns(t, { currencyStore: true });
     expect(columns.slice(-2).map((c) => [c.header, c.value(row)])).toEqual([

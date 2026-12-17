@@ -22,10 +22,9 @@ import { MarketItemLink } from '@/features/market/MarketItemLink';
 import type { ResolvedMaterial } from '@/engine/industry/materialResolution';
 import type { PriceBasis } from './priceBasis';
 import type { LpBasis } from './lpBasis';
-import type { LoyaltyOfferRow } from './offerRows';
+import type { LoyaltyOfferRow, RequiredItemLine } from './offerRows';
 import type { CurrencyWorth } from '@/engine/loyalty/storeCurrency';
 import {
-  currencyName,
   isLowVolume,
   iskPerLpTone,
   lpShortfall,
@@ -271,7 +270,7 @@ export function OfferDetail({
 
       <div className="flex flex-wrap gap-6">
         {row.currency ? (
-          <CurrencyWorthFigure row={row} currency={row.currency} />
+          <CurrencyWorthFigure currency={row.currency} />
         ) : (
           <div>
             <div className={eyebrowClassName}>
@@ -425,7 +424,7 @@ export function OfferDetail({
       )}
       {row.currency && (
         <p className="text-xs text-text-dim">
-          {t('loyaltyStore.currencyNote', { item: currencyName(row, row.currency.typeId) })}
+          {t('loyaltyStore.currencyNote', { item: row.currency.item.name })}
         </p>
       )}
       {profit.profit === null && !anyUnfilled && !row.currency && (
@@ -466,10 +465,9 @@ export function OfferDetail({
   );
 }
 
-function CurrencyWorthFigure({ row, currency }: { row: LoyaltyOfferRow; currency: CurrencyWorth }) {
+function CurrencyWorthFigure({ currency }: { currency: CurrencyWorth<RequiredItemLine> }) {
   const { t } = useTranslation();
-  const name = currencyName(row, currency.typeId);
-  const quantity = row.requiredItems.find((item) => item.typeId === currency.typeId)?.quantity ?? 0;
+  const { name, quantity } = currency.item;
   return (
     <div>
       <div className={eyebrowClassName}>{t('loyaltyStore.worthPer', { item: name })}</div>
