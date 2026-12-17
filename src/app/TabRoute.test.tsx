@@ -109,7 +109,7 @@ describe('TabRoute visitor landing', () => {
   it('sends a visitor to the first open tab, not the locked default', async () => {
     renderMining();
     expect(probe()).toBe('/mining|POP|false');
-    await waitFor(() => expect(probe()).toBe('/mining/survey|REPLACE|true'));
+    await waitFor(() => expect(probe()).toBe('/mining/survey|REPLACE|false'));
   });
 
   it('keeps the default tab for a signed-in pilot', async () => {

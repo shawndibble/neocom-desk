@@ -41,9 +41,20 @@ describe('VisitorGate', () => {
     expect(screen.queryByText('real page')).not.toBeInTheDocument();
   });
 
+  it('lists only the tabs the nav lists, never an alias tab', async () => {
+    renderAt('/wallet/balance', '/wallet');
+    expect(await screen.findByRole('tab', { name: 'Journal' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /transactions/i })).not.toBeInTheDocument();
+  });
+
   it('renders a visitor-open tab of a pilot page', async () => {
     renderAt('/mining/survey', '/mining');
     expect(await screen.findByText('real page')).toBeInTheDocument();
+  });
+
+  it('renders a visitor-open tab on the first paint, without waiting for the Character count', () => {
+    renderAt('/mining/survey', '/mining');
+    expect(screen.getByText('real page')).toBeInTheDocument();
   });
 
   it('renders the page when a Character exists', async () => {
