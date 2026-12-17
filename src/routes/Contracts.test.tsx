@@ -314,7 +314,10 @@ describe('Contracts', () => {
     const user = userEvent.setup();
     window.history.pushState({}, '', '/contracts/search/items?highlight=1');
     renderContracts();
-    await user.click(await screen.findByRole('tab', { name: 'My contracts' }));
+    await waitFor(async () => {
+      await user.click(await screen.findByRole('tab', { name: 'My contracts' }));
+      expect(window.location.pathname).toBe('/contracts/history');
+    });
     expect(await screen.findByText('Rifter fit')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
