@@ -254,7 +254,7 @@ describe('widget kind catalogue', () => {
 
   it('gives the wallet kinds a Show setting, its first option the default', () => {
     expect(getKind('wallet')!.shows).toEqual(['balance', 'flow']);
-    expect(getKind('corpWallet')!.shows).toEqual(['divisions', 'flow', 'sources']);
+    expect(getKind('corpWallet')!.shows).toEqual(['divisions', 'flow', 'sources', 'spending']);
     expect(getKind('orders')!.shows).toEqual([]);
     expect(getKind('structures')!.shows).toEqual(['all', 'problems']);
     for (const retired of ['walletFlow', 'corpCashFlow', 'corpIncome']) {

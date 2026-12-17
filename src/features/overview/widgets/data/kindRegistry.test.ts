@@ -29,6 +29,8 @@ describe('feeds and sources', () => {
     for (const kind of allKindIds()) {
       for (const feed of viewFeedsOf(kind) ?? []) read.add(feed);
       for (const feed of viewFeedsOf(kind, undefined, true) ?? []) read.add(feed);
+      for (const show of getKind(kind)?.shows ?? [])
+        for (const feed of viewFeedsOf(kind, { show }) ?? []) read.add(feed);
     }
     for (const feed of read) expect(FEED_IDS, feed).toContain(feed);
     for (const feed of FEED_IDS) expect(read, `${feed} is never read`).toContain(feed);

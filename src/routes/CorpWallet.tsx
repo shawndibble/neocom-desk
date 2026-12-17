@@ -56,6 +56,7 @@ import {
 } from '@/features/character/walletJournal';
 import { JournalTable, type PlayerOption } from '@/features/character/WalletJournalTable';
 import { CorpDenied } from '@/features/corp/CorpDenied';
+import { SpendingBySourcePanel } from '@/features/corp/SpendingBySourcePanel';
 import { walletDivisions, type WalletDivision } from '@/features/corp/divisions';
 import { useActiveCorporationIdState } from '@/features/corp/owner';
 import { useCorpRouteGate } from '@/features/corp/useCorpRouteGate';
@@ -557,6 +558,14 @@ function CorpWalletView({ canReadDivisions }: { canReadDivisions: boolean }) {
           divisionLabel={divisionLabel}
           refreshFailed={corpBalances.refreshCount > 0}
           onRetry={corpBalances.refresh}
+        />
+
+        <SpendingBySourcePanel
+          characterId={activeCharacterId}
+          corporationId={corporationId}
+          division={effectiveDivision}
+          divisionQualifier={divisionQualifier}
+          loading={corpPending || divisions.length === 0}
         />
 
         <CorpJournalPanel
