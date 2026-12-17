@@ -468,6 +468,7 @@ export function StockManagerTable({
         )}
         <span className="ml-auto flex items-center gap-2">
           <ColumnPickerMenu
+            rows={rows}
             size="sm"
             available={STOCK_COLUMN_IDS}
             visible={visible}
@@ -483,6 +484,7 @@ export function StockManagerTable({
       </div>
       <TableScroll>
         <DataTable
+          hideEmptyColumns
           columns={shownColumns}
           rows={rows}
           mobileSort

@@ -8,11 +8,13 @@ export function ProductionColumnPicker<Id extends string, Row>({
   store,
   ids,
   columns,
+  rows,
   size,
 }: {
   store: LocalSettingStore<readonly Id[]>;
   ids: readonly Id[];
   columns: readonly DataTableColumn<Row>[];
+  rows: readonly Row[];
   size?: ComponentProps<typeof ColumnPickerMenu>['size'];
 }) {
   const { t } = useTranslation();
@@ -30,6 +32,7 @@ export function ProductionColumnPicker<Id extends string, Row>({
       available={ids}
       visible={visible}
       columnsById={columnsById}
+      rows={rows}
       onToggle={toggle}
       onReset={reset}
       size={size}

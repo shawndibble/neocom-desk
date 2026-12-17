@@ -24,6 +24,7 @@ import {
   StatChip,
   StatChips,
   CachedNotice,
+  type DataTableGroupBy,
 } from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -32,6 +33,9 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import {
   LOYALTY_STORE_OFFERS_COLUMN_IDS,
+  LOYALTY_STORE_CURRENCY_DEFAULT_COLUMNS,
+  LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS,
+  loyaltyStoreCurrencyColumnsStore,
   loyaltyStoreOffersColumnsStore,
 } from '@/features/loyalty/loyaltyStoreColumns';
 import { loyaltyOfferCsvColumns } from '@/features/loyalty/loyaltyStoreCsv';
@@ -44,10 +48,17 @@ import { useLpBasis } from '@/features/loyalty/lpBasis';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 import { useLoyaltyStoreOffers } from '@/features/loyalty/useLoyaltyStoreOffers';
 import { useConcordRate } from '@/features/loyalty/useConcordRate';
-import { useLoyaltyOfferColumns } from '@/features/loyalty/useLoyaltyOfferColumns';
+import {
+  CURRENCY_COLUMN_ID,
+  useLoyaltyOfferColumns,
+} from '@/features/loyalty/useLoyaltyOfferColumns';
 import { LoyaltyOfferFilterBar } from '@/features/loyalty/LoyaltyOfferFilterBar';
 import { OfferDetail } from '@/features/loyalty/OfferDetail';
-import { resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
+import {
+  heldCurrencies,
+  isAffordable,
+  resolveLoyaltyRowItem,
+} from '@/features/loyalty/offerRowDisplay';
 import { LoyaltyStoreLanding } from '@/features/loyalty/LoyaltyStoreLanding';
 import { NearestStationLine } from '@/features/loyalty/NearestStationLine';
 import { LpStoreActions } from '@/features/loyalty/LpStoreChrome';
@@ -76,6 +87,7 @@ const FILTER_PARAMS = {
 };
 
 const OFFERS_SORT = { columnId: 'iskPerLp', direction: 'desc' } as const;
+const CURRENCY_OFFERS_SORT = { columnId: CURRENCY_COLUMN_ID, direction: 'desc' } as const;
 
 export function LoyaltyStore() {
   const { corporationId: corporationIdParam } = useParams<{ corporationId?: string }>();
@@ -129,9 +141,10 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     ownedStockSnapshot,
   } = useLoyaltyStoreOffers(corporationId);
 
+  const currencyStore = rows.some((row) => row.currency !== null);
   const offersColumnVisibility = useColumnVisibility(
-    loyaltyStoreOffersColumnsStore,
-    LOYALTY_STORE_OFFERS_COLUMN_IDS
+    currencyStore ? loyaltyStoreCurrencyColumnsStore : loyaltyStoreOffersColumnsStore,
+    currencyStore ? LOYALTY_STORE_CURRENCY_DEFAULT_COLUMNS : LOYALTY_STORE_OFFERS_DEFAULT_COLUMNS
   );
 
   const [filterParams, setFilterParams] = useUrlParams(FILTER_PARAMS);
@@ -153,7 +166,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     return rows.filter((row) => {
       if (row.offer.offer_id === arrivedOfferId && row.offer.offer_id === selectedOfferId)
         return true;
-      if (affordableOnly && row.profit.affordableLp === false) return false;
+      if (affordableOnly && !isAffordable(row)) return false;
       if (blueprintsOnly && !row.isBlueprint) return false;
       if (q && !row.itemName.toLowerCase().includes(q)) return false;
       return true;
@@ -173,10 +186,13 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     activeCharacterId,
   });
 
-  const affordableCount = useMemo(
-    () => rows.filter((row) => row.profit.affordableLp !== false).length,
-    [rows]
-  );
+  const heldCurrencyChips = useMemo(() => heldCurrencies(rows), [rows]);
+
+  const heldChips = heldCurrencyChips.map((held) => (
+    <StatChip key={held.typeId} label={held.name} value={formatNumber(held.owned)} />
+  ));
+
+  const affordableCount = useMemo(() => rows.filter(isAffordable).length, [rows]);
 
   const selectedRow = filteredRows.find((row) => row.offer.offer_id === selectedOfferId);
 
@@ -217,9 +233,28 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     [catalog]
   );
 
-  const offersSortProps = useUrlSort('sort', OFFERS_SORT, [
+  const lpOffers = !currencyStore || rows.some((row) => row.offer.lp_cost > 0);
+  const currencyGroups = useMemo<DataTableGroupBy<LoyaltyOfferRow> | undefined>(
+    () =>
+      currencyStore
+        ? {
+            key: (row) => (row.currency ? String(row.currency.item.typeId) : null),
+            renderHeader: (group) =>
+              t('loyaltyStore.paidInGroup', {
+                count: group.length,
+                item: group[0]?.currency?.item.name ?? '',
+              }),
+            defaultExpanded: () => true,
+            allWidths: true,
+            minSize: 1,
+          }
+        : undefined,
+    [t, currencyStore]
+  );
+  const offersSortProps = useUrlSort('sort', lpOffers ? OFFERS_SORT : CURRENCY_OFFERS_SORT, [
     'item',
     ...LOYALTY_STORE_OFFERS_COLUMN_IDS,
+    ...(currencyStore ? ['cost', CURRENCY_COLUMN_ID] : []),
   ]);
   const { columns, optionalColumns: optionalOfferColumns } = useLoyaltyOfferColumns({
     lpBasis,
@@ -228,10 +263,12 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     isColumnVisible: offersColumnVisibility.isVisible,
     playerLp,
     sortColumnId: offersSortProps.sort?.columnId,
+    currencyStore,
+    lpOffers,
   });
   const offersCsvColumns = useMemo(
-    () => loyaltyOfferCsvColumns(t, { concordRate: concord?.rate ?? null }),
-    [t, concord]
+    () => loyaltyOfferCsvColumns(t, { concordRate: concord?.rate ?? null, currencyStore }),
+    [t, concord, currencyStore]
   );
   const offersExport = useTableExport({
     surface: 'lp-offers',
@@ -290,7 +327,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
         )
       }
       padded={false}
-      className={isDesktop ? 'w-[28rem] shrink-0' : undefined}
+      className={isDesktop ? 'w-[28rem] shrink-0 overflow-x-auto' : undefined}
     >
       {offersError ? (
         <EmptyState
@@ -368,6 +405,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
             {...offersExport.tableProps}
             label={t('loyaltyStore.title')}
             columns={columns}
+            hideEmptyColumns
             rows={filteredRows}
             rowKey={offerRowKey}
             density="compact"
@@ -381,6 +419,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
             rowContextMenu={rowContextMenu}
             rowMoreActions
             selectedRowKey={selectedOfferId}
+            groupBy={currencyGroups}
           />
         </>
       )}
@@ -427,12 +466,14 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
                 value={playerLp === null ? '—' : formatNumber(playerLp)}
                 emphasis
               />
+              {!isPhone && heldChips}
             </StatChips>
             <LpStoreActions />
           </div>
         }
       >
         <div className="flex flex-col gap-3">
+          {isPhone && heldChips.length > 0 && <StatChips dense>{heldChips}</StatChips>}
           <NearestStationLine corporationId={corporationId} />
           <div className="max-sm:sticky max-sm:-top-3 max-sm:z-10 max-sm:-mx-3 max-sm:bg-panel max-sm:px-3 max-sm:py-1.5">
             <LoyaltyOfferFilterBar
@@ -453,6 +494,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
               affordableCount={affordableCount}
               columnVisibility={offersColumnVisibility}
               columnsById={optionalOfferColumns}
+              rows={filteredRows}
             />
           </div>
 

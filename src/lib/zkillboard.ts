@@ -524,6 +524,47 @@ export async function fetchKillmailHistory(
 export const fetchPilotKillmailHistory = (characterId: number) =>
   fetchKillmailHistory('characterID', characterId);
 
+export interface CorpLoss {
+  killmailId: number;
+  shipTypeId: number;
+  value: number | null;
+  time: number;
+}
+
+export type CorpLossesResult =
+  | { ok: true; losses: CorpLoss[]; reachesBack: boolean }
+  | { ok: false; reason: ZkillFailureReason };
+
+const CORP_LOSS_MAX_PAGES = 5;
+
+export async function fetchCorpLosses(
+  corporationId: number,
+  sinceMs: number,
+  knownIds: ReadonlySet<number>
+): Promise<CorpLossesResult> {
+  const losses: CorpLoss[] = [];
+  for (let page = 1; page <= CORP_LOSS_MAX_PAGES; page += 1) {
+    const result = await zkillJson(
+      `https://zkillboard.com/api/losses/corporationID/${corporationId}/page/${page}/`
+    );
+    if (!result.ok) return { ok: false, reason: result.reason };
+    if (!Array.isArray(result.body)) return { ok: false, reason: 'parse' };
+    let reached = result.body.length < PILOT_LIST_PAGE_SIZE;
+    for (const entry of parsePilotKillmails(result.body, 'loss')) {
+      const time = timeOf(entry);
+      const shipTypeId = entry.detail?.victimParty.shipTypeId ?? null;
+      if (!Number.isFinite(time) || shipTypeId === null) continue;
+      if (time < sinceMs || knownIds.has(entry.killmailId)) {
+        reached = true;
+        continue;
+      }
+      losses.push({ killmailId: entry.killmailId, shipTypeId, value: entry.value, time });
+    }
+    if (reached) return { ok: true, losses, reachesBack: true };
+  }
+  return { ok: true, losses, reachesBack: false };
+}
+
 const SPACE_BY_LABEL: Record<string, KillSpace> = {
   'loc:highsec': 'highsec',
   'loc:lowsec': 'lowsec',

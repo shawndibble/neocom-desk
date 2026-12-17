@@ -60,6 +60,7 @@ export interface WorldOptions {
   before?: (page: Page) => Promise<void>;
   warm?: boolean;
   scopes?: readonly string[];
+  visitor?: boolean;
 }
 
 export const DEFAULT_OVERVIEW: readonly SeededWidget[] = [
@@ -593,14 +594,15 @@ export async function openWorld(
 
   const overview = options.overview === undefined ? DEFAULT_OVERVIEW : options.overview;
   await seedWorldAndGoto(page, path, {
-    activeId: active.id,
+    activeId: options.visitor ? null : active.id,
+    pilots: options.visitor ? [] : undefined,
     scopes,
     settings: [
       ...(overview === false ? [] : [overviewLayoutSetting(overview)]),
       ...(options.settings ?? []),
     ],
   });
-  if (options.warm !== false) await warmRoster(page, path);
+  if (options.warm !== false && !options.visitor) await warmRoster(page, path);
 }
 
 export async function warmRoster(page: Page, path: string): Promise<void> {

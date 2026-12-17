@@ -378,7 +378,10 @@ for (const spec of OWN_ORDERS) {
   ownByStationType.set(key, [...(ownByStationType.get(key) ?? []), spec]);
 }
 
+export const UNTRADED_TYPES = new Set<number>();
+
 export function bookAt(stationId: number, typeId: number): BookOrder[] {
+  if (UNTRADED_TYPES.has(typeId)) return [];
   const place = STATION_PLACE[stationId];
   const systemId = place?.systemId ?? stationId;
   const own = ownByStationType.get(`${stationId}:${typeId}`) ?? [];

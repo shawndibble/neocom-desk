@@ -384,7 +384,8 @@ describe('TransactionsPanel — margin', () => {
     load(null);
     renderPanel();
     const row = await screen.findByRole('row', { name: /Damage Control II.*Sell/ });
-    expect(marginCell(row)).toHaveTextContent('No sales tax line found');
+    expect(screen.queryByRole('columnheader', { name: /Margin/ })).not.toBeInTheDocument();
+    expect(row).not.toHaveTextContent('132,634');
   });
 
   it('shows Margin % and Unit cost off the same working as the margin', async () => {
@@ -511,14 +512,40 @@ describe('TransactionsPanel — phone', () => {
 describe('TransactionsPanel — column picker', () => {
   it('opens without Margin, and ticking it in the Columns menu shows it', async () => {
     mockTransactions({
-      data: [transaction()],
+      data: [
+        transaction({
+          transaction_id: 1,
+          journal_ref_id: 11,
+          date: '2026-09-10T12:00:00Z',
+          is_buy: true,
+          quantity: 5,
+          unit_price: 400_000,
+        }),
+        transaction({ transaction_id: 2, journal_ref_id: 12, date: '2026-09-20T12:00:00Z' }),
+      ],
+      fetchedAt: new Date(),
+      fromCache: false,
+      truncated: false,
+    });
+    mockedLoadJournal.mockResolvedValue({
+      data: [
+        {
+          id: 902,
+          date: '2026-09-20T12:00:00Z',
+          ref_type: 'transaction_tax',
+          description: '',
+          amount: -49_766.4,
+          context_id: 2,
+          context_id_type: 'market_transaction_id',
+        },
+      ],
       fetchedAt: new Date(),
       fromCache: false,
       truncated: false,
     });
     renderPanel();
 
-    await screen.findByRole('link', { name: 'Damage Control II' });
+    await screen.findAllByRole('link', { name: 'Damage Control II' });
     expect(screen.queryByRole('columnheader', { name: /Margin/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Columns' }));

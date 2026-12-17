@@ -196,6 +196,7 @@ export function LoyaltyStoreLanding({ active = true }: { active?: boolean }) {
         available={LP_LANDING_STORE_COLUMN_IDS}
         visible={storeVisibility.visible}
         columnsById={storeColumns.optional}
+        rows={shownStores}
         onToggle={storeVisibility.toggle}
         buttonLabel={t('common.columnsButton')}
         menuTitle={t('common.columnsMenuTitle')}
@@ -207,6 +208,7 @@ export function LoyaltyStoreLanding({ active = true }: { active?: boolean }) {
         available={LP_LANDING_OFFER_COLUMN_IDS}
         visible={offerVisibility.visible}
         columnsById={offerColumns.optional}
+        rows={shownOffers}
         onToggle={offerVisibility.toggle}
         buttonLabel={t('common.columnsButton')}
         menuTitle={t('common.columnsMenuTitle')}
@@ -251,6 +253,7 @@ export function LoyaltyStoreLanding({ active = true }: { active?: boolean }) {
     body = (
       <DataTable
         label={t('loyaltyStore.landing.tableStores')}
+        hideEmptyColumns
         columns={[
           ...storeColumns.fixed,
           ...LP_LANDING_STORE_COLUMN_IDS.filter((id) => storeVisibility.visible.includes(id)).map(
@@ -272,6 +275,7 @@ export function LoyaltyStoreLanding({ active = true }: { active?: boolean }) {
     body = (
       <DataTable
         label={t('loyaltyStore.landing.tableOffers')}
+        hideEmptyColumns
         columns={[
           offerColumns.fixed[0],
           ...LP_LANDING_OFFER_COLUMN_IDS.filter((id) => offerVisibility.visible.includes(id)).map(

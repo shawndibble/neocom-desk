@@ -884,16 +884,19 @@ describe('ContractSearchPanel — Courier mode', () => {
 
   it('has no rate per cubic metre for a haul that states no cargo', async () => {
     loadPublicCourierContracts.mockResolvedValue(
-      cachedCourierSnapshot([courierRow({ contractId: 700, volume: 0 })])
+      cachedCourierSnapshot([
+        courierRow({ contractId: 700, volume: 0 }),
+        courierRow({ contractId: 701, volume: 60_000 }),
+      ])
     );
     await showCourier();
 
     const rows = await waitFor(async () => {
       const found = await bodyRows();
-      expect(found).toHaveLength(1);
+      expect(found).toHaveLength(2);
       return found;
     });
-    const cells = within(rows[0])
+    const cells = within(rows.find((r) => r.getAttribute('data-row-key') === '700') as HTMLElement)
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
     expect(cells[ISK_PER_VOLUME_CELL]).toBe('—');

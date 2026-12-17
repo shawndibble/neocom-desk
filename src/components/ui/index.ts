@@ -26,6 +26,7 @@ export { useTabPanelProps, useTabsId } from './tabPanel';
 export type { TabItem } from './Tabs';
 export { LiveNote, LiveStatus } from './LiveStatus';
 export { EveSsoButton } from './EveSsoButton';
+export { SignInCard } from './SignInCard';
 export { Spinner } from './Spinner';
 export type { SpinnerSize } from './Spinner';
 export { Tooltip, InfoTooltip, TooltipProvider } from './Tooltip';

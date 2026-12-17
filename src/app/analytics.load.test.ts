@@ -126,6 +126,12 @@ describe('analytics privacy', () => {
     expect(sent?.properties.$geoip_disable).toBe(true);
   });
 
+  it('lets the landing source through the scrub', async () => {
+    await init();
+    const sent = beforeSend()(result({ landing_source: 'youtube' }));
+    expect(sent?.properties.landing_source).toBe('youtube');
+  });
+
   it('strips the previous page path and the document title', async () => {
     await init();
     const sent = beforeSend()(
@@ -173,10 +179,35 @@ describe('analytics privacy', () => {
       expect.objectContaining({
         page: '/ships',
         characters: '0',
+        visitor: true,
         display_mode: 'standalone',
         app_version: expect.any(String),
       })
     );
+  });
+
+  it('drops the visitor flag once a Character exists', async () => {
+    const { db } = await import('@/db');
+    await db.characters.put({ characterId: 1, name: 'P', ownerHash: 'h', addedAt: 0 });
+    const { trackPageView } = await import('./analytics');
+    await trackPageView('/ships');
+    const view = posthog.capture.mock.calls.find(([name]) => name === '$pageview');
+    expect(view?.[1]).not.toHaveProperty('visitor');
+    await db.characters.clear();
+  });
+
+  it('tags only the first pageview with the allowlisted landing source', async () => {
+    const { captureLandingSource } = await import('./landingSource');
+    captureLandingSource(
+      { pathname: '/ships', search: '?src=youtube', hash: '' },
+      { state: null, replaceState: vi.fn() }
+    );
+    const { trackPageView } = await import('./analytics');
+    await trackPageView('/ships');
+    await trackPageView('/market/browser');
+    const views = posthog.capture.mock.calls.filter(([name]) => name === '$pageview');
+    expect(views[0][1]).toEqual(expect.objectContaining({ landing_source: 'youtube' }));
+    expect(views[1][1]).not.toHaveProperty('landing_source');
   });
 
   it('reports how long the page just left was open, on the page it names', async () => {

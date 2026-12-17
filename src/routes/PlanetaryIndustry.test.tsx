@@ -1510,3 +1510,34 @@ describe('PlanetaryIndustry', () => {
     expect((await within(panel).findAllByText('Some Product')).length).toBeGreaterThan(0);
   });
 });
+
+describe('PlanetaryIndustry in Visitor mode', () => {
+  async function signOut() {
+    await db.characters.clear();
+    await db.tokens.clear();
+    await db.settings.delete(ACTIVE_CHARACTER_KEY);
+    useActiveCharacter.setState({ activeCharacterId: null, hydrated: false });
+  }
+
+  it('plans with no Character and makes no authed ESI request', async () => {
+    await signOut();
+    const authed: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (/esi\.evetech\.net\/characters\//.test(request.url)) authed.push(request.url);
+    });
+    window.history.pushState({}, '', '/planetary-industry/plan');
+    await renderIndustryRoutes();
+
+    expect(await screen.findByRole('heading', { name: 'What do you want to do?' })).toBeVisible();
+    server.events.removeAllListeners();
+    expect(authed).toEqual([]);
+  });
+
+  it('shows the log-in card in place of the colonies', async () => {
+    await signOut();
+    window.history.pushState({}, '', '/planetary-industry/colonies');
+    await renderIndustryRoutes();
+
+    expect(await screen.findByText(/Log in to see your colonies/)).toBeInTheDocument();
+  });
+});

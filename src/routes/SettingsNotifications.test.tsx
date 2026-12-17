@@ -239,7 +239,9 @@ describe('Settings — Notifications (issue #170)', () => {
       renderSettingsPage();
       await notificationsPanel();
 
-      expect(await screen.findByText(/notifications are off for this app/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/notifications are off for this app/i, { selector: 'p' })
+      ).toBeInTheDocument();
       expect(screen.queryByText(/site settings/i)).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /open notification settings/i }));
@@ -266,7 +268,9 @@ describe('Settings — Notifications (issue #170)', () => {
       stubNotification('denied');
       renderSettingsPage();
       await notificationsPanel();
-      expect(await screen.findByText(/notifications are off for this app/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/notifications are off for this app/i, { selector: 'p' })
+      ).toBeInTheDocument();
 
       stubNotification('granted');
       act(() => {
@@ -328,13 +332,13 @@ describe('Settings — Notifications (issue #170)', () => {
     renderSettingsPage();
     await notificationsPanel();
 
-    expect(await screen.findByText(/couldn't reach the server/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/couldn't reach the server/i)).length).toBeGreaterThan(0);
     expect(screen.getByRole('checkbox', { name: 'Device pop-ups' })).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(enableWebPush).toHaveBeenCalledTimes(1);
     await waitFor(() =>
-      expect(screen.queryByText(/couldn't reach the server/i)).not.toBeInTheDocument()
+      expect(screen.queryAllByText(/couldn't reach the server/i)).toHaveLength(0)
     );
   });
 

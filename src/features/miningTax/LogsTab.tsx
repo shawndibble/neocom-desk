@@ -673,6 +673,7 @@ export function LogsTab({ tabBar, tabsId }: LogsTabProps) {
                   actions={
                     <>
                       <ColumnPickerMenu
+                        rows={visibleRows}
                         size="sm"
                         available={availableColumnIds}
                         visible={activeColumnIds}
@@ -692,6 +693,7 @@ export function LogsTab({ tabBar, tabsId }: LogsTabProps) {
                 >
                   <TableScroll>
                     <DataTable
+                      hideEmptyColumns
                       {...overviewExport.tableProps}
                       columns={columns}
                       rows={visibleRows}

@@ -1,4 +1,5 @@
 import type { KillmailEntry, KillmailNames } from './killmailFeed';
+import type { SpendingRowWithPrevious } from '@/engine/corp/spendingBySource';
 import type { CorpLoginHistory } from '@/engine/corp/loginHistory';
 import type {
   Contract,
@@ -46,6 +47,10 @@ export interface CorpWalletFeed extends CorpFeedBase {
   divisions: WalletDivision[];
   journalDivision: number;
   journal: CorpJournalLine[] | null;
+}
+
+export interface CorpSpendingFeed extends CorpFeedBase {
+  rows: SpendingRowWithPrevious[] | null;
 }
 
 export interface CorpJobsFeed extends CorpFeedBase {
@@ -246,6 +251,11 @@ export async function loadCorpDeadlinesAllFeed(): Promise<CorpDeadlinesAllFeed> 
 export async function loadCorpWalletFeed(characterId: number): Promise<CorpWalletFeed> {
   const { loadCorpWallet } = await import('./corpFeedLoaders');
   return loadCorpWallet(characterId);
+}
+
+export async function loadCorpSpendingFeed(characterId: number): Promise<CorpSpendingFeed> {
+  const { loadCorpSpendingRows } = await import('./corpSpendingFeed');
+  return loadCorpSpendingRows(characterId);
 }
 
 export async function loadCorpJobsFeed(characterId: number): Promise<CorpJobsFeed> {

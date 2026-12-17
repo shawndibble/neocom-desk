@@ -1,3 +1,4 @@
+import './app/landingSourceBoot';
 import './instrument';
 import './app/bootShellPreload';
 

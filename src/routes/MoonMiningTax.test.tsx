@@ -87,3 +87,24 @@ describe('MoonMiningTax tabs', () => {
     expect(screen.getByRole('tab', { name: 'Tax' })).toBeInTheDocument();
   });
 });
+
+describe('MoonMiningTax on the Survey tab with no active Character', () => {
+  beforeEach(() => {
+    resetRouteSnapshots();
+    useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
+  });
+
+  it('stays on the Survey tab with no Character instead of redirecting to Characters', async () => {
+    vi.mocked(loadMiningTabPresence).mockResolvedValue({ hasLogs: false, hasTaxRecords: false });
+    renderAt('/mining/survey');
+    expect(await screen.findByRole('tab', { name: 'Survey' })).toBeInTheDocument();
+    expect(where()).toHaveTextContent('/mining/survey');
+  });
+
+  it('opens the Survey tab before the active Character has hydrated', async () => {
+    useActiveCharacter.setState({ activeCharacterId: null, hydrated: false });
+    vi.mocked(loadMiningTabPresence).mockResolvedValue({ hasLogs: false, hasTaxRecords: false });
+    renderAt('/mining/survey');
+    expect(await screen.findByRole('tab', { name: 'Survey' })).toBeInTheDocument();
+  });
+});

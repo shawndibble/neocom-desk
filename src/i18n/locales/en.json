@@ -39,7 +39,11 @@
     "green": "Green",
     "teal": "Teal"
   },
+  "visitor": {
+    "pageNeedsLogin": "Log in to see your own data on this page."
+  },
   "nav": {
+    "visitorLocked": "Log in to use this page",
     "skipToContent": "Skip to content",
     "characters": "Characters",
     "overview": "Overview",
@@ -144,7 +148,7 @@
       "loadFailedHint": "Check your connection, then try again.",
       "loadFailedOffline": "The ship tree isn't downloaded on this device yet. Connect once, then try again.",
       "masteriesUnavailable": "Mastery badges need data that isn't downloaded on this device yet.",
-      "noCharacter": "No character selected — every hull shows as untrained. Log in to see which you can fly.",
+      "noCharacter": "Log in to see which of these ships you can fly.",
       "credit": "Ship tree icons, emblems and hull silhouettes are EVE Online artwork © CCP hf., copied from the EVE University wiki and the game. EVE Online and the EVE logo are trademarks of CCP hf.",
       "view": {
         "label": "Ship tree view",
@@ -837,6 +841,7 @@
       "tabInGame": "In-game",
       "searchFittings": "Search fittings",
       "searchFittingsPlaceholder": "Search by name or hull…",
+      "visitorSaved": "Log in to see your saved and in-game fittings. Fits you paste here stay on this device and are kept when you log in.",
       "importButton": "Import",
       "importAction": "Import",
       "listLabel": "Your fittings",
@@ -857,7 +862,7 @@
       "activeLag": "Lags the game by up to an hour.",
       "activeLagLabel": "About the active fit",
       "emptyTitle": "No fittings yet",
-      "emptyHint": "A fitting is the set of modules on a ship. Start from the ship you fly, search for a hull above, or see which ships you can fly in the <shipTree>Ship Tree</shipTree>.",
+      "emptyHint": "A fitting is the set of modules on a ship. Start from the ship you fly, search for a hull above, or browse the <shipTree>Ship Tree</shipTree>.",
       "fitFlown": "Fit your {{ship}}",
       "importHint": "Paste an EFT block (the fit text EVE and other fitting tools copy) or a link, or pick a fittings file. You can also press Ctrl+V anywhere in the app to paste an EFT block.",
       "importHint_touch": "Paste an EFT block (the fit text EVE and other fitting tools copy) or a link, or pick a fittings file.",
@@ -1409,8 +1414,9 @@
       "budgetChange": "{{resource}} {{beforeUsed}} / {{beforeTotal}} → {{afterUsed}} / {{afterTotal}} {{unit}}",
       "addAllLabel": "Add to plan: every skill this fit needs"
     },
+    "visitorTrain": "Log in to check if you can fly it and see which skills to train.",
     "whatToTrain": {
-      "noCharacter": "Log in a Character to see which skill to train next for this fit.",
+      "noCharacter": "Log in to check if you can fly it, see what to train and how long it takes.",
       "planOn": "Choose Own skills to rank what to train.",
       "overridesOn": "Clear the skill overrides to rank skills. Each +1 level is counted from the Character's real skills.",
       "loading": "Working out each skill's next level…",
@@ -2434,6 +2440,7 @@
       "quantityConfirm": "Set quantity",
       "quantityInvalid": "Enter a whole number, 0 or more.",
       "fitFirstFree": "Fit to first free slot",
+      "replaceModule": "Replace module",
       "addToBay": "Add to drone bay",
       "addCargo": "Add cargo",
       "cargoHold": "{{used}} / {{total}} m³",
@@ -3557,6 +3564,11 @@
     "differingOnlyEmptyHint": "No differences. These characters have the same skills at the same levels."
   },
   "industry": {
+    "visitorAssumptions": "Using public prices and new-pilot defaults: base standings, no skills, no owned blueprints. Log in to use yours.",
+    "visitorOwnedRanking": "Log in to rank builds by the blueprints and skills you own.",
+    "visitorJobs": "Log in to see your running jobs and free job slots.",
+    "visitorLogs": "Log in to keep a production log and Records of what you built and sold.",
+    "visitorOwnedStock": "Log in to count the materials you already own.",
     "compareNeedsTwo": "Check at least two plans to compare",
     "logProductionNeedsProduct": "This plan has no product to log",
     "copyShoppingListNothing": "Nothing to copy yet",
@@ -5100,6 +5112,7 @@
   },
   "login": {
     "button": "Log in with EVE Online",
+    "lookAround": "Look around first",
     "permissionsBar": "Every permission, by area, with the reason it is needed.",
     "permissionsOpen": "Open the full list",
     "permissionsClose": "Hide the full list",
@@ -6877,6 +6890,10 @@
           "sources": {
             "title": "Income by source",
             "empty": "No income in this window."
+          },
+          "spending": {
+            "title": "Spending by source",
+            "empty": "No spending in the last 30 days."
           }
         },
         "col": {
@@ -6962,6 +6979,22 @@
           "office_rental_fee": "Office rental"
         }
       },
+      "corpSpending": {
+        "col": {
+          "source": "Source",
+          "amount": "Amount",
+          "share": "Share",
+          "change": "vs previous"
+        },
+        "unit": "ISK out, 30 days",
+        "top": "{{name}} takes {{share}}%",
+        "unavailable": "The master wallet journal or transactions couldn't load, so spending is unknown.",
+        "chartNote": "Share of spending by source",
+        "other": "Other sources",
+        "centreNote": "30 days",
+        "summary_one": "{{isk}} ISK spent over {{days}} days on {{count}} source.",
+        "summary_other": "{{isk}} ISK spent over {{days}} days on {{count}} sources."
+      },
       "corpOrders": {
         "title": "Corp market orders",
         "description": "Open buy and sell orders, and the ISK held in escrow",
@@ -7025,6 +7058,7 @@
           "removed": "Removed",
           "changedBy": "Changed by"
         },
+        "atRisk": "{{count}} at risk.",
         "summary_one": "{{count}} Director. Members with a sensitive role: {{holders}}.",
         "summary_other": "{{count}} Directors. Members with a sensitive role: {{holders}}."
       },
@@ -7315,6 +7349,10 @@
         "corpIncome": {
           "title": "Income by source",
           "desc": "Where the master wallet’s money comes from: bounties, taxes, market and more"
+        },
+        "corpSpending": {
+          "title": "Spending by source",
+          "desc": "Where the master wallet’s money goes: fuel, materials, ships, job fees and SRP"
         }
       },
       "noMatchHint": "Try another word, or clear the search to see every widget.",
@@ -8566,6 +8604,7 @@
     "columnsButton": "Columns",
     "columnsMenuTitle": "Columns",
     "resetColumns": "Reset to default",
+    "columnNoData": "No data",
     "resetFilters": "Reset filters",
     "close": "Close",
     "back": "Back",
@@ -8978,6 +9017,7 @@
     "journalBreakdownViewLabel": "Group by",
     "journalBreakdownByType": "By type",
     "journalBreakdownByParty": "By party",
+    "journalBreakdownBySource": "By source",
     "journalMarketTrades": "Market trades",
     "journalBreakdownShare": "{{type}} share",
     "journalPanelSubtitle": "{{scope}} · {{range}} · follows the Journal's filters",
@@ -10413,6 +10453,8 @@
         "raw": "Raw",
         "edited": "Edited by hand",
         "copy": "Copy pricing as text",
+        "toBuyAtLeast_one": "To buy at least {{blocks}} block · {{volume}} m³",
+        "toBuyAtLeast_other": "To buy at least {{blocks}} blocks · {{volume}} m³",
         "copied": "Copied",
         "copyFailed": "Couldn't copy to the clipboard.",
         "caveat": "Prices are looked up again for the day mined, using your current hub and ore form settings. The bill itself doesn't change.",
@@ -11660,6 +11702,7 @@
     "implantBonus": "+{{value}} {{attribute}}"
   },
   "pi": {
+    "visitorColonies": "Log in to see your colonies, extractors and timers.",
     "title": "Planetary Industry",
     "refresh": "Refresh",
     "emptyTitle": "No planetary colonies loaded",
@@ -12143,6 +12186,7 @@
       "whatIfChip_unlocks": "+ {{type}} · unlocks {{count}}",
       "whatIfChip_nothing": "+ {{type}} · nothing new",
       "guideColonies": "Your colonies' planet types are already on. Tap one to switch it off. Tap a + planet to see what it unlocks.",
+      "guideVisitor": "Showing every planet type. Log in to limit them to what your colonies can reach. Tap one you can't reach to hide it.",
       "guideNone": "You have no colonies yet, so every type is in play. Tap one you can't reach to hide it.",
       "guideUnknown": "Your colonies could not be read, so every type is in play. Tap one you can't reach to hide it.",
       "guideRanked": "Ranked by ISK/day per planet at {{source}}, after customs. New to PI?",
@@ -13043,6 +13087,7 @@
     "current": "Current"
   },
   "contracts": {
+    "visitorHistory": "Log in to see your own contracts and their history.",
     "title": "Contracts",
     "tabsLabel": "Contracts sections",
     "historyTab": "My contracts",
@@ -13287,6 +13332,7 @@
     "buybackDiffers": "Price differs from quote · {{quoted}} ISK quoted"
   },
   "bpcContracts": {
+    "visitorOwned": "Log in to also see blueprints you own, loyalty-point offers and community offers.",
     "title": "BPC Sourcing",
     "refresh": "Refresh BPC Sourcing",
     "searchPlaceholder": "Search blueprint name…",
@@ -14376,8 +14422,10 @@
     "sellsNone": "None",
     "colProfit": "Profit",
     "colCost": "Cost",
+    "colCostHint": "How many of the item in the group heading each offer costs.",
     "lowVolumeTag": "Low volume",
     "needMoreLp": "Needs {{amount}} more LP",
+    "colStillNeeded": "Still needed",
     "perDayAffix": "/day",
     "profitAffix": " profit",
     "iskPerLpUnit": "ISK/LP",
@@ -14475,7 +14523,8 @@
       "jumps_other": "{{count}} jumps",
       "loading": "Nearest station: …",
       "noOrigin": "Set your location to see the nearest station",
-      "noStation": "No station of this corporation is reachable from your system"
+      "noStation": "No station of this corporation is reachable from your system",
+      "hostedAt": "This store is a tab in the LP Store at {{hosts}} stations."
     },
     "sellPriceAt": "Sell order price ({{hub}})",
     "buyPriceAt": "Sell now price ({{hub}})",
@@ -14502,7 +14551,17 @@
     "unsoldUnits": "{{count}} units no buy order will take",
     "viewInMarket": "View in Market",
     "planInIndustry": "Plan in Industry",
-    "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings."
+    "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings.",
+    "colWorthPerItem": "Worth / item",
+    "colWorthPerItemHint": "This store charges items that have no market price. Each offer's value is what it sells for, less its ISK and any priced items, divided by how many of the charged item it costs.",
+    "worthPer": "Worth per {{item}}",
+    "worthPerUnpriced": "Nothing prices what this offer gives you.",
+    "worthPerSum_one": "{{count}} {{item}} for {{total}}",
+    "worthPerSum_other": "{{count}} × {{item}} for {{total}}",
+    "csvCurrency": "Paid in",
+    "currencyNote": "{{item}} isn't sold on the market, so this offer is valued per {{item}} rather than as profit.",
+    "paidInGroup_one": "Paid in {{item}} · {{count}} offer",
+    "paidInGroup_other": "Paid in {{item}} · {{count}} offers"
   },
   "orders": {
     "emptyTitle": "No open orders loaded yet",
@@ -14963,6 +15022,12 @@
     "installAndroidFirefoxCta": "Install Neocom Desk: open Firefox's menu (⋮), then choose Add app to Home screen."
   },
   "market": {
+    "visitor": {
+      "orders": "Log in to see your open orders.",
+      "history": "Log in to see your wallet transactions.",
+      "stock": "Log in to track stock targets against your assets.",
+      "hauling": "Using the fees and order slots of a new pilot. Log in to use yours."
+    },
     "mutamarket": {
       "priceFrom": "Price from MutaMarket",
       "estimateNote": "MutaMarket's model estimate for this exact roll, not a sale price."
@@ -17918,7 +17983,7 @@
       "corpFilterLabel": "Corporation",
       "corpFilterAll": "All corporations",
       "problemsOnly": "Problems only",
-      "problemsOnlyHint": "Structures with a timer running, low fuel or a service offline",
+      "problemsOnlyHint": "Structures with a timer running, low fuel, a service offline or a service nobody uses",
       "noFilterMatches": "No structure matches these filters",
       "noFilterMatchesHint": "Clear the search or a filter to see more.",
       "empty": "No structures",
@@ -17940,7 +18005,8 @@
         "services": "Services",
         "unanchoring": "Unanchoring",
         "blocks": "Fuel blocks",
-        "needed": "Needed"
+        "needed": "Needed",
+        "inHangar": "In hangar"
       },
       "fuelPlan": {
         "until": "Fuel until",
@@ -17956,6 +18022,14 @@
         "unknown_one": "{{count}} structure unknown",
         "unknown_other": "Fuel need unknown for {{count}}",
         "copy": "Copy list",
+        "copyToBuy": "Copy what to buy",
+        "inHangars_one": "In corp hangars {{blocks}} block",
+        "inHangars_other": "In corp hangars {{blocks}} blocks",
+        "inHangarsLabel": "In corp hangars",
+        "inHangarHint": "Fuel blocks held in this structure's corp hangars and deliveries.",
+        "againstTarget": "{{owned}} of {{target}} target",
+        "toBuy_one": "To buy {{blocks}} block · {{volume}} m³",
+        "toBuy_other": "To buy {{blocks}} blocks · {{volume}} m³",
         "copied": "Copied",
         "copyFailed": "Copy failed",
         "copyLine_one": "{{structure}} ({{system}}): {{blocks}} fuel block",
@@ -17970,6 +18044,8 @@
       },
       "servicesOnline_one": "{{count}} online",
       "servicesOnline_other": "{{count}} online",
+      "servicesUnused_one": "{{count}} unused",
+      "servicesUnused_other": "{{count}} unused",
       "offlineCount_one": "{{count}} offline",
       "offlineCount_other": "{{count}} offline",
       "servicesNone": "None",
@@ -17980,6 +18056,12 @@
         "moonExtraction": "Moon extraction",
         "chunkArrives": "Chunk arrives",
         "naturalDecay": "Natural decay",
+        "serviceFuel_one": "{{count}} block a day",
+        "serviceFuel_other": "{{count}} blocks a day",
+        "serviceMonthly": "{{isk}} ISK a month",
+        "serviceUnused": "No jobs in 30 days",
+        "serviceJobs_one": "{{count}} job in 30 days",
+        "serviceJobs_other": "{{count}} jobs in 30 days",
         "serviceState": {
           "online": "Online",
           "offline": "Offline",
@@ -17989,6 +18071,7 @@
       "stackAffix": {
         "blocks": " blocks",
         "needed": " needed",
+        "inHangar": " in hangar",
         "timer": "Timer "
       }
     },
@@ -18138,8 +18221,12 @@
       "tab": "Roles",
       "refresh": "Refresh roles",
       "holdersHeading": "Sensitive roles",
-      "holdersSummary_one": "{{directors}} Director. Members with a sensitive role: {{holders}}.",
-      "holdersSummary_other": "{{directors}} Directors. Members with a sensitive role: {{holders}}.",
+      "riskDark": "Dark {{days}}d",
+      "riskMainLeft": "Main left the corp",
+      "riskMainLeftTip": "{{main}} is this Player's main and is no longer in the corp.",
+      "atRisk": "{{count}} at risk",
+      "holdersSummary_one": "{{directors}} Director · {{holders}} with a sensitive role",
+      "holdersSummary_other": "{{directors}} Directors · {{holders}} with a sensitive role",
       "holdersEmpty": "No member holds a sensitive role",
       "holdersEmptyHint": "We check Director, Accountant, Junior Accountant, Personnel Manager, Station Manager, Trader, Security Officer and the hangar and container take roles.",
       "tableLabel": "Members with sensitive roles",
@@ -18151,7 +18238,10 @@
       "columnChange": "Change",
       "columnIssuer": "Changed by",
       "historyHeading": "Role changes",
-      "historyHint": "Sensitive roles granted or removed in the last {{days}} days. EVE keeps about a month of history.",
+      "historyHint": "Last {{days}} days",
+      "grantedChip": "+ {{role}}",
+      "removedChip": "− {{role}}",
+      "byIssuer": "by",
       "historyLabel": "Role changes",
       "historyEmpty": "No sensitive role changes in {{days}} days",
       "historyUnavailable": "Role history could not be read",
@@ -18167,10 +18257,39 @@
       "title": "Corp Wallet",
       "divisionsTitle": "Divisions",
       "divisionsTotal": "Corp total",
+      "allDivisions": "All divisions",
+      "allDivisionsHint": "Spending by source adds up every division. The journal shows the Master Wallet.",
       "unusedDivisions_one": "{{count}} unused division",
       "unusedDivisions_other": "{{count}} unused divisions",
       "divisionsShow": "Show all divisions",
       "divisionsHide": "Hide divisions",
+      "spending": {
+        "title": "Spending by source",
+        "window": "Last {{count}} days, {{scope}}. The journal range doesn't change it.",
+        "shareOf": "{{source}} share of spending",
+        "empty": "No spending in the last {{count}} days.",
+        "failed": "Spending couldn't load.",
+        "col": {
+          "source": "Source",
+          "amount": "Amount",
+          "change": "vs previous"
+        },
+        "noChange": "—",
+        "kind": {
+          "fuel": "Fuel blocks",
+          "materials": "Minerals and materials",
+          "planetary": "Planetary materials",
+          "ships": "Ships",
+          "modules": "Modules and ammo",
+          "other_market": "Other purchases",
+          "job_fees": "Industry job fees",
+          "srp": "SRP payouts",
+          "donations": "Donations out",
+          "contracts": "Contracts",
+          "fees": "Broker's fees and sales tax",
+          "rent": "Office rent"
+        }
+      },
       "noAccessTitle": "Corp wallet needs Accountant",
       "noAccessHint": "EVE shows the corporation wallet only to a Director, Accountant or Junior Accountant. Granting access here won't change that.",
       "roleLine": "The corporation wallet needs Director, Accountant or Junior Accountant."
@@ -18937,6 +19056,7 @@
     "gameHint": "From the game. Pick another system if this is out of date.",
     "pickedHint": "Set by you. It resets when the game reports that you moved.",
     "noGameHint": "The game did not report where you are. Pick your system.",
+    "visitorHint": "Your starting system. Log in to use your pilot's location instead.",
     "searchPlaceholder": "Search solar systems…",
     "useGameLocation": "Use game location",
     "noOrigin": "Set your current system to filter by distance.",
@@ -19421,6 +19541,7 @@
         "unknown": "Gate kills are unknown: a lookup failed.",
         "source": "From zKillboard. A gate with no kills can still have someone waiting on it."
       },
+      "visitorSignIn": "Log in to follow your Characters on the map.",
       "follow": {
         "label": "Follow",
         "off": "Off",
@@ -19441,6 +19562,13 @@
         "moreGates_other": ", and {{count}} more gates",
         "noKills": "{{system}}: no gate kills, last {{minutes}} min",
         "killsUnknown": "{{system}}: gate kills unknown"
+      },
+      "area": {
+        "markHere": "Mark area",
+        "legend": "Marked area: {{radius}} around {{system}}",
+        "radiusValue_one": "{{count}} jump",
+        "radiusValue_other": "{{count}} jumps",
+        "off": "Off"
       }
     },
     "pilot": {
@@ -20363,6 +20491,7 @@
       "sending": "Setting waypoints…",
       "character": "Character to set waypoints for",
       "needCharacter": "Log in a character to set waypoints in its EVE client.",
+      "visitorSignIn": "Log in to set this route as waypoints in your EVE client.",
       "grantTitle": "{{character}} hasn't granted Autopilot waypoints",
       "grantHint": "Neocom Desk needs this permission to set waypoints in your EVE client.",
       "grantAction": "Grant permission",
@@ -23745,6 +23874,29 @@
       "windowLabel": "Claim window",
       "windowNote": "Days after the loss that a pilot can still file.",
       "windowUnit": "days",
+      "costPreview": {
+        "title": "Cost preview",
+        "hint": "What the corp's recent losses from zKillboard would cost under each policy. Follows the settings as you edit them. Pods, shuttles and rookie ships are left out.",
+        "windowLabel": "Losses from the last",
+        "d30": "30 days",
+        "d90": "90 days",
+        "loading": "Reading corp losses from zKillboard",
+        "failed": "Couldn't read corp losses from zKillboard",
+        "empty": "No ship losses in this window.",
+        "partial": "zKillboard has more losses than were read. Totals cover only the newest ones.",
+        "noKillmailPct": "Set a Killmail percent to price the other two policies.",
+        "scenario": "Policy",
+        "total": "{{days}} days",
+        "perMonth": "Per month",
+        "covered": "Covered",
+        "current": "Current settings",
+        "everyShip": "Every ship at the Killmail percent",
+        "doctrineOnly": "Doctrine hulls only (by hull, fits not checked)",
+        "saving": "Your current rules cost {{isk}} ISK a month less than covering every ship.",
+        "officerNote": "{{count}} more losses wait on an officer's decision and are not in the total.",
+        "ofTotal": "{{covered}}/{{total}}",
+        "fleetNote": "Fleet or FC required can't be previewed: killmails don't say which fleet a pilot was in."
+      },
       "windowInvalid": "Enter 1 to 365 days.",
       "fleetLabel": "Fleet or FC",
       "fleetValue": "Required on every claim",
@@ -25952,6 +26104,15 @@
         "hint": "One list for your corp. Vetting and fleet public checks both read it.",
         "placeholder": "Pilot, corp or alliance"
       }
+    },
+    "ping": {
+      "starts": "Starts {{local}} ({{relative}}) · {{eve}} EVE",
+      "formUp": "Form up: {{place}}",
+      "doctrine": "Doctrine: {{ships}}",
+      "ship": "{{ship}} ({{role}})",
+      "link": "Sign up: {{link}}",
+      "copy": "Copy Discord ping",
+      "copied": "Discord ping copied"
     }
   }
 }

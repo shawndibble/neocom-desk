@@ -405,23 +405,28 @@ describe('BpcSourcingPanel', () => {
 
   it('marks a multi-type row’s price as the whole contract’s ask, and its ISK/run as unknowable (issue #1076)', async () => {
     loadPublicBpcContracts.mockResolvedValue(
-      cachedSnapshot([row({ contractId: 1, typeId: 638, regionId: 10000002, isMultiType: true })])
+      cachedSnapshot([
+        row({ contractId: 1, typeId: 638, regionId: 10000002, isMultiType: true }),
+        row({ contractId: 2, typeId: 638, regionId: 10000002 }),
+      ])
     );
     const user = userEvent.setup({ delay: null });
     renderIndustry();
 
     const table = await screen.findByRole('table', { name: 'BPC Sourcing' });
-    await within(table).findByText('Rifter Blueprint');
+    await within(table).findAllByText('Rifter Blueprint');
+    const multiRow = within(table)
+      .getAllByRole('row')
+      .find((r) => within(r).queryByText('Whole contract')) as HTMLElement;
     expect(
-      within(table).getByText('5,000,000.00 ISK', { selector: '.sr-only' })
+      within(multiRow).getByText('5,000,000.00 ISK', { selector: '.sr-only' })
     ).toBeInTheDocument();
-    expect(within(table).getByText('Whole contract')).toBeInTheDocument();
 
     await user.click(await screen.findByRole('button', { name: 'Columns' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'ISK/run' }));
     await user.keyboard('{Escape}');
 
-    const iskPerRunCell = table.querySelector('[data-label="ISK/run"]');
+    const iskPerRunCell = multiRow.querySelector('[data-label="ISK/run"]');
     expect(iskPerRunCell).toHaveTextContent('—');
   });
 
@@ -1908,6 +1913,28 @@ describe('BpcSourcingPanel Jump Range', () => {
   });
 
   it("shows each row's own distance from the current system, even with no range filter applied", async () => {
+    const RENS = 30002510;
+    loadPublicBpcContracts.mockResolvedValue(
+      cachedSnapshot([
+        row({ contractId: 1, typeId: 638, locationId: 60003760 }),
+        row({ contractId: 2, typeId: 870, locationId: 60008494 }),
+        row({ contractId: 3, typeId: 638, locationId: 60004588 }),
+      ])
+    );
+    loadContractLocationInfo.mockImplementation(async (locationId: number) => {
+      if (locationId === 60003760)
+        return { name: 'Jita IV - Moon 4', space: 'highsec' as const, systemId: JITA };
+      if (locationId === 60004588)
+        return { name: 'Rens VI', space: 'highsec' as const, systemId: RENS };
+      return { name: 'Amarr VIII', space: 'highsec' as const, systemId: AMARR };
+    });
+    localJumpDistances.mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [JITA, 0],
+        [RENS, 7],
+      ]),
+    });
     loadCharacterSolarSystemId.mockResolvedValue(JITA);
     renderIndustry();
     const table = await screen.findByRole('table', { name: 'BPC Sourcing' });
@@ -1928,7 +1955,7 @@ describe('BpcSourcingPanel Jump Range', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the Jumps cell as pending, not unavailable, while the distance snapshot is still resolving', async () => {
+  it('hides the Jumps column while the distance snapshot is still resolving', async () => {
     loadCharacterSolarSystemId.mockResolvedValue(JITA);
     localJumpDistances.mockReturnValue(new Promise(() => {}));
     renderIndustry();
@@ -1937,28 +1964,17 @@ describe('BpcSourcingPanel Jump Range', () => {
     const rows = within(table).getAllByRole('row');
     const jitaRow = rows.find((r) => within(r).queryByText('Jita IV - Moon 4'));
     expect(jitaRow).toBeDefined();
-    const jumpsCell = (jitaRow as HTMLElement).querySelector('[data-label="Jumps"]');
-    expect(within(jumpsCell as HTMLElement).getByText('…')).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Jumps' })).toBeNull();
+    expect((jitaRow as HTMLElement).querySelector('[data-label="Jumps"]')).toBeNull();
   });
 
-  it('explains a missing Jumps cell as no current system, not an unreachable stargate route', async () => {
+  it('hides the Jumps column when there is no current system to measure from', async () => {
     loadCharacterSolarSystemId.mockResolvedValue(null);
     renderIndustry();
     const table = await screen.findByRole('table', { name: 'BPC Sourcing' });
     await screen.findByText('Jita IV - Moon 4');
-    const rows = within(table).getAllByRole('row');
-    const jitaRow = rows.find((r) => within(r).queryByText('Jita IV - Moon 4'));
-    expect(jitaRow).toBeDefined();
-    const jumpsCell = (jitaRow as HTMLElement).querySelector('[data-label="Jumps"]');
-    const trigger = await waitFor(() => {
-      const el = (jumpsCell as HTMLElement).querySelector<HTMLElement>('[tabindex="0"]');
-      expect(el).not.toBeNull();
-      return el as HTMLElement;
-    });
-    await userEvent.hover(trigger);
-    expect(
-      await screen.findByRole('tooltip', { name: 'Set your current system to filter by distance.' })
-    ).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Jumps' })).toBeNull();
+    expect(table.querySelector('[data-label="Jumps"]')).toBeNull();
   });
 
   it('says so and filters nothing when there is no current system to measure from', async () => {

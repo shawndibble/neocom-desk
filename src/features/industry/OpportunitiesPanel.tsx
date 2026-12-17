@@ -692,6 +692,7 @@ export function OpportunitiesPanel({
           )}
           {isDesktop && rows.length > 0 && (
             <ColumnPickerMenu
+              rows={rows}
               size="sm"
               available={OPPORTUNITIES_COLUMN_IDS}
               visible={visible}
@@ -776,6 +777,7 @@ export function OpportunitiesPanel({
         ) : isDesktop ? (
           <TableScroll>
             <DataTable
+              hideEmptyColumns
               {...opportunitiesExport.tableProps}
               columns={shownColumns}
               rows={rows}

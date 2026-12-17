@@ -9,7 +9,7 @@ import { effectivePrice, iskPerRun, type BpcContractRow } from '@/engine/contrac
 export interface BpcContractModalProps {
   row: BpcContractRow;
   comparables?: readonly BpcContractRow[];
-  characterId: number;
+  characterId: number | null;
   blueprintName: string;
   regionName: string;
   onClose: () => void;

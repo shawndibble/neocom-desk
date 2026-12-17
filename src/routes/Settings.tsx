@@ -1,11 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useVisitorMode } from '@/app/visitorMode';
 import { HELP_TABS, SETTINGS_TABS } from '@/app/pageTabs';
 import { useIsPageIndex, usePageTab } from '@/lib/usePageTab';
 import { tabPath } from '@/lib/pageTabs';
 import {
   settingsSectionLabelKey,
+  isHiddenFromVisitor,
   visibleSettingsGroups,
   type SettingsGroup,
 } from '@/features/settings/sections';
@@ -83,9 +85,10 @@ export function Settings() {
   const [section] = usePageTab(SETTINGS_TABS);
   const isIndex = useIsPageIndex(SETTINGS_TABS) && !Object.hasOwn(LEGACY_HASH_TARGETS, hash);
   const corpAccess = useCorpAccess();
+  const visitor = useVisitorMode();
   const groups = useMemo(
-    () => visibleSettingsGroups({ corp: corpAccess.state === 'ready' }),
-    [corpAccess.state]
+    () => visibleSettingsGroups({ corp: corpAccess.state === 'ready', visitor }),
+    [corpAccess.state, visitor]
   );
 
   useEffect(() => {
@@ -97,6 +100,10 @@ export function Settings() {
     if (!Object.hasOwn(LEGACY_HASH_TARGETS, hash)) return;
     navigate({ pathname: LEGACY_HASH_TARGETS[hash] }, { replace: true });
   }, [hash, navigate]);
+
+  if (visitor && isHiddenFromVisitor(section)) {
+    return <Navigate to={tabPath(SETTINGS_TABS, 'display')} replace />;
+  }
 
   if (isIndex) {
     return (

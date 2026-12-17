@@ -48,8 +48,14 @@ import { gasPlan, MAGMATIC_GAS_VOLUME_M3, METENOX_TYPE_ID } from '@/engine/corp/
 import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
+import type { ServiceFact } from '@/engine/corp/structureServices';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { loadServiceFacts } from '@/features/corp/structures/serviceFacts';
 import { StructureDetail } from '@/features/corp/structures/StructureDetail';
 import { eveReadAtMs } from '@/features/corp/corpRead';
+import { fuelHangarSummary } from '@/features/corp/structures/fuelHangar';
+import { useCorpStockTargetsStore } from '@/features/corp/stockTargets';
+import { multibuyText } from '@/engine/market/haulingPlan';
 import { loadStructureFuelBays, type CorpFuelBays } from '@/features/corp/structures/fuelBays';
 import { useFuelRates, withMeasuredRates } from '@/features/corp/structures/fuelRatePref';
 import { useFuelUntil } from '@/features/corp/structures/fuelUntilPref';
@@ -155,6 +161,8 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
   };
 }
 
+const NO_FACTS: ReadonlyMap<number, readonly ServiceFact[]> = new Map();
+
 function isoOrNull(ms: number | null | undefined): string | null {
   return ms == null ? null : new Date(ms).toISOString();
 }
@@ -195,6 +203,15 @@ export function CorpStructures() {
   const towersNeedGrant = CORP_SCOPES_FOR_CAPABILITY.canReadStarbases.some((scope) =>
     missingScopes.includes(scope)
   );
+  const structureSources = data?.structures;
+  const loadFacts = useCallback(
+    () => loadServiceFacts(structureSources ?? [], Date.now()).catch(() => NO_FACTS),
+    [structureSources]
+  );
+  const serviceFacts = useKeyedLoad(
+    structureSources ? structureSources.map((structure) => structure.structureId).join(',') : null,
+    loadFacts
+  );
   const view = useMemo(
     () =>
       data ? structuresView(data, now, towers ? toBoardStarbases(towers, now) : undefined) : null,
@@ -205,10 +222,11 @@ export function CorpStructures() {
       view?.items
         ? structureRows(
             [...(data?.structures ?? []), ...(towers ? toStructureSources(towers, now) : [])],
-            view.items
+            view.items,
+            serviceFacts.data
           ).sort(byUrgency)
         : [],
-    [view, data, towers, now]
+    [view, data, towers, now, serviceFacts.data]
   );
   const corporations = useMemo(
     () =>
@@ -278,6 +296,16 @@ export function CorpStructures() {
   const fuelOf = useCallback(
     (row: StructureRow) => fuelRows.get(row.source.structureId),
     [fuelRows]
+  );
+  const hangarOf = useCallback(
+    (row: StructureRow) => {
+      const corp =
+        row.source.corporationId === undefined
+          ? undefined
+          : snapshot.data?.fuelBays.get(row.source.corporationId);
+      return corp ? (corp.hangar.byLocation.get(row.source.structureId) ?? 0) : null;
+    },
+    [snapshot.data]
   );
   const multiCorp = corporations.size > 1;
   const corpOf = useCallback(
@@ -470,7 +498,28 @@ export function CorpStructures() {
             </span>
           );
         },
-        sortValue: (row) => fuelOf(row)?.plan.needed ?? undefined,
+        sortValue: (row) => {
+          const fuel = fuelOf(row);
+          const blocks = fuel?.plan.needed ?? null;
+          const gas = fuel?.gas?.needed ?? null;
+          return blocks === null && gas === null ? undefined : (blocks ?? 0) + (gas ?? 0);
+        },
+      },
+      {
+        id: 'inHangar',
+        header: t(`${C}.inHangar`),
+        align: 'right',
+        stackAffix: { after: t('corp.structures.stackAffix.inHangar') },
+        headerTooltip: t('corp.structures.fuelPlan.inHangarHint'),
+        render: (row) => {
+          const held = hangarOf(row);
+          return held === null ? (
+            <span data-dense-omit>{DASH}</span>
+          ) : (
+            <span className="tabular-nums">{formatCount(held)}</span>
+          );
+        },
+        sortValue: (row) => hangarOf(row) ?? undefined,
       },
       {
         id: 'state',
@@ -513,6 +562,12 @@ export function CorpStructures() {
                   {row.offline.map((item) => item.detail).join(', ')}
                 </span>
               )}
+              {row.unusedServices.length > 0 && (
+                <span className="text-warning">
+                  {' · '}
+                  {t('corp.structures.servicesUnused', { count: row.unusedServices.length })}
+                </span>
+              )}
             </span>
           );
           return row.offline.length === 0 ? (
@@ -539,7 +594,7 @@ export function CorpStructures() {
         sortValue: (row) => row.unanchor?.deadlineMs ?? undefined,
       },
     ];
-  }, [t, multiCorp, corpOf, systemOf, systemName, snapshot.data, fuelOf]);
+  }, [t, multiCorp, corpOf, systemOf, systemName, snapshot.data, fuelOf, hangarOf]);
 
   const {
     visible: visibleColumnIds,
@@ -582,6 +637,7 @@ export function CorpStructures() {
       { header: t(`${C}.fuel`), value: (row) => isoOrNull(row.source.fuelExpiresMs) },
       { header: t(`${C}.blocks`), value: (row) => fuelOf(row)?.blocks ?? null },
       { header: t(`${C}.needed`), value: (row) => fuelOf(row)?.plan.needed ?? null },
+      { header: t(`${C}.inHangar`), value: (row) => hangarOf(row) },
       {
         header: t(`${C}.state`),
         value: (row) => (row.source.state ? structureStateLabel(row.source.state) : null),
@@ -609,7 +665,7 @@ export function CorpStructures() {
       },
       { header: t(`${C}.unanchoring`), value: (row) => isoOrNull(row.unanchor?.deadlineMs) },
     ];
-  }, [t, corpOf, systemOf, fuelOf, snapshot.data]);
+  }, [t, corpOf, systemOf, fuelOf, hangarOf, snapshot.data]);
   const structuresExport = useTableExport({
     surface: 'corp-structures',
     rows,
@@ -635,6 +691,36 @@ export function CorpStructures() {
   const noBayAccess = visible.some(
     (row) => !row.source.tower && (fuelOf(row)?.blocks ?? null) === null
   );
+
+  const stockTargets = useCorpStockTargetsStore((s) => s.value);
+  const hangarSummary = useMemo(
+    () =>
+      fuelHangarSummary({
+        corporationIds: [
+          ...new Set(
+            visible.flatMap((row) =>
+              row.source.corporationId === undefined ? [] : [row.source.corporationId]
+            )
+          ),
+        ],
+        hangars: snapshot.data?.fuelBays ?? new Map(),
+        needed: totalNeeded,
+        targets: stockTargets,
+      }),
+    [visible, snapshot.data, totalNeeded, stockTargets]
+  );
+
+  async function copyToBuy() {
+    if (!hangarSummary) return;
+    try {
+      await writeToClipboard(
+        multibuyText([{ name: hangarSummary.buyBlockName, quantity: hangarSummary.toBuy }])
+      );
+      flash('copied');
+    } catch {
+      flash('failed');
+    }
+  }
 
   async function copyList() {
     const lines = shoppingList.map(({ row, needed }) =>
@@ -772,6 +858,7 @@ export function CorpStructures() {
               }
               actions={
                 <ColumnPickerMenu
+                  rows={visible}
                   available={pickerIds}
                   visible={visibleColumnIds}
                   columnsById={columnsById}
@@ -852,6 +939,7 @@ export function CorpStructures() {
               ) : (
                 <TableScroll>
                   <DataTable
+                    hideEmptyColumns
                     label={t('corp.structures.title')}
                     columns={shownColumns}
                     rows={visible}
@@ -880,6 +968,36 @@ export function CorpStructures() {
                         }
                       />
                     </label>
+                    <LiveStatus>
+                      {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
+                      {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
+                    </LiveStatus>
+                    <div className="ml-auto flex gap-4">
+                      {hangarSummary && hangarSummary.toBuy > 0 && (
+                        <button
+                          type="button"
+                          className={textActionClassName('')}
+                          onClick={() => void copyToBuy()}
+                        >
+                          {t('corp.structures.fuelPlan.copyToBuy')}
+                        </button>
+                      )}
+                      {(shoppingList.length > 0 || gasList.length > 0) && (
+                        <button
+                          type="button"
+                          className={textActionClassName('')}
+                          onClick={() => void copyList()}
+                        >
+                          {copied === 'copied'
+                            ? t('corp.structures.fuelPlan.copied')
+                            : copied === 'failed'
+                              ? t('corp.structures.fuelPlan.copyFailed')
+                              : t('corp.structures.fuelPlan.copy')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
                     <span data-testid="fuel-total" className="tabular-nums">
                       {unknownNeeded < visible.length &&
                         t('corp.structures.fuelPlan.total', {
@@ -894,10 +1012,37 @@ export function CorpStructures() {
                         </span>
                       )}
                     </span>
-                    <LiveStatus>
-                      {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
-                      {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
-                    </LiveStatus>
+                    <span data-testid="fuel-hangar" className="tabular-nums">
+                      {hangarSummary
+                        ? t('corp.structures.fuelPlan.inHangars', {
+                            count: hangarSummary.stock,
+                            blocks: formatCount(hangarSummary.stock),
+                          })
+                        : `${t('corp.structures.fuelPlan.inHangarsLabel')}: ${t('corp.structures.fuelPlan.noBayAccess')}`}
+                      {hangarSummary?.target && (
+                        <span className="text-text-dim">
+                          {' · '}
+                          {t('corp.structures.fuelPlan.againstTarget', {
+                            owned: formatCount(hangarSummary.target.owned),
+                            target: formatCount(hangarSummary.target.target),
+                          })}
+                        </span>
+                      )}
+                    </span>
+                    {hangarSummary && totalNeeded > 0 && (
+                      <span data-testid="fuel-to-buy" className="tabular-nums">
+                        {t(
+                          unknownNeeded > 0 && unknownNeeded < visible.length
+                            ? 'corp.structures.fuelPlan.toBuyAtLeast'
+                            : 'corp.structures.fuelPlan.toBuy',
+                          {
+                            count: hangarSummary.toBuy,
+                            blocks: formatCount(hangarSummary.toBuy),
+                            volume: formatCount(hangarSummary.toBuy * FUEL_BLOCK_VOLUME_M3),
+                          }
+                        )}
+                      </span>
+                    )}
                     {totalGas > 0 && (
                       <span data-testid="gas-total" className="tabular-nums">
                         {t('corp.structures.fuelPlan.gasTotal', {
@@ -905,19 +1050,6 @@ export function CorpStructures() {
                           volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
                         })}
                       </span>
-                    )}
-                    {(shoppingList.length > 0 || gasList.length > 0) && (
-                      <button
-                        type="button"
-                        className={textActionClassName('ml-auto')}
-                        onClick={() => void copyList()}
-                      >
-                        {copied === 'copied'
-                          ? t('corp.structures.fuelPlan.copied')
-                          : copied === 'failed'
-                            ? t('corp.structures.fuelPlan.copyFailed')
-                            : t('corp.structures.fuelPlan.copy')}
-                      </button>
                     )}
                   </div>
                   {noBayAccess && (

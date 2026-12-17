@@ -313,6 +313,17 @@ export function useEditorItemActions({
               }
               fitAt(rack, 'firstFree', typeId);
             },
+            canFitFromCargo: (rack) =>
+              fitting !== null &&
+              slotCounts !== null &&
+              firstFreeSlotIndex(fitting, rack, slotCounts[rack]) !== null,
+            fittedIn: (rack) => {
+              const seen = new Set<number>();
+              return (fitting?.modules ?? [])
+                .filter((m) => m.slot === rack && !seen.has(m.typeId) && seen.add(m.typeId))
+                .map((m) => ({ typeId: m.typeId, index: m.slotIndex }));
+            },
+            fitFromCargo: (typeId, rack, index) => fitAt(rack, index, typeId, true),
             dropHandlers: dragEnabled
               ? {
                   addType: true,
@@ -345,6 +356,7 @@ export function useEditorItemActions({
       mutaplasmids,
       openMutation,
       canPlace,
+      fitting,
       droneBay,
       dragEnabled,
       drop,

@@ -4,6 +4,7 @@ import { whenPageIdle } from './analyticsIdle';
 import { setUsageSink } from '@/lib/reportUsage';
 import { sizeBucket } from '@/lib/sizeBucket';
 import type { FeatureEventName, FeatureEvents } from './featureEvents';
+import { takeLandingSource } from './landingSource';
 
 export interface AnalyticsEnv {
   MODE?: string;
@@ -131,6 +132,7 @@ export async function trackPageView(pagePath: string, pageTitle?: string): Promi
   const seconds = Math.min(MAX_PAGE_SECONDS, Math.round((now - pageEnteredAt) / 1000));
   currentPagePath = pagePath;
   pageEnteredAt = now;
+  const landingSource = takeLandingSource();
   const leftPage =
     left !== undefined && left !== pagePath
       ? trackFeature('page_left', { page: left, seconds })
@@ -138,7 +140,8 @@ export async function trackPageView(pagePath: string, pageTitle?: string): Promi
   await Promise.all([
     leftPage,
     withAnalytics(async (posthog) => {
-      const characters = sizeBucket(await countCharacters());
+      const characterCount = await countCharacters();
+      const characters = sizeBucket(characterCount);
       posthog.capture('$pageview', {
         page: pagePath,
         page_path: pagePath,
@@ -146,6 +149,8 @@ export async function trackPageView(pagePath: string, pageTitle?: string): Promi
         characters,
         display_mode: displayMode(),
         app_version: __APP_VERSION__,
+        ...(landingSource && { landing_source: landingSource }),
+        ...(characterCount === 0 && { visitor: true }),
       });
     }),
   ]);

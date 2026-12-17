@@ -1,4 +1,5 @@
 import { useObservedMeasure } from '@/lib/useObservedMeasure';
+import { useHasPilotData } from './pilotDataContext';
 import { useGesture } from '@use-gesture/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +58,7 @@ export function ShipTreeMap({
   showFactionGrid: boolean;
 }) {
   const { t } = useTranslation();
+  const hasPilot = useHasPilotData();
   const { data, statuses, trainedLevel, skillName } = source;
   const factionID = tree.factionID;
   const [showNames, setShowNames] = useState(false);
@@ -227,9 +229,11 @@ export function ShipTreeMap({
       <div className="flex flex-wrap items-center gap-2">
         {viewSwitch}
         <MapSearch data={data} statuses={statuses} onPick={pickResult} />
-        <span className="text-xs text-text-dim">
-          {t('ships.tree.flyableCount', { flyable, total })}
-        </span>
+        {hasPilot && (
+          <span className="text-xs text-text-dim">
+            {t('ships.tree.flyableCount', { flyable, total })}
+          </span>
+        )}
         <span className="flex-1" />
         <IconButton
           size="md"

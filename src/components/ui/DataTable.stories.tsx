@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DataTable, DataTableSortPicker, type DataTableColumn } from './DataTable';
+import { ColumnPickerMenu } from './ColumnPickerMenu';
 import { TableScroll } from './TableScroll';
+import { userEvent, within } from 'storybook/test';
 
 interface Row {
   name: string;
@@ -166,4 +168,59 @@ export const TableOnPhoneEdgeFade: Story = {
     ),
   ],
   ...phone,
+};
+
+interface SoldRow {
+  name: string;
+  quantity: number;
+  sold: number;
+}
+
+const soldRows: SoldRow[] = [
+  { name: 'Tritanium', quantity: 120000, sold: 0 },
+  { name: 'Pyerite', quantity: 45000, sold: 0 },
+  { name: 'Mexallon', quantity: 8200, sold: 0 },
+];
+
+const soldColumns: DataTableColumn<SoldRow>[] = [
+  { id: 'name', header: 'Item', primary: true, render: (r) => r.name, sortValue: (r) => r.name },
+  {
+    id: 'quantity',
+    header: 'Quantity',
+    align: 'right',
+    render: (r) => r.quantity.toLocaleString('en'),
+    sortValue: (r) => r.quantity,
+  },
+  { id: 'sold', header: 'Sold', align: 'right', render: (r) => r.sold, sortValue: (r) => r.sold },
+];
+
+/** @summary `hideEmptyColumns`: Sold is 0 on every row so its column is dropped, and the Columns menu tags it "No data". */
+export const HideEmptyColumns: Story = {
+  args: {
+    columns: soldColumns as unknown as DataTableColumn<unknown>[],
+    rows: soldRows,
+    rowKey: (r: unknown) => (r as SoldRow).name,
+    hideEmptyColumns: true,
+  },
+  decorators: [
+    (Story) => (
+      <div className="flex flex-col items-end gap-2">
+        <ColumnPickerMenu
+          available={['quantity', 'sold']}
+          visible={['quantity', 'sold']}
+          columnsById={{ quantity: soldColumns[1], sold: soldColumns[2] }}
+          rows={soldRows}
+          onToggle={() => {}}
+          buttonLabel="Columns"
+          menuTitle="Columns"
+        />
+        <div className="w-full">
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Columns' }));
+  },
 };

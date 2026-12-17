@@ -1,14 +1,15 @@
 name: Public data - help videos
 
-# Publishes the Help > Videos list to R2 (help-videos/videos.json) once a week
-# from the @neocomdesk YouTube playlists: a public playlist whose description has
+# Publishes the Help > Videos list to R2 (help-videos/videos.json) daily at 05:30 UTC
+# (Wednesday night in US time zones, after the Wednesday-morning release) from
+# the @neocomdesk YouTube playlists: a public playlist whose description has
 # an "App order: <n>" line is a Help section, and a public video in it shows with
 # the "App name:" / "App summary:" lines of its description. The app reads it from
 # https://data.neocomdesk.com and falls back to the curated list in
 # src/features/videos/videoCatalog.ts. Pattern and secrets: public-data-job.yml.
 on:
   schedule:
-    - cron: '30 17 * * 1'
+    - cron: '30 5 * * *'
   workflow_dispatch:
 
 permissions:

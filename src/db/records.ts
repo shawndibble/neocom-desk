@@ -509,3 +509,11 @@ export interface FleetPilotRecord {
   note: string;
   quietArchived: boolean;
 }
+
+export interface CorpLossRecord {
+  corporationId: number;
+  killmailId: number;
+  time: number;
+  hullTypeId: number;
+  value: number | null;
+}

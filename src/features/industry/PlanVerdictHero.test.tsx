@@ -12,6 +12,8 @@ import type { BreakdownContext } from './CalculationBreakdown';
 import { ItemContextMenu, ItemMoreActions } from '@/features/market/ItemContextMenu';
 import { FakeItemActions } from '@/features/market/__fixtures__/itemActions';
 
+vi.mock('@/app/visitorMode', () => ({ useVisitorMode: () => false }));
+
 const BREAKDOWN: BreakdownContext = {
   hubName: 'Jita',
   materialPriceBasis: 'sell',

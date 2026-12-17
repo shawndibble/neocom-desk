@@ -22,6 +22,7 @@ import {
   type ListedPriceCheck,
   type TradedPrices,
 } from '@/engine/market/tradedPriceCheck';
+import { currencyWorth, storeCurrencies, type CurrencyWorth } from '@/engine/loyalty/storeCurrency';
 import {
   loyaltyOfferProfit,
   rankByIskPerLp,
@@ -33,6 +34,7 @@ export interface RequiredItemLine {
   name: string;
   quantity: number;
   unitPrice: number | null;
+  owned?: number | null;
 }
 
 export interface LoyaltyOfferRow {
@@ -47,9 +49,11 @@ export interface LoyaltyOfferRow {
   requiredItems: RequiredItemLine[];
   requiredItemsCost: number | null;
   revenueCheck: ListedPriceCheck | null;
+  currency: CurrencyWorth<RequiredItemLine> | null;
 }
 
 export interface LoyaltyOfferComputeInputs {
+  ownedItems?: ReadonlyMap<number, number>;
   offers: readonly LoyaltyStoreOffer[];
   catalog: BlueprintCatalog;
   hubPrices: HubPrices;
@@ -97,13 +101,15 @@ function resolveRequiredItems(
   offer: LoyaltyStoreOffer,
   hubPrices: HubPrices,
   catalog: BlueprintCatalog,
-  itemNames: ReadonlyMap<number, string> | undefined
+  itemNames: ReadonlyMap<number, string> | undefined,
+  ownedItems: ReadonlyMap<number, number> | undefined
 ): RequiredItemLine[] {
   return offer.required_items.map((req) => ({
     typeId: req.type_id,
     name: itemNames?.get(req.type_id) ?? nameForType(catalog, req.type_id),
     quantity: req.quantity,
     unitPrice: hubPrices[req.type_id] ?? null,
+    ...(ownedItems && { owned: ownedItems.get(req.type_id) ?? 0 }),
   }));
 }
 
@@ -167,6 +173,7 @@ function computeBlueprintRow(
     requiredItems,
     requiredItemsCost: itemsCost,
     revenueCheck: revenue === null ? null : revenueCheck,
+    currency: null,
   };
 }
 
@@ -202,6 +209,7 @@ function computeItemRow(
     requiredItems,
     requiredItemsCost: itemsCost,
     revenueCheck,
+    currency: null,
   };
 }
 
@@ -237,12 +245,38 @@ export function computeLoyaltyOfferRows(inputs: LoyaltyOfferComputeInputs): Loya
       offer,
       inputs.hubPrices,
       inputs.catalog,
-      inputs.itemNames
+      inputs.itemNames,
+      inputs.ownedItems
     );
     const itemsCost = sumRequiredItemsCost(requiredItems);
     return inputs.catalog.byBlueprintTypeID.has(offer.type_id)
       ? computeBlueprintRow(offer, inputs.catalog, inputs, itemsCost, requiredItems)
       : computeItemRow(offer, inputs.catalog, inputs, itemsCost, requiredItems);
   });
-  return rankByIskPerLp(rows, (r) => r.profit.iskPerLp);
+  return rankByIskPerLp(withCurrencyWorth(rows), (r) => r.profit.iskPerLp);
+}
+
+export function buildCostOf(row: LoyaltyOfferRow): number {
+  return row.build ? row.build.materialCost + row.build.jobFee.total : 0;
+}
+
+function withCurrencyWorth(rows: LoyaltyOfferRow[]): LoyaltyOfferRow[] {
+  const offerOf = (row: LoyaltyOfferRow) => ({
+    lpCost: row.offer.lp_cost,
+    requiredItems: row.requiredItems,
+  });
+  const currencies = storeCurrencies(rows.map(offerOf));
+  if (currencies.size === 0) return rows;
+  return rows.map((row) => ({
+    ...row,
+    currency: currencyWorth(
+      {
+        ...offerOf(row),
+        netRevenue: row.profit.netRevenue,
+        iskCost: row.offer.isk_cost,
+        buildCost: buildCostOf(row),
+      },
+      currencies
+    ),
+  }));
 }

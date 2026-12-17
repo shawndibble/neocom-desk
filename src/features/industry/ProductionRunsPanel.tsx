@@ -200,6 +200,7 @@ export function ProductionRunsPanel({
                   store={useVisiblePlanRunColumns}
                   ids={PLAN_RUN_COLUMN_IDS}
                   columns={allColumns}
+                  rows={rows}
                   size="sm"
                 />
               </>
@@ -228,6 +229,7 @@ export function ProductionRunsPanel({
           <DataTable
             {...runsExport.tableProps}
             columns={columns}
+            hideEmptyColumns
             rows={rows}
             rowKey={(r) => r.run.id}
             label={t('industry.productionRuns')}

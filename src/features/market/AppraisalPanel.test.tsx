@@ -414,12 +414,19 @@ describe('AppraisalPanel', () => {
     describe('Character details assumption note (issue #1526)', () => {
       const STANDINGS_SCOPE = ESI_REGISTRY.getCharacterStandings.scope;
 
-      beforeEach(() => {
+      beforeEach(async () => {
         useActiveCharacter.setState({ activeCharacterId: 7, hydrated: true });
+        await db.characters.put({
+          characterId: 7,
+          name: 'Pilot Seven',
+          ownerHash: 'oh7',
+          addedAt: 1,
+        });
       });
 
       afterEach(async () => {
         await db.tokens.clear();
+        await db.characters.clear();
       });
 
       it('shows the note when the broker fee is quoted without the Character details scope', async () => {

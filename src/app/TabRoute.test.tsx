@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   MemoryRouter,
@@ -15,6 +15,8 @@ import { usePageTab, useRememberedPageTab, type RememberedTab } from '@/lib/useP
 import { useUrlParam } from '@/lib/useUrlState';
 import { textParam } from '@/lib/urlState';
 import { stubViewport } from '@/test/viewport';
+import { db } from '@/db';
+import { MINING_TABS } from './pageTabs';
 import { TabRoute } from './TabRoute';
 
 const PAGE = definePageTabs('/page', [
@@ -79,6 +81,43 @@ const probe = () => screen.getByTestId('probe').textContent;
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('TabRoute visitor landing', () => {
+  function renderMining() {
+    return render(
+      <MemoryRouter initialEntries={['/mining']}>
+        <Routes>
+          <Route
+            path="/mining/*"
+            element={
+              <TabRoute page={MINING_TABS}>
+                <span>mining</span>
+              </TabRoute>
+            }
+          />
+        </Routes>
+        <Probe />
+      </MemoryRouter>
+    );
+  }
+
+  afterEach(async () => {
+    await db.characters.clear();
+  });
+
+  it('sends a visitor to the first open tab, not the locked default', async () => {
+    renderMining();
+    expect(probe()).toBe('/mining|POP|false');
+    await waitFor(() => expect(probe()).toBe('/mining/survey|REPLACE|false'));
+  });
+
+  it('keeps the default tab for a signed-in pilot', async () => {
+    await db.characters.put({ characterId: 1, name: 'Pilot One', ownerHash: 'oh', addedAt: 0 });
+    renderMining();
+    expect(probe()).toBe('/mining|POP|false');
+    await waitFor(() => expect(probe()).toBe('/mining/tax|REPLACE|true'));
+  });
 });
 
 describe('TabRoute', () => {

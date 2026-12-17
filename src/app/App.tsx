@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom';
-import { industryTabHref } from '@/features/industry/industryTabs';
 import { withSentryReactRouterV7Routing } from '@sentry/react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { subscribeToEsiActivity } from '@/stores/activityLog';
@@ -59,6 +58,7 @@ const SkillPlans = lazy(routeChunks.loadSkillPlans);
 const SkillPlanEditor = lazy(routeChunks.loadSkillPlanEditor);
 const SkillCertificates = lazy(routeChunks.loadSkillCertificates);
 const Industry = lazy(routeChunks.loadIndustry);
+const BpcContracts = lazy(routeChunks.loadBpcContracts);
 const IndustryPlanPage = lazy(routeChunks.loadIndustryPlanPage);
 const IndustryGroupPage = lazy(routeChunks.loadIndustryGroupPage);
 const Ships = lazy(routeChunks.loadShips);
@@ -175,7 +175,7 @@ const ROUTE_ELEMENTS = {
   '/fleets/:opId': <FleetOpPage />,
   '/communities': <Communities />,
   '/contracts': <Contracts />,
-  '/bpc-contracts': <Navigate to={industryTabHref('sourcing')} replace />,
+  '/bpc-contracts': <BpcContracts />,
   '/contacts': <Contacts />,
   '/travel': <Travel />,
   '/pilot-lookup': <LegacyPathRedirect />,

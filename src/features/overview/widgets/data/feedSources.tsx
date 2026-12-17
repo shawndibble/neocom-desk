@@ -96,6 +96,7 @@ import {
   loadCorpSrpFeed,
   loadCorpOrdersFeed,
   loadCorpWalletFeed,
+  loadCorpSpendingFeed,
 } from './corpFeeds';
 import { MarketTrendSource } from './marketTrendSource';
 import { useOverviewRefresh } from './refreshContext';
@@ -286,6 +287,7 @@ export const FEED_SOURCES: { readonly [K in FeedId]: FeedSource<K> } = {
     accountWide: true,
   }),
   corpWallet: snapshot(loadCorpWalletFeed, 'corp:wallet'),
+  corpSpending: snapshot(loadCorpSpendingFeed, 'corp:spending'),
   corpJobs: snapshot(loadCorpJobsFeed, 'corp:jobs'),
   corpCustoms: snapshot(loadCorpCustomsFeed, 'corp:customs'),
   corpAssets: snapshot(loadCorpAssetsFeed, 'corp:assets'),

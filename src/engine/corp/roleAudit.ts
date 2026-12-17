@@ -74,3 +74,32 @@ export function recentChanges(
 export const roleLabel = (role: string): string => role.replace(/_/g, ' ');
 
 export const WIDGET_CHANGE_DAYS = 7;
+
+export interface HolderRisk {
+  darkDays: number | null;
+  mainLeftId: number | null;
+}
+
+export interface RiskGroup {
+  mainCharacterId: number;
+  characterIds: readonly number[];
+}
+
+export function holderRisk(
+  characterId: number,
+  darkForMs: number | null,
+  darkAfterDays: number,
+  groups: readonly RiskGroup[],
+  memberIds: ReadonlySet<number>
+): HolderRisk | null {
+  const darkDays =
+    darkForMs !== null && darkForMs >= darkAfterDays * DAY_MS
+      ? Math.floor(darkForMs / DAY_MS)
+      : null;
+  const group = groups.find((g) => g.characterIds.includes(characterId));
+  const mainLeftId =
+    group && group.mainCharacterId !== characterId && !memberIds.has(group.mainCharacterId)
+      ? group.mainCharacterId
+      : null;
+  return darkDays === null && mainLeftId === null ? null : { darkDays, mainLeftId };
+}

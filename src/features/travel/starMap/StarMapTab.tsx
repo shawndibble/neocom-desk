@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
+import { useVisitorMode } from '@/app/visitorMode';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { OriginCrumb } from '@/components/OriginCrumb';
 import {
@@ -39,6 +41,7 @@ import { useColorBy } from './useColorBy';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
 import { FollowSelect, FollowStrip } from './follow/Follow';
+import { useAreaParams } from './area/useMarkedArea';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
@@ -82,6 +85,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     setParams
   );
   const characters = useCharacters();
+  const visitor = useVisitorMode();
   const located = useCharacterIdsWithScopes(FOLLOW_SCOPES);
   const followable = useMemo(
     () => characters.filter((c) => located?.has(c.characterId)),
@@ -94,11 +98,16 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     setParams({ follow: id });
   };
   const { copied, flash } = useCopyFeedback(COPIED_MS);
+  const areaParams = useAreaParams();
   const copyPublicLink = () =>
     void writeToClipboard(
       publicMapLink(window.location.origin + ROUTER_BASENAME, {
         ...params,
         colorBy: layer.id,
+        area:
+          areaParams.centreId === null
+            ? null
+            : { centreId: areaParams.centreId, radius: areaParams.radius },
       })
     ).then(() => flash());
 
@@ -177,6 +186,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             </span>
           )}
         </div>
+        {visitor && <VisitorSignInCard>{t('travel.starMap.visitorSignIn')}</VisitorSignInCard>}
         {model.status === 'failed' ? (
           <LoadFailedState title={t('travel.starMap.loadFailed')} onRetry={model.retry} />
         ) : !map || !shownMap ? (

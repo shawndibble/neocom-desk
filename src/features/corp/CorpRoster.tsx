@@ -94,7 +94,7 @@ export function CorpRosterStats({ rows }: { rows: readonly RosterRow[] }) {
   );
 }
 
-export function CorpRosterColumnPicker() {
+export function CorpRosterColumnPicker({ rows }: { rows?: readonly RosterRow[] }) {
   const { t } = useTranslation();
   const columns = useRosterColumns();
   const { visible, toggle, reset } = useColumnVisibility(
@@ -114,6 +114,7 @@ export function CorpRosterColumnPicker() {
       available={CORP_ROSTER_COLUMN_IDS}
       visible={visible}
       columnsById={columnsById}
+      rows={rows}
       onToggle={toggle}
       onReset={reset}
       buttonLabel={t('common.columnsButton')}
@@ -194,6 +195,7 @@ export function CorpRosterTable({
       <DataTable
         {...tableProps}
         columns={shownColumns}
+        hideEmptyColumns
         rows={rows}
         responsive="stack"
         stackLayout="dense"

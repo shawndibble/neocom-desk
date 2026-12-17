@@ -428,6 +428,7 @@ export function RequestsTab({
           resultCount={rows.length}
           actions={
             <ColumnPickerMenu
+              rows={rows}
               available={REQUEST_COLUMN_IDS}
               visible={visible}
               columnsById={columnsById}
@@ -534,6 +535,7 @@ export function RequestsTab({
           />
         ) : (
           <DataTable
+            hideEmptyColumns
             label={t('communities.board.tableLabel')}
             rows={rows}
             rowKey={(row) => row.request.id}

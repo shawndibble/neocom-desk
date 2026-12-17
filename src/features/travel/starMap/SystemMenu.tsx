@@ -11,6 +11,7 @@ import { useSystemNotes } from '../systemNotes';
 import {
   DotlanMenuItem,
   JumpRangeMenuItem,
+  MarkAreaMenuItem,
   SystemShowInfoMenuItem,
   ZkillMenuItem,
 } from './systemMenuItems';
@@ -63,6 +64,7 @@ export function SystemMenu({
                   systemId={system.id}
                   onSelect={() => afterMenu.run(() => setNoteOpen(true), { keepFocus: true })}
                 />
+                <MarkAreaMenuItem systemId={system.id} />
                 <JumpRangeMenuItem systemId={system.id} />
                 {jump && (
                   <MenuItem

@@ -828,6 +828,25 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         [t('overview.widgets.corpIncome.refType.market_transaction'), 0.3, '17%'],
       ]),
     },
+    corpSpending: {
+      value: '9.0B',
+      isk: 9_000_000_000,
+      unit: t('overview.widgets.corpSpending.unit'),
+      note: t('overview.widgets.corpSpending.top', {
+        name: t('corp.wallet.spending.kind.materials'),
+        share: 69,
+      }),
+      rows: [
+        [t('corp.wallet.spending.kind.materials'), '', '6.2B'],
+        [t('corp.wallet.spending.kind.fuel'), '', '1.9B'],
+        [t('corp.wallet.spending.kind.job_fees'), '', '800M'],
+      ],
+      chart: hbars([
+        [t('corp.wallet.spending.kind.materials'), 1, '69%'],
+        [t('corp.wallet.spending.kind.fuel'), 0.31, '21%'],
+        [t('corp.wallet.spending.kind.job_fees'), 0.13, '9%'],
+      ]),
+    },
     corpMembers: {
       value: '42',
       unit: t('overview.widgets.corpMembers.unit', { count: 42 }),

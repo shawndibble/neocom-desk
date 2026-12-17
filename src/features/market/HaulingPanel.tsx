@@ -49,6 +49,7 @@ import { useTurnInOffersByHub } from '@/features/campaigns/useTurnIns';
 import { loadMarketGroups } from '@/sde/loadMarketSde';
 import type { MarketGroupNode } from '@/sde/marketTypes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { VisitorSignInCard } from '@/app/VisitorSignInCard';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import * as Icon from '@/components/ui/icons';
 import { HaulingCargoControl } from './HaulingCargoControl';
@@ -881,6 +882,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
             {...tableExport.tableProps}
             label={t('market.hauling.title')}
             columns={visibleColumns}
+            hideEmptyColumns
             rows={tableRows}
             virtualize="auto"
             rowKey={(row) => row.typeId}
@@ -1030,6 +1032,9 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
 
   return (
     <div ref={layoutRef} className="flex flex-col gap-4">
+      {activeCharacterId === null && (
+        <VisitorSignInCard>{t('market.visitor.hauling')}</VisitorSignInCard>
+      )}
       <Panel padded={false}>
         <FilterBar
           value={filterValue}
@@ -1103,6 +1108,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
                   available={availableColumnIds}
                   visible={columnVisibility.visible}
                   columnsById={hideableColumnsById}
+                  rows={tableRows}
                   onToggle={columnVisibility.toggle}
                   onReset={columnVisibility.reset}
                   {...pickerText}

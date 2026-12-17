@@ -131,20 +131,40 @@ pick one and say why in the PR. What changes:
   data use the emulators as in `.claude/skills/manual-testing/SKILL.md`. Missing
   mock data goes in the scene, never in app code. Open every PNG: a spinner, a
   blank page or "Something went wrong" is a failed capture.
-- **UI/UX review, then revise.** Spawn one read-only reviewer sub-agent with the
-  screenshot paths, `docs/DESIGN.md`, `PRODUCT.md`,
+- **UI/UX review, then revise (mandatory, looped).** This is the pass that
+  replaces the "second round to fix the mess" after a UI ticket lands. Spawn one
+  read-only reviewer sub-agent with the screenshot paths, the list of changed
+  UI files (`git diff --name-only origin/develop...HEAD -- src`), `docs/DESIGN.md`
+  (esp. §6c interaction grammar), `PRODUCT.md`,
   `.claude/skills/improve-ui/RUBRIC.md` and the ticket's brief, and the line
   "Read-only review. Read only the screenshots and the files named. Run no
-  tests, lint, typecheck, build or scripts. Edit no files. No `gh` writes." It
-  returns findings for desktop and mobile, each `FIX`, `NARROW` or `KILL` with
-  the rule it rests on. Fix what you agree with, note any you decline and why,
-  and **re-capture every screenshot** after the fixes. A second review only if
-  the first found layout-level problems.
+  tests, lint, typecheck, build or scripts. Edit no files. No `gh` writes." Tell
+  it to check, at 1440 and 390: hierarchy and grouping, spacing and alignment,
+  overflow/clipping/tap size, empty/loading/error/long-text states, reuse of
+  `src/components/ui` primitives over hand-rolled markup (`npm run ui:catalog`
+  names), §6c cues for every link/menu/row/gesture, restraint (any control the
+  row click or detail view already covers), and token use (no raw colours, sizes
+  or one-off classes). It returns findings, each `FIX`, `NARROW` or `KILL` with
+  the rule it rests on. Fix every `FIX`/`KILL` you do not have a written reason to
+  decline, in one pass per file, **re-capture every screenshot**, and run the
+  review again on the new shots. Repeat until a round returns no `FIX`/`KILL`,
+  at most 3 rounds; list anything still open in the PR body. Do not skip a round
+  because the first one found only small things: small spacing and state misses
+  are exactly what used to need the second pass. If the fixes touched logic
+  rather than classes/layout, re-run `/code-review` on them before the PR.
 - Commit the final PNGs (and the capture spec) under
   `docs/design/mockups/<folder>/implemented/`, push, and put them in the PR body
-  as a desktop | mobile table per state so they render. The PR body also lists
+  as a desktop | mobile table per state so they render. Image URL, exactly:
+  `https://raw.githubusercontent.com/neocomdesk/neocom-desk/$(git rev-parse HEAD)/docs/design/mockups/<folder>/implemented/<file>.png`
+  with the pushed commit SHA. Never `HEAD`, `develop` or a relative path: `HEAD`
+  is the default branch (`develop`), which lacks the PNGs until merge, so the
+  images 404. After pushing, `curl -sI <url>` must return 200 before you open
+  the PR; fix the URL if not. The PR body also lists
   the design choice, the review findings and what was fixed or declined.
 - Step 8 still runs (CI green, `/code-review` already done before the PR).
+- The UI/UX review above is not optional and not label-dependent: it runs for
+  every ticket whose diff adds or changes something a user sees, before the PR is
+  opened. If you are unsure whether a diff is visible UI, run it.
 - Skip step 9: never run `finish.mjs` and never merge. Instead: release the
   claim (`gh issue edit <n> --remove-assignee @me --remove-label in-progress`),
   comment the PR URL on the issue, remove the worktree
@@ -342,6 +362,11 @@ This is the longest phase, so the token discipline above matters most here:
 batch the exploration reads, and make one edit per file rather than a stream of
 small ones. `/code-review` runs its axes as parallel sub-agents — do not run them inline. For work that
 isn't from a ticket, `/do-it` is the equivalent of steps 5-7.
+
+If the diff adds or changes visible UI, step 5 is not finished at the commit:
+run the screenshot capture and the looped UI/UX review from "Hold for review"
+now, fix what it finds, and only then go on to step 6. Do not open the PR and
+leave UI problems for a follow-up.
 
 ## 6. Sync with main
 

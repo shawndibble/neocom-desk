@@ -73,4 +73,19 @@ describe('nearestStationWhere', () => {
     expect(nearestStationWhere(STATIONS, null, () => true)).toBeNull();
     expect(nearestStationWhere(STATIONS, JUMPS, () => false)).toBeNull();
   });
+
+  it('finds an event store at the stations of the corporations that host its tab', () => {
+    const NEXUS_FREENET = 1000513;
+    const DED = 1000137;
+    const stations: NpcStationEntry[] = [
+      ...STATIONS,
+      { id: 60000020, name: 'DED Station', systemId: 30000002, ownerCorporationId: DED },
+    ];
+    expect(nearestNpcStation(NEXUS_FREENET, stations, JUMPS)).toEqual({
+      stationId: 60000020,
+      stationName: 'DED Station',
+      systemId: 30000002,
+      jumps: 3,
+    });
+  });
 });

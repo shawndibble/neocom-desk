@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useHasPilotData } from './pilotDataContext';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@/components/ui/Tooltip';
 import {
@@ -27,6 +28,7 @@ export function FactionBar({
   onFaction: (factionID: number) => void;
 }) {
   const { t } = useTranslation();
+  const hasPilot = useHasPilotData();
   const counts = useMemo(
     () =>
       new Map(
@@ -78,7 +80,11 @@ export function FactionBar({
               <span className="font-semibold">{f.name}</span>
               <span className="ml-1.5 tabular-nums opacity-80">
                 {matched === undefined ? (
-                  `${c.flyable}/${c.total}`
+                  hasPilot ? (
+                    `${c.flyable}/${c.total}`
+                  ) : (
+                    c.total
+                  )
                 ) : (
                   <>
                     <span aria-hidden="true">{matched}</span>

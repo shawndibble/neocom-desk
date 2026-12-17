@@ -56,7 +56,7 @@ export const ALL_SCOPES: readonly string[] = [
 ];
 
 export interface SeedOptions {
-  activeId: number;
+  activeId: number | null;
   scopes: readonly string[];
   settings: readonly { key: string; value: unknown }[];
   pilots?: readonly CastMember[];

@@ -30,6 +30,31 @@ function rowsOf(structures: BoardStructureSource[]): StructureRow[] {
   );
 }
 
+describe('structureRows unused services', () => {
+  const fact = (unused: boolean) => ({
+    name: 'Research',
+    fuelPerDay: 216,
+    monthlyIsk: 1,
+    jobs: unused ? 0 : 4,
+    unused,
+  });
+  const structures = [source({ structureId: 1 }), source({ structureId: 2 })];
+  const board = buildCorpBoard({ nowMs: NOW, staleWindowMs: HOUR_MS, structures });
+
+  it('makes a structure with an unused service a problem', () => {
+    const rows = structureRows(
+      structures,
+      board,
+      new Map([
+        [1, [fact(true)]],
+        [2, [fact(false)]],
+      ])
+    );
+    expect(rows.map((row) => row.problem)).toEqual([true, false]);
+    expect(rows[0].unusedServices).toHaveLength(1);
+  });
+});
+
 describe('structureRows', () => {
   it('a Metenox with healthy fuel but low gas is a problem and sorts by the gas clock', () => {
     const rows = rowsOf([

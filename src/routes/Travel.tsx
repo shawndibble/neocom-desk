@@ -18,7 +18,6 @@ const StarMapTab = lazy(() =>
 
 export function Travel() {
   const { t } = useTranslation();
-  const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const hydrated = useActiveCharacter((state) => state.hydrated);
   const [tab, setTab] = usePageTab(TRAVEL_TABS);
   const tabsId = useTabsId();
@@ -33,7 +32,6 @@ export function Travel() {
   if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
 
   const tabs = TRAVEL_TABS.tabs.map((item) => ({ id: item.id, label: t(item.labelKey) }));
   const tabBar = (

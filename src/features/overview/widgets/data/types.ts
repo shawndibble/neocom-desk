@@ -36,6 +36,7 @@ import type {
   CorpAllFeed,
   CorpStarbasesFeed,
   CorpWalletFeed,
+  CorpSpendingFeed,
 } from './corpFeeds';
 import type { CorpStockTargets } from '@/features/corp/stockTargets';
 import type { BoardDeadline } from '../nextDeadline';
@@ -190,6 +191,7 @@ export interface TableModel {
   rows: TableRowModel[];
   pageable?: boolean;
   fitWidth?: true;
+  showAll?: true;
   footer?: string;
   emptyLine?: string;
 }
@@ -300,6 +302,7 @@ export interface FeedMap {
   marketTrend: MarketTrendFeed;
   tradingProfit: TradingProfitWidgetData;
   corpWallet: CorpWalletFeed;
+  corpSpending: CorpSpendingFeed;
   corpJobs: CorpJobsFeed;
   corpCustoms: CorpCustomsFeed;
   corpAssets: CorpAssetsFeed;

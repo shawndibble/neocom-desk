@@ -19,11 +19,13 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetAudience, FleetOp } from '@/engine/fleets/types';
+import { discordPing } from '@/engine/fleets/discordPing';
 import { writeToClipboard } from '@/lib/clipboard';
 import { changeOp, deleteOp, endOp, reopenOp } from '../fleetStore';
 import { draftOfOp } from '../opDraft';
 import { FleetOpDialog } from '../FleetOpDialog';
-import { shareLinkFor } from '../opText';
+import { opLinkFor, shareLinkFor } from '../opText';
+import { useFleetCatalog } from '../fleetFits';
 import { useFleetAudiences } from '../useFleetAudiences';
 import { StatePill } from './parts';
 import { useShipActions } from './useShipActions';
@@ -98,7 +100,8 @@ export function OpHeader({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'link' | 'ping' | null>(null);
+  const catalog = useFleetCatalog();
   const afterMenu = useOpenAfterMenu();
   const { primary, dialog } = useShipActions(op, mine);
   const state = opState(op);
@@ -108,7 +111,18 @@ export function OpHeader({
   const choose = (next: Ask) => () => afterMenu.run(() => setAsk(next), { keepFocus: true });
   const copyLink = () =>
     void writeToClipboard(shareLinkFor(op.id)).then(
-      () => setCopied(true),
+      () => setCopied('link'),
+      () => undefined
+    );
+  const copyPing = () =>
+    void writeToClipboard(
+      discordPing(op, {
+        t,
+        shipName: (typeId) => catalog!.typeName(typeId),
+        link: opLinkFor(op),
+      })
+    ).then(
+      () => setCopied('ping'),
       () => undefined
     );
 
@@ -147,6 +161,9 @@ export function OpHeader({
                   <DropdownMenuItem onSelect={copyLink}>
                     {t('fleets.op.actions.copyLink')}
                   </DropdownMenuItem>
+                )}
+                {viewer.creator && op.audience.kind !== 'private' && open && catalog && (
+                  <DropdownMenuItem onSelect={copyPing}>{t('fleets.ping.copy')}</DropdownMenuItem>
                 )}
                 {viewer.creator && op.audience.kind === 'private' && (
                   <DropdownMenuItem onSelect={choose('widen')}>
@@ -202,7 +219,10 @@ export function OpHeader({
       />
       {ask === 'widen' && <WidenDialog op={op} onClose={close} />}
       {copied && (
-        <Toast message={t('fleets.op.actions.linkCopied')} onClose={() => setCopied(false)} />
+        <Toast
+          message={t(copied === 'ping' ? 'fleets.ping.copied' : 'fleets.op.actions.linkCopied')}
+          onClose={() => setCopied(null)}
+        />
       )}
     </>
   );

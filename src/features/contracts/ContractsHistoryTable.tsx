@@ -72,6 +72,7 @@ export function ContractsHistoryTable({
         resultCount={rows.length}
         actions={
           <ColumnPickerMenu
+            rows={rows}
             available={CONTRACTS_HISTORY_COLUMN_IDS}
             visible={columnVisibility.visible}
             columnsById={optionalColumns}
@@ -105,6 +106,7 @@ export function ContractsHistoryTable({
       ) : (
         <TableScroll className="relative">
           <DataTable
+            hideEmptyColumns
             {...tableExport.tableProps}
             label={t('contracts.title')}
             columns={columns}

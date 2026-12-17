@@ -31,6 +31,8 @@ export function IndustryPlanPage() {
   const workspace = useIndustryWorkspace();
   const {
     activeCharacterId,
+    visitor,
+    noActiveCharacter,
     catalog,
     catalogFailed,
     retryCatalog,
@@ -55,7 +57,7 @@ export function IndustryPlanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reapplication is gated on `location.key` via the ref above, not a dependency list; `pendingLogProduction` is derived from `location.state` each render and would otherwise report false churn
   }, [location.key, catalog]);
 
-  const itemActions = usePageItemActions({ activeCharacterId });
+  const itemActions = usePageItemActions({ activeCharacterId: visitor ? null : activeCharacterId });
 
   const planQuery = useLiveQuery(async () => {
     if (planId === undefined) return undefined;
@@ -64,16 +66,17 @@ export function IndustryPlanPage() {
   const buildGroupId = planQuery?.plan?.buildGroupId;
   useDocumentTitleName(planQuery?.plan?.name);
   const groupMembers = useLiveQuery(async () => {
-    if (activeCharacterId === null || buildGroupId === undefined) return [];
+    if (buildGroupId === undefined) return [];
     return (await loadManufacturingPlans(activeCharacterId)).filter(
       (p) => p.buildGroupId === buildGroupId
     );
   }, [activeCharacterId, buildGroupId]);
 
+  if (noActiveCharacter) return <Navigate to="/characters" replace />;
+
   if (!workspace.hydrated || planQuery === undefined) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
-  if (activeCharacterId === null) return <Navigate to="/characters" replace />;
 
   const plan = planQuery.plan;
   if (!plan || plan.characterId !== activeCharacterId) {
@@ -92,6 +95,7 @@ export function IndustryPlanPage() {
       <div className="mx-auto max-w-page space-y-4">
         <IndustryHeader
           activeCharacterId={activeCharacterId}
+          visitor={visitor}
           activeTab="plans"
           onTabChange={(id) => navigate(industryTabHref(id as IndustryTab))}
           tabsActivation="manual"

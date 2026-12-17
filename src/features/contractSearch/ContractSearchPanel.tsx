@@ -421,10 +421,12 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
   const offers = useRouteSnapshot(loadPublicContractOffers, undefined, {
     cacheKey: 'contractSearchOffers',
     staleWhileRevalidate: true,
+    anonymous: true,
   });
   const courier = useRouteSnapshot(loadPublicCourierContracts, undefined, {
     cacheKey: 'contractSearchCourier',
     staleWhileRevalidate: true,
+    anonymous: true,
   });
   const { hydrated, activeCharacterId } = offers;
 
@@ -763,7 +765,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
     return chips;
   };
 
-  if (!hydrated || activeCharacterId === null) {
+  if (!hydrated) {
     return <Spinner block="page" label={t('common.loading')} />;
   }
 
@@ -865,6 +867,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
                     {!belowMarket && (
                       <>
                         <ColumnPickerMenu
+                          rows={shownRows}
                           available={CONTRACT_SEARCH_ITEMS_COLUMN_IDS}
                           visible={visibleItemsColumns}
                           columnsById={itemsColumnsById}
@@ -1006,6 +1009,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
                 <>
                   <TableScroll>
                     <DataTable
+                      hideEmptyColumns
                       {...itemsExport.tableProps}
                       label={t('contractSearch.title')}
                       columns={columns}
@@ -1037,7 +1041,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
           )}
         </>
       </Panel>
-      {selectedRow && activeCharacterId !== null && (
+      {selectedRow && (
         <PublicContractDetailModal
           title={typeNames.get(selectedRow.typeId) ?? `#${selectedRow.typeId}`}
           characterId={activeCharacterId}

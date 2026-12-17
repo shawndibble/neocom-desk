@@ -465,6 +465,7 @@ export function FittingVariationsPanel({
           )}
           {pickableIds.length > 0 && (
             <ColumnPickerMenu
+              rows={visible}
               available={pickableIds}
               visible={pickableIds.filter(shows)}
               columnsById={columnsById}
@@ -489,6 +490,7 @@ export function FittingVariationsPanel({
       )}
       <TableScroll>
         <DataTable
+          hideEmptyColumns
           {...tableExport.tableProps}
           columns={tableColumns}
           rows={visible}

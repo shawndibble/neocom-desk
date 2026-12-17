@@ -5,6 +5,7 @@ import { backfillAccountWideData, scheduleSync } from '@/sync';
 import { requestPersistenceOnce } from '@/lib/persistStorage';
 import { sizeBucket } from '@/lib/sizeBucket';
 import { reportUsage } from '@/lib/reportUsage';
+import { adoptVisitorBuilds } from '@/features/industry/visitorOwner';
 
 export async function addCharacter(params: {
   code: string;
@@ -22,6 +23,11 @@ export async function addCharacter(params: {
     scopes: (await db.tokens.get(character.characterId))?.scopes.length ?? 0,
   });
 
+  try {
+    if (await adoptVisitorBuilds(character.characterId)) {
+      scheduleSync(character.characterId, { collections: ['buildPlans', 'settings'] });
+    }
+  } catch {}
   try {
     if (await backfillAccountWideData(character.characterId)) {
       scheduleSync(character.characterId);

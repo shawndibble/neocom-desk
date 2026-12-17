@@ -1,3 +1,4 @@
+import { formatCount } from '@/lib/formatCount';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,11 +13,16 @@ import type { LpBasis } from '@/features/loyalty/lpBasis';
 import { LoyaltyOfferCost, LoyaltyOfferItemCell, PhoneUnit } from '@/features/loyalty/OfferDetail';
 import {
   formatIskPerLp,
+  costSortValue,
   formatSellsPerDay,
   isLowVolume,
+  missingCount,
+  stillNeeded,
   iskPerLpTone,
 } from '@/features/loyalty/offerRowDisplay';
 import type { LoyaltyOfferRow } from '@/features/loyalty/offerRows';
+
+export const CURRENCY_COLUMN_ID = 'perCurrency';
 
 export function useLoyaltyOfferColumns({
   lpBasis,
@@ -25,6 +31,8 @@ export function useLoyaltyOfferColumns({
   isColumnVisible,
   playerLp = null,
   sortColumnId,
+  currencyStore = false,
+  lpOffers = true,
 }: {
   lpBasis: LpBasis;
   concord: ConcordRate | null;
@@ -32,6 +40,8 @@ export function useLoyaltyOfferColumns({
   isColumnVisible: (id: LoyaltyStoreOffersColumnId) => boolean;
   playerLp?: number | null;
   sortColumnId?: string;
+  currencyStore?: boolean;
+  lpOffers?: boolean;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -97,6 +107,14 @@ export function useLoyaltyOfferColumns({
             </>
           ),
       },
+      stillNeeded: {
+        id: 'stillNeeded',
+        header: t('loyaltyStore.colStillNeeded'),
+        width: '18ch',
+        sortValue: (row) => missingCount(row, playerLp),
+        cellClassName: () => 'tabular-nums',
+        render: (row) => stillNeeded(row, playerLp) ?? '—',
+      },
       iskPerLp: {
         id: 'iskPerLp',
         header: t(
@@ -130,7 +148,7 @@ export function useLoyaltyOfferColumns({
         },
       },
     }),
-    [t, lpBasis, concord, concordPending, shownIskPerLp, cornerId, isPhone]
+    [t, lpBasis, concord, concordPending, shownIskPerLp, cornerId, isPhone, playerLp]
   );
   const phoneWarnsInSells = isPhone && isColumnVisible('sellsPerDay') && cornerId !== 'sellsPerDay';
   const itemColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
@@ -143,30 +161,68 @@ export function useLoyaltyOfferColumns({
       render: (row) => (
         <LoyaltyOfferItemCell
           row={row}
-          showCost={!isPhone}
+          showCost={!isPhone && !currencyStore}
           lowVolumeTag={!phoneWarnsInSells}
-          playerLp={playerLp}
         />
       ),
     }),
-    [t, phoneWarnsInSells, isPhone, playerLp]
+    [t, phoneWarnsInSells, isPhone, currencyStore]
   );
   const costColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
     () => ({
       id: 'cost',
       header: t('loyaltyStore.colCost'),
-      width: '14ch',
-      render: (row) => <LoyaltyOfferCost row={row} playerLp={playerLp} />,
+      width: isPhone ? '14ch' : '10ch',
+      align: isPhone ? undefined : 'right',
+      sortValue: costSortValue,
+      cellClassName: isPhone ? undefined : () => 'tabular-nums',
+      headerTooltip: isPhone ? undefined : t('loyaltyStore.colCostHint'),
+      render: (row) =>
+        isPhone || !row.currency ? <LoyaltyOfferCost row={row} /> : formatCount(costSortValue(row)),
     }),
-    [t, playerLp]
+    [t, isPhone]
+  );
+  const currencyColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
+    () => ({
+      id: CURRENCY_COLUMN_ID,
+      header: t('loyaltyStore.colWorthPerItem'),
+      headerTooltip: t('loyaltyStore.colWorthPerItemHint'),
+      align: 'right',
+      width: '15ch',
+      cardCorner: !lpOffers,
+      sortValue: (row) => row.currency?.worth ?? undefined,
+      cellClassName: (row) =>
+        `tabular-nums ${row.currency ? iskPerLpTone(row.currency.worth) : ''}`,
+      render: (row) =>
+        row.currency === null || row.currency.worth === null ? (
+          '—'
+        ) : (
+          <span className="font-semibold">
+            <IskAmount value={row.currency.worth} decimals={0} />
+          </span>
+        ),
+    }),
+    [t, lpOffers]
   );
   const columns = useMemo<DataTableColumn<LoyaltyOfferRow>[]>(
     () => [
       itemColumn,
-      ...(isPhone ? [costColumn] : []),
-      ...LOYALTY_STORE_OFFERS_COLUMN_IDS.filter(isColumnVisible).map((id) => optionalColumns[id]),
+      ...(isPhone || currencyStore ? [costColumn] : []),
+      ...LOYALTY_STORE_OFFERS_COLUMN_IDS.filter(
+        (id) => isColumnVisible(id) && (lpOffers || id !== 'iskPerLp')
+      ).map((id) => optionalColumns[id]),
+      ...(currencyStore ? [currencyColumn] : []),
     ],
-    [itemColumn, costColumn, isPhone, optionalColumns, isColumnVisible]
+    [
+      itemColumn,
+      costColumn,
+      isPhone,
+      optionalColumns,
+      isColumnVisible,
+      lpOffers,
+      currencyStore,
+      currencyColumn,
+    ]
   );
   return { columns, optionalColumns };
 }

@@ -10,6 +10,7 @@ import { corpStarbases } from './corpStarbaseModels';
 import { corpCustomsOffices } from './corpCustomsModels';
 import { corpRoleAudit } from './corpRoleAuditModels';
 import { corpCashFlow, corpIncome, corpWallet } from './corpMoneyModels';
+import { corpSpending } from './corpSpendingModels';
 import { corpKills } from './corpOpsModels';
 import { corpSrp } from './corpSrpModels';
 import { corpInactive, corpMembers, corpMining } from './corpPeopleModels';
@@ -56,11 +57,17 @@ export const CORP_DEFS: Readonly<Record<string, KindDef>> = {
     feeds: ['corpWallet'],
     allFeeds: ['corpWalletAll'],
     scope: 'account',
-    build: byShow({ divisions: corpWallet, flow: corpCashFlow, sources: corpIncome }, corpWallet),
+    build: byShow(
+      { divisions: corpWallet, flow: corpCashFlow, sources: corpIncome, spending: corpSpending },
+      corpWallet
+    ),
     bySettings: ({ show }) => ({
-      feeds: ['corpWallet'],
-      scope: show === 'flow' || show === 'sources' ? 'character' : 'account',
-      endpoints: CORP_WALLET_ENDPOINTS,
+      feeds: show === 'spending' ? ['corpSpending'] : ['corpWallet'],
+      scope: show === 'flow' || show === 'sources' || show === 'spending' ? 'character' : 'account',
+      endpoints:
+        show === 'spending'
+          ? [...CORP_WALLET_ENDPOINTS, 'getCorporationWalletTransactions']
+          : CORP_WALLET_ENDPOINTS,
     }),
   },
   corpMembers: {

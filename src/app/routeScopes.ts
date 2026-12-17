@@ -16,7 +16,16 @@ export interface GatedRoute {
   readonly endpoints: readonly EsiEndpointId[];
 }
 
-export type RouteRequirement = Ungated | GatedRoute;
+export const VISITOR = 'visitor';
+export type Visitor = typeof VISITOR;
+
+export type RouteRequirement = Ungated | Visitor | GatedRoute;
+
+export const VISITOR_OPEN_PREFIXES: readonly string[] = [
+  '/mining/survey',
+  '/wallet/lp-store',
+  '/wallet/loyalty',
+];
 
 const LP_STORE_REQUIREMENT: GatedRoute = {
   endpoints: ['getCharacterLoyaltyPoints'],
@@ -24,26 +33,26 @@ const LP_STORE_REQUIREMENT: GatedRoute = {
 
 export const ROUTE_REQUIREMENTS = {
   '/characters': UNGATED,
-  '/market': UNGATED,
+  '/market': VISITOR,
   '/skills/plans': UNGATED,
   '/skills/plans/:planId': UNGATED,
   '/skills/compare': UNGATED,
   '/skills/certificates': UNGATED,
   '/skills': UNGATED,
-  '/settings': UNGATED,
-  '/settings/shortcuts': UNGATED,
-  '/settings/faq': UNGATED,
-  '/settings/help': UNGATED,
-  '/help': UNGATED,
+  '/settings': VISITOR,
+  '/settings/shortcuts': VISITOR,
+  '/settings/faq': VISITOR,
+  '/settings/help': VISITOR,
+  '/help': VISITOR,
   '/alerts': UNGATED,
 
   '/overview': UNGATED,
   '/skills/trained': UNGATED,
-  '/industry': UNGATED,
-  '/ships': UNGATED,
-  '/ships/fittings/compare': UNGATED,
-  '/industry/plans/:planId': UNGATED,
-  '/industry/groups/:groupId': UNGATED,
+  '/industry': VISITOR,
+  '/ships': VISITOR,
+  '/ships/fittings/compare': VISITOR,
+  '/industry/plans/:planId': VISITOR,
+  '/industry/groups/:groupId': VISITOR,
   '/wallet': UNGATED,
   '/employment-history': UNGATED,
   '/srp': UNGATED,
@@ -71,18 +80,18 @@ export const ROUTE_REQUIREMENTS = {
   '/fleets/payouts': UNGATED,
   '/fleets/:opId': UNGATED,
   '/communities': UNGATED,
-  '/travel': UNGATED,
-  '/pilot-lookup': UNGATED,
-  '/contracts': UNGATED,
-  '/bpc-contracts': UNGATED,
+  '/travel': VISITOR,
+  '/pilot-lookup': VISITOR,
+  '/contracts': VISITOR,
+  '/bpc-contracts': VISITOR,
   '/clones': {
     endpoints: ['getCharacterClones'],
   },
-  '/planetary-industry': UNGATED,
+  '/planetary-industry': VISITOR,
   '/wallet/lp-store': LP_STORE_REQUIREMENT,
   '/wallet/lp-store/:corporationId': LP_STORE_REQUIREMENT,
   '/wallet/loyalty': UNGATED,
-  '/planetary-industry/advisor': UNGATED,
+  '/planetary-industry/advisor': VISITOR,
   '/wallet/loyalty/:corporationId': UNGATED,
   '/contacts': {
     endpoints: ['getCharacterContacts', 'getCharacterContactLabels', 'postUniverseNames'],
@@ -95,16 +104,16 @@ export const ROUTE_REQUIREMENTS = {
 export type AppRoutePath = keyof typeof ROUTE_REQUIREMENTS;
 
 export type GatedRoutePath = {
-  [K in AppRoutePath]: (typeof ROUTE_REQUIREMENTS)[K] extends Ungated ? never : K;
+  [K in AppRoutePath]: (typeof ROUTE_REQUIREMENTS)[K] extends GatedRoute ? K : never;
 }[AppRoutePath];
 
 export function isGatedRoute(path: AppRoutePath): path is GatedRoutePath {
-  return ROUTE_REQUIREMENTS[path] !== UNGATED;
+  return typeof ROUTE_REQUIREMENTS[path] !== 'string';
 }
 
 export function requiredScopesForRoute(path: AppRoutePath): readonly Scope[] {
   const requirement = ROUTE_REQUIREMENTS[path];
-  if (requirement === UNGATED) return [];
+  if (typeof requirement === 'string') return [];
   const declared: ScopeRequirement[] = requirement.endpoints.map(
     (endpoint) => ESI_REGISTRY[endpoint].scope
   );
@@ -136,6 +145,6 @@ export function missingScopesForRoute(
 
 export function permissionsForRoute(path: AppRoutePath): readonly ScopeGroup[] {
   const requirement = ROUTE_REQUIREMENTS[path];
-  if (requirement === UNGATED) return [];
+  if (typeof requirement === 'string') return [];
   return permissionsForEndpoints(requirement.endpoints);
 }

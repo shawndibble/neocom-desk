@@ -314,7 +314,10 @@ describe('Contracts', () => {
     const user = userEvent.setup();
     window.history.pushState({}, '', '/contracts/search/items?highlight=1');
     renderContracts();
-    await user.click(await screen.findByRole('tab', { name: 'My contracts' }));
+    await waitFor(async () => {
+      await user.click(await screen.findByRole('tab', { name: 'My contracts' }));
+      expect(window.location.pathname).toBe('/contracts/history');
+    });
     expect(await screen.findByText('Rifter fit')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -1089,5 +1092,36 @@ describe('Contracts in the App', () => {
       'aria-current',
       'page'
     );
+  });
+});
+
+describe('Contracts in Visitor mode', () => {
+  async function signOut() {
+    await db.characters.clear();
+    await db.tokens.clear();
+    await db.settings.delete(ACTIVE_CHARACTER_KEY);
+    useActiveCharacter.setState({ activeCharacterId: null, hydrated: false });
+  }
+
+  it('searches public contracts with no Character and no authed ESI request', async () => {
+    await signOut();
+    const authed: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (/esi\.evetech\.net\/characters\//.test(request.url)) authed.push(request.url);
+    });
+    window.history.pushState({}, '', '/contracts/search/items');
+    renderContracts();
+
+    expect(await screen.findAllByText('Contract search is down')).not.toHaveLength(0);
+    server.events.removeAllListeners();
+    expect(authed).toEqual([]);
+  });
+
+  it('shows the log-in card in place of My contracts', async () => {
+    await signOut();
+    window.history.pushState({}, '', '/contracts/history');
+    renderContracts();
+
+    expect(await screen.findByText(/Log in to see your own contracts/)).toBeInTheDocument();
   });
 });
