@@ -88,6 +88,26 @@ export function toMemberTitleNames(
   );
 }
 
+export interface HolderRow {
+  roleList: string[];
+  characterId: number;
+  name: string | null;
+  roles: string;
+  isDirector: boolean;
+  isCeo: boolean;
+  titles: string;
+  lastChangeMs: number | null;
+  risk: HolderRisk | null;
+  mainName: string | null;
+}
+
+export interface HistoryRow {
+  key: string;
+  change: RoleChange;
+  member: string | null;
+  issuer: string | null;
+}
+
 export interface RoleHolder {
   characterId: number;
   roles: string[];

@@ -58,6 +58,7 @@ afterEach(() => {
   fixture.changes = [];
   fixture.loadedAt = 0;
   fixture.risks = undefined;
+  phone.value = false;
 });
 
 const originalTz = process.env.TZ;
@@ -80,9 +81,9 @@ describe('CorpRoleAudit', () => {
         <CorpRoleAudit tabs={{ bar: null, tabsId: 't', tabId: 'x' }} />
       </MemoryRouter>
     );
-    phone.value = false;
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('list')).toHaveLength(2);
+    expect(screen.getByRole('list', { name: 'Members with sensitive roles' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Role changes' })).toBeInTheDocument();
     expect(screen.getByText('+ Director')).toBeInTheDocument();
     expect(screen.getByText('− Accountant')).toBeInTheDocument();
   });
@@ -106,6 +107,23 @@ describe('CorpRoleAudit', () => {
     render(view());
     expect(screen.getByText(formatTimestamp(when, 'UTC'))).toBeInTheDocument();
     expect(formatTimestamp(when, 'UTC')).not.toBe(formatTimestamp(when));
+  });
+
+  it('lists at-risk holders first on a phone and names the main that left', () => {
+    phone.value = true;
+    fixture.risks = new Map([[2, { darkDays: 41, mainLeftId: 3 }]]);
+    render(
+      <MemoryRouter>
+        <CorpRoleAudit tabs={{ bar: null, tabsId: 't', tabId: 'x' }} />
+      </MemoryRouter>
+    );
+    const items = within(
+      screen.getByRole('list', { name: 'Members with sensitive roles' })
+    ).getAllByRole('listitem');
+    expect(within(items[0]!).getByText('Beta')).toBeVisible();
+    expect(within(items[0]!).getByText('Dark 41d')).toBeVisible();
+    expect(within(items[0]!).getByText(/Gamma is this Player's main/)).toBeVisible();
+    expect(within(items[1]!).queryByText(/Dark/)).toBeNull();
   });
 
   it('prints the holders summary sentence, not the raw key', () => {

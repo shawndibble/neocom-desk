@@ -5,9 +5,14 @@ import { Pill } from '@/components/ui/Pill';
 import { CharacterLink } from '@/features/entities';
 import { label } from '@/engine/corp/members';
 import { roleLabel } from '@/engine/corp/roleAudit';
+
+const directorFirst = (roles: readonly string[]) =>
+  [...roles].sort(
+    (a, b) => Number(b === 'Director') - Number(a === 'Director') || a.localeCompare(b)
+  );
 import { formatAge } from '@/lib/age';
 import { CharacterRowMenu } from './corpRowMenus';
-import type { HistoryRow, HolderRow } from './CorpRoleAudit';
+import type { HistoryRow, HolderRow } from './roleAudit';
 
 export function HolderCards({ rows, loadedAt }: { rows: readonly HolderRow[]; loadedAt: number }) {
   const { t } = useTranslation();
@@ -46,13 +51,20 @@ export function HolderCards({ rows, loadedAt }: { rows: readonly HolderRow[]; lo
                     {t('corp.roles.riskMainLeft')}
                   </Pill>
                 )}
-                {row.roleList.map((role) => (
+                {directorFirst(row.roleList).map((role) => (
                   <Pill key={role} tone={role === 'Director' ? 'accent' : 'neutral'}>
                     {roleLabel(role)}
                   </Pill>
                 ))}
               </div>
-              {row.titles !== '' && <p className="truncate text-xs text-text-dim">{row.titles}</p>}
+              {row.risk?.mainLeftId != null && (
+                <p className="text-xs text-text-dim">
+                  {t('corp.roles.riskMainLeftTip', {
+                    main: label(row.mainName, row.risk.mainLeftId),
+                  })}
+                </p>
+              )}
+              {row.titles !== '' && <p className="text-xs text-text-dim">{row.titles}</p>}
             </div>
             <RowMoreActions />
           </li>
@@ -68,33 +80,36 @@ export function ChangeFeed({ rows, loadedAt }: { rows: readonly HistoryRow[]; lo
     <DividedList as="ul" surface="none" aria-label={t('corp.roles.historyLabel')}>
       {rows.map((row) => (
         <CharacterRowMenu key={row.key} characterId={row.change.characterId} name={row.member}>
-          <li className="space-y-1.5 px-3 py-2.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <CharacterLink id={row.change.characterId} className="truncate text-sm">
-                {label(row.member, row.change.characterId)}
-              </CharacterLink>
-              <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-text-dim">
-                {formatAge(Math.max(0, loadedAt - row.change.changedAtMs), t)}
-                <RowMoreActions />
-              </span>
+          <li className="flex items-start gap-3 px-3 py-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <CharacterLink id={row.change.characterId} className="truncate text-sm">
+                  {label(row.member, row.change.characterId)}
+                </CharacterLink>
+                <span className="shrink-0 text-xs tabular-nums text-text-dim">
+                  {formatAge(Math.max(0, loadedAt - row.change.changedAtMs), t)}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {row.change.granted.map((role) => (
+                  <Pill key={`+${role}`} tone="success">
+                    {t('corp.roles.grantedChip', { role: roleLabel(role) })}
+                  </Pill>
+                ))}
+                {row.change.removed.map((role) => (
+                  <Pill key={`-${role}`} tone="danger">
+                    {t('corp.roles.removedChip', { role: roleLabel(role) })}
+                  </Pill>
+                ))}
+              </div>
+              <p className="text-xs text-text-dim">
+                {t('corp.roles.byIssuer')}{' '}
+                <CharacterLink id={row.change.issuerId}>
+                  {label(row.issuer, row.change.issuerId)}
+                </CharacterLink>
+              </p>
             </div>
-            <div className="flex flex-wrap gap-1">
-              {row.change.granted.map((role) => (
-                <Pill key={`+${role}`} tone="success">
-                  {t('corp.roles.grantedChip', { role: roleLabel(role) })}
-                </Pill>
-              ))}
-              {row.change.removed.map((role) => (
-                <Pill key={`-${role}`} tone="danger">
-                  {t('corp.roles.removedChip', { role: roleLabel(role) })}
-                </Pill>
-              ))}
-            </div>
-            <p className="truncate text-xs text-text-dim">
-              {t('corp.roles.byIssuer', {
-                name: label(row.issuer, row.change.issuerId),
-              })}
-            </p>
+            <RowMoreActions />
           </li>
         </CharacterRowMenu>
       ))}
