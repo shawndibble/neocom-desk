@@ -22,12 +22,17 @@ export function TabRoute({
 }) {
   const location = useLocation();
   const isIndex = useIsPageIndex(page);
-  const characterCount = useCharacterCountOrLoading();
   if (isIndex || tabFromPathname(page, location.pathname) !== null) return <>{children}</>;
   const moved = legacy?.(location.pathname, location.search);
   if (moved) {
     return <Navigate replace to={{ ...moved, hash: location.hash }} state={location.state} />;
   }
+  return <DefaultTabRedirect page={page} />;
+}
+
+function DefaultTabRedirect({ page }: { page: PageTabs }) {
+  const location = useLocation();
+  const characterCount = useCharacterCountOrLoading();
   const visitorTab = visitorLandingTab(page);
   if (visitorTab !== null && characterCount === undefined) return null;
   const landing = visitorTab !== null && characterCount === 0 ? visitorTab : page.defaultTab;

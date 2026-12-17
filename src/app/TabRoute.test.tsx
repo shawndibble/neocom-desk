@@ -107,14 +107,15 @@ describe('TabRoute visitor landing', () => {
   });
 
   it('sends a visitor to the first open tab, not the locked default', async () => {
-    await db.characters.clear();
     renderMining();
+    expect(probe()).toBe('/mining|POP|false');
     await waitFor(() => expect(probe()).toBe('/mining/survey|REPLACE|true'));
   });
 
   it('keeps the default tab for a signed-in pilot', async () => {
     await db.characters.put({ characterId: 1, name: 'Pilot One', ownerHash: 'oh', addedAt: 0 });
     renderMining();
+    expect(probe()).toBe('/mining|POP|false');
     await waitFor(() => expect(probe()).toBe('/mining/tax|REPLACE|true'));
   });
 });
