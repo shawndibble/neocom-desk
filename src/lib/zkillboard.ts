@@ -524,6 +524,57 @@ export async function fetchKillmailHistory(
 export const fetchPilotKillmailHistory = (characterId: number) =>
   fetchKillmailHistory('characterID', characterId);
 
+export interface CorpLoss {
+  killmailId: number;
+  shipTypeId: number;
+  value: number | null;
+  time: number;
+}
+
+export type CorpLossesResult =
+  | { ok: true; losses: CorpLoss[]; reachesBack: boolean }
+  | { ok: false; reason: ZkillFailureReason };
+
+const CORP_LOSS_MAX_PAGES = 5;
+
+export async function fetchCorpLosses(
+  corporationId: number,
+  sinceMs: number
+): Promise<CorpLossesResult> {
+  const losses: CorpLoss[] = [];
+  try {
+    for (let page = 1; page <= CORP_LOSS_MAX_PAGES; page += 1) {
+      const key = `losses/corporationID/${corporationId}/page/${page}`;
+      const body = await corpListCache.get(key, () =>
+        guarded(key, async () => {
+          const result = await zkillJson(
+            `https://zkillboard.com/api/losses/corporationID/${corporationId}/page/${page}/`
+          );
+          if (!result.ok) return settle(key, null, result.reason);
+          return settle(key, Array.isArray(result.body) ? result.body : null, 'parse');
+        })
+      );
+      if (body === null) return { ok: false, reason: failureReason(key) };
+      let oldest = Number.POSITIVE_INFINITY;
+      for (const entry of parsePilotKillmails(body, 'loss')) {
+        const time = timeOf(entry);
+        const shipTypeId = entry.detail?.victimParty.shipTypeId ?? null;
+        if (!Number.isFinite(time) || shipTypeId === null) continue;
+        oldest = Math.min(oldest, time);
+        if (time >= sinceMs) {
+          losses.push({ killmailId: entry.killmailId, shipTypeId, value: entry.value, time });
+        }
+      }
+      if (body.length < PILOT_LIST_PAGE_SIZE || oldest < sinceMs) {
+        return { ok: true, losses, reachesBack: true };
+      }
+    }
+    return { ok: true, losses, reachesBack: false };
+  } catch {
+    return { ok: false, reason: 'parse' };
+  }
+}
+
 const SPACE_BY_LABEL: Record<string, KillSpace> = {
   'loc:highsec': 'highsec',
   'loc:lowsec': 'lowsec',

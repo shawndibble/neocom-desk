@@ -19,6 +19,7 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { ActionResult, SettingsHint } from '@/features/settings/settingsFields';
 import type { SrpOfficerVerdict, SrpSettings } from '../srpTypes';
 import { DoctrineFitsPanel } from './DoctrineFitsPanel';
+import { SrpCostPreviewPanel } from './SrpCostPreviewPanel';
 import { SrpExportPanel } from './SrpExportControls';
 import { HullRulesEditor } from './HullRulesEditor';
 import { PercentField } from './PercentField';
@@ -244,6 +245,8 @@ export function SrpSettingsEditor({
           </Field>
         </Fields>
       </Panel>
+
+      <SrpCostPreviewPanel settings={settings} fits={fits} />
 
       <SrpExportPanel />
 

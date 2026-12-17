@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchCorpLosses,
   fetchHullLosses,
   fetchKillmailHash,
   fetchRegionRecentKills,
@@ -460,5 +461,45 @@ describe('parseEntityAutocomplete', () => {
       ]).map((h) => h.id)
     ).toEqual([1, 3]);
     expect(parseEntityAutocomplete('nope')).toEqual([]);
+  });
+});
+
+describe('fetchCorpLosses', () => {
+  const NOW = Date.parse('2026-12-10T00:00:00Z');
+  const entry = (id: number, time: string, ship: number) => ({
+    killmail_id: id,
+    killmail_time: time,
+    victim: { ship_type_id: ship, items: [] },
+    zkb: { hash: 'h', totalValue: 5000 },
+  });
+
+  it('keeps losses inside the window and stops at the first older page', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () =>
+        Promise.resolve([
+          entry(1, '2026-12-09T00:00:00Z', 626),
+          entry(2, '2026-01-01T00:00:00Z', 627),
+        ]),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchCorpLosses(98000001, NOW - 30 * 86_400_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      ok: true,
+      reachesBack: true,
+      losses: [
+        { killmailId: 1, shipTypeId: 626, value: 5000, time: Date.parse('2026-12-09T00:00:00Z') },
+      ],
+    });
+  });
+
+  it('reports the cause when zKillboard refuses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 429, json: () => Promise.resolve([]) })
+    );
+    expect(await fetchCorpLosses(98000002, 0)).toEqual({ ok: false, reason: 'rate-limited' });
   });
 });
