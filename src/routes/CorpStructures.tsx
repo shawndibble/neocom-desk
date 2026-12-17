@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GrantBanner } from '@/app/GrantNote';
 import { CORP_SCOPES_FOR_CAPABILITY } from '@/features/corp/corpScopes';
@@ -34,6 +34,7 @@ import {
 import { SEVERITY_TEXT } from '@/components/ui/severityTone';
 import * as Icon from '@/components/ui/icons';
 import { LiveNote } from '@/components/ui/LiveStatus';
+import { Collapse } from '@/components/ui/Collapse';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { DataGate } from '@/components/DataGate';
 import type { BoardExtractionSource } from '@/engine/corp/board';
@@ -678,11 +679,21 @@ export function CorpStructures() {
     [visible, snapshot.data, totalNeeded, stockTargets]
   );
   const hangarPlaces = hangarSummary
-    ? [...hangarSummary.byLocation].map(([id, qty]) => {
-        const place = rows.find((row) => row.source.structureId === id);
-        return `${place ? shortStructureName(place.source.name) : t('corp.structures.fuelPlan.otherPlace')} ${formatCount(qty)}`;
-      })
+    ? [...hangarSummary.byLocation]
+        .map(([id, qty]) => {
+          const place = rows.find((row) => row.source.structureId === id);
+          return {
+            id,
+            qty,
+            name: place
+              ? shortStructureName(place.source.name)
+              : t('corp.structures.fuelPlan.otherPlace'),
+          };
+        })
+        .sort((a, b) => b.qty - a.qty)
     : [];
+  const [placesOpen, setPlacesOpen] = useState(false);
+  const placesId = useId();
 
   async function copyToBuy() {
     if (!hangarSummary) return;
@@ -964,9 +975,6 @@ export function CorpStructures() {
                             blocks: formatCount(hangarSummary.stock),
                           })
                         : `${t('corp.structures.fuelPlan.inHangarsLabel')}: ${t('corp.structures.fuelPlan.noBayAccess')}`}
-                      {hangarSummary && hangarPlaces.length > 0 && (
-                        <span className="text-text-dim"> · {hangarPlaces.join(' · ')}</span>
-                      )}
                       {hangarSummary?.target && (
                         <span className="text-text-dim">
                           {' · '}
@@ -1019,6 +1027,37 @@ export function CorpStructures() {
                       </button>
                     )}
                   </div>
+                  {hangarPlaces.length > 0 && (
+                    <div>
+                      <button
+                        type="button"
+                        className={textActionClassName('')}
+                        aria-expanded={placesOpen}
+                        aria-controls={placesId}
+                        onClick={() => setPlacesOpen(!placesOpen)}
+                      >
+                        {t(
+                          placesOpen
+                            ? 'corp.structures.fuelPlan.hidePlaces'
+                            : 'corp.structures.fuelPlan.showPlaces',
+                          { count: hangarPlaces.length }
+                        )}
+                      </button>
+                      <Collapse open={placesOpen} id={placesId} className="pt-1">
+                        <ul
+                          data-testid="fuel-hangar-places"
+                          className="max-h-60 divide-y divide-line overflow-y-auto text-xs"
+                        >
+                          {hangarPlaces.map((place) => (
+                            <li key={place.id} className="flex justify-between gap-3 py-1">
+                              <span className="min-w-0 truncate">{place.name}</span>
+                              <span className="tabular-nums">{formatCount(place.qty)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </Collapse>
+                    </div>
+                  )}
                   {noBayAccess && (
                     <p className="text-xs text-text-dim">
                       {t('corp.structures.fuelPlan.noBayAccessHint')}
