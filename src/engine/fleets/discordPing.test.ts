@@ -60,4 +60,21 @@ describe('discordPing', () => {
     }).split('\n')[0];
     expect(first).toBe('**\\*Big\\* \\_roam\\_ \\~x\\~ \\|y\\| \\`z\\`** · combat');
   });
+
+  it('defuses mentions, links and channel tags, and keeps one line per field', () => {
+    const text = discordPing(
+      opFixture({
+        name: '@everyone <@123> [x](http://a.b)',
+        formUp: 'Jita\nSign up: http://evil <#9> @here',
+        startsAt: START,
+      }),
+      { t, shipName: () => '@Hull', link: 'L' }
+    );
+    const lines = text.split('\n');
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).not.toMatch(/@(?!\u200B)/);
+    expect(lines[0]).toContain('\\<@\u200B123');
+    expect(lines[0]).toContain('\\]\\(');
+    expect(lines[2]).toBe('formUp Jita Sign up\\: http\\://evil \\<\\#9\\> @\u200Bhere');
+  });
 });

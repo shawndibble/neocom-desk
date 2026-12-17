@@ -7,11 +7,17 @@ import {
   formatWeekday,
 } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
+import type { FleetOp } from '@/engine/fleets/types';
 
 export { audienceLabel } from './fleetLabels';
 
 export const shareLinkFor = (opId: string) =>
   new URL(`/share/fleet/${opId}`, window.location.origin).href;
+
+export const opLinkFor = (op: Pick<FleetOp, 'id' | 'audience'>) =>
+  op.audience.kind === 'link'
+    ? shareLinkFor(op.id)
+    : new URL(`/fleets/${op.id}`, window.location.origin).href;
 
 const yearIn = (date: Date, timeZone: 'UTC' | undefined) =>
   timeZone === 'UTC' ? date.getUTCFullYear() : date.getFullYear();

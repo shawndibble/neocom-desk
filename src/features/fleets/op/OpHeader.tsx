@@ -24,7 +24,7 @@ import { writeToClipboard } from '@/lib/clipboard';
 import { changeOp, deleteOp, endOp, reopenOp } from '../fleetStore';
 import { draftOfOp } from '../opDraft';
 import { FleetOpDialog } from '../FleetOpDialog';
-import { shareLinkFor } from '../opText';
+import { opLinkFor, shareLinkFor } from '../opText';
 import { useFleetCatalog } from '../fleetFits';
 import { useFleetAudiences } from '../useFleetAudiences';
 import { StatePill } from './parts';
@@ -118,11 +118,8 @@ export function OpHeader({
     void writeToClipboard(
       discordPing(op, {
         t,
-        shipName: (typeId) => catalog?.typeName(typeId) ?? '',
-        link:
-          op.audience.kind === 'link'
-            ? shareLinkFor(op.id)
-            : new URL(`/fleets/${op.id}`, window.location.origin).href,
+        shipName: (typeId) => catalog!.typeName(typeId),
+        link: opLinkFor(op),
       })
     ).then(
       () => setCopied('ping'),
@@ -165,7 +162,7 @@ export function OpHeader({
                     {t('fleets.op.actions.copyLink')}
                   </DropdownMenuItem>
                 )}
-                {viewer.creator && op.audience.kind !== 'private' && open && (
+                {viewer.creator && op.audience.kind !== 'private' && open && catalog && (
                   <DropdownMenuItem onSelect={copyPing}>{t('fleets.ping.copy')}</DropdownMenuItem>
                 )}
                 {viewer.creator && op.audience.kind === 'private' && (
