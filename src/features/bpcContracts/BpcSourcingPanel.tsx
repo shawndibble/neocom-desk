@@ -567,6 +567,7 @@ export function BpcSourcingPanel({
               actions={
                 <>
                   <ColumnPickerMenu
+                    rows={shownRows}
                     available={BPC_SEARCH_COLUMN_IDS}
                     visible={visibleColumns}
                     columnsById={bpcColumnsById}
@@ -782,6 +783,7 @@ export function BpcSourcingPanel({
             ) : (
               <TableScroll>
                 <DataTable
+                  hideEmptyColumns
                   {...sourcingExport.tableProps}
                   label={t('bpcContracts.title')}
                   columns={columns}

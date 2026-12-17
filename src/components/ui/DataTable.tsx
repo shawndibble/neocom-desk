@@ -14,6 +14,7 @@ import { reportUsage } from '@/lib/reportUsage';
 import { rootFontScale } from '@/lib/fontScale';
 import { useScrollToRowKey } from '@/lib/useScrollToRowKey';
 import { useIsPhone } from '@/lib/useIsPhone';
+import { emptyColumnIds } from './dataTableEmpty';
 import { groupSortedRows, orderGroups } from './dataTableGroup';
 import { firstSortDirection, nextDataTableSort, sortRowsBy } from './dataTableSort';
 import { DataTableRow } from './DataTableRow';
@@ -73,7 +74,7 @@ function fixedLayoutMinWidth<T>(
 
 /** @summary The dense, sortable table every list page uses; collapses to labelled cards on a phone. */
 export function DataTable<T>({
-  columns,
+  columns: allColumns,
   rows,
   rowKey,
   rowClassName,
@@ -103,10 +104,16 @@ export function DataTable<T>({
   rowBoundary,
   virtualize = false,
   hugColumns = false,
+  hideEmptyColumns = false,
   stickyHeader: stickyHeaderWanted = true,
   exportRef,
   exportable,
 }: DataTableProps<T>) {
+  const columns = useMemo(() => {
+    if (!hideEmptyColumns) return allColumns;
+    const empty = emptyColumnIds(allColumns, rows);
+    return empty.size === 0 ? allColumns : allColumns.filter((column) => !empty.has(column.id));
+  }, [allColumns, rows, hideEmptyColumns]);
   const [internalSort, setInternalSort] = useState<DataTableSort | null>(defaultSort ?? null);
   const sort = controlledSort !== undefined ? controlledSort : internalSort;
   function setSort(next: DataTableSort) {
@@ -177,11 +184,11 @@ export function DataTable<T>({
     [columns, cellPadding, sortIconGutter, isStacked]
   );
 
-  const sortColumn = sort ? columns.find((column) => column.id === sort.columnId) : undefined;
+  const sortColumn = sort ? allColumns.find((column) => column.id === sort.columnId) : undefined;
   const activeSortId = sortColumn?.sortValue ? sortColumn.id : undefined;
   const sortDirection = sort?.direction;
   const sortValue = sort
-    ? columns.find((column) => column.id === sort.columnId)?.sortValue
+    ? allColumns.find((column) => column.id === sort.columnId)?.sortValue
     : undefined;
   const sortedRows = useMemo(() => {
     if (!sortDirection || !sortValue) return rows;

@@ -263,6 +263,7 @@ export function CorpAssetItemTable({
 
   const picker = (
     <ColumnPickerMenu
+      rows={rows}
       available={CORP_ASSET_ITEM_COLUMN_IDS}
       visible={columnVisibility.visible}
       columnsById={allColumns}
@@ -285,6 +286,7 @@ export function CorpAssetItemTable({
       ) : (
         <TableScroll>
           <DataTable
+            hideEmptyColumns
             label={t('corp.assets.itemTableLabel')}
             columns={columns}
             rows={rows}

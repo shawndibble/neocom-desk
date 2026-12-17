@@ -481,6 +481,7 @@ export function JournalTable({
               onClick={() => panel.onOpenChange(!panel.open)}
             />
             <ColumnPickerMenu
+              rows={filteredJournal}
               available={WALLET_JOURNAL_COLUMN_IDS}
               visible={visible}
               columnsById={columnsById}
@@ -557,6 +558,7 @@ export function JournalTable({
       ) : (
         <TableScroll ref={tableRef}>
           <DataTable
+            hideEmptyColumns
             {...tableExport.tableProps}
             label={label}
             columns={cards ? cardColumns : shownColumns}

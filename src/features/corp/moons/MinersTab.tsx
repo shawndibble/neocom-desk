@@ -303,6 +303,7 @@ export function MinersTab() {
           }
           actions={
             <ColumnPickerMenu
+              rows={sortedRows}
               available={MINERS_COLUMN_IDS}
               visible={columnVisibility.visible}
               columnsById={columnsById}
@@ -383,6 +384,7 @@ export function MinersTab() {
         ) : (
           <TableScroll ref={tableRef} className="@container">
             <DataTable
+              hideEmptyColumns
               label={t('corpTaxBook.moons.tabs.miners')}
               columns={columns}
               rows={sortedRows}

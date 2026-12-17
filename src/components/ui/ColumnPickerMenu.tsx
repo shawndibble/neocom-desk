@@ -17,11 +17,19 @@ import {
   DropdownMenuTrigger,
 } from './DropdownMenu';
 import type { DataTableColumn } from './DataTable';
+import { emptyColumnIds } from './dataTableEmpty';
 
 interface ColumnPickerMenuProps<Id extends string, Row> {
   available: readonly Id[];
   visible: readonly Id[];
-  columnsById: Record<Id, Pick<DataTableColumn<Row>, 'header'>>;
+  columnsById: Record<
+    Id,
+    Pick<
+      DataTableColumn<Row>,
+      'header' | 'sortValue' | 'primary' | 'stickyStart' | 'cardCorner' | 'cardActions'
+    >
+  >;
+  rows?: readonly Row[];
   onToggle: (id: Id) => void;
   buttonLabel: string;
   menuTitle: string;
@@ -37,6 +45,7 @@ export function ColumnPickerMenu<Id extends string, Row>({
   available,
   visible,
   columnsById,
+  rows,
   onToggle,
   buttonLabel,
   menuTitle,
@@ -47,6 +56,12 @@ export function ColumnPickerMenu<Id extends string, Row>({
 }: ColumnPickerMenuProps<Id, Row>) {
   const { t } = useTranslation();
   const visibleSet = new Set(visible);
+  const empty = rows
+    ? emptyColumnIds(
+        available.map((id) => ({ ...columnsById[id], id })),
+        rows
+      )
+    : null;
   const loggedIn = useCharacterCount() > 0;
   const hasHiddenColumns = available.some((id) => !visibleSet.has(id));
   const [hintShown, dismissHint, hintAnchor] = useOneTimeHint(
@@ -90,6 +105,11 @@ export function ColumnPickerMenu<Id extends string, Row>({
             onCheckedChange={() => onToggle(id)}
           >
             {columnsById[id].header}
+            {empty?.has(id) && visibleSet.has(id) && (
+              <span className="text-text-dim ml-auto pl-3 text-[0.6875rem]">
+                {t('common.columnNoData')}
+              </span>
+            )}
           </DropdownMenuCheckboxItem>
         ))}
         {extraItems && extraItems.length > 0 && (

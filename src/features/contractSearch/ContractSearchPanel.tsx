@@ -867,6 +867,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
                     {!belowMarket && (
                       <>
                         <ColumnPickerMenu
+                          rows={shownRows}
                           available={CONTRACT_SEARCH_ITEMS_COLUMN_IDS}
                           visible={visibleItemsColumns}
                           columnsById={itemsColumnsById}
@@ -1008,6 +1009,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
                 <>
                   <TableScroll>
                     <DataTable
+                      hideEmptyColumns
                       {...itemsExport.tableProps}
                       label={t('contractSearch.title')}
                       columns={columns}

@@ -1047,6 +1047,7 @@ export default function PriceHistoryChart({
             className="mr-2 text-[0.6875rem]"
           />
           <ColumnPickerMenu
+            rows={tableRows}
             available={availableColumns}
             visible={visibleColumns}
             columnsById={pickerColumns}
@@ -1061,6 +1062,7 @@ export default function PriceHistoryChart({
 
       <TableScroll>
         <DataTable
+          hideEmptyColumns
           {...tableExport.tableProps}
           columns={columns}
           rows={tableRows}

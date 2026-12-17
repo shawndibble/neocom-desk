@@ -85,6 +85,8 @@ export interface DataTableProps<T> {
   rowBoundary?: { beforeKey: string | number; children: ReactNode };
   virtualize?: boolean | 'auto';
   hugColumns?: boolean;
+  /** @summary Hide a column when every row has nothing to show in it (no value, 0 or a dash). */
+  hideEmptyColumns?: boolean;
   stickyHeader?: boolean;
   exportRef?: Ref<DataTableExportHandle<T>>;
   exportable?: TableExportConfig<T>;

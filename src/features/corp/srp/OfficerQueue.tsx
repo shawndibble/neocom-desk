@@ -361,6 +361,7 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
         actions={
           picking ? (
             <ColumnPickerMenu
+              rows={rows}
               available={PENDING_COLUMN_IDS}
               visible={pendingShown.visible}
               columnsById={pickable}
@@ -413,6 +414,7 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
           ) : (
             <TableScroll>
               <DataTable
+                hideEmptyColumns
                 key={tab}
                 label={t(`srp.officer.title.${tab}`)}
                 columns={columns}

@@ -793,6 +793,7 @@ export function CorpStructures() {
               }
               actions={
                 <ColumnPickerMenu
+                  rows={visible}
                   available={pickerIds}
                   visible={visibleColumnIds}
                   columnsById={columnsById}
@@ -873,6 +874,7 @@ export function CorpStructures() {
               ) : (
                 <TableScroll>
                   <DataTable
+                    hideEmptyColumns
                     label={t('corp.structures.title')}
                     columns={shownColumns}
                     rows={visible}

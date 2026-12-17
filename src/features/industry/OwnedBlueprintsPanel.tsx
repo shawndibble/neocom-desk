@@ -427,6 +427,7 @@ export function OwnedBlueprintsPanel({
       actions={
         isDesktop && (
           <ColumnPickerMenu
+            rows={filteredRows}
             available={OWNED_BLUEPRINTS_COLUMN_IDS}
             visible={visible}
             columnsById={columnsById}
@@ -529,6 +530,7 @@ export function OwnedBlueprintsPanel({
           ) : (
             <TableScroll>
               <DataTable
+                hideEmptyColumns
                 {...tableExport.tableProps}
                 columns={shownColumns}
                 rows={filteredRows}

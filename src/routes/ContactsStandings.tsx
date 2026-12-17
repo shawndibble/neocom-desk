@@ -205,6 +205,7 @@ export function useContactsStandings(characterId: number, enabled: boolean) {
           counts={counts}
           columnPicker={
             <ColumnPickerMenu<NpcStandingsColumnId, NpcStandingRow>
+              rows={rows}
               available={availableIds}
               visible={visibility.visible}
               columnsById={optionalColumns}
@@ -226,6 +227,7 @@ export function useContactsStandings(characterId: number, enabled: boolean) {
           ) : (
             <TableScroll>
               <DataTable
+                hideEmptyColumns
                 label={t('contacts.tabStandings')}
                 columns={columns}
                 rows={rows}
