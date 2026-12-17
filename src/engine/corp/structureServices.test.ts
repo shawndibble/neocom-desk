@@ -15,7 +15,7 @@ const NOW = Date.parse('2026-12-17T12:00:00Z');
 const job = (facility_id: number, activity_id: number, daysAgo: number) => ({
   facility_id,
   activity_id,
-  start_date: new Date(NOW - daysAgo * DAY_MS).toISOString(),
+  end_date: new Date(NOW - daysAgo * DAY_MS).toISOString(),
 });
 
 describe('serviceFuelPerHour', () => {
@@ -63,6 +63,12 @@ describe('module ids', () => {
   it('names the SDE service modules', () => {
     expect(MANUFACTURING_SERVICE_MODULE_ID).toBe(35878);
     expect(RESEARCH_SERVICE_MODULE_ID).toBe(35891);
+  });
+});
+
+describe('serviceUsage window', () => {
+  it('counts a job that started long ago and is still running', () => {
+    expect(serviceUsage('Research', 1, [job(1, 3, -5)], NOW)).toBe(1);
   });
 });
 

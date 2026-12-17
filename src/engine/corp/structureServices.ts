@@ -44,7 +44,7 @@ export function serviceFuelPerDay(baseBlocksPerHour: number, roleBonusPercent: n
 export interface ServiceJob {
   facility_id: number;
   activity_id: number;
-  start_date: string;
+  end_date: string;
 }
 
 export function serviceUsage(
@@ -60,11 +60,9 @@ export function serviceUsage(
     (job) =>
       job.facility_id === structureId &&
       kind.activities.includes(job.activity_id) &&
-      Date.parse(job.start_date) >= since
+      Date.parse(job.end_date) >= since
   ).length;
 }
-
-export const MONTH_DAYS = 30;
 
 export interface ServiceFact {
   name: string;
@@ -97,7 +95,7 @@ export function serviceFacts(input: ServiceFactInput): ServiceFact[] {
       {
         name: service.name,
         fuelPerDay,
-        monthlyIsk: blockPrice === null ? null : fuelPerDay * MONTH_DAYS * blockPrice,
+        monthlyIsk: blockPrice === null ? null : fuelPerDay * UNUSED_WINDOW_DAYS * blockPrice,
         jobs: used,
         unused: used === 0,
       },

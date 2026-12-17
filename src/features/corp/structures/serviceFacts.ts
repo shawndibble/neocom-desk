@@ -36,7 +36,7 @@ async function corpJobs(): Promise<Map<number, ServiceJob[]>> {
   const settled = await Promise.allSettled(
     [...readers].map(async ([corporationId, characterId]) => {
       const { cached } = await loadCorporationIndustryJobsWithCompleted(characterId, corporationId);
-      return cached ? ([corporationId, cached.data] as const) : null;
+      return cached && !cached.truncated ? ([corporationId, cached.data] as const) : null;
     })
   );
   return new Map(

@@ -49,6 +49,7 @@ import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
 import type { ServiceFact } from '@/engine/corp/structureServices';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadServiceFacts } from '@/features/corp/structures/serviceFacts';
 import { StructureDetail } from '@/features/corp/structures/StructureDetail';
 import { eveReadAtMs } from '@/features/corp/corpRead';
@@ -133,7 +134,6 @@ interface StructuresSnapshot {
   typeNames: ReadonlyMap<number, string>;
   fuelBays: ReadonlyMap<number, CorpFuelBays>;
   towers: CorpStarbasesFeed | null;
-  serviceFacts: ReadonlyMap<number, readonly ServiceFact[]>;
 }
 
 async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
@@ -147,12 +147,8 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
     .map((structure) => structure.typeId)
     .filter((id): id is number => id !== undefined);
   const typeNames = typeIds.length === 0 ? new Map<number, string>() : await loadTypeNames(typeIds);
-  const serviceFacts = await loadServiceFacts(data.structures ?? [], Date.now()).catch(
-    () => new Map<number, ServiceFact[]>()
-  );
   return {
     data,
-    serviceFacts,
     extractions: new Map(
       (moons?.extractions ?? []).map((extraction) => [extraction.structureId, extraction])
     ),
@@ -161,6 +157,8 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
     towers: towerFeed?.readable ? towerFeed : null,
   };
 }
+
+const NO_FACTS: ReadonlyMap<number, readonly ServiceFact[]> = new Map();
 
 function isoOrNull(ms: number | null | undefined): string | null {
   return ms == null ? null : new Date(ms).toISOString();
@@ -202,6 +200,15 @@ export function CorpStructures() {
   const towersNeedGrant = CORP_SCOPES_FOR_CAPABILITY.canReadStarbases.some((scope) =>
     missingScopes.includes(scope)
   );
+  const structureSources = data?.structures;
+  const loadFacts = useCallback(
+    () => loadServiceFacts(structureSources ?? [], Date.now()).catch(() => NO_FACTS),
+    [structureSources]
+  );
+  const serviceFacts = useKeyedLoad(
+    structureSources ? structureSources.map((structure) => structure.structureId).join(',') : null,
+    loadFacts
+  );
   const view = useMemo(
     () =>
       data ? structuresView(data, now, towers ? toBoardStarbases(towers, now) : undefined) : null,
@@ -213,10 +220,10 @@ export function CorpStructures() {
         ? structureRows(
             [...(data?.structures ?? []), ...(towers ? toStructureSources(towers, now) : [])],
             view.items,
-            snapshot.data?.serviceFacts
+            serviceFacts.data
           ).sort(byUrgency)
         : [],
-    [view, data, towers, now, snapshot.data?.serviceFacts]
+    [view, data, towers, now, serviceFacts.data]
   );
   const corporations = useMemo(
     () =>
