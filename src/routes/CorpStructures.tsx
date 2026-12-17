@@ -48,6 +48,8 @@ import { gasPlan, MAGMATIC_GAS_VOLUME_M3, METENOX_TYPE_ID } from '@/engine/corp/
 import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
+import type { ServiceFact } from '@/engine/corp/structureServices';
+import { loadServiceFacts } from '@/features/corp/structures/serviceFacts';
 import { StructureDetail } from '@/features/corp/structures/StructureDetail';
 import { eveReadAtMs } from '@/features/corp/corpRead';
 import { loadStructureFuelBays, type CorpFuelBays } from '@/features/corp/structures/fuelBays';
@@ -131,6 +133,7 @@ interface StructuresSnapshot {
   typeNames: ReadonlyMap<number, string>;
   fuelBays: ReadonlyMap<number, CorpFuelBays>;
   towers: CorpStarbasesFeed | null;
+  serviceFacts: ReadonlyMap<number, readonly ServiceFact[]>;
 }
 
 async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
@@ -144,8 +147,12 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
     .map((structure) => structure.typeId)
     .filter((id): id is number => id !== undefined);
   const typeNames = typeIds.length === 0 ? new Map<number, string>() : await loadTypeNames(typeIds);
+  const serviceFacts = await loadServiceFacts(data.structures ?? [], Date.now()).catch(
+    () => new Map<number, ServiceFact[]>()
+  );
   return {
     data,
+    serviceFacts,
     extractions: new Map(
       (moons?.extractions ?? []).map((extraction) => [extraction.structureId, extraction])
     ),
@@ -205,10 +212,11 @@ export function CorpStructures() {
       view?.items
         ? structureRows(
             [...(data?.structures ?? []), ...(towers ? toStructureSources(towers, now) : [])],
-            view.items
+            view.items,
+            snapshot.data?.serviceFacts
           ).sort(byUrgency)
         : [],
-    [view, data, towers, now]
+    [view, data, towers, now, snapshot.data?.serviceFacts]
   );
   const corporations = useMemo(
     () =>
@@ -511,6 +519,12 @@ export function CorpStructures() {
                 <span className="text-danger">
                   {' · '}
                   {row.offline.map((item) => item.detail).join(', ')}
+                </span>
+              )}
+              {row.unusedServices.length > 0 && (
+                <span className="text-warning">
+                  {' · '}
+                  {t('corp.structures.servicesUnused', { count: row.unusedServices.length })}
                 </span>
               )}
             </span>
