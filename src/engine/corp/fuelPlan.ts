@@ -1,6 +1,8 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { shiftUtcDate } from '../localDay';
 import { FUEL_BLOCK_TYPE_IDS } from './starbases';
+import { classifyCorpAssets } from './assetLedger';
+import type { CorpAssetInput } from './assetDivisions';
 
 export const FUEL_BLOCK_VOLUME_M3 = 5;
 
@@ -24,6 +26,51 @@ export function fuelBays(assets: readonly FuelBayAsset[]): Map<number, number> {
     bays.set(asset.location_id, (bays.get(asset.location_id) ?? 0) + asset.quantity);
   }
   return bays;
+}
+
+export const FUEL_BLOCK_NAMES: ReadonlyMap<number, string> = new Map([
+  [4051, 'Nitrogen Fuel Block'],
+  [4246, 'Hydrogen Fuel Block'],
+  [4247, 'Helium Fuel Block'],
+  [4312, 'Oxygen Fuel Block'],
+]);
+
+const DEFAULT_FUEL_BLOCK_ID = 4051;
+
+export interface HangarFuel {
+  total: number;
+  byLocation: Map<number, number>;
+  byType: Map<number, number>;
+}
+
+export function hangarFuel(inputs: readonly CorpAssetInput[]): HangarFuel {
+  const stock: HangarFuel = { total: 0, byLocation: new Map(), byType: new Map() };
+  for (const { input, state, locationId } of classifyCorpAssets(inputs).items) {
+    if (!FUEL_BLOCK_TYPE_IDS.has(input.typeId)) continue;
+    if (state !== 'offices' && state !== 'deliveries') continue;
+    stock.total += input.quantity;
+    if (locationId !== null) {
+      stock.byLocation.set(locationId, (stock.byLocation.get(locationId) ?? 0) + input.quantity);
+    }
+    stock.byType.set(input.typeId, (stock.byType.get(input.typeId) ?? 0) + input.quantity);
+  }
+  return stock;
+}
+
+export function fuelToBuy(needed: number, held: number): number {
+  return Math.max(0, needed - held);
+}
+
+export function mostHeldFuelBlock(byType: ReadonlyMap<number, number>): number {
+  let best = DEFAULT_FUEL_BLOCK_ID;
+  let bestQty = 0;
+  for (const [typeId, quantity] of byType) {
+    if (quantity > bestQty) {
+      best = typeId;
+      bestQty = quantity;
+    }
+  }
+  return best;
 }
 
 export function fuelUntilMs(date: string): number {

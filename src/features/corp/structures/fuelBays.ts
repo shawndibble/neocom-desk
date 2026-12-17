@@ -1,6 +1,6 @@
-import { fuelBays } from '@/engine/corp/fuelPlan';
+import { fuelBays, hangarFuel, type HangarFuel } from '@/engine/corp/fuelPlan';
 import { gasBays } from '@/engine/corp/metenox';
-import { loadCorporationAssets } from '@/features/corp/assets';
+import { loadCorporationAssets, toCorpAssetInputs } from '@/features/corp/assets';
 import { accountCorpReaders } from '@/features/corp/corpReadAccess';
 import { eveReadAtMs } from '@/features/corp/corpRead';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -8,6 +8,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 export interface CorpFuelBays {
   bays: ReadonlyMap<number, number>;
   gas: ReadonlyMap<number, number>;
+  hangar: HangarFuel;
   readAtMs: number | null;
 }
 
@@ -25,6 +26,7 @@ export async function loadStructureFuelBays(): Promise<Map<number, CorpFuelBays>
             {
               bays: fuelBays(cached.data),
               gas: gasBays(cached.data),
+              hangar: hangarFuel(toCorpAssetInputs(cached.data)),
               readAtMs: eveReadAtMs(cached.expiresAt),
             },
           ] as const)

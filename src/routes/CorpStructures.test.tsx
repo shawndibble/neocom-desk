@@ -136,6 +136,12 @@ beforeEach(async () => {
   });
 });
 
+const NO_HANGAR = {
+  total: 0,
+  byLocation: new Map<number, number>(),
+  byType: new Map<number, number>(),
+};
+
 describe('CorpStructures', () => {
   it('offers the grant when the active Director has not granted the starbases scope', async () => {
     await db.characters.put({ characterId: 42, name: 'Kestrel', ownerHash: 'oh', addedAt: 1 });
@@ -277,7 +283,9 @@ describe('CorpStructures', () => {
         ]
       );
       mockedBays.mockResolvedValue(
-        new Map([[10, { bays: new Map([[1, 400]]), gas: new Map(), readAtMs: now }]])
+        new Map([
+          [10, { bays: new Map([[1, 400]]), gas: new Map(), hangar: NO_HANGAR, readAtMs: now }],
+        ])
       );
       renderPage();
       const tableEl = await table();
@@ -290,6 +298,44 @@ describe('CorpStructures', () => {
       expect(column(tableEl, 'Fuel')[gamma]).toMatch(/\d/);
       expect(column(tableEl, 'Fuel blocks')[alpha]).toBe('40020/day');
       expect(screen.getByText(/which only a Director can see/)).toBeInTheDocument();
+      expect(screen.getByTestId('fuel-hangar').textContent).toMatch(/Not readable/);
+      expect(screen.queryByTestId('fuel-to-buy')).toBeNull();
+    });
+
+    it('subtracts corp hangar stock from Needed and copies the shortfall as a multibuy line', async () => {
+      const writes: string[] = [];
+      configureClipboard(async (text) => {
+        writes.push(text);
+      });
+      feed([ALPHA], [[10, 'ALP', 'Alpha Corp']]);
+      mockedBays.mockResolvedValue(
+        new Map([
+          [
+            10,
+            {
+              bays: new Map([[1, 400]]),
+              gas: new Map(),
+              hangar: {
+                total: 10,
+                byLocation: new Map([[1, 10]]),
+                byType: new Map([[4312, 10]]),
+              },
+              readAtMs: now,
+            },
+          ],
+        ])
+      );
+      renderPage();
+      await waitFor(() => expect(screen.getByTestId('fuel-total').textContent).toMatch(/Total/));
+      const needed = count(screen.getByTestId('fuel-total').textContent!.split('·')[0]!);
+      expect(screen.getByTestId('fuel-hangar').textContent).toMatch(/In corp hangars 10/);
+      expect(count(screen.getByTestId('fuel-to-buy').textContent!.split('·')[0]!)).toBe(
+        needed - 10
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Copy what to buy' }));
+      expect(writes).toEqual([`Oxygen Fuel Block ${needed - 10}`]);
+      const cells = screen.getAllByRole('cell').map((cell) => cell.textContent);
+      expect(cells).toContain('10');
     });
 
     it('states no total when no row’s bay is readable', async () => {
@@ -335,10 +381,11 @@ describe('CorpStructures', () => {
                 [4, 900],
               ]),
               gas: new Map(),
+              hangar: NO_HANGAR,
               readAtMs: now,
             },
           ],
-          [20, { bays: new Map([[3, 100]]), gas: new Map(), readAtMs: now }],
+          [20, { bays: new Map([[3, 100]]), gas: new Map(), hangar: NO_HANGAR, readAtMs: now }],
         ])
       );
       renderPage();
@@ -366,7 +413,15 @@ describe('CorpStructures', () => {
         feed([ALPHA], [[10, 'ALP', 'Alpha Corp']]);
         mockedBays.mockResolvedValue(
           new Map([
-            [10, { bays: new Map([[1, 400]]), gas: new Map(), readAtMs: now - 20 * MINUTE_MS }],
+            [
+              10,
+              {
+                bays: new Map([[1, 400]]),
+                gas: new Map(),
+                hangar: NO_HANGAR,
+                readAtMs: now - 20 * MINUTE_MS,
+              },
+            ],
           ])
         );
       }
@@ -403,7 +458,17 @@ describe('CorpStructures', () => {
       });
       feed([metenox], [[10, 'ALP', 'Alpha Corp']]);
       mockedBays.mockResolvedValue(
-        new Map([[10, { bays: new Map([[7, 9000]]), gas: new Map([[7, 1000]]), readAtMs: now }]])
+        new Map([
+          [
+            10,
+            {
+              bays: new Map([[7, 9000]]),
+              gas: new Map([[7, 1000]]),
+              hangar: NO_HANGAR,
+              readAtMs: now,
+            },
+          ],
+        ])
       );
       renderPage();
       const tableEl = await table();
@@ -418,7 +483,9 @@ describe('CorpStructures', () => {
     it('remembers a rate measured from a same-time pair', async () => {
       feed([ALPHA], [[10, 'ALP', 'Alpha Corp']]);
       mockedBays.mockResolvedValue(
-        new Map([[10, { bays: new Map([[1, 400]]), gas: new Map(), readAtMs: now }]])
+        new Map([
+          [10, { bays: new Map([[1, 400]]), gas: new Map(), hangar: NO_HANGAR, readAtMs: now }],
+        ])
       );
       renderPage();
       await table();

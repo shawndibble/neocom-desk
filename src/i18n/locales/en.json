@@ -10427,6 +10427,8 @@
         "raw": "Raw",
         "edited": "Edited by hand",
         "copy": "Copy pricing as text",
+        "toBuyAtLeast_one": "To buy at least {{blocks}} block · {{volume}} m³",
+        "toBuyAtLeast_other": "To buy at least {{blocks}} blocks · {{volume}} m³",
         "copied": "Copied",
         "copyFailed": "Couldn't copy to the clipboard.",
         "caveat": "Prices are looked up again for the day mined, using your current hub and ore form settings. The bill itself doesn't change.",
@@ -17977,7 +17979,8 @@
         "services": "Services",
         "unanchoring": "Unanchoring",
         "blocks": "Fuel blocks",
-        "needed": "Needed"
+        "needed": "Needed",
+        "inHangar": "In hangar"
       },
       "fuelPlan": {
         "until": "Fuel until",
@@ -17993,6 +17996,13 @@
         "unknown_one": "{{count}} structure unknown",
         "unknown_other": "Fuel need unknown for {{count}}",
         "copy": "Copy list",
+        "copyToBuy": "Copy what to buy",
+        "inHangars": "In corp hangars {{blocks}}",
+        "inHangarsLabel": "In corp hangars",
+        "inHangarHint": "Fuel blocks held in this structure's corp hangars and deliveries.",
+        "againstTarget": "{{owned}} of {{target}} target",
+        "toBuy_one": "To buy {{blocks}} block · {{volume}} m³",
+        "toBuy_other": "To buy {{blocks}} blocks · {{volume}} m³",
         "copied": "Copied",
         "copyFailed": "Copy failed",
         "copyLine_one": "{{structure}} ({{system}}): {{blocks}} fuel block",
@@ -18034,6 +18044,7 @@
       "stackAffix": {
         "blocks": " blocks",
         "needed": " needed",
+        "inHangar": " in hangar",
         "timer": "Timer "
       }
     },

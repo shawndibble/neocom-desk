@@ -3,6 +3,9 @@ import { DAY_MS, MINUTE_MS } from '@/lib/age';
 import {
   FUEL_BLOCK_VOLUME_M3,
   fuelBays,
+  fuelToBuy,
+  hangarFuel,
+  mostHeldFuelBlock,
   fuelPlan,
   fuelUntilMs,
   starbaseFuelPlan,
@@ -223,5 +226,79 @@ describe('starbaseFuelPlan', () => {
     expect(
       starbaseFuelPlan({ perDay: null, fuelExpiresMs: NOW + DAY_MS, untilMs: UNTIL }).needed
     ).toBeNull();
+  });
+});
+
+describe('hangarFuel', () => {
+  const held = (over: Record<string, unknown>) => ({
+    itemId: 1,
+    typeId: NITROGEN,
+    quantity: 100,
+    locationId: 500,
+    locationType: 'item' as const,
+    locationFlag: 'CorpSAG1',
+    ...over,
+  });
+  const office = {
+    itemId: 500,
+    typeId: 27,
+    quantity: 1,
+    locationId: 9000,
+    locationType: 'other' as const,
+    locationFlag: 'OfficeFolder',
+  };
+
+  it('sums blocks in office divisions by structure, and in corp deliveries', () => {
+    const stock = hangarFuel([
+      office,
+      held({ quantity: 64000 }),
+      held({ itemId: 2, locationFlag: 'CorpSAG7', quantity: 10 }),
+      held({ itemId: 3, locationId: 9001, locationFlag: 'CorpDeliveries', quantity: 5 }),
+    ]);
+    expect(stock.total).toBe(64015);
+    expect(stock.byLocation.get(9000)).toBe(64010);
+    expect(stock.byLocation.get(9001)).toBe(5);
+  });
+
+  it('counts blocks inside a container in a division', () => {
+    const can = held({ itemId: 7, typeId: 3293, quantity: 1 });
+    const stock = hangarFuel([
+      office,
+      can,
+      held({ itemId: 8, locationId: 7, locationFlag: 'Unlocked', quantity: 50 }),
+    ]);
+    expect(stock.total).toBe(50);
+    expect(stock.byLocation.get(9000)).toBe(50);
+  });
+
+  it('skips fuel bays, other items and other flags', () => {
+    const stock = hangarFuel([
+      office,
+      held({ locationFlag: 'StructureFuel' }),
+      held({ typeId: 34 }),
+      held({ locationFlag: 'AssetSafety' }),
+    ]);
+    expect(stock.total).toBe(0);
+  });
+});
+
+describe('fuelToBuy', () => {
+  it('subtracts hangar stock and never goes below zero', () => {
+    expect(fuelToBuy(100000, 64000)).toBe(36000);
+    expect(fuelToBuy(100, 500)).toBe(0);
+  });
+});
+
+describe('mostHeldFuelBlock', () => {
+  it('picks the block type held most, Nitrogen when none', () => {
+    expect(
+      mostHeldFuelBlock(
+        new Map([
+          [OXYGEN, 9],
+          [NITROGEN, 3],
+        ])
+      )
+    ).toBe(OXYGEN);
+    expect(mostHeldFuelBlock(new Map())).toBe(NITROGEN);
   });
 });

@@ -7,6 +7,7 @@ export const STRUCTURE_COLUMN_IDS = [
   'fuel',
   'blocks',
   'needed',
+  'inHangar',
   'state',
   'timer',
   'services',
