@@ -539,40 +539,30 @@ const CORP_LOSS_MAX_PAGES = 5;
 
 export async function fetchCorpLosses(
   corporationId: number,
-  sinceMs: number
+  sinceMs: number,
+  knownIds: ReadonlySet<number>
 ): Promise<CorpLossesResult> {
   const losses: CorpLoss[] = [];
-  try {
-    for (let page = 1; page <= CORP_LOSS_MAX_PAGES; page += 1) {
-      const key = `losses/corporationID/${corporationId}/page/${page}`;
-      const body = await corpListCache.get(key, () =>
-        guarded(key, async () => {
-          const result = await zkillJson(
-            `https://zkillboard.com/api/losses/corporationID/${corporationId}/page/${page}/`
-          );
-          if (!result.ok) return settle(key, null, result.reason);
-          return settle(key, Array.isArray(result.body) ? result.body : null, 'parse');
-        })
-      );
-      if (body === null) return { ok: false, reason: failureReason(key) };
-      let oldest = Number.POSITIVE_INFINITY;
-      for (const entry of parsePilotKillmails(body, 'loss')) {
-        const time = timeOf(entry);
-        const shipTypeId = entry.detail?.victimParty.shipTypeId ?? null;
-        if (!Number.isFinite(time) || shipTypeId === null) continue;
-        oldest = Math.min(oldest, time);
-        if (time >= sinceMs) {
-          losses.push({ killmailId: entry.killmailId, shipTypeId, value: entry.value, time });
-        }
+  for (let page = 1; page <= CORP_LOSS_MAX_PAGES; page += 1) {
+    const result = await zkillJson(
+      `https://zkillboard.com/api/losses/corporationID/${corporationId}/page/${page}/`
+    );
+    if (!result.ok) return { ok: false, reason: result.reason };
+    if (!Array.isArray(result.body)) return { ok: false, reason: 'parse' };
+    let reached = result.body.length < PILOT_LIST_PAGE_SIZE;
+    for (const entry of parsePilotKillmails(result.body, 'loss')) {
+      const time = timeOf(entry);
+      const shipTypeId = entry.detail?.victimParty.shipTypeId ?? null;
+      if (!Number.isFinite(time) || shipTypeId === null) continue;
+      if (time < sinceMs || knownIds.has(entry.killmailId)) {
+        reached = true;
+        continue;
       }
-      if (body.length < PILOT_LIST_PAGE_SIZE || oldest < sinceMs) {
-        return { ok: true, losses, reachesBack: true };
-      }
+      losses.push({ killmailId: entry.killmailId, shipTypeId, value: entry.value, time });
     }
-    return { ok: true, losses, reachesBack: false };
-  } catch {
-    return { ok: false, reason: 'parse' };
+    if (reached) return { ok: true, losses, reachesBack: true };
   }
+  return { ok: true, losses, reachesBack: false };
 }
 
 const SPACE_BY_LABEL: Record<string, KillSpace> = {

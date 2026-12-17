@@ -1,30 +1,28 @@
-import { previewSrpCost, type CostPreview } from '@/engine/srpCostPreview';
+import type { PreviewLoss } from '@/engine/srpCostPreview';
 import { DAY_MS } from '@/lib/age';
-import { fetchCorpLosses } from '@/lib/zkillboard';
 import { loadTypes } from '@/sde/loadSde';
-import type { SrpSettings } from '../srpTypes';
+import { readCorpLosses, syncCorpLosses } from './corpLossStore';
 
-export interface CostPreviewData {
-  preview: CostPreview;
+export interface CostPreviewLosses {
+  losses: PreviewLoss[];
   partial: boolean;
 }
 
-export async function loadCostPreview(
+export async function loadCostPreviewLosses(
   corporationId: number,
-  windowDays: number,
-  settings: Pick<SrpSettings, 'killmailPct' | 'appraisalPct' | 'hullRules'>,
-  doctrineHullIds: ReadonlySet<number>
-): Promise<CostPreviewData> {
-  const read = await fetchCorpLosses(corporationId, Date.now() - windowDays * DAY_MS);
-  if (!read.ok) throw new Error(`zkillboard corp losses: ${read.reason}`);
-  const types = await loadTypes();
-  const preview = previewSrpCost(
-    read.losses.map((l) => ({
-      hullTypeId: l.shipTypeId,
-      classId: types[String(l.shipTypeId)]?.groupID ?? 0,
-      value: l.value,
+  windowDays: number
+): Promise<CostPreviewLosses> {
+  const { partial } = await syncCorpLosses(corporationId);
+  const [rows, types] = await Promise.all([
+    readCorpLosses(corporationId, Date.now() - windowDays * DAY_MS),
+    loadTypes(),
+  ]);
+  return {
+    partial,
+    losses: rows.map((r) => ({
+      hullTypeId: r.hullTypeId,
+      classId: types[String(r.hullTypeId)]?.groupID ?? 0,
+      value: r.value,
     })),
-    { settings, doctrineHullIds, windowDays }
-  );
-  return { preview, partial: !read.reachesBack };
+  };
 }

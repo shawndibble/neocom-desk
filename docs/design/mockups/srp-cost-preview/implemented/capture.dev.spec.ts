@@ -9,7 +9,7 @@ import type { createSrpFixture } from '../src/storybook/srpFixture';
 import type { createSrpOfficerFixture } from '../src/storybook/srpOfficerFixture';
 import type { db } from '../src/db';
 
-async function openSettings(page: Page): Promise<void> {
+async function openSettings(page: Page, mode: 'loaded' | 'empty' | 'down'): Promise<void> {
   await page.route('https://esi.evetech.net/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (body: unknown) =>
@@ -21,6 +21,9 @@ async function openSettings(page: Page): Promise<void> {
     await route.fallback();
   });
   await page.route('https://zkillboard.com/api/losses/corporationID/**', async (route) => {
+    if (mode === 'down') return route.fulfill({ status: 500, body: '[]' });
+    if (mode === 'empty')
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     const ships = [587, 626, 24698, 17738, 11993, 29984, 670, 587, 626, 24698];
     const now = Date.now();
     const rows = ships.flatMap((ship, i) =>
@@ -32,7 +35,12 @@ async function openSettings(page: Page): Promise<void> {
         zkb: { hash: 'h', totalValue: ship === 670 ? 20_000 : 12_000_000 + i * 31_000_000 },
       }))
     );
-    const page = Number(route.request().url().match(/page\/(\d+)/)?.[1] ?? 1);
+    const page = Number(
+      route
+        .request()
+        .url()
+        .match(/page\/(\d+)/)?.[1] ?? 1
+    );
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -77,20 +85,23 @@ async function openSettings(page: Page): Promise<void> {
   expect(seeded, 'pilot row seeded with a corporation').toBe(1);
 }
 
-
-for (const [name, width, height] of [
-  ['desktop', 1440, 1400],
-  ['mobile', 390, 844],
-] as const) {
-  test(`cost preview ${name}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await openSettings(page);
-    const panel = page.locator('section', { hasText: 'Cost preview' }).last();
-    await expect(panel.getByText('Current settings')).toBeVisible({ timeout: 20_000 });
-    await panel.scrollIntoViewIfNeeded();
-    await panel.screenshot({ path: `${process.env.SHOT_DIR}/cost-preview-${name}.png` });
-    await panel.getByRole('button', { name: '90 days' }).click();
-    await expect(panel.getByText('Current settings')).toBeVisible();
-    await panel.screenshot({ path: `${process.env.SHOT_DIR}/cost-preview-${name}-90.png` });
-  });
+for (const mode of ['loaded', 'empty', 'down'] as const) {
+  for (const [name, width, height] of [
+    ['desktop', 1440, 1400],
+    ['mobile', 390, 844],
+  ] as const) {
+    test(`cost preview ${mode} ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openSettings(page, mode);
+      const panel = page.locator('section', { hasText: 'Cost preview' }).last();
+      const ready = {
+        loaded: 'Current settings',
+        empty: 'No ship losses in this window.',
+        down: "Couldn't read corp losses from zKillboard",
+      }[mode];
+      await expect(panel.getByText(ready)).toBeVisible({ timeout: 20_000 });
+      await panel.scrollIntoViewIfNeeded();
+      await panel.screenshot({ path: `${process.env.SHOT_DIR}/cost-preview-${mode}-${name}.png` });
+    });
+  }
 }

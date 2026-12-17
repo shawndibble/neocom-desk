@@ -10,21 +10,18 @@ export interface PreviewLoss {
 export interface ScenarioCost {
   isk: number;
   covered: number;
-}
-
-export interface CurrentCost extends ScenarioCost {
   officer: number;
 }
 
 export interface CostPreview {
   lossCount: number;
-  current: CurrentCost;
+  current: ScenarioCost;
   everyShip: ScenarioCost | null;
-  doctrineOnly: ScenarioCost | null;
+  doctrineOnly: ScenarioCost;
   perMonth: (isk: number) => number;
 }
 
-export const EXCLUDED_CLASS_IDS: ReadonlySet<number> = new Set([29, 31]);
+export const EXCLUDED_CLASS_IDS: ReadonlySet<number> = new Set([29, 31, 237]);
 const MONTH_DAYS = 30;
 
 type PreviewSettings = Pick<SrpSettings, 'killmailPct' | 'appraisalPct' | 'hullRules'>;
@@ -42,52 +39,65 @@ function engineRule(rule: HullRule): SrpHullRule {
   }
 }
 
-export function previewSrpCost(
+function currentCost(
   losses: readonly PreviewLoss[],
-  opts: { settings: PreviewSettings; doctrineHullIds: ReadonlySet<number>; windowDays: number }
-): CostPreview {
-  const { settings, doctrineHullIds, windowDays } = opts;
-  const counted = losses.filter((l) => !EXCLUDED_CLASS_IDS.has(l.classId));
-  const hullRules: Record<number, SrpHullRule> = {};
-  const classRules: Record<number, SrpHullRule> = {};
-  for (const rule of settings.hullRules) {
-    (rule.scope === 'hull' ? hullRules : classRules)[rule.id] = engineRule(rule);
-  }
-  const current: CurrentCost = { isk: 0, covered: 0, officer: 0 };
-  for (const l of counted) {
+  settings: PreviewSettings,
+  rules: { hull: Record<number, SrpHullRule>; class: Record<number, SrpHullRule> }
+): ScenarioCost {
+  const cost: ScenarioCost = { isk: 0, covered: 0, officer: 0 };
+  for (const l of losses) {
     const priced = priceSrpClaim({
       hullTypeId: l.hullTypeId,
       classId: l.classId,
-      hullRules,
-      classRules,
+      hullRules: rules.hull,
+      classRules: rules.class,
       killmailValue: l.value,
       appraisalValue: null,
       killmailPercent: settings.killmailPct,
       appraisalPercent: settings.appraisalPct,
     });
     if (priced.kind === 'amount') {
-      current.isk += priced.isk;
-      current.covered += 1;
+      cost.isk += priced.isk;
+      cost.covered += 1;
     } else if (priced.kind === 'officer') {
-      current.officer += 1;
+      cost.officer += 1;
     }
   }
-  const pct = settings.killmailPct;
-  const percentCost = (keep: (l: PreviewLoss) => boolean): ScenarioCost | null => {
-    if (pct === null) return null;
-    const cost: ScenarioCost = { isk: 0, covered: 0 };
-    for (const l of counted) {
-      if (!keep(l) || l.value === null || l.value < 1) continue;
-      cost.isk += Math.floor((l.value * pct) / 100);
-      cost.covered += 1;
-    }
-    return cost;
+  return cost;
+}
+
+export function previewSrpCost(
+  losses: readonly PreviewLoss[],
+  opts: { settings: PreviewSettings; doctrineHullIds: ReadonlySet<number>; windowDays: number }
+): CostPreview {
+  const { settings, doctrineHullIds, windowDays } = opts;
+  const counted = losses.filter((l) => !EXCLUDED_CLASS_IDS.has(l.classId));
+  const rules = {
+    hull: {} as Record<number, SrpHullRule>,
+    class: {} as Record<number, SrpHullRule>,
   };
+  for (const rule of settings.hullRules) {
+    rules[rule.scope][rule.id] = engineRule(rule);
+  }
+  const pct = settings.killmailPct;
+  let everyShip: ScenarioCost | null = null;
+  if (pct !== null) {
+    everyShip = { isk: 0, covered: 0, officer: 0 };
+    for (const l of counted) {
+      if (l.value === null || l.value < 1) continue;
+      everyShip.isk += Math.floor((l.value * pct) / 100);
+      everyShip.covered += 1;
+    }
+  }
   return {
     lossCount: counted.length,
-    current,
-    everyShip: percentCost(() => true),
-    doctrineOnly: percentCost((l) => doctrineHullIds.has(l.hullTypeId)),
+    current: currentCost(counted, settings, rules),
+    everyShip,
+    doctrineOnly: currentCost(
+      counted.filter((l) => doctrineHullIds.has(l.hullTypeId)),
+      settings,
+      rules
+    ),
     perMonth: (isk) => Math.round((isk * MONTH_DAYS) / windowDays),
   };
 }

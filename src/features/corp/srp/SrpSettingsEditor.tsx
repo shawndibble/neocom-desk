@@ -246,7 +246,10 @@ export function SrpSettingsEditor({
         </Fields>
       </Panel>
 
-      <SrpCostPreviewPanel settings={settings} fits={fits} />
+      <SrpCostPreviewPanel
+        settings={{ ...settings, ...formToPatch(form, settings, liveIds) }}
+        fits={fits}
+      />
 
       <SrpExportPanel />
 

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   EmptyState,
@@ -11,41 +11,47 @@ import {
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { SettingsHint } from '@/features/settings/settingsFields';
 import type { DoctrineFit, SrpSettings } from '../srpTypes';
-import { loadCostPreview } from './srpCostPreviewLoad';
+import { previewSrpCost } from '@/engine/srpCostPreview';
+import { loadCostPreviewLosses } from './srpCostPreviewLoad';
 
 type Window = '30' | '90';
 
 interface Props {
-  settings: SrpSettings;
+  settings: Pick<SrpSettings, 'corporationId' | 'killmailPct' | 'appraisalPct' | 'hullRules'>;
   fits: readonly DoctrineFit[];
 }
 
 export function SrpCostPreviewPanel({ settings, fits }: Props) {
   const { t } = useTranslation();
   const [days, setDays] = useState<Window>('30');
-  const hullKey = [...new Set(fits.map((f) => f.snapshot.hullTypeId))].join(',');
-  const { corporationId, killmailPct, appraisalPct, hullRules, updatedAt } = settings;
+  const { corporationId, killmailPct, appraisalPct, hullRules } = settings;
   const loader = useCallback(
-    () =>
-      loadCostPreview(
-        corporationId,
-        Number(days),
-        { killmailPct, appraisalPct, hullRules },
-        new Set(hullKey === '' ? [] : hullKey.split(',').map(Number))
-      ),
-    [corporationId, days, killmailPct, appraisalPct, hullRules, hullKey]
+    () => loadCostPreviewLosses(corporationId, Number(days)),
+    [corporationId, days]
   );
-  const load = useKeyedLoad(`${corporationId}:${days}:${hullKey}:${updatedAt}`, loader);
+  const load = useKeyedLoad(`${corporationId}:${days}`, loader);
+  const data = load.data;
+  const preview = useMemo(
+    () =>
+      data === undefined
+        ? null
+        : previewSrpCost(data.losses, {
+            settings: { killmailPct, appraisalPct, hullRules },
+            doctrineHullIds: new Set(fits.map((f) => f.snapshot.hullTypeId)),
+            windowDays: Number(days),
+          }),
+    [data, killmailPct, appraisalPct, hullRules, fits, days]
+  );
 
   let body;
   if (load.status === 'failed') {
     body = <LoadFailedState title={t('srp.settings.costPreview.failed')} onRetry={load.retry} />;
-  } else if (load.status !== 'ready') {
+  } else if (load.status !== 'ready' || preview === null || data === undefined) {
     body = <Spinner label={t('srp.settings.costPreview.loading')} />;
-  } else if (load.data.preview.lossCount === 0) {
+  } else if (preview.lossCount === 0) {
     body = <EmptyState title={t('srp.settings.costPreview.empty')} />;
   } else {
-    const { preview, partial } = load.data;
+    const { partial } = data;
     const rows = [
       { key: 'current', cost: preview.current },
       { key: 'everyShip', cost: preview.everyShip },
@@ -57,6 +63,9 @@ export function SrpCostPreviewPanel({ settings, fits }: Props) {
           <thead>
             <tr className="text-left text-text-dim">
               <th className="py-1 pr-3 font-medium">{t('srp.settings.costPreview.scenario')}</th>
+              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">
+                {t('srp.settings.costPreview.total', { days })}
+              </th>
               <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">
                 {t('srp.settings.costPreview.perMonth')}
               </th>
@@ -71,6 +80,9 @@ export function SrpCostPreviewPanel({ settings, fits }: Props) {
                 <th scope="row" className="py-2 pr-3 text-left font-normal">
                   {t(`srp.settings.costPreview.${key}`)}
                 </th>
+                <td className="py-2 pr-3 text-right tabular-nums">
+                  {cost === null ? '—' : <IskAmount value={cost.isk} />}
+                </td>
                 <td className="py-2 pr-3 text-right tabular-nums">
                   {cost === null ? '—' : <IskAmount value={preview.perMonth(cost.isk)} />}
                 </td>
