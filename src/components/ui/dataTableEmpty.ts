@@ -2,13 +2,14 @@ import type { DataTableColumn } from './dataTableTypes';
 
 export type EmptyCheckColumn<T> = Pick<
   DataTableColumn<T>,
-  'id' | 'sortValue' | 'primary' | 'stickyStart' | 'cardCorner' | 'cardActions'
+  'id' | 'align' | 'sortValue' | 'primary' | 'stickyStart' | 'cardCorner' | 'cardActions'
 >;
 
 const BLANK_TEXT = new Set(['', '-', '—', '–']);
 
-function isBlank(value: string | number | undefined): boolean {
-  if (value === undefined || value === 0) return true;
+function isBlank(value: string | number | undefined, numeric: boolean): boolean {
+  if (value === undefined) return true;
+  if (value === 0) return numeric;
   return typeof value === 'string' && BLANK_TEXT.has(value.trim());
 }
 
@@ -30,7 +31,11 @@ export function emptyColumnIds<T>(
   if (rows.length === 0) return empty;
   for (const column of columns) {
     const { sortValue } = column;
-    if (sortValue && canHide(column) && rows.every((row) => isBlank(sortValue(row)))) {
+    if (
+      sortValue &&
+      canHide(column) &&
+      rows.every((row) => isBlank(sortValue(row), column.align === 'right'))
+    ) {
       empty.add(column.id);
     }
   }

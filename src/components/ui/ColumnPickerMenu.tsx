@@ -1,6 +1,6 @@
 import { eyebrowClassName } from './eyebrowClassName';
 import { cx } from '@/lib/cx';
-import type { ComponentProps } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCharacterCount } from '@/features/character/useCharacters';
 import { useOneTimeHint } from '@/lib/hintFlags';
@@ -17,18 +17,12 @@ import {
   DropdownMenuTrigger,
 } from './DropdownMenu';
 import type { DataTableColumn } from './DataTable';
-import { emptyColumnIds } from './dataTableEmpty';
+import { emptyColumnIds, type EmptyCheckColumn } from './dataTableEmpty';
 
 interface ColumnPickerMenuProps<Id extends string, Row> {
   available: readonly Id[];
   visible: readonly Id[];
-  columnsById: Record<
-    Id,
-    Pick<
-      DataTableColumn<Row>,
-      'header' | 'sortValue' | 'primary' | 'stickyStart' | 'cardCorner' | 'cardActions'
-    >
-  >;
+  columnsById: Record<Id, Pick<DataTableColumn<Row>, 'header'> & Omit<EmptyCheckColumn<Row>, 'id'>>;
   rows?: readonly Row[];
   onToggle: (id: Id) => void;
   buttonLabel: string;
@@ -56,12 +50,16 @@ export function ColumnPickerMenu<Id extends string, Row>({
 }: ColumnPickerMenuProps<Id, Row>) {
   const { t } = useTranslation();
   const visibleSet = new Set(visible);
-  const empty = rows
-    ? emptyColumnIds(
-        available.map((id) => ({ ...columnsById[id], id })),
-        rows
-      )
-    : null;
+  const noDataIds = useMemo(
+    () =>
+      rows
+        ? emptyColumnIds(
+            available.map((id) => ({ ...columnsById[id], id })),
+            rows
+          )
+        : new Set<string>(),
+    [available, columnsById, rows]
+  );
   const loggedIn = useCharacterCount() > 0;
   const hasHiddenColumns = available.some((id) => !visibleSet.has(id));
   const [hintShown, dismissHint, hintAnchor] = useOneTimeHint(
@@ -105,7 +103,7 @@ export function ColumnPickerMenu<Id extends string, Row>({
             onCheckedChange={() => onToggle(id)}
           >
             {columnsById[id].header}
-            {empty?.has(id) && visibleSet.has(id) && (
+            {noDataIds.has(id) && visibleSet.has(id) && (
               <span className="text-text-dim ml-auto pl-3 text-[0.6875rem]">
                 {t('common.columnNoData')}
               </span>

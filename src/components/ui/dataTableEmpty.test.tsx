@@ -23,8 +23,9 @@ const rows: Row[] = [
 
 const columns: DataTableColumn<Row>[] = [
   { id: 'name', header: 'Name', primary: true, sortValue: (r) => r.name, render: (r) => r.name },
-  { id: 'sold', header: 'Sold', sortValue: (r) => r.sold, render: (r) => r.sold },
+  { id: 'sold', header: 'Sold', align: 'right', sortValue: (r) => r.sold, render: (r) => r.sold },
   { id: 'note', header: 'Note', sortValue: (r) => r.note, render: (r) => r.note },
+  { id: 'rank', header: 'Rank', sortValue: () => 0, render: () => 'Open' },
   { id: 'region', header: 'Region', sortValue: (r) => r.region, render: (r) => r.region },
   { id: 'actions', header: 'Actions', render: () => '...' },
 ];

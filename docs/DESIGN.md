@@ -651,7 +651,7 @@ a six-column row rendered 505px wide, which scrolled the whole page sideways
 lines. Both failures at once — so neither "let it scroll" nor "let it squash"
 was an option.
 
-A table with a Columns picker sets `hideEmptyColumns`: a column whose every row is blank (no value, 0 or a dash) is dropped without touching the saved choice, and the picker (`ColumnPickerMenu rows=`) tags it "No data".
+A table with a Columns picker sets `hideEmptyColumns`: a column whose every row is blank (no value, a dash, or 0 in a right-aligned column) is dropped without touching the saved choice, and the picker (`ColumnPickerMenu rows=`) tags it "No data".
 
 `DataTable` therefore collapses below `sm` (`responsive="stack"`, the
 default) unless comparing across columns is the point (compare tables,
