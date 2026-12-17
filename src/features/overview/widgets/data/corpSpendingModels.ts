@@ -1,4 +1,8 @@
-import { SPENDING_WINDOW_DAYS } from '@/engine/corp/spendingBySource';
+import {
+  SPENDING_WINDOW_DAYS,
+  changePercent,
+  type SpendingRowWithPrevious,
+} from '@/engine/corp/spendingBySource';
 import { spendingKindLabel } from '@/features/corp/spendingLabel';
 import { formatIskCompact } from '@/lib/isk';
 import { formatSignedPercent } from '@/lib/formatSignedPercent';
@@ -32,10 +36,11 @@ export const corpSpending: Builder = (feeds, { t }) => {
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const top = rows[0];
   const hasChange = rows.some((row) => row.previous !== null);
-  const changeCell = (amount: number, previous: number | null): TableCell => {
-    if (previous === null || previous <= 0) return UNKNOWN;
-    const percent = (amount / previous - 1) * 100;
-    return Math.round(percent * 10) === 0 ? UNKNOWN : formatSignedPercent(percent);
+  const changeCell = (row: SpendingRowWithPrevious): TableCell => {
+    const percent = changePercent(row);
+    return percent === null || Math.round(percent * 10) === 0
+      ? UNKNOWN
+      : formatSignedPercent(percent);
   };
   const table: TableModel = {
     fitWidth: true,
@@ -51,7 +56,7 @@ export const corpSpending: Builder = (feeds, { t }) => {
         row.label,
         iskCell(row.amount),
         shareCell(row.amount, total, UNKNOWN),
-        changeCell(row.amount, row.previous),
+        changeCell(row),
       ],
     })),
   };

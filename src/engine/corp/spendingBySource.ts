@@ -72,6 +72,7 @@ const JOB_FEE_REFS = new Set([
   'reverse_engineering',
   'reprocessing_tax',
 ]);
+const FILL_REFS = new Set(['market_transaction', 'market_escrow']);
 const MARKET_FEE_REFS = new Set(['brokers_fee', 'transaction_tax']);
 
 function marketKind(group: TypeGroup | undefined): string {
@@ -116,7 +117,7 @@ export function spendingBySource(input: SpendingInput): SpendingRow[] {
 
   for (const entry of input.journal) {
     const amount = entry.amount ?? 0;
-    if (amount >= 0 || entry.ref_type === 'market_transaction' || !inWindow(entry.date)) continue;
+    if (amount >= 0 || FILL_REFS.has(entry.ref_type) || !inWindow(entry.date)) continue;
     const spent = -amount;
     let kind = journalKind(entry.ref_type);
     if (kind === 'donations') {

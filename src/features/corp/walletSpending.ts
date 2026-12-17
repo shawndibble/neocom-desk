@@ -108,7 +108,7 @@ export async function loadCorpSpending(
   const previous = covered
     ? spendingBySource({ ...base, nowMs: nowMs - SPENDING_WINDOW_DAYS * DAY_MS })
     : null;
-  const stamps = [journal?.fetchedAt, txns?.fetchedAt].filter((d): d is Date => d !== undefined);
+  const stamps = journal && txns ? [journal.fetchedAt, txns.fetchedAt] : [];
   return {
     rows: withPrevious(current, previous),
     needsReauth: journalLive.needsReauth || txnLive.needsReauth,

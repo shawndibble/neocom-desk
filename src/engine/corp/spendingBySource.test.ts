@@ -55,6 +55,7 @@ describe('spendingBySource', () => {
             second_party_id: 78,
           },
           { id: 13, date: iso(1), ref_type: 'market_transaction', amount: -1.93e9 },
+          { id: 14, date: iso(1), ref_type: 'market_escrow', amount: -1.93e9 },
         ],
         paidSrpClaims: [{ characterId: 77, amount: 25e6, paidAt: Date.parse(iso(3, 15)) }],
       })
