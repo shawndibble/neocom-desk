@@ -6,6 +6,7 @@ export const TEXT = '#dee7ee';
 export const TEXT_DIM = '#95a3b4';
 export const SLATE = '#586c86';
 export const DANGER_COLOR = '#ff7369';
+export const AREA_COLOR = '#b79cff';
 
 const MARK_BASE_SCALE = 1.6;
 

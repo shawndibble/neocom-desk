@@ -18,4 +18,14 @@ describe('publicMapLink', () => {
       })
     ).toBe('https://x.test/app/share/map?colorBy=security');
   });
+
+  it('carries a marked area and its radius when it is not the default', () => {
+    const base = { colorBy: 'npcKills', system: null, region: null, view: '2d' };
+    expect(publicMapLink('https://x.test', { ...base, area: { centreId: 9, radius: 3 } })).toBe(
+      'https://x.test/share/map?colorBy=npcKills&area=9&areaJumps=3'
+    );
+    expect(publicMapLink('https://x.test', { ...base, area: { centreId: 9, radius: 2 } })).toBe(
+      'https://x.test/share/map?colorBy=npcKills&area=9'
+    );
+  });
 });

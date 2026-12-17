@@ -7,7 +7,12 @@ import type { MapSystem } from '@/engine/starMap/model';
 import { SystemNoteAnchor, SystemNoteMenuItem } from '@/features/travel/SystemNote';
 import { useSystemNotes } from '@/features/travel/systemNotes';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { DotlanMenuItem, JumpRangeMenuItem, ZkillMenuItem } from '../systemMenuItems';
+import {
+  DotlanMenuItem,
+  JumpRangeMenuItem,
+  MarkAreaMenuItem,
+  ZkillMenuItem,
+} from '../systemMenuItems';
 
 export function SystemMoreMenu({ system }: { system: MapSystem }) {
   useHydratedStore(useSystemNotes);
@@ -29,6 +34,7 @@ export function SystemMoreMenu({ system }: { system: MapSystem }) {
               onSelect={() => afterMenu.run(() => setNoteOpen(true), { keepFocus: true })}
             />
           )}
+          <MarkAreaMenuItem systemId={system.id} />
           <JumpRangeMenuItem systemId={system.id} />
           <MenuSeparator />
           <ZkillMenuItem system={system} />

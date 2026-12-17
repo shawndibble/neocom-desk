@@ -79,12 +79,25 @@ describe('Star Map system menu', () => {
       'Start your trip in Rens',
       'Avoid Rens',
       'Add note',
+      'Mark area around here',
       'Jump Drive Range from here',
       'Set waypoint in game',
       'Place info',
       'Rens on zKillboard (opens in a new tab)',
       'Rens on DOTLAN (opens in a new tab)',
     ]);
+  });
+
+  it('marks an area around the system in the link, then clears it', async () => {
+    renderAt(`?from=${JITA}`);
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Mark area around here' }));
+    await waitFor(() => expect(param('area')).toBe(`${RENS}`));
+    openMenu();
+    const item = await screen.findByRole('menuitemcheckbox', { name: 'Mark area around here' });
+    expect(item).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(item);
+    await waitFor(() => expect(param('area')).toBeNull());
   });
 
   it('adds the system as a stop, then removes it', async () => {

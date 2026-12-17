@@ -242,6 +242,15 @@ heat's pale yellow.
 Every one of these names its category in the legend and the system panel;
 colour is never the only signal (§7).
 
+### Star Map marks over a layer
+
+Overlays mark systems with hollow rings that sit on top of any Color by layer,
+so they never take a layer's fill. Accent rings are the trip and the Jump Drive
+Range. A **Marked area** uses violet `#b79cff` (the `pickup-2` hue: clear of
+accent, the status tones and every count step), a thin ring per system and a
+thick one on its centre, a "Marked area" legend entry, and the area's own table
+under the map that names every system, so colour is never the only signal.
+
 ### Star Map canvas
 
 Travel › Map draws New Eden on one `<canvas>` (Star Map;

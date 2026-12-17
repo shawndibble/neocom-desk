@@ -4,6 +4,7 @@ import { ExternalLink } from '@/components/ui/ExternalLink';
 import { EntityShowInfoMenuItem } from '@/features/corp/corpRowMenus';
 import { systemDotlanUrl } from '@/lib/dotlan';
 import { systemZkillUrl } from '@/lib/zkillboard';
+import { useAreaParams } from './area/useMarkedArea';
 import { useJumpDriveRange } from './jumpDrive/jumpDriveStore';
 
 interface MenuSystem {
@@ -18,6 +19,16 @@ export function JumpRangeMenuItem({ systemId }: { systemId: number }) {
   return (
     <MenuCheckboxItem checked={on} onCheckedChange={() => toggle(systemId)}>
       {t('travel.starMap.jumpDrive.fromHere')}
+    </MenuCheckboxItem>
+  );
+}
+
+export function MarkAreaMenuItem({ systemId }: { systemId: number }) {
+  const { t } = useTranslation();
+  const { centreId, toggle } = useAreaParams();
+  return (
+    <MenuCheckboxItem checked={centreId === systemId} onCheckedChange={() => toggle(systemId)}>
+      {t('travel.starMap.area.markHere')}
     </MenuCheckboxItem>
   );
 }

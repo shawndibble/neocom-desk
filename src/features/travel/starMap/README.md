@@ -46,6 +46,17 @@ influence tint. They fade out as the systems slide (`DepthFrame.slide`), and the
 prepared once from the flat model for both views. Glows, dots, layers, the selection,
 overlays and the panel all work.
 
+## Marked area
+
+`?area=<systemId>&areaJumps=<1-5>` (`area/useMarkedArea.ts`, default radius 2). "Mark area
+around here" in the system menu and the panel's ⋮ toggles it. `areaSystems` in
+`src/engine/starMap/markedArea.ts` walks the full model's stargate `neighbours` (so a region
+view still rings the whole area); `markedAreaOverlay.tsx` (order 35, so a Jump Drive Range's
+`focusIds` wins) rings the systems and the centre. `area/MarkedAreaPanel.tsx` sits under the
+map: a `DataTable` of the area, quietest first (`quietestFirst`), with last-hour activity from
+`loadSystemActivity` and jumps from the pilot from `localJumpDistances` under the Jump Basis.
+Copy public link carries the area.
+
 ## Follow
 
 `?follow=<characterId>` (only a Character whose token has the location scope; anything else
