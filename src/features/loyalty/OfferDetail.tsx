@@ -22,7 +22,8 @@ import { MarketItemLink } from '@/features/market/MarketItemLink';
 import type { ResolvedMaterial } from '@/engine/industry/materialResolution';
 import type { PriceBasis } from './priceBasis';
 import type { LpBasis } from './lpBasis';
-import type { LoyaltyOfferRow } from './offerRows';
+import type { LoyaltyOfferRow, RequiredItemLine } from './offerRows';
+import type { CurrencyWorth } from '@/engine/loyalty/storeCurrency';
 import {
   isLowVolume,
   iskPerLpTone,
@@ -268,35 +269,43 @@ export function OfferDetail({
       )}
 
       <div className="flex flex-wrap gap-6">
-        <div>
-          <div className={eyebrowClassName}>
-            {t(
-              lpBasis === 'concord' ? 'loyaltyStore.colIskPerConcordLp' : 'loyaltyStore.colIskPerLp'
+        {row.currency ? (
+          <CurrencyWorthFigure currency={row.currency} />
+        ) : (
+          <div>
+            <div className={eyebrowClassName}>
+              {t(
+                lpBasis === 'concord'
+                  ? 'loyaltyStore.colIskPerConcordLp'
+                  : 'loyaltyStore.colIskPerLp'
+              )}
+            </div>
+            <div className={`text-3xl font-semibold tabular-nums ${iskPerLpTone(shownIskPerLp)}`}>
+              {lpBasis === 'concord' && !concord && !concordPending
+                ? t('loyaltyStore.noConcordExchange')
+                : shownIskPerLp === null
+                  ? '—'
+                  : fixed1(shownIskPerLp)}
+            </div>
+            {walked && (
+              <div className="text-[0.6875rem] tabular-nums text-text-dim">
+                {t('loyaltyStore.iskPerLpAtN', {
+                  atN: formatIskPerLp(shownIskPerLp),
+                  n: formatCount(redemptions),
+                  at1: formatIskPerLp(inLpBasis(row.profit.iskPerLp)),
+                })}
+              </div>
             )}
           </div>
-          <div className={`text-3xl font-semibold tabular-nums ${iskPerLpTone(shownIskPerLp)}`}>
-            {lpBasis === 'concord' && !concord && !concordPending
-              ? t('loyaltyStore.noConcordExchange')
-              : shownIskPerLp === null
-                ? '—'
-                : fixed1(shownIskPerLp)}
-          </div>
-          {walked && (
-            <div className="text-[0.6875rem] tabular-nums text-text-dim">
-              {t('loyaltyStore.iskPerLpAtN', {
-                atN: formatIskPerLp(shownIskPerLp),
-                n: formatCount(redemptions),
-                at1: formatIskPerLp(inLpBasis(row.profit.iskPerLp)),
-              })}
+        )}
+        {!row.currency && (
+          <div>
+            <div className={eyebrowClassName}>{t('loyaltyStore.netProfit')}</div>
+            <div className={`text-xl font-semibold tabular-nums ${iskPerLpTone(profit.profit)}`}>
+              {profit.profit === null ? '—' : <IskAmount value={profit.profit} decimals={0} />}
             </div>
-          )}
-        </div>
-        <div>
-          <div className={eyebrowClassName}>{t('loyaltyStore.netProfit')}</div>
-          <div className={`text-xl font-semibold tabular-nums ${iskPerLpTone(profit.profit)}`}>
-            {profit.profit === null ? '—' : <IskAmount value={profit.profit} decimals={0} />}
           </div>
-        </div>
+        )}
       </div>
 
       <dl className="flex flex-col gap-1 text-xs">
@@ -413,7 +422,12 @@ export function OfferDetail({
           })}
         </p>
       )}
-      {profit.profit === null && !anyUnfilled && (
+      {row.currency && (
+        <p className="text-xs text-text-dim">
+          {t('loyaltyStore.currencyNote', { item: row.currency.item.name })}
+        </p>
+      )}
+      {profit.profit === null && !anyUnfilled && !row.currency && (
         <p className="text-xs text-warning">
           {t(
             requiredItemsCost === null
@@ -447,6 +461,28 @@ export function OfferDetail({
           </TableScroll>
         </div>
       )}
+    </div>
+  );
+}
+
+function CurrencyWorthFigure({ currency }: { currency: CurrencyWorth<RequiredItemLine> }) {
+  const { t } = useTranslation();
+  const { name, quantity } = currency.item;
+  return (
+    <div>
+      <div className={eyebrowClassName}>{t('loyaltyStore.worthPer', { item: name })}</div>
+      <div className={`text-3xl font-semibold tabular-nums ${iskPerLpTone(currency.worth)}`}>
+        {currency.worth === null ? '—' : <IskAmount value={currency.worth} decimals={0} />}
+      </div>
+      <div className="text-[0.6875rem] text-text-dim tabular-nums">
+        {currency.worth === null
+          ? t('loyaltyStore.worthPerUnpriced')
+          : t('loyaltyStore.worthPerSum', {
+              count: quantity,
+              item: name,
+              total: formatIsk(currency.worth * quantity),
+            })}
+      </div>
     </div>
   );
 }

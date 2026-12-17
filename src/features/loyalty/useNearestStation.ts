@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { loadNpcStations } from '@/sde/loadMarketSde';
-import type { NpcStationEntry } from '@/sde/marketTypes';
+import { useMemo } from 'react';
 import {
   useCurrentSystem,
   useJumpRangeFilter,
   type JumpDistanceStatus,
 } from '@/features/route/currentSystem';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { loadNpcStations } from '@/sde/loadMarketSde';
+import { loadNpcCorporations } from '@/sde/npcCorporations';
 import { nearestNpcStation, type NearestNpcStation } from './nearestNpcStation';
+import { storeHostIds } from './storeHosts';
 
 export interface NearestStationState {
   loading: boolean;
@@ -17,37 +19,28 @@ export interface NearestStationState {
 export function useNearestStation(corporationId: number | null): NearestStationState {
   const current = useCurrentSystem();
   const { jumps, jumpsStatus } = useJumpRangeFilter(current, 'any');
-  const [stations, setStations] = useState<NpcStationEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (corporationId === null) return;
-    let cancelled = false;
-    loadNpcStations().then(
-      (list) => {
-        if (cancelled) return;
-        setStations(list);
-        setFailed(false);
-      },
-      () => {
-        if (!cancelled) setFailed(true);
-      }
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [corporationId]);
+  const stations = useKeyedLoad(corporationId === null ? null : 'npcStations', loadNpcStations);
+  const list = stations.status === 'ready' ? stations.data : null;
 
   const station = useMemo(
-    () =>
-      corporationId === null || !stations
-        ? null
-        : nearestNpcStation(corporationId, stations, jumps),
-    [corporationId, stations, jumps]
+    () => (corporationId === null || !list ? null : nearestNpcStation(corporationId, list, jumps)),
+    [corporationId, list, jumps]
   );
   return {
-    loading: corporationId !== null && stations === null && !failed,
+    loading: corporationId !== null && stations.status === 'loading',
     station,
     jumpsStatus,
   };
+}
+
+export function useStoreHostNames(corporationId: number): readonly string[] {
+  const hosts = storeHostIds(corporationId);
+  const corporations = useKeyedLoad(
+    hosts.length === 0 ? null : 'npcCorporations',
+    loadNpcCorporations
+  );
+  return useMemo(() => {
+    if (corporations.status !== 'ready') return [];
+    return hosts.map((id) => corporations.data.corporationById(id)?.name ?? `#${id}`);
+  }, [corporations.status, corporations.data, hosts]);
 }

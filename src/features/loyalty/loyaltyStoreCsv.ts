@@ -8,10 +8,21 @@ export function loyaltyOfferCsvColumns(
   t: CsvTranslate,
   {
     concordRate = null,
+    currencyStore = false,
   }: {
     concordRate?: number | null;
+    currencyStore?: boolean;
   } = {}
 ): CsvColumn<LoyaltyOfferRow>[] {
+  const currency: CsvColumn<LoyaltyOfferRow>[] = currencyStore
+    ? [
+        {
+          header: t('loyaltyStore.csvCurrency'),
+          value: (row) => row.currency?.item.name ?? null,
+        },
+        { header: t('loyaltyStore.colWorthPerItem'), value: (row) => row.currency?.worth ?? null },
+      ]
+    : [];
   return [
     { header: t('loyaltyStore.colItem'), value: (row) => row.itemName },
     { header: t('loyaltyStore.csvBlueprint'), value: (row) => exportFlag(t, row.isBlueprint) },
@@ -26,6 +37,7 @@ export function loyaltyOfferCsvColumns(
       value: (row) =>
         concordRate === null ? null : iskPerConcordLp(row.profit.iskPerLp, concordRate),
     },
+    ...currency,
   ];
 }
 

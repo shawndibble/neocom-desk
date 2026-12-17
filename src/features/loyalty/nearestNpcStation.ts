@@ -1,4 +1,5 @@
 import type { NpcStationEntry } from '@/sde/marketTypes';
+import { storeOwnerIds } from './storeHosts';
 
 export interface NearestNpcStation {
   stationId: number;
@@ -39,9 +40,10 @@ export function nearestNpcStation(
   stations: readonly NpcStationEntry[],
   jumps: ReadonlyMap<number, number> | null
 ): NearestNpcStation | null {
+  const owners = storeOwnerIds(corporationId);
   return nearestStationWhere(
     stations,
     jumps,
-    (station) => station.ownerCorporationId === corporationId
+    (station) => station.ownerCorporationId !== undefined && owners.has(station.ownerCorporationId)
   );
 }

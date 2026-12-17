@@ -18,6 +18,8 @@ import {
 } from '@/features/loyalty/offerRowDisplay';
 import type { LoyaltyOfferRow } from '@/features/loyalty/offerRows';
 
+export const CURRENCY_COLUMN_ID = 'perCurrency';
+
 export function useLoyaltyOfferColumns({
   lpBasis,
   concord,
@@ -25,6 +27,8 @@ export function useLoyaltyOfferColumns({
   isColumnVisible,
   playerLp = null,
   sortColumnId,
+  currencyStore = false,
+  lpOffers = true,
 }: {
   lpBasis: LpBasis;
   concord: ConcordRate | null;
@@ -32,6 +36,8 @@ export function useLoyaltyOfferColumns({
   isColumnVisible: (id: LoyaltyStoreOffersColumnId) => boolean;
   playerLp?: number | null;
   sortColumnId?: string;
+  currencyStore?: boolean;
+  lpOffers?: boolean;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -160,13 +166,47 @@ export function useLoyaltyOfferColumns({
     }),
     [t, playerLp]
   );
+  const currencyColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
+    () => ({
+      id: CURRENCY_COLUMN_ID,
+      header: t('loyaltyStore.colWorthPerItem'),
+      headerTooltip: t('loyaltyStore.colWorthPerItemHint'),
+      align: 'right',
+      width: '15ch',
+      cardCorner: !lpOffers,
+      sortValue: (row) => row.currency?.worth ?? undefined,
+      cellClassName: (row) =>
+        `tabular-nums ${row.currency ? iskPerLpTone(row.currency.worth) : ''}`,
+      render: (row) =>
+        row.currency === null || row.currency.worth === null ? (
+          '—'
+        ) : (
+          <span className="font-semibold">
+            <IskAmount value={row.currency.worth} decimals={0} />
+          </span>
+        ),
+    }),
+    [t, lpOffers]
+  );
   const columns = useMemo<DataTableColumn<LoyaltyOfferRow>[]>(
     () => [
       itemColumn,
       ...(isPhone ? [costColumn] : []),
-      ...LOYALTY_STORE_OFFERS_COLUMN_IDS.filter(isColumnVisible).map((id) => optionalColumns[id]),
+      ...LOYALTY_STORE_OFFERS_COLUMN_IDS.filter(
+        (id) => isColumnVisible(id) && (lpOffers || id !== 'iskPerLp')
+      ).map((id) => optionalColumns[id]),
+      ...(currencyStore ? [currencyColumn] : []),
     ],
-    [itemColumn, costColumn, isPhone, optionalColumns, isColumnVisible]
+    [
+      itemColumn,
+      costColumn,
+      isPhone,
+      optionalColumns,
+      isColumnVisible,
+      lpOffers,
+      currencyStore,
+      currencyColumn,
+    ]
   );
   return { columns, optionalColumns };
 }

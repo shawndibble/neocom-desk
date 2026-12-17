@@ -41,6 +41,7 @@ import { useColorBy } from './useColorBy';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
 import { FollowSelect, FollowStrip } from './follow/Follow';
+import { useAreaParams } from './area/useMarkedArea';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
@@ -97,11 +98,16 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     setParams({ follow: id });
   };
   const { copied, flash } = useCopyFeedback(COPIED_MS);
+  const areaParams = useAreaParams();
   const copyPublicLink = () =>
     void writeToClipboard(
       publicMapLink(window.location.origin + ROUTER_BASENAME, {
         ...params,
         colorBy: layer.id,
+        area:
+          areaParams.centreId === null
+            ? null
+            : { centreId: areaParams.centreId, radius: areaParams.radius },
       })
     ).then(() => flash());
 

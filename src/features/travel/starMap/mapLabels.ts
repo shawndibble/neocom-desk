@@ -9,7 +9,20 @@ import {
 } from '@/engine/starMap/labels';
 import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { MapSystem } from '@/engine/starMap/model';
-import { dotRadius, dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from './canvasKit';
+import {
+  BADGE_MIN_SCALE,
+  BADGE_RADIUS,
+  badgeFont,
+  badgeRadius,
+  dotRadius,
+  dotScale,
+  drawBadge,
+  halo,
+  mapFont,
+  markScale,
+  TEXT,
+  TEXT_DIM,
+} from './canvasKit';
 import type { FrameState, Projection } from './starMapRender';
 
 const REGION_EDGE_PX = 4;
@@ -72,6 +85,11 @@ export function drawLabels(
     hoverId: st.hoverId,
     sources: st.overlays,
   });
+  const inDot = new Set(st.overlays.flatMap((o) => [...(o.figureInDotIds ?? [])]));
+  const badges = dotScale(st) >= BADGE_MIN_SCALE;
+  if (badges) drawMapBadges(ctx, st, frame, focus, inDot);
+  const figureOf = (i: number) =>
+    (badges || inDot.has(systems[i].id)) && layer.badges[i] ? null : layer.figures[i];
   const nameOf = (s: MapSystem) => {
     const note = notes.get(s.id);
     return note ? `${s.name} · ${note}` : s.name;
@@ -100,12 +118,15 @@ export function drawLabels(
     const s = systems[i];
     const strong = rank.has(s.id);
     const font = strong ? strongFont : plainFont;
-    const fig = layer.figures[i];
+    const fig = figureOf(i);
     const figWidth = fig ? textWidth(ctx, font, fig.text) + 4 : 0;
     return {
       kind: 'system',
       id: s.id,
-      x: frame.sx[i] + (8 + (gap.get(s.id) ?? 0)) * markScale(st),
+      x:
+        frame.sx[i] +
+        (8 + Math.max(gap.get(s.id) ?? 0, badges && layer.badges[i] ? BADGE_RADIUS - 2 : 0)) *
+          markScale(st),
       y: frame.sy[i],
       width: textWidth(ctx, font, nameOf(s)) + figWidth,
       shortWidth:
@@ -145,9 +166,32 @@ export function drawLabels(
     ctx.globalAlpha = focus && !focus.has(s.id) ? 0.3 : 1;
     const name = p.short ? s.name : nameOf(s);
     halo(ctx, name, p.x, p.y, p.strong ? TEXT : TEXT_DIM, st.dpr);
-    const fig = layer.figures[i];
+    const fig = figureOf(i);
     if (fig)
       halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT, st.dpr);
   }
   return regionBoxes;
+}
+
+function drawMapBadges(
+  ctx: CanvasRenderingContext2D,
+  st: FrameState,
+  frame: Projection,
+  focus: ReadonlySet<number> | null,
+  skip: ReadonlySet<number>
+): void {
+  const { model, layer } = st;
+  const scale = markScale(st);
+  ctx.save();
+  ctx.font = badgeFont();
+  for (const i of frame.visible) {
+    const id = model.systems[i].id;
+    const badge = layer.badges[i];
+    if (!badge || skip.has(id)) continue;
+    const color = badge.color ?? layer.styles[i].fill ?? layer.styles[i].ring ?? TEXT_DIM;
+    ctx.globalAlpha = focus && !focus.has(id) ? 0.3 : 1;
+    const r = badgeRadius(ctx, badge.text, scale);
+    drawBadge(ctx, frame.sx[i], frame.sy[i], r, color, { text: badge.text, color });
+  }
+  ctx.restore();
 }

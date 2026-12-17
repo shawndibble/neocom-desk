@@ -66,6 +66,14 @@ export function mapView(ctx: CanvasRenderingContext2D, st: FrameState): MapView 
       const s = model.byId.get(id);
       return s ? toScreen(cam, s) : null;
     },
+    badgeOf: (id) => {
+      const i = model.indexOf.get(id);
+      return i === undefined ? null : (st.layer.badges[i] ?? null);
+    },
+    dotOf: (id) => {
+      const i = model.indexOf.get(id);
+      return i === undefined ? null : (st.layer.styles[i] ?? null);
+    },
   };
 }
 

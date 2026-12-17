@@ -17,6 +17,7 @@ export interface PreparedLayer {
   ringed: readonly number[];
   glowing: readonly number[];
   figures: readonly ({ text: string; color?: string } | null)[];
+  badges: readonly ({ text: string; color?: string } | null)[];
   cloud: HTMLCanvasElement | null;
   regions: HTMLCanvasElement | null;
   regionAlpha: number;
@@ -120,6 +121,9 @@ export function prepareLayer(
     ringed: styles.flatMap((st, i) => (st.ring ? [i] : [])),
     glowing: styles.flatMap((st, i) => (st.glow && st.fill ? [i] : [])),
     figures: model.systems.map((s) => layer.figure?.(s, data.values.get(s.id)) ?? null),
+    badges: model.systems.map((s) =>
+      data.status === 'ready' ? (layer.badge?.(s, data.values.get(s.id)) ?? null) : null
+    ),
     cloud: bare ? null : bakeCloud(model, layer, data),
     regions: bare ? null : bakeRegions(model, tinted ?? neutralTint(model)),
     regionAlpha: tinted ? TINTED_REGION_ALPHA : NEUTRAL_REGION_ALPHA,

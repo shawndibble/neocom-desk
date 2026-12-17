@@ -685,4 +685,65 @@ describe('computeLoyaltyOfferRows', () => {
       });
     });
   });
+
+  it('values offers paid in an unpriced store currency per unit of it', () => {
+    const CRYO = 90_001;
+    const eventProbes: LoyaltyStoreOffer = {
+      ...probes,
+      offer_id: 3,
+      isk_cost: 100_000,
+      lp_cost: 0,
+      required_items: [{ type_id: CRYO, quantity: 50 }],
+    };
+    const exchange: LoyaltyStoreOffer = {
+      ...probes,
+      offer_id: 4,
+      isk_cost: 0,
+      lp_cost: 0,
+      quantity: 3,
+      type_id: CRYO,
+      required_items: [{ type_id: 90_002, quantity: 1 }],
+    };
+    const rows = computeLoyaltyOfferRows({
+      offers: [
+        eventProbes,
+        { ...eventProbes, offer_id: 5 },
+        exchange,
+        { ...exchange, offer_id: 6 },
+        probes,
+      ],
+      catalog: makeCatalog(),
+      hubPrices: { [PROBE_ID]: 1_000_000 },
+      adjustedPrices: {},
+      systemCostIndex: 0,
+      skills: {},
+      liquidationBasis: 'instant',
+      materialSourcing: undefined,
+      playerLp: null,
+    });
+    const byId = new Map(rows.map((r) => [r.offer.offer_id, r]));
+    const net = byId.get(3)!.profit.netRevenue!;
+    expect(byId.get(3)!.profit.profit).toBeNull();
+    expect(byId.get(3)!.currency).toEqual({
+      item: { typeId: CRYO, name: expect.any(String), quantity: 50, unitPrice: null },
+      worth: (net - 100_000) / 50,
+    });
+    expect(byId.get(4)!.currency).toMatchObject({ item: { typeId: 90_002 }, worth: null });
+    expect(byId.get(2)!.currency).toBeNull();
+  });
+
+  it('leaves the currency empty in an ordinary LP store', () => {
+    const [row] = computeLoyaltyOfferRows({
+      offers: [probes],
+      catalog: makeCatalog(),
+      hubPrices: { [PROBE_ID]: 1_800 },
+      adjustedPrices: {},
+      systemCostIndex: 0,
+      skills: {},
+      liquidationBasis: 'order',
+      materialSourcing: undefined,
+      playerLp: null,
+    });
+    expect(row.currency).toBeNull();
+  });
 });

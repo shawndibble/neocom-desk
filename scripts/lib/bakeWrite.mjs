@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BUILD_STAMP_FILE, MARKET_OUT_DIR, OUT_DIR } from './bakeConstants.mjs';
 import { lpCorpStationSystems } from './lpCorpStationSystems.mjs';
@@ -65,7 +65,10 @@ export async function writeOutputs({
   const FUNCTIONS_DATA_DIR = join(ROOT, 'functions', 'src', 'data');
   await mkdir(FUNCTIONS_DATA_DIR, { recursive: true });
   {
-    const systems = lpCorpStationSystems(lpCorporations, npcStations);
+    const hosts = JSON.parse(
+      await readFile(join(ROOT, 'src', 'features', 'loyalty', 'lpStoreHosts.json'), 'utf8')
+    );
+    const systems = lpCorpStationSystems(lpCorporations, npcStations, hosts);
     const ts = `export const LP_CORP_STATION_SYSTEMS: Readonly<Record<number, readonly number[]>> = ${JSON.stringify(systems)};\n`;
     await writeFile(join(FUNCTIONS_DATA_DIR, 'lpCorpStationSystems.ts'), ts);
     console.log(

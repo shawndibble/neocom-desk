@@ -79,12 +79,34 @@ describe('Star Map system menu', () => {
       'Start your trip in Rens',
       'Avoid Rens',
       'Add note',
+      'Mark area›',
       'Jump Drive Range from here',
       'Set waypoint in game',
       'Place info',
       'Rens on zKillboard (opens in a new tab)',
       'Rens on DOTLAN (opens in a new tab)',
     ]);
+  });
+
+  it('marks an area around the system at a chosen radius, then turns it off', async () => {
+    renderAt(`?from=${JITA}`);
+    openMenu();
+    const trigger = screen.getByRole('menuitem', { name: 'Mark area' });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: '3 jumps' }));
+    await waitFor(() => expect(param('area')).toBe(`${RENS}`));
+    expect(param('areaJumps')).toBe('3');
+    openMenu();
+    const again = screen.getByRole('menuitem', { name: 'Mark area' });
+    again.focus();
+    fireEvent.keyDown(again, { key: 'ArrowRight' });
+    expect(await screen.findByRole('menuitemradio', { name: '3 jumps' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Off' }));
+    await waitFor(() => expect(param('area')).toBeNull());
   });
 
   it('adds the system as a stop, then removes it', async () => {

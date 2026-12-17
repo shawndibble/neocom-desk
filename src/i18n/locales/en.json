@@ -14492,7 +14492,8 @@
       "jumps_other": "{{count}} jumps",
       "loading": "Nearest station: …",
       "noOrigin": "Set your location to see the nearest station",
-      "noStation": "No station of this corporation is reachable from your system"
+      "noStation": "No station of this corporation is reachable from your system",
+      "hostedAt": "This store is a tab in the LP Store at {{hosts}} stations."
     },
     "sellPriceAt": "Sell order price ({{hub}})",
     "buyPriceAt": "Sell now price ({{hub}})",
@@ -14519,7 +14520,17 @@
     "unsoldUnits": "{{count}} units no buy order will take",
     "viewInMarket": "View in Market",
     "planInIndustry": "Plan in Industry",
-    "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings."
+    "assumesBaseStandingsHint": "Broker fees on sell-order profits assume 0 standing. Grant Character details to use this character's real faction and corporation standings.",
+    "colWorthPerItem": "Worth / item",
+    "colWorthPerItemHint": "This store charges items that have no market price. Each offer's value is what it sells for, less its ISK and any priced items, divided by how many of the charged item it costs.",
+    "worthPer": "Worth per {{item}}",
+    "worthPerUnpriced": "Nothing prices what this offer gives you.",
+    "worthPerSum_one": "{{count}} {{item}} for {{total}}",
+    "worthPerSum_other": "{{count}} × {{item}} for {{total}}",
+    "csvCurrency": "Paid in",
+    "currencyNote": "{{item}} isn't sold on the market, so this offer is valued per {{item}} rather than as profit.",
+    "paidInGroup_one": "Paid in {{item}} · {{count}} offer",
+    "paidInGroup_other": "Paid in {{item}} · {{count}} offers"
   },
   "orders": {
     "emptyTitle": "No open orders loaded yet",
@@ -19466,6 +19477,13 @@
         "moreGates_other": ", and {{count}} more gates",
         "noKills": "{{system}}: no gate kills, last {{minutes}} min",
         "killsUnknown": "{{system}}: gate kills unknown"
+      },
+      "area": {
+        "markHere": "Mark area",
+        "legend": "Marked area: {{radius}} around {{system}}",
+        "radiusValue_one": "{{count}} jump",
+        "radiusValue_other": "{{count}} jumps",
+        "off": "Off"
       }
     },
     "pilot": {
