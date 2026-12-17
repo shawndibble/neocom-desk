@@ -69,6 +69,15 @@ describe('corpSpending widget', () => {
     }
   });
 
+  it('gives every donut part a colour at the fold boundary', () => {
+    for (const count of [5, 6, 7]) {
+      const donut = corpSpending(feedOf(count, false), ctx).charts!.L!;
+      if (donut.kind !== 'donut') throw new Error('donut expected');
+      expect(donut.parts.every((part) => part.color !== undefined)).toBe(true);
+      expect(donut.parts.length).toBeLessThanOrEqual(5);
+    }
+  });
+
   it('lists every source at F, with no overflow button', () => {
     const view = corpSpending(feedOf(8, true), ctx);
     expect(view.besideTables!.F!.showAll).toBe(true);

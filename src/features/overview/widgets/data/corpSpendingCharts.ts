@@ -15,7 +15,7 @@ const K = 'overview.widgets.corpSpending';
 const SERIES: readonly ChartColor[] = ['s1', 's2', 's3', 's4', 's5'];
 const STACK_LABELLED = 3;
 const BAR_ROWS = 6;
-const DONUT_PARTS = 6;
+const DONUT_PARTS = SERIES.length;
 
 export interface SpendingChartRow {
   key: string;
