@@ -942,7 +942,7 @@ export function CorpStructures() {
                         ? t('corp.structures.fuelPlan.inHangars', {
                             blocks: formatCount(hangarSummary.stock),
                           })
-                        : t('corp.structures.fuelPlan.inHangarsUnreadable')}
+                        : `${t('corp.structures.fuelPlan.inHangarsLabel')}: ${t('corp.structures.fuelPlan.noBayAccess')}`}
                       {hangarSummary && hangarPlaces.length > 0 && (
                         <span className="text-text-dim"> · {hangarPlaces.join(' · ')}</span>
                       )}

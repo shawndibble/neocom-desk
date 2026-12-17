@@ -17994,7 +17994,7 @@
         "copy": "Copy list",
         "copyToBuy": "Copy what to buy",
         "inHangars": "In corp hangars {{blocks}}",
-        "inHangarsUnreadable": "In corp hangars: not readable",
+        "inHangarsLabel": "In corp hangars",
         "otherPlace": "Other place",
         "againstTarget": "{{owned}} of {{target}} target",
         "toBuy_one": "To buy {{blocks}} block · {{volume}} m³",

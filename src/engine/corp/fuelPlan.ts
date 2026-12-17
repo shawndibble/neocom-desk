@@ -1,6 +1,8 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { shiftUtcDate } from '../localDay';
 import { FUEL_BLOCK_TYPE_IDS } from './starbases';
+import { classifyCorpAssets } from './assetLedger';
+import type { CorpAssetInput } from './assetDivisions';
 
 export const FUEL_BLOCK_VOLUME_M3 = 5;
 
@@ -35,35 +37,22 @@ export const FUEL_BLOCK_NAMES: ReadonlyMap<number, string> = new Map([
 
 const DEFAULT_FUEL_BLOCK_ID = 4051;
 
-const OFFICE_DIVISION_FLAG = /^CorpSAG[1-7]$/;
-
-export interface HangarFuelAsset extends FuelBayAsset {
-  item_id: number;
-}
-
 export interface HangarFuel {
   total: number;
   byLocation: Map<number, number>;
   byType: Map<number, number>;
 }
 
-export function hangarFuel(assets: readonly HangarFuelAsset[]): HangarFuel {
-  const officeStructure = new Map<number, number>();
-  for (const asset of assets) {
-    if (asset.location_flag === 'OfficeFolder')
-      officeStructure.set(asset.item_id, asset.location_id);
-  }
+export function hangarFuel(inputs: readonly CorpAssetInput[]): HangarFuel {
   const stock: HangarFuel = { total: 0, byLocation: new Map(), byType: new Map() };
-  for (const asset of assets) {
-    if (!FUEL_BLOCK_TYPE_IDS.has(asset.type_id)) continue;
-    const inDivision = OFFICE_DIVISION_FLAG.test(asset.location_flag);
-    if (!inDivision && asset.location_flag !== 'CorpDeliveries') continue;
-    const place = inDivision
-      ? (officeStructure.get(asset.location_id) ?? asset.location_id)
-      : asset.location_id;
-    stock.total += asset.quantity;
-    stock.byLocation.set(place, (stock.byLocation.get(place) ?? 0) + asset.quantity);
-    stock.byType.set(asset.type_id, (stock.byType.get(asset.type_id) ?? 0) + asset.quantity);
+  for (const { input, state, locationId } of classifyCorpAssets(inputs).items) {
+    if (!FUEL_BLOCK_TYPE_IDS.has(input.typeId)) continue;
+    if (state !== 'offices' && state !== 'deliveries') continue;
+    stock.total += input.quantity;
+    if (locationId !== null) {
+      stock.byLocation.set(locationId, (stock.byLocation.get(locationId) ?? 0) + input.quantity);
+    }
+    stock.byType.set(input.typeId, (stock.byType.get(input.typeId) ?? 0) + input.quantity);
   }
   return stock;
 }

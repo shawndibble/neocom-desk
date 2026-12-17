@@ -298,7 +298,7 @@ describe('CorpStructures', () => {
       expect(column(tableEl, 'Fuel')[gamma]).toMatch(/\d/);
       expect(column(tableEl, 'Fuel blocks')[alpha]).toBe('40020/day');
       expect(screen.getByText(/which only a Director can see/)).toBeInTheDocument();
-      expect(screen.getByTestId('fuel-hangar').textContent).toMatch(/not readable/);
+      expect(screen.getByTestId('fuel-hangar').textContent).toMatch(/Not readable/);
       expect(screen.queryByTestId('fuel-to-buy')).toBeNull();
     });
 

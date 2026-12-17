@@ -231,45 +231,54 @@ describe('starbaseFuelPlan', () => {
 
 describe('hangarFuel', () => {
   const held = (over: Record<string, unknown>) => ({
-    item_id: 1,
-    type_id: NITROGEN,
+    itemId: 1,
+    typeId: NITROGEN,
     quantity: 100,
-    location_id: 500,
-    location_flag: 'CorpSAG1',
+    locationId: 500,
+    locationType: 'item' as const,
+    locationFlag: 'CorpSAG1',
     ...over,
   });
   const office = {
-    item_id: 500,
-    type_id: 27,
+    itemId: 500,
+    typeId: 27,
     quantity: 1,
-    location_id: 9000,
-    location_flag: 'OfficeFolder',
+    locationId: 9000,
+    locationType: 'other' as const,
+    locationFlag: 'OfficeFolder',
   };
 
   it('sums blocks in office divisions by structure, and in corp deliveries', () => {
     const stock = hangarFuel([
       office,
       held({ quantity: 64000 }),
-      held({ item_id: 2, location_flag: 'CorpSAG7', quantity: 10 }),
-      held({ item_id: 3, location_id: 9001, location_flag: 'CorpDeliveries', quantity: 5 }),
+      held({ itemId: 2, locationFlag: 'CorpSAG7', quantity: 10 }),
+      held({ itemId: 3, locationId: 9001, locationFlag: 'CorpDeliveries', quantity: 5 }),
     ]);
     expect(stock.total).toBe(64015);
     expect(stock.byLocation.get(9000)).toBe(64010);
     expect(stock.byLocation.get(9001)).toBe(5);
   });
 
+  it('counts blocks inside a container in a division', () => {
+    const can = held({ itemId: 7, typeId: 3293, quantity: 1 });
+    const stock = hangarFuel([
+      office,
+      can,
+      held({ itemId: 8, locationId: 7, locationFlag: 'Unlocked', quantity: 50 }),
+    ]);
+    expect(stock.total).toBe(50);
+    expect(stock.byLocation.get(9000)).toBe(50);
+  });
+
   it('skips fuel bays, other items and other flags', () => {
     const stock = hangarFuel([
       office,
-      held({ location_flag: 'StructureFuel' }),
-      held({ type_id: 34 }),
-      held({ location_flag: 'AssetSafety' }),
+      held({ locationFlag: 'StructureFuel' }),
+      held({ typeId: 34 }),
+      held({ locationFlag: 'AssetSafety' }),
     ]);
     expect(stock.total).toBe(0);
-  });
-
-  it('keeps the office id when the office asset is unknown', () => {
-    expect(hangarFuel([held({})]).byLocation.get(500)).toBe(100);
   });
 });
 
