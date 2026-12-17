@@ -18214,7 +18214,7 @@
       "historyHint": "Last {{days}} days",
       "grantedChip": "+ {{role}}",
       "removedChip": "− {{role}}",
-      "byIssuer": "by {{name}}",
+      "byIssuer": "by",
       "historyLabel": "Role changes",
       "historyEmpty": "No sensitive role changes in {{days}} days",
       "historyUnavailable": "Role history could not be read",

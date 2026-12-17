@@ -19,12 +19,7 @@ import { Pill } from '@/components/ui/Pill';
 import { DataGate } from '@/components/DataGate';
 import { CharacterLink } from '@/features/entities';
 import { label } from '@/engine/corp/members';
-import {
-  recentChanges,
-  roleLabel,
-  type HolderRisk,
-  type RoleChange,
-} from '@/engine/corp/roleAudit';
+import { recentChanges, roleLabel, type RoleChange } from '@/engine/corp/roleAudit';
 import { formatAge } from '@/lib/age';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -33,7 +28,7 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import { useRouteSnapshot, type RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 import { loadCorporationId } from './boardData';
 import { CharacterRowMenu } from './corpRowMenus';
-import { loadRoleAudit, type RoleAuditData } from './roleAudit';
+import { loadRoleAudit, type HistoryRow, type HolderRow, type RoleAuditData } from './roleAudit';
 import { ChangeFeed, HolderCards } from './RoleAuditPhone';
 
 const HISTORY_DAYS = 30;
@@ -56,26 +51,6 @@ async function loadSnapshot(
   const result = await loadRoleAudit(characterId, corporationId, { withTitles: true });
   if ('needsReauth' in result) return { ...EMPTY, needsReauth: true, loadedAt };
   return { audit: result.data, needsReauth: false, loadedAt };
-}
-
-export interface HolderRow {
-  roleList: string[];
-  characterId: number;
-  name: string | null;
-  roles: string;
-  isDirector: boolean;
-  isCeo: boolean;
-  titles: string;
-  lastChangeMs: number | null;
-  risk: HolderRisk | null;
-  mainName: string | null;
-}
-
-export interface HistoryRow {
-  key: string;
-  change: RoleChange;
-  member: string | null;
-  issuer: string | null;
 }
 
 const DASH = '—';
@@ -240,8 +215,8 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
         primary: true,
         className: 'truncate',
         render: (row) => (
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-            <CharacterLink id={row.characterId} className="truncate max-sm:basis-full">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <CharacterLink id={row.characterId} className="truncate">
               {label(row.name, row.characterId)}
             </CharacterLink>
             {row.isCeo && <Pill className="shrink-0">{t('corp.members.ceo')}</Pill>}
