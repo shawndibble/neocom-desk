@@ -9,13 +9,29 @@ import {
   type CorporationTitle,
 } from '@/esi/endpoints';
 import { resolveNames } from '@/features/character/names';
-import { sensitiveRolesOf, toRoleChanges, type RoleChange } from '@/engine/corp/roleAudit';
+import {
+  holderRisk,
+  sensitiveRolesOf,
+  toRoleChanges,
+  type HolderRisk,
+  type RoleChange,
+} from '@/engine/corp/roleAudit';
+import { memberStanding } from '@/engine/corp/members';
+import { useDarkThreshold } from './darkThreshold';
+import { readBookMiners } from './taxBook/bookClient';
 import {
   CorpReadFailed,
   loadCorpPaginatedWithCacheStatus,
   loadCorpWithCacheStatus,
 } from './corpRead';
-import { loadCorporationCeoId, loadCorporationMemberRoles, toMemberRoles } from './members';
+import {
+  loadCorporationCeoId,
+  loadCorporationMemberIds,
+  loadCorporationMemberRoles,
+  loadCorporationMemberTracking,
+  toMemberActivity,
+  toMemberRoles,
+} from './members';
 
 const KEYS = {
   history: 'roleHistory',
@@ -84,6 +100,7 @@ export interface RoleAuditData {
   titlesKnown: boolean;
   names: ReadonlyMap<number, string>;
   ceoId: number | null;
+  risks?: ReadonlyMap<number, HolderRisk>;
   fetchedAt: Date | null;
   fromCache: boolean;
 }
@@ -95,13 +112,18 @@ export async function loadRoleAudit(
   corporationId: number,
   { withTitles }: { withTitles: boolean }
 ): Promise<RoleAuditResult> {
-  const [roles, history, titles, memberTitles, ceoId] = await Promise.all([
-    loadCorporationMemberRoles(characterId, corporationId),
-    loadCorporationRoleHistory(characterId, corporationId),
-    withTitles ? loadCorporationTitles(characterId, corporationId) : null,
-    withTitles ? loadCorporationMemberTitles(characterId, corporationId) : null,
-    loadCorporationCeoId(corporationId),
-  ]);
+  const [roles, history, titles, memberTitles, ceoId, tracking, memberIds, groups] =
+    await Promise.all([
+      loadCorporationMemberRoles(characterId, corporationId),
+      loadCorporationRoleHistory(characterId, corporationId),
+      withTitles ? loadCorporationTitles(characterId, corporationId) : null,
+      withTitles ? loadCorporationMemberTitles(characterId, corporationId) : null,
+      loadCorporationCeoId(corporationId),
+      loadCorporationMemberTracking(characterId, corporationId),
+      loadCorporationMemberIds(characterId, corporationId),
+      readBookMiners(characterId, corporationId).catch(() => []),
+      useDarkThreshold.getState().hydrate(),
+    ]);
   if (roles.cached === null) {
     if (roles.needsReauth) return { needsReauth: true };
     throw new CorpReadFailed('member roles');
@@ -118,9 +140,30 @@ export async function loadRoleAudit(
       : [{ characterId: id, roles: sensitive, titles: [...(titleNames.get(id) ?? [])] }];
   });
   const changes = history.cached === null ? null : toRoleChanges(history.cached.data);
+  const darkAfterDays = useDarkThreshold.getState().value;
+  const standings = new Map(
+    toMemberActivity(tracking.cached?.data ?? []).map((m) => [
+      m.characterId,
+      memberStanding(m, Date.now(), darkAfterDays).darkForMs,
+    ])
+  );
+  const inCorp = new Set(memberIds.cached?.data ?? []);
+  const knownGroups = memberIds.cached === null ? [] : groups;
+  const risks = new Map<number, HolderRisk>();
+  for (const holder of holders) {
+    const risk = holderRisk(
+      holder.characterId,
+      standings.get(holder.characterId) ?? null,
+      darkAfterDays,
+      knownGroups,
+      inCorp
+    );
+    if (risk) risks.set(holder.characterId, risk);
+  }
   const names = await resolveNames([
     ...new Set([
       ...holders.map((holder) => holder.characterId),
+      ...[...risks.values()].flatMap((risk) => (risk.mainLeftId === null ? [] : [risk.mainLeftId])),
       ...(changes ?? []).flatMap((change) => [change.characterId, change.issuerId]),
     ]),
   ]);
@@ -134,6 +177,7 @@ export async function loadRoleAudit(
       titlesKnown,
       names,
       ceoId,
+      risks,
       fetchedAt: reads.map((c) => c.fetchedAt).reduce((a, b) => (a < b ? a : b)),
       fromCache: reads.some((c) => c.fromCache),
     },
