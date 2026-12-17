@@ -1,5 +1,6 @@
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
 import type { BoardStructureSource, CorpBoardItem } from '@/engine/corp/board';
+import type { ServiceFact } from '@/engine/corp/structureServices';
 import { formatCountdown } from '@/lib/duration';
 import type { Translate } from '@/lib/translate';
 
@@ -28,6 +29,8 @@ export interface StructureRow {
   gas: CorpBoardItem | undefined;
   timer: CorpBoardItem | undefined;
   offline: CorpBoardItem[];
+  serviceFacts: readonly ServiceFact[];
+  unusedServices: readonly ServiceFact[];
   unanchor: CorpBoardItem | undefined;
   items: CorpBoardItem[];
   tone: DeadlineSeverity;
@@ -36,9 +39,12 @@ export interface StructureRow {
   remaining: number;
 }
 
+const NO_FACTS: ReadonlyMap<number, readonly ServiceFact[]> = new Map();
+
 export function structureRows(
   structures: readonly StructureSource[],
-  items: readonly CorpBoardItem[]
+  items: readonly CorpBoardItem[],
+  facts: ReadonlyMap<number, readonly ServiceFact[]> = NO_FACTS
 ): StructureRow[] {
   return structures.map((source) => {
     const id = source.tower ? `sb${source.structureId}` : source.structureId;
@@ -50,6 +56,8 @@ export function structureRows(
     const own = [fuel, gas, timer, ...offline].filter(
       (item): item is CorpBoardItem => item !== undefined
     );
+    const serviceFacts = facts.get(source.structureId) ?? [];
+    const unusedServices = serviceFacts.filter((fact) => fact.unused);
     const lowFuel = [fuel, gas].some(
       (item) => item !== undefined && (item.severity === 'warning' || item.severity === 'critical')
     );
@@ -59,11 +67,13 @@ export function structureRows(
       gas,
       timer,
       offline,
+      serviceFacts,
+      unusedServices,
       unanchor,
       items: unanchor ? [...own, unanchor] : own,
       tone: worstSeverity(own.map((item) => item.severity)),
       lowFuel,
-      problem: timer !== undefined || offline.length > 0 || lowFuel,
+      problem: timer !== undefined || offline.length > 0 || unusedServices.length > 0 || lowFuel,
       remaining: Math.min(
         fuel?.timing === 'timed' ? (fuel.remainingMs ?? 0) : Number.NEGATIVE_INFINITY,
         gas?.timing === 'timed' ? (gas.remainingMs ?? 0) : Number.POSITIVE_INFINITY

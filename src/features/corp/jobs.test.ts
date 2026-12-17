@@ -5,7 +5,7 @@ import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { corpCacheKey } from '@/esi/cache';
 import { STALE_FETCHED_AT } from '@/esi/cacheFixtures';
 import { db } from '@/db';
-import { loadCorporationIndustryJobs } from './jobs';
+import { loadCorporationIndustryJobs, loadCorporationIndustryJobsWithCompleted } from './jobs';
 
 const CHAR_ID = 91;
 const CORP_ID = 98000001;
@@ -103,5 +103,26 @@ describe('loadCorporationIndustryJobs', () => {
 
     expect(result.cached?.data).toEqual([JOB]);
     expect(result.cached?.fromCache).toBe(true);
+  });
+});
+
+describe('loadCorporationIndustryJobsWithCompleted', () => {
+  it('asks for completed jobs and caches them apart from the running read', async () => {
+    let asked: string | null = null;
+    server.use(
+      http.get(jobsUrl(CORP_ID), ({ request }) => {
+        asked = new URL(request.url).searchParams.get('include_completed');
+        return HttpResponse.json([JOB]);
+      })
+    );
+
+    const result = await loadCorporationIndustryJobsWithCompleted(CHAR_ID, CORP_ID);
+
+    expect(asked).toBe('true');
+    expect(result.cached?.data).toEqual([JOB]);
+    expect(
+      await db.esiCache.get([CHAR_ID, corpCacheKey(CORP_ID, 'industryJobsCompleted')])
+    ).toBeDefined();
+    expect(await db.esiCache.get([CHAR_ID, corpCacheKey(CORP_ID, 'industryJobs')])).toBeUndefined();
   });
 });
