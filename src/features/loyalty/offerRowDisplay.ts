@@ -29,6 +29,28 @@ export function lpShortfall(row: LoyaltyOfferRow, playerLp: number | null): numb
   return missing > 0 ? missing : null;
 }
 
+export interface ItemShortfall {
+  typeId: number;
+  name: string;
+  missing: number;
+}
+
+export function itemShortfalls(row: LoyaltyOfferRow): ItemShortfall[] {
+  return row.requiredItems.flatMap((item) =>
+    item.owned != null && item.owned < item.quantity
+      ? [{ typeId: item.typeId, name: item.name, missing: item.quantity - item.owned }]
+      : []
+  );
+}
+
+export function isAffordable(row: LoyaltyOfferRow): boolean {
+  return row.profit.affordableLp !== false && itemShortfalls(row).length === 0;
+}
+
+export function costSortValue(row: LoyaltyOfferRow): number {
+  return row.offer.lp_cost || row.requiredItems.reduce((sum, item) => sum + item.quantity, 0);
+}
+
 export function iskPerLpTone(value: number | null): string {
   return value === null ? 'text-text-dim' : iskToneClass(value);
 }

@@ -159,7 +159,7 @@ const TOBIN_PLACES: Place[] = [
   },
 ];
 
-const PLACES: Record<number, Place[]> = {
+export const PLACES: Record<number, Place[]> = {
   [ARDEN.id]: ARDEN_PLACES,
   [MIRA.id]: MIRA_PLACES,
   [TOBIN.id]: TOBIN_PLACES,

@@ -34,6 +34,7 @@ export interface RequiredItemLine {
   name: string;
   quantity: number;
   unitPrice: number | null;
+  owned?: number | null;
 }
 
 export interface LoyaltyOfferRow {
@@ -52,6 +53,7 @@ export interface LoyaltyOfferRow {
 }
 
 export interface LoyaltyOfferComputeInputs {
+  ownedItems?: ReadonlyMap<number, number>;
   offers: readonly LoyaltyStoreOffer[];
   catalog: BlueprintCatalog;
   hubPrices: HubPrices;
@@ -99,13 +101,15 @@ function resolveRequiredItems(
   offer: LoyaltyStoreOffer,
   hubPrices: HubPrices,
   catalog: BlueprintCatalog,
-  itemNames: ReadonlyMap<number, string> | undefined
+  itemNames: ReadonlyMap<number, string> | undefined,
+  ownedItems: ReadonlyMap<number, number> | undefined
 ): RequiredItemLine[] {
   return offer.required_items.map((req) => ({
     typeId: req.type_id,
     name: itemNames?.get(req.type_id) ?? nameForType(catalog, req.type_id),
     quantity: req.quantity,
     unitPrice: hubPrices[req.type_id] ?? null,
+    ...(ownedItems && { owned: ownedItems.get(req.type_id) ?? 0 }),
   }));
 }
 
@@ -241,7 +245,8 @@ export function computeLoyaltyOfferRows(inputs: LoyaltyOfferComputeInputs): Loya
       offer,
       inputs.hubPrices,
       inputs.catalog,
-      inputs.itemNames
+      inputs.itemNames,
+      inputs.ownedItems
     );
     const itemsCost = sumRequiredItemsCost(requiredItems);
     return inputs.catalog.byBlueprintTypeID.has(offer.type_id)

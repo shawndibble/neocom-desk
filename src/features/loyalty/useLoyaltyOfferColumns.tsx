@@ -1,3 +1,4 @@
+import { formatCount } from '@/lib/formatCount';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import type { LpBasis } from '@/features/loyalty/lpBasis';
 import { LoyaltyOfferCost, LoyaltyOfferItemCell, PhoneUnit } from '@/features/loyalty/OfferDetail';
 import {
   formatIskPerLp,
+  costSortValue,
   formatSellsPerDay,
   isLowVolume,
   iskPerLpTone,
@@ -161,10 +163,18 @@ export function useLoyaltyOfferColumns({
     () => ({
       id: 'cost',
       header: t('loyaltyStore.colCost'),
-      width: '14ch',
-      render: (row) => <LoyaltyOfferCost row={row} playerLp={playerLp} />,
+      width: isPhone ? '14ch' : '10ch',
+      align: isPhone ? undefined : 'right',
+      sortValue: costSortValue,
+      cellClassName: isPhone ? undefined : () => 'tabular-nums',
+      render: (row) =>
+        isPhone ? (
+          <LoyaltyOfferCost row={row} playerLp={playerLp} />
+        ) : (
+          formatCount(costSortValue(row))
+        ),
     }),
-    [t, playerLp]
+    [t, playerLp, isPhone]
   );
   const currencyColumn = useMemo<DataTableColumn<LoyaltyOfferRow>>(
     () => ({
@@ -191,7 +201,7 @@ export function useLoyaltyOfferColumns({
   const columns = useMemo<DataTableColumn<LoyaltyOfferRow>[]>(
     () => [
       itemColumn,
-      ...(isPhone ? [costColumn] : []),
+      ...(isPhone || currencyStore ? [costColumn] : []),
       ...LOYALTY_STORE_OFFERS_COLUMN_IDS.filter(
         (id) => isColumnVisible(id) && (lpOffers || id !== 'iskPerLp')
       ).map((id) => optionalColumns[id]),

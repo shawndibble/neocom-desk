@@ -756,10 +756,10 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
     expect(screen.getByText('Required items')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Serpentis Palladium Tag' }).closest('dt')
-    ).toHaveTextContent('8 × Serpentis Palladium Tag');
+    ).toHaveTextContent('8 Serpentis Palladium Tag');
     expect(
       screen.getByRole('link', { name: 'Shadow Serpentis Gold Tag' }).closest('dt')
-    ).toHaveTextContent('1 × Shadow Serpentis Gold Tag');
+    ).toHaveTextContent('1 Shadow Serpentis Gold Tag');
     expect(screen.getByText('5,800,000')).toBeInTheDocument();
   });
 
@@ -803,7 +803,7 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
     await mobileUser.click(screen.getByText('Vexor Navy Issue Blueprint').closest('tr')!);
     expect(
       screen.getByRole('link', { name: 'Serpentis Palladium Tag' }).closest('dt')
-    ).toHaveTextContent('8 × Serpentis Palladium Tag');
+    ).toHaveTextContent('8 Serpentis Palladium Tag');
     mobile.unmount();
 
     useDesktopViewport();
@@ -813,10 +813,10 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
     expect(screen.getByText('Required items')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Serpentis Palladium Tag' }).closest('dt')
-    ).toHaveTextContent('8 × Serpentis Palladium Tag');
+    ).toHaveTextContent('8 Serpentis Palladium Tag');
     expect(
       screen.getByRole('link', { name: 'Shadow Serpentis Gold Tag' }).closest('dt')
-    ).toHaveTextContent('1 × Shadow Serpentis Gold Tag');
+    ).toHaveTextContent('1 Shadow Serpentis Gold Tag');
   });
 
   it('marks an unpriced required item\'s line "Not priced", and names a required item as the cannot-be-priced cause', async () => {
@@ -828,7 +828,7 @@ describe('LoyaltyStore required items breakdown (issue #1068)', () => {
 
     expect(
       screen.getByRole('link', { name: 'Unpriced Faction Tag' }).closest('dt')
-    ).toHaveTextContent('3 × Unpriced Faction Tag');
+    ).toHaveTextContent('3 Unpriced Faction Tag');
     expect(screen.getAllByText('Not priced').length).toBeGreaterThan(0);
     expect(
       screen.getByText("Can't be priced at this hub — a required item has no listed buy-now price.")

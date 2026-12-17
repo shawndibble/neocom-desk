@@ -19,7 +19,7 @@ vi.mock('@/features/industry/useMarketSnapshot', () => ({
   useMarketSnapshot: () => ({ snapshot: null, fetchedAt: null, loading: false }),
 }));
 vi.mock('@/features/industry/useDetectedOwnedStock', () => ({
-  useOwnedStockSnapshot: () => ({}),
+  useOwnedStockSnapshot: () => ({ sources: [] }),
   useDetectedOwnedStock: () => ({ stock: new Map() }),
 }));
 vi.mock('@/features/market/useTradeHubStandings', () => ({
