@@ -73,7 +73,10 @@ export function Donut({
                 style={{ backgroundColor: toneColor(part.color) }}
               />
               <span className="min-w-0 truncate">
-                {part.label} <span className="tabular-nums">{part.value}</span>
+                {part.label}
+                {part.figure !== '' && (
+                  <span className="tabular-nums"> {part.figure ?? part.value}</span>
+                )}
               </span>
             </li>
           ))}

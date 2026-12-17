@@ -14,7 +14,7 @@ vi.mock('@/features/travel/routeKillsData', () => ({
   loadGroupCategory: async () => () => 4,
 }));
 
-import { corpArchiveKey, loadCorpSpending } from './walletSpending';
+import { corpArchiveKey, loadAllCorpSpending, loadCorpSpending } from './walletSpending';
 
 const NOW = Date.now();
 const iso = (daysAgo: number) => `${new Date(NOW - daysAgo * DAY_MS).toISOString().slice(0, 19)}Z`;
@@ -56,5 +56,26 @@ describe('loadCorpSpending', () => {
     expect(
       await db.walletTransactionArchive.where('characterId').equals(corpArchiveKey(99, 2)).count()
     ).toBe(0);
+  });
+});
+
+describe('loadAllCorpSpending', () => {
+  it('sums every division and keeps the change off while any archive is short', async () => {
+    journalLoad.mockResolvedValue(result([]));
+    txnLoad.mockImplementation(async (_c: number, _o: number, division: number) =>
+      result(division === 1 ? [buy(1, 3)] : [buy(2, 2)])
+    );
+    const all = await loadAllCorpSpending(1, 99, [1, 2], NOW);
+    expect(all.rows).toEqual([{ kind: 'fuel', amount: 200, share: 1, previous: null }]);
+    expect(all.fetchedAt).not.toBeNull();
+    expect(txnLoad).toHaveBeenCalledTimes(2);
+  });
+
+  it('is unfetched when a division has no data', async () => {
+    journalLoad.mockResolvedValue(result([]));
+    txnLoad.mockImplementation(async (_c: number, _o: number, division: number) =>
+      division === 1 ? result([buy(1, 3)]) : { cached: null, needsReauth: false }
+    );
+    expect((await loadAllCorpSpending(1, 99, [1, 2], NOW)).fetchedAt).toBeNull();
   });
 });

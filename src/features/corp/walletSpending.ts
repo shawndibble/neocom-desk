@@ -7,8 +7,10 @@ import type {
 import { DAY_MS } from '@/lib/age';
 import {
   SPENDING_WINDOW_DAYS,
+  combineSpending,
   spendingBySource,
   withPrevious,
+  type DivisionSpending,
   type PaidSrpClaim,
   type SpendingRowWithPrevious,
   type TypeGroup,
@@ -67,19 +69,19 @@ async function paidClaims(
   }
 }
 
-export async function loadCorpSpending(
+async function divisionSpending(
   characterId: number,
   corporationId: number,
   division: number,
-  nowMs: number = Date.now()
-): Promise<CorpSpending> {
+  claims: readonly PaidSrpClaim[],
+  nowMs: number
+): Promise<CorpSpending & DivisionSpending> {
   const key = corpArchiveKey(corporationId, division);
-  const [journalLive, txnLive, groupOf, categoryOf, claims] = await Promise.all([
+  const [journalLive, txnLive, groupOf, categoryOf] = await Promise.all([
     loadCorporationWalletJournal(characterId, corporationId, division),
     loadCorporationWalletTransactions(characterId, corporationId, division),
     loadTypeGroups(),
     loadGroupCategory(),
-    paidClaims(characterId, corporationId),
   ]);
   const [journal, txns] = await Promise.all([
     archivedJournal(key, journalLive),
@@ -110,8 +112,42 @@ export async function loadCorpSpending(
     : null;
   const stamps = journal && txns ? [journal.fetchedAt, txns.fetchedAt] : [];
   return {
+    current,
+    previous,
     rows: withPrevious(current, previous),
     needsReauth: journalLive.needsReauth || txnLive.needsReauth,
     fetchedAt: stamps.length === 0 ? null : new Date(Math.min(...stamps.map((d) => d.getTime()))),
+  };
+}
+
+export async function loadCorpSpending(
+  characterId: number,
+  corporationId: number,
+  division: number,
+  nowMs: number = Date.now()
+): Promise<CorpSpending> {
+  const claims = await paidClaims(characterId, corporationId);
+  return divisionSpending(characterId, corporationId, division, claims, nowMs);
+}
+
+export async function loadAllCorpSpending(
+  characterId: number,
+  corporationId: number,
+  divisions: readonly number[],
+  nowMs: number = Date.now()
+): Promise<CorpSpending> {
+  const claims = await paidClaims(characterId, corporationId);
+  const parts = await Promise.all(
+    divisions.map((division) =>
+      divisionSpending(characterId, corporationId, division, claims, nowMs)
+    )
+  );
+  const fetched = parts.map((part) => part.fetchedAt);
+  return {
+    rows: combineSpending(parts),
+    needsReauth: parts.some((part) => part.needsReauth),
+    fetchedAt: fetched.some((at) => at === null)
+      ? null
+      : new Date(Math.min(...fetched.map((at) => at!.getTime()))),
   };
 }

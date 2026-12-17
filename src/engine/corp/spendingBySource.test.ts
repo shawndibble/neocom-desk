@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { spendingBySource, withPrevious, type SpendingInput } from './spendingBySource';
+import {
+  combineSpending,
+  spendingBySource,
+  withPrevious,
+  type SpendingInput,
+} from './spendingBySource';
 
 const NOW = Date.parse('2026-12-17T12:00:00Z');
 const iso = (daysAgo: number, hour = 10) =>
@@ -128,5 +133,32 @@ describe('withPrevious', () => {
     ]);
     expect(withPrevious(now, null)[0]!.previous).toBeNull();
     expect(withPrevious(now, [])[0]!.previous).toBe(0);
+  });
+});
+
+describe('combineSpending', () => {
+  const row = (kind: string, amount: number) => ({ kind, amount, share: 0 });
+
+  it('sums sources across divisions and recomputes shares and previous', () => {
+    const rows = combineSpending([
+      { current: [row('fuel', 300), row('srp', 100)], previous: [row('fuel', 200)] },
+      { current: [row('fuel', 100)], previous: [row('fuel', 50), row('rent', 50)] },
+    ]);
+    expect(rows).toEqual([
+      { kind: 'fuel', amount: 400, share: 0.8, previous: 250 },
+      { kind: 'srp', amount: 100, share: 0.2, previous: 0 },
+    ]);
+  });
+
+  it('drops the change when any division archive misses the previous window', () => {
+    const rows = combineSpending([
+      { current: [row('fuel', 100)], previous: [row('fuel', 50)] },
+      { current: [], previous: null },
+    ]);
+    expect(rows).toEqual([{ kind: 'fuel', amount: 100, share: 1, previous: null }]);
+  });
+
+  it('is empty with no divisions', () => {
+    expect(combineSpending([])).toEqual([]);
   });
 });

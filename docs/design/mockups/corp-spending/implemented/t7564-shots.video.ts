@@ -131,19 +131,44 @@ const layout = (view: string, size: 'S' | 'M' | 'L' | 'F') => ({
   },
 });
 
-test('page', async ({ page }) => {
-  await page.setViewportSize(DESKTOP);
-  await open(page, './corp/wallet');
-  const panel = page.getByText('Spending by source').first();
-  await panel.waitFor({ timeout: 90_000 });
-  await page.waitForTimeout(3000);
-  await panel.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${OUT}/page-1440.png`, scale: 'css' });
-  await page.setViewportSize(PHONE);
+async function openSource(page: Page, path: string) {
+  await open(page, path);
+  const open_ = page.getByRole('button', { name: 'Where the ISK went' });
+  await open_.waitFor({ timeout: 90_000 });
+  await open_.click();
+  await page.getByRole('button', { name: 'By source' }).click();
+  await page.getByRole('region', { name: 'Spending by source' }).waitFor();
+  await page.getByText('Fuel blocks').first().waitFor({ timeout: 30_000 });
   await page.waitForTimeout(1500);
-  await panel.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${OUT}/page-390.png`, scale: 'css' });
-});
+}
+
+for (const [name, viewport, path] of [
+  ['source-1440', DESKTOP, './corp/wallet'],
+  ['source-390', PHONE, './corp/wallet'],
+  ['source-all-1440', DESKTOP, './corp/wallet?division=all'],
+] as const) {
+  test(`slide-over ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openSource(page, path);
+    await page.screenshot({ path: `${OUT}/${name}.png`, scale: 'css' });
+  });
+}
+
+for (const [name, viewport] of [
+  ['type-1440', DESKTOP],
+  ['type-390', PHONE],
+] as const) {
+  test(`slide-over ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page, './corp/wallet');
+    const trigger = page.getByRole('button', { name: 'Where the ISK went' });
+    await trigger.waitFor({ timeout: 90_000 });
+    await trigger.click();
+    await page.getByRole('table', { name: 'Where the ISK went' }).waitFor();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${OUT}/${name}.png`, scale: 'css' });
+  });
+}
 
 for (const view of ['number', 'chart', 'table']) {
   for (const size of ['S', 'M', 'L', 'F'] as const) {

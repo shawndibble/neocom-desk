@@ -1,16 +1,11 @@
-import {
-  SPENDING_WINDOW_DAYS,
-  changePercent,
-  type SpendingRowWithPrevious,
-} from '@/engine/corp/spendingBySource';
+import { SPENDING_WINDOW_DAYS, changePercent } from '@/engine/corp/spendingBySource';
 import { spendingKindLabel } from '@/features/corp/spendingLabel';
 import { formatIskCompact } from '@/lib/isk';
 import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { shareText } from '@/lib/share';
 import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
-import { shareCell } from './cellKit';
-import { hbarsFromRows } from './chartBuilders';
+import { spendingCharts } from './corpSpendingCharts';
 import type { TableCell, TableModel } from './types';
 
 const TO = '/corp/wallet';
@@ -36,7 +31,7 @@ export const corpSpending: Builder = (feeds, { t }) => {
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const top = rows[0];
   const hasChange = rows.some((row) => row.previous !== null);
-  const changeCell = (row: SpendingRowWithPrevious): TableCell => {
+  const changeText = (row: { amount: number; previous: number | null }): string => {
     const percent = changePercent(row);
     return percent === null || Math.round(percent * 10) === 0
       ? UNKNOWN
@@ -45,23 +40,17 @@ export const corpSpending: Builder = (feeds, { t }) => {
   const table: TableModel = {
     fitWidth: true,
     columns: [
-      { key: 'source', label: t(`${K}.col.source`), priority: 0, minWidth: 112 },
+      { key: 'source', label: t(`${K}.col.source`), priority: 0, minWidth: 116 },
       { key: 'amount', label: t(`${K}.col.amount`), align: 'end', priority: 1, minWidth: 72 },
-      { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2, minWidth: 64 },
+      { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2, minWidth: 48 },
       { key: 'change', label: t(`${K}.col.change`), align: 'end', priority: 3, minWidth: 72 },
     ],
     rows: rows.map((row) => ({
       key: row.kind,
-      cells: [
-        row.label,
-        iskCell(row.amount),
-        shareCell(row.amount, total, UNKNOWN),
-        changeCell(row),
-      ],
+      cells: [row.label, iskCell(row.amount), shareText(row.amount, total), changeText(row)],
     })),
   };
   const shown = hasChange ? table : besideTable(table, { omit: ['change'] });
-  const beside = besideTable(shown, { omit: ['amount', 'share'], fitWidth: true });
   return {
     ...blank(TO, statusOf(feed, { isEmpty: rows.length === 0 })),
     ...age,
@@ -80,23 +69,18 @@ export const corpSpending: Builder = (feeds, { t }) => {
         : undefined,
     },
     table: shown,
-    besideTables: { L: beside, F: beside },
+    besideTables: { L: shown, F: { ...shown, showAll: true } },
     summary: t(`${K}.summary`, {
       isk: formatIskCompact(total),
       days: SPENDING_WINDOW_DAYS,
       count: rows.length,
     }),
-    chart:
-      hbarsFromRows(
-        t,
-        rows.map((row) => ({
-          key: row.kind,
-          label: row.label,
-          value: row.amount,
-          share: row.share,
-          text: shareText(row.amount, total),
-        })),
-        t(`${K}.chartNote`)
-      ) ?? undefined,
+    ...spendingCharts(
+      t,
+      rows.map((row) => ({ ...row, key: row.kind, label: row.label })),
+      total,
+      changeText,
+      hasChange
+    ),
   };
 };

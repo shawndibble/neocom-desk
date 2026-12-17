@@ -191,6 +191,7 @@ export interface TableModel {
   rows: TableRowModel[];
   pageable?: boolean;
   fitWidth?: true;
+  showAll?: true;
   footer?: string;
   emptyLine?: string;
 }

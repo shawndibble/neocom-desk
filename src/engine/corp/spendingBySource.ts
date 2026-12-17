@@ -153,7 +153,31 @@ export function withPrevious(
   }));
 }
 
-export function changePercent(row: SpendingRowWithPrevious): number | null {
+export interface DivisionSpending {
+  current: readonly SpendingRow[];
+  previous: readonly SpendingRow[] | null;
+}
+
+function sumByKind(rows: readonly SpendingRow[]): SpendingRow[] {
+  const totals = new Map<string, number>();
+  for (const { kind, amount } of rows) totals.set(kind, (totals.get(kind) ?? 0) + amount);
+  const total = [...totals.values()].reduce((a, b) => a + b, 0);
+  return [...totals]
+    .map(([kind, amount]) => ({ kind, amount, share: total > 0 ? amount / total : 0 }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+export function combineSpending(parts: readonly DivisionSpending[]): SpendingRowWithPrevious[] {
+  const covered = parts.every((part) => part.previous !== null);
+  return withPrevious(
+    sumByKind(parts.flatMap((part) => part.current)),
+    covered ? sumByKind(parts.flatMap((part) => part.previous ?? [])) : null
+  );
+}
+
+export function changePercent(
+  row: Pick<SpendingRowWithPrevious, 'amount' | 'previous'>
+): number | null {
   if (row.previous === null || row.previous <= 0) return null;
   return ((row.amount - row.previous) / row.previous) * 100;
 }
