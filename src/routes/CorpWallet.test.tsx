@@ -41,6 +41,11 @@ vi.mock('@/sde/loadSde', () => ({
   loadMarketWideTrees: vi.fn(async () => ({})),
 }));
 
+vi.mock('@/features/travel/routeKillsData', () => ({
+  loadTypeGroups: vi.fn(async () => () => 18),
+  loadGroupCategory: vi.fn(async () => () => 4),
+}));
+
 const CHAR_ID = 91;
 const CORP_ID = 98000001;
 const BASE = 'https://esi.evetech.net';
@@ -386,6 +391,42 @@ describe('Corp Wallet: divisions and the journal (AC 2, AC 3)', () => {
     expect(screen.queryByText(/between your Characters/i)).toBeNull();
     expect(screen.queryByText(/Characters loaded/)).toBeNull();
     expect(screen.queryByRole('button', { name: /^(All|This) characters?/ })).toBeNull();
+  });
+
+  it('offers All divisions, which keeps the journal on the Master Wallet and says so', async () => {
+    const user = userEvent.setup();
+    renderCorpWalletRoute();
+    await screen.findByText('Master division payout');
+
+    await user.click(divisionButton('All divisions'));
+
+    expect(divisionButton('All divisions')).toHaveAttribute('aria-pressed', 'true');
+    expect(divisionButton('Master Wallet')).toHaveAttribute('aria-pressed', 'false');
+    expect(divisionButton('All divisions')).toHaveTextContent(/1,000,250\.00/);
+    expect(screen.getByText(/Spending by source adds up every division/)).toBeInTheDocument();
+    expect(screen.getByText('Master division payout')).toBeInTheDocument();
+  });
+
+  it('opens on All divisions from a ?division=all link', async () => {
+    window.history.pushState({}, '', '/corp/wallet?division=all');
+    renderCorpWalletRoute();
+    await findDivisions();
+
+    expect(divisionButton('All divisions')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('puts spending by source in the Where the ISK went panel, over the last 30 days', async () => {
+    const user = userEvent.setup();
+    renderCorpWalletRoute();
+    await screen.findByText('Master division payout');
+    expect(screen.queryByRole('region', { name: 'Spending by source' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Where the ISK went' }));
+    await user.click(await screen.findByRole('button', { name: 'By source' }));
+
+    const view = await screen.findByRole('region', { name: 'Spending by source' });
+    expect(view).toHaveTextContent(/Last 30 days, Master Wallet/);
+    expect(await within(view).findByText('No spending in the last 30 days.')).toBeInTheDocument();
   });
 
   it('draws the journal alone: no Transactions control, and an old ?view=transactions link lands on it', async () => {

@@ -32,6 +32,13 @@ const SHOW_PRESETS: readonly GalleryPreset[] = [
     sample: 'corpIncome',
     titled: false,
   },
+  {
+    id: 'corpSpending',
+    kind: 'corpWallet',
+    init: { show: 'spending', view: 'table' },
+    sample: 'corpSpending',
+    titled: false,
+  },
 ];
 
 export const GALLERY_PRESETS: readonly GalleryPreset[] = [

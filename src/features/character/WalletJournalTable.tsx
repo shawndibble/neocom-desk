@@ -239,6 +239,7 @@ interface JournalTableProps {
     onOpenChange: (open: boolean) => void;
     scopeLabel: string;
     coverage?: JournalCoverage;
+    spending?: ReactNode;
   };
 }
 
@@ -540,6 +541,7 @@ export function JournalTable({
             : undefined
         }
         coverage={panel.coverage}
+        spending={panel.spending}
         chart={<IskFlowChart rows={chartJournal} filter={filter} onFilterChange={onFilterChange} />}
       />
       {filteredJournal.length === 0 ? (

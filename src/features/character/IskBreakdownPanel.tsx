@@ -42,6 +42,7 @@ interface IskBreakdownPanelProps {
   };
   coverage?: JournalCoverage;
   chart?: ReactNode;
+  spending?: ReactNode;
 }
 
 export function IskBreakdownPanel({
@@ -56,12 +57,14 @@ export function IskBreakdownPanel({
   parties,
   coverage,
   chart,
+  spending,
 }: IskBreakdownPanelProps) {
   const { t } = useTranslation();
   const storedView = useJournalBreakdownView((state) => state.value);
   const setView = useJournalBreakdownView((state) => state.setValue);
   const hydrated = useHydratedStore(useJournalBreakdownView);
-  const view = parties && hydrated ? storedView : 'type';
+  const shown = hydrated ? storedView : 'type';
+  const view = (shown === 'party' && parties) || (shown === 'source' && spending) ? shown : 'type';
   const maxNet = useMemo(
     () => Math.max(0, ...breakdown.rows.map((row) => Math.abs(row.net))),
     [breakdown.rows]
@@ -190,13 +193,18 @@ export function IskBreakdownPanel({
           />
         </StatChips>
         {chart}
-        {parties && (
+        {(parties || spending) && (
           <SegmentedControl
             label={t('wallet.journalBreakdownViewLabel')}
             size="sm"
             options={[
               { value: 'type', label: t('wallet.journalBreakdownByType') },
-              { value: 'party', label: t('wallet.journalBreakdownByParty') },
+              ...(parties
+                ? [{ value: 'party' as const, label: t('wallet.journalBreakdownByParty') }]
+                : []),
+              ...(spending
+                ? [{ value: 'source' as const, label: t('wallet.journalBreakdownBySource') }]
+                : []),
             ]}
             value={view}
             onChange={(next) => void setView(next)}
@@ -209,7 +217,7 @@ export function IskBreakdownPanel({
             rows={parties.rows}
             rowKey={(row) => row.key}
             density="compact"
-            responsive="table"
+            stackLayout="dense"
             selectedRowKey={
               selectedRefType === MARKET_TRADES_REF_TYPE ? MARKET_TRADES_KEY : parties.selected
             }
@@ -227,12 +235,13 @@ export function IskBreakdownPanel({
             rows={breakdown.rows}
             rowKey={(row) => row.refType}
             density="compact"
-            responsive="table"
+            stackLayout="dense"
             defaultSort={{ columnId: 'net', direction: 'desc' }}
             selectedRowKey={selectedRefType}
             onRowClick={(row) => onSelectRefType(row.refType)}
           />
         )}
+        {view === 'source' && spending}
         {coverage && <JournalCoverageNote coverage={coverage} />}
         {coverage && <BetweenYourCharactersRow count={totals.internalCount} />}
       </div>

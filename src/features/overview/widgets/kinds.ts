@@ -9,6 +9,7 @@ export type WidgetShow =
   | 'flow'
   | 'divisions'
   | 'sources'
+  | 'spending'
   | 'all'
   | 'problems'
   | 'withAccelerator'
@@ -453,10 +454,15 @@ const SPECS = {
     view: 'table',
     size: 'M',
     range: 'days',
-    shows: ['divisions', 'flow', 'sources'],
+    shows: ['divisions', 'flow', 'sources', 'spending'],
     namedShows: true,
-    rangelessShows: ['divisions'],
-    endpoints: ['getCorporationWallets', 'getCorporationDivisions', 'getCorporationWalletJournal'],
+    rangelessShows: ['divisions', 'spending'],
+    endpoints: [
+      'getCorporationWallets',
+      'getCorporationDivisions',
+      'getCorporationWalletJournal',
+      'getCorporationWalletTransactions',
+    ],
   },
   corpOrders: {
     corp: 'corpMoney',

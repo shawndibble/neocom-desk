@@ -118,6 +118,7 @@ export interface DonutPart {
   label: string;
   value: number;
   text?: string;
+  figure?: string;
   color: ChartTone;
 }
 

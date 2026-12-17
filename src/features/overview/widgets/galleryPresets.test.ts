@@ -8,7 +8,11 @@ import { seedWidget } from './layout';
 describe('Gallery presets', () => {
   it('keeps the retired wallet kinds findable as presets of the kind they folded into', () => {
     expect(presetsOf('wallet').map((p) => p.id)).toEqual(['walletFlow']);
-    expect(presetsOf('corpWallet').map((p) => p.id)).toEqual(['corpCashFlow', 'corpIncome']);
+    expect(presetsOf('corpWallet').map((p) => p.id)).toEqual([
+      'corpCashFlow',
+      'corpIncome',
+      'corpSpending',
+    ]);
     expect(presetsOf('marketTrend').map((p) => p.id)).toEqual(['plex', 'injector']);
     expect([...PRESET_KINDS].sort()).toEqual(['corpWallet', 'marketTrend', 'wallet']);
   });

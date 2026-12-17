@@ -6890,6 +6890,10 @@
           "sources": {
             "title": "Income by source",
             "empty": "No income in this window."
+          },
+          "spending": {
+            "title": "Spending by source",
+            "empty": "No spending in the last 30 days."
           }
         },
         "col": {
@@ -6974,6 +6978,22 @@
           "agent_mission_reward": "Mission reward",
           "office_rental_fee": "Office rental"
         }
+      },
+      "corpSpending": {
+        "col": {
+          "source": "Source",
+          "amount": "Amount",
+          "share": "Share",
+          "change": "vs previous"
+        },
+        "unit": "ISK out, 30 days",
+        "top": "{{name}} takes {{share}}%",
+        "unavailable": "The master wallet journal or transactions couldn't load, so spending is unknown.",
+        "chartNote": "Share of spending by source",
+        "other": "Other sources",
+        "centreNote": "30 days",
+        "summary_one": "{{isk}} ISK spent over {{days}} days on {{count}} source.",
+        "summary_other": "{{isk}} ISK spent over {{days}} days on {{count}} sources."
       },
       "corpOrders": {
         "title": "Corp market orders",
@@ -7329,6 +7349,10 @@
         "corpIncome": {
           "title": "Income by source",
           "desc": "Where the master wallet’s money comes from: bounties, taxes, market and more"
+        },
+        "corpSpending": {
+          "title": "Spending by source",
+          "desc": "Where the master wallet’s money goes: fuel, materials, ships, job fees and SRP"
         }
       },
       "noMatchHint": "Try another word, or clear the search to see every widget.",
@@ -8993,6 +9017,7 @@
     "journalBreakdownViewLabel": "Group by",
     "journalBreakdownByType": "By type",
     "journalBreakdownByParty": "By party",
+    "journalBreakdownBySource": "By source",
     "journalMarketTrades": "Market trades",
     "journalBreakdownShare": "{{type}} share",
     "journalPanelSubtitle": "{{scope}} · {{range}} · follows the Journal's filters",
@@ -18232,10 +18257,39 @@
       "title": "Corp Wallet",
       "divisionsTitle": "Divisions",
       "divisionsTotal": "Corp total",
+      "allDivisions": "All divisions",
+      "allDivisionsHint": "Spending by source adds up every division. The journal shows the Master Wallet.",
       "unusedDivisions_one": "{{count}} unused division",
       "unusedDivisions_other": "{{count}} unused divisions",
       "divisionsShow": "Show all divisions",
       "divisionsHide": "Hide divisions",
+      "spending": {
+        "title": "Spending by source",
+        "window": "Last {{count}} days, {{scope}}. The journal range doesn't change it.",
+        "shareOf": "{{source}} share of spending",
+        "empty": "No spending in the last {{count}} days.",
+        "failed": "Spending couldn't load.",
+        "col": {
+          "source": "Source",
+          "amount": "Amount",
+          "change": "vs previous"
+        },
+        "noChange": "—",
+        "kind": {
+          "fuel": "Fuel blocks",
+          "materials": "Minerals and materials",
+          "planetary": "Planetary materials",
+          "ships": "Ships",
+          "modules": "Modules and ammo",
+          "other_market": "Other purchases",
+          "job_fees": "Industry job fees",
+          "srp": "SRP payouts",
+          "donations": "Donations out",
+          "contracts": "Contracts",
+          "fees": "Broker's fees and sales tax",
+          "rent": "Office rent"
+        }
+      },
       "noAccessTitle": "Corp wallet needs Accountant",
       "noAccessHint": "EVE shows the corporation wallet only to a Director, Accountant or Junior Accountant. Granting access here won't change that.",
       "roleLine": "The corporation wallet needs Director, Accountant or Junior Accountant."

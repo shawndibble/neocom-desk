@@ -5,7 +5,7 @@ import {
   interactiveClassName,
   selectedRowClassName,
 } from '@/components/ui/controlStyles';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/lib/cx';
 import { useTranslation } from 'react-i18next';
 import {
@@ -56,6 +56,7 @@ import {
 } from '@/features/character/walletJournal';
 import { JournalTable, type PlayerOption } from '@/features/character/WalletJournalTable';
 import { CorpDenied } from '@/features/corp/CorpDenied';
+import { SpendingSourceView } from '@/features/corp/SpendingSourceView';
 import { walletDivisions, type WalletDivision } from '@/features/corp/divisions';
 import { useActiveCorporationIdState } from '@/features/corp/owner';
 import { useCorpRouteGate } from '@/features/corp/useCorpRouteGate';
@@ -70,13 +71,21 @@ import {
 import { ItemActionsProvider } from '@/features/market/ItemActionsProvider';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
 import { formatIsk } from '@/lib/isk';
-import { intParam } from '@/lib/urlState';
+import { intParam, type UrlParamCodec } from '@/lib/urlState';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useHighlightParam } from '@/lib/useHighlightParam';
 import { useUrlFilter, useUrlParam, useUrlSort } from '@/lib/useUrlState';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
-const DIVISION_PARAM = intParam(1, { min: 1, max: 7 });
+const ALL_DIVISIONS = 'all';
+type DivisionChoice = number | typeof ALL_DIVISIONS;
+
+const DIVISION_NUMBER = intParam(1, { min: 1, max: 7 });
+const DIVISION_PARAM: UrlParamCodec<DivisionChoice> = {
+  parse: (raw) => (raw === ALL_DIVISIONS ? ALL_DIVISIONS : DIVISION_NUMBER.parse(raw)),
+  serialize: (value) =>
+    value === ALL_DIVISIONS ? ALL_DIVISIONS : DIVISION_NUMBER.serialize(value),
+};
 
 const NO_IDS: ReadonlySet<number> = new Set();
 
@@ -148,8 +157,8 @@ interface CorpDivisionsPanelProps {
   balances: CorpBalancesSnapshot | null;
   loading: boolean;
   divisions: readonly WalletDivision[];
-  selected: number;
-  onSelect: (division: number) => void;
+  selected: DivisionChoice;
+  onSelect: (division: DivisionChoice) => void;
   divisionLabel: (entry: WalletDivision) => string;
   refreshFailed: boolean;
   onRetry: () => void;
@@ -170,6 +179,7 @@ function CorpDivisionsPanel({
   const [expanded, setExpanded] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const walletsResult = balances?.walletsResult.cached ?? null;
+  const allSelected = selected === ALL_DIVISIONS;
   const selectedEntry = divisions.find((entry) => entry.division === selected) ?? divisions[0];
   const shownDivisions = divisions.filter(
     (entry) => entry.name !== null || entry.balance !== 0 || entry === selectedEntry
@@ -185,6 +195,18 @@ function CorpDivisionsPanel({
     />
   ) : null;
   const total = divisions.reduce((sum, entry) => sum + entry.balance, 0);
+  const choose = (choice: DivisionChoice) => {
+    onSelect(choice);
+    setExpanded(false);
+    toggleRef.current?.focus();
+  };
+  const tileClassName = (isSelected: boolean) =>
+    cx(
+      'min-h-9 rounded-xs border border-line px-3 py-2 text-left',
+      interactiveClassName,
+      focusRingInsetClassName,
+      isSelected ? selectedRowClassName : 'hover:bg-panel-2 active:bg-panel'
+    );
   return (
     <CollapsiblePanel
       title={t('corp.wallet.divisionsTitle')}
@@ -208,12 +230,12 @@ function CorpDivisionsPanel({
           <>
             <p className="flex min-w-0 items-baseline justify-between gap-3">
               <span className={cx(eyebrowClassName, 'min-w-0 truncate')}>
-                {divisionLabel(selectedEntry)}
+                {allSelected ? t('corp.wallet.allDivisions') : divisionLabel(selectedEntry)}
               </span>
               <span
-                className={`shrink-0 text-base font-medium tabular-nums ${iskToneClass(selectedEntry.balance)}`}
+                className={`shrink-0 text-base font-medium tabular-nums ${iskToneClass(allSelected ? total : selectedEntry.balance)}`}
               >
-                {formatIsk(selectedEntry.balance, 2)}
+                {formatIsk(allSelected ? total : selectedEntry.balance, 2)}
               </span>
             </p>
             {offlineNote}
@@ -238,6 +260,21 @@ function CorpDivisionsPanel({
             aria-label={t('wallet.corpDivisionLabel')}
             className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-4"
           >
+            {divisions.length > 1 && (
+              <button
+                type="button"
+                aria-pressed={allSelected}
+                onClick={() => choose(ALL_DIVISIONS)}
+                className={tileClassName(allSelected)}
+              >
+                <span className={cx(eyebrowClassName, 'block truncate')}>
+                  {t('corp.wallet.allDivisions')}
+                </span>
+                <span className={`block text-base font-medium tabular-nums ${iskToneClass(total)}`}>
+                  {formatIsk(total, 2)}
+                </span>
+              </button>
+            )}
             {shownDivisions.map((entry) => {
               const isSelected = entry.division === selected;
               return (
@@ -245,17 +282,8 @@ function CorpDivisionsPanel({
                   key={entry.division}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => {
-                    onSelect(entry.division);
-                    setExpanded(false);
-                    toggleRef.current?.focus();
-                  }}
-                  className={cx(
-                    'min-h-9 rounded-xs border border-line px-3 py-2 text-left',
-                    interactiveClassName,
-                    focusRingInsetClassName,
-                    isSelected ? selectedRowClassName : 'hover:bg-panel-2 active:bg-panel'
-                  )}
+                  onClick={() => choose(entry.division)}
+                  className={tileClassName(isSelected)}
                 >
                   <Tooltip content={divisionLabel(entry)}>
                     <span className={cx(eyebrowClassName, 'block truncate')}>
@@ -271,6 +299,9 @@ function CorpDivisionsPanel({
               );
             })}
           </div>
+          {allSelected && (
+            <p className="mt-2 text-xs text-text-dim">{t('corp.wallet.allDivisionsHint')}</p>
+          )}
           {unused > 0 && (
             <p className="mt-2 text-xs text-text-dim">
               {t('corp.wallet.unusedDivisions', { count: unused })}
@@ -298,6 +329,7 @@ interface CorpJournalPanelProps {
   sort: DataTableSort;
   onSortChange: (sort: DataTableSort) => void;
   divisionQualifier: string | undefined;
+  spending: ReactNode;
   refreshFailed: boolean;
   onRetry: () => void;
   iskPanelOpen: boolean;
@@ -320,6 +352,7 @@ function CorpJournalPanel({
   sort,
   onSortChange,
   divisionQualifier,
+  spending,
   refreshFailed,
   onRetry,
   iskPanelOpen,
@@ -403,6 +436,7 @@ function CorpJournalPanel({
               open: iskPanelOpen,
               onOpenChange: onIskPanelOpenChange,
               scopeLabel: t('character.scope.corp', { division: divisionQualifier ?? '' }),
+              spending,
             }}
           />
         </>
@@ -446,9 +480,11 @@ function CorpWalletView({ canReadDivisions }: { canReadDivisions: boolean }) {
 
   const highlightedEntry = useHighlightParam();
   const [division, setDivision] = useUrlParam('division', DIVISION_PARAM);
-  const effectiveDivision = divisions.some((entry) => entry.division === division)
-    ? division
-    : (divisions[0]?.division ?? division);
+  const allSelected = division === ALL_DIVISIONS && divisions.length > 1;
+  const effectiveDivision =
+    typeof division === 'number' && divisions.some((entry) => entry.division === division)
+      ? division
+      : (divisions[0]?.division ?? 1);
   const selectedDivision = divisions.find((entry) => entry.division === effectiveDivision) ?? null;
 
   const divisionKey = corpKey !== null ? `${corpKey}:${effectiveDivision}` : null;
@@ -518,7 +554,7 @@ function CorpWalletView({ canReadDivisions }: { canReadDivisions: boolean }) {
     [buildJournalColumns, linkFor, nameForType, playerNameFor]
   );
 
-  const filterScope = `division:${division}`;
+  const filterScope = `division:${effectiveDivision}`;
   const [urlJournalFilter, setJournalFilter, urlJournalRowsFilter] =
     useUrlFilter<WalletJournalFilter>(
       filterScope,
@@ -552,7 +588,7 @@ function CorpWalletView({ canReadDivisions }: { canReadDivisions: boolean }) {
           balances={corpBalances.data}
           loading={corpPending || (corpBalances.loading && corpBalances.data === null)}
           divisions={divisions}
-          selected={effectiveDivision}
+          selected={allSelected ? ALL_DIVISIONS : effectiveDivision}
           onSelect={setDivision}
           divisionLabel={divisionLabel}
           refreshFailed={corpBalances.refreshCount > 0}
@@ -574,6 +610,19 @@ function CorpWalletView({ canReadDivisions }: { canReadDivisions: boolean }) {
           sort={journalSortProps.sort}
           onSortChange={journalSortProps.onSortChange}
           divisionQualifier={divisionQualifier}
+          spending={
+            <SpendingSourceView
+              characterId={activeCharacterId}
+              corporationId={corporationId}
+              scope={
+                allSelected
+                  ? { divisions: divisions.map((entry) => entry.division) }
+                  : { division: effectiveDivision }
+              }
+              scopeLabel={allSelected ? t('corp.wallet.allDivisions') : (divisionQualifier ?? '')}
+              loading={corpPending || divisions.length === 0}
+            />
+          }
           refreshFailed={corpJournal.refreshCount > 0}
           onRetry={corpJournal.refresh}
           iskPanelOpen={iskPanelOpen}

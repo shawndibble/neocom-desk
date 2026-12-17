@@ -261,7 +261,7 @@ function ChartBody({
             table={layout.table}
             columnsFor={layout.columnsSize}
             pickedColumns={picked}
-            rowLimit={size === 'F' ? 8 : 5}
+            rowLimit={layout.table.showAll ? layout.table.rows.length : size === 'F' ? 8 : 5}
             ariaLabel={title}
             className={cx(
               'border-t border-line',
