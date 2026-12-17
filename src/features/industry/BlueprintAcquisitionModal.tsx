@@ -518,6 +518,7 @@ export function BlueprintAcquisitionModal({
           onSeeAll={() => onSearchBpcSourcing(blueprintTypeID)}
           columnPicker={
             <ColumnPickerMenu
+              rows={visible}
               available={ACQUISITION_OPTIONAL_COLUMNS}
               visible={columnVisibility.visible}
               columnsById={columnsById}
@@ -570,6 +571,7 @@ export function BlueprintAcquisitionModal({
         ) : (
           <TableScroll className="min-w-0">
             <DataTable
+              hideEmptyColumns
               label={t('industry.bpAcqTableLabel')}
               columns={columns}
               rows={visible}

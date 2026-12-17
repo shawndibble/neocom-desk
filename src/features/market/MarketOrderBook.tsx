@@ -369,6 +369,7 @@ export function OrderSideCard({
         </div>
         <span className="flex items-center gap-1">
           <ColumnPickerMenu
+            rows={shownRows}
             available={availableColumns}
             visible={visibleColumns}
             columnsById={columnsById}
@@ -392,6 +393,7 @@ export function OrderSideCard({
         <>
           <TableScroll>
             <DataTable
+              hideEmptyColumns
               {...tableExport.tableProps}
               columns={columns}
               rows={shownRows}

@@ -654,6 +654,7 @@ export function OpenOrdersPanel({
                   actions={
                     !isPhone && (
                       <ColumnPickerMenu
+                        rows={viewRows}
                         available={OPEN_ORDER_COLUMN_IDS}
                         visible={visibleColumnIds}
                         columnsById={optionalColumns}
@@ -719,6 +720,7 @@ export function OpenOrdersPanel({
               ) : (
                 <TableScroll className="min-w-0">
                   <DataTable
+                    hideEmptyColumns
                     {...ordersExport.tableProps}
                     className="dt-actions-pinned-only"
                     density="compact"

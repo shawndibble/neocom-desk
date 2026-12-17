@@ -276,6 +276,7 @@ export function MarketWideOpportunitiesPanel({
           )}
           {isDesktop && hasRun && !loading && rows.length > 0 && (
             <ColumnPickerMenu
+              rows={shownRows}
               size="sm"
               available={MARKET_WIDE_COLUMN_IDS}
               visible={visible}
@@ -347,6 +348,7 @@ export function MarketWideOpportunitiesPanel({
             {isDesktop ? (
               <TableScroll>
                 <DataTable
+                  hideEmptyColumns
                   {...marketWideExport.tableProps}
                   columns={shownColumns}
                   rows={shownRows}

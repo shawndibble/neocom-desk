@@ -281,6 +281,7 @@ export function StockMarketsList({
             actions={
               <>
                 <ColumnPickerMenu
+                  rows={data.markets}
                   size="sm"
                   available={STOCK_MARKET_COLUMN_IDS}
                   visible={visible}
@@ -299,6 +300,7 @@ export function StockMarketsList({
             }
           >
             <DataTable
+              hideEmptyColumns
               columns={shownColumns}
               rows={data.markets}
               rowKey={(market) => market.listId}

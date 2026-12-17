@@ -42,6 +42,7 @@ export function LoyaltyOfferFilterBar({
   affordableCount,
   columnVisibility,
   columnsById,
+  rows,
 }: {
   value: LoyaltyOfferFilterValue;
   onChange: (next: LoyaltyOfferFilterValue) => void;
@@ -50,6 +51,7 @@ export function LoyaltyOfferFilterBar({
   affordableCount: number;
   columnVisibility: ReturnType<typeof useColumnVisibility<LoyaltyStoreOffersColumnId>>;
   columnsById: Record<LoyaltyStoreOffersColumnId, DataTableColumn<LoyaltyOfferRow>>;
+  rows: readonly LoyaltyOfferRow[];
 }): ReactNode {
   const { t } = useTranslation();
   const affordableLabel = t('loyaltyStore.affordableFilter');
@@ -77,6 +79,7 @@ export function LoyaltyOfferFilterBar({
           available={LOYALTY_STORE_OFFERS_COLUMN_IDS}
           visible={columnVisibility.visible}
           columnsById={columnsById}
+          rows={rows}
           onToggle={columnVisibility.toggle}
           buttonLabel={t('common.columnsButton')}
           menuTitle={t('common.columnsMenuTitle')}

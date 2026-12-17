@@ -580,6 +580,7 @@ export function VettingRawTable({
     body = (
       <TableScroll>
         <DataTable
+          hideEmptyColumns
           label={label}
           columns={columns}
           rows={rows}
@@ -610,6 +611,7 @@ export function VettingRawTable({
           resultCount={rows.length}
           actions={
             <ColumnPickerMenu
+              rows={rows}
               available={pickable.map((column) => column.id)}
               visible={shown.visible}
               columnsById={

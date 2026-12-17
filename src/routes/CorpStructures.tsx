@@ -498,7 +498,12 @@ export function CorpStructures() {
             </span>
           );
         },
-        sortValue: (row) => fuelOf(row)?.plan.needed ?? undefined,
+        sortValue: (row) => {
+          const fuel = fuelOf(row);
+          const blocks = fuel?.plan.needed ?? null;
+          const gas = fuel?.gas?.needed ?? null;
+          return blocks === null && gas === null ? undefined : (blocks ?? 0) + (gas ?? 0);
+        },
       },
       {
         id: 'inHangar',
@@ -853,6 +858,7 @@ export function CorpStructures() {
               }
               actions={
                 <ColumnPickerMenu
+                  rows={visible}
                   available={pickerIds}
                   visible={visibleColumnIds}
                   columnsById={columnsById}
@@ -933,6 +939,7 @@ export function CorpStructures() {
               ) : (
                 <TableScroll>
                   <DataTable
+                    hideEmptyColumns
                     label={t('corp.structures.title')}
                     columns={shownColumns}
                     rows={visible}

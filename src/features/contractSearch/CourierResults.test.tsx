@@ -50,6 +50,7 @@ const ROWS: readonly CourierRouteRow[] = [
     originLocationId: 60003760,
     destinationLocationId: 60008494,
     reward: 5_000_000,
+    collateral: 20_000_000,
     volume: 1_000,
     dateExpired: Date.now() + 86_400_000,
     origin: endpoint(THE_FORGE, 'Jita IV - Moon 4'),
@@ -66,14 +67,22 @@ async function openFilters(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: /^Filters/ }));
 }
 
-function renderBoard(characterId = CHARACTER_ID, initialEntries: string[] = ['/']) {
+function renderBoard(
+  characterId = CHARACTER_ID,
+  initialEntries: string[] = ['/'],
+  currentSystem: {
+    systemId: number | null;
+    source: 'game' | 'picked' | null;
+    loaded: boolean;
+  } = NO_LOCATION
+) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <CourierResults
         rows={ROWS}
         regionNames={REGION_NAMES}
         characterId={characterId}
-        currentSystem={NO_LOCATION}
+        currentSystem={currentSystem}
       />
     </MemoryRouter>
   );
@@ -89,6 +98,7 @@ beforeEach(() => {
 
 describe('CourierResults column picker', () => {
   it('shows every column but To pickup by default, so shipping the picker changes nothing on its own', async () => {
+    knownJumps();
     renderBoard();
     const table = await screen.findByRole('table', { name: 'Courier Contract Search' });
     for (const name of [
@@ -100,12 +110,13 @@ describe('CourierResults column picker', () => {
       'ISK/m³',
       'Expires',
     ]) {
-      expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
+      expect(await within(table).findByRole('columnheader', { name })).toBeInTheDocument();
     }
     expect(within(table).queryByRole('columnheader', { name: /To pickup/ })).toBeNull();
   });
 
   it('can hide and re-show a column via the column picker, leaving Route (the identity column) untouched', async () => {
+    knownJumps();
     const user = userEvent.setup();
     renderBoard();
     const table = await screen.findByRole('table', { name: 'Courier Contract Search' });
@@ -541,12 +552,16 @@ describe('CourierResults To pickup column', () => {
 
   it('can be turned on from the column picker', async () => {
     const user = userEvent.setup();
-    renderBoard();
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([[30000142, 4]]),
+    });
+    renderBoard(CHARACTER_ID, ['/'], IN_GAME);
     await screen.findByRole('table', { name: 'Courier Contract Search' });
     await user.click(screen.getByRole('button', { name: 'Columns' }));
-    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'To pickup' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: /To pickup/ }));
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('columnheader', { name: /To pickup/ })).toBeInTheDocument();
+    expect(await screen.findByRole('columnheader', { name: /To pickup/ })).toBeInTheDocument();
   });
 
   it('counts jumps from the current system to each pickup from one local distance map', async () => {
@@ -576,15 +591,17 @@ describe('CourierResults To pickup column', () => {
     expect(calls[calls.length - 1][1]?.preference).toBe('shortest');
   });
 
-  it('shows a dash and says why in the header when the location is unknown', async () => {
+  it('hides the column and tags it in the picker when the location is unknown', async () => {
     const user = userEvent.setup();
     renderPickup(NO_LOCATION);
     await screen.findByRole('table', { name: 'Courier Contract Search' });
 
-    expect(pickupCell(100)).toHaveTextContent('—');
+    expect(screen.queryByRole('columnheader', { name: /To pickup/ })).toBeNull();
     expect(localJumpDistances).not.toHaveBeenCalled();
-    await user.hover(screen.getByRole('button', { name: 'About To pickup' }));
-    expect((await screen.findAllByText(/We don't know where you are/)).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    expect(await screen.findByRole('menuitemcheckbox', { name: /To pickup/ })).toHaveTextContent(
+      'No data'
+    );
   });
 
   it('shows a dash for a pickup no stargate reaches', async () => {
@@ -612,6 +629,10 @@ describe('CourierResults To pickup column', () => {
 
   it('says in the header when the count starts from a system the pilot picked', async () => {
     const user = userEvent.setup();
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([[30000142, 4]]),
+    });
     renderPickup({ ...IN_GAME, source: 'picked' });
     await user.hover(await screen.findByRole('button', { name: 'About To pickup' }));
     expect((await screen.findAllByText(/the Current System you picked/)).length).toBeGreaterThan(0);
@@ -653,10 +674,8 @@ describe('CourierResults To pickup column', () => {
     expect(document.querySelector('tr[data-row-key="200"]')).not.toBeNull();
     const calls = vi.mocked(localJumpDistances).mock.calls;
     expect(calls.every(([origin]) => origin === AMARR_SYSTEM)).toBe(true);
-    expect(within(pickupCell(200)).getByRole('link')).toHaveAttribute(
-      'href',
-      expect.stringContaining(String(AMARR_SYSTEM))
-    );
+    await waitFor(() => expect(localJumpDistances).toHaveBeenCalled());
+    expect(screen.queryByRole('columnheader', { name: /To pickup/ })).toBeNull();
   });
 
   it('keeps only hauls arriving in the To system', async () => {

@@ -617,6 +617,7 @@ export function TransactionsPanel({ headerSlots }: TransactionsPanelProps) {
                     />
                   )}
                   <ColumnPickerMenu
+                    rows={filteredTransactions}
                     available={TRANSACTIONS_COLUMN_IDS}
                     visible={visible}
                     columnsById={columnsById}
@@ -643,6 +644,7 @@ export function TransactionsPanel({ headerSlots }: TransactionsPanelProps) {
             ) : (
               <TableScroll>
                 <DataTable
+                  hideEmptyColumns
                   {...transactionsExport.tableProps}
                   label={t('wallet.transactionsTab')}
                   columns={shownColumns}

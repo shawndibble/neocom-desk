@@ -607,6 +607,7 @@ export function ProductionLogPanel({
                     store={useVisibleProductionLogItemColumns}
                     ids={PRODUCTION_LOG_ITEM_COLUMN_IDS}
                     columns={columns}
+                    rows={itemRows}
                     size="sm"
                   />
                 </span>
@@ -614,6 +615,7 @@ export function ProductionLogPanel({
               <DataTable
                 {...itemsExport.tableProps}
                 columns={shownItemColumns}
+                hideEmptyColumns
                 rows={itemRows}
                 rowKey={(r) => r.productTypeID}
                 label={t('industry.byItem')}
@@ -637,6 +639,7 @@ export function ProductionLogPanel({
                     store={useVisibleProductionLogRunColumns}
                     ids={PRODUCTION_LOG_RUN_COLUMN_IDS}
                     columns={runColumns}
+                    rows={runRows}
                     size="sm"
                   />
                 </span>
@@ -653,6 +656,7 @@ export function ProductionLogPanel({
                 <DataTable
                   {...runsExport.tableProps}
                   columns={shownRunColumns}
+                  hideEmptyColumns
                   rows={runRows}
                   rowKey={(r) => r.run.id}
                   label={t('industry.allProductionRuns')}

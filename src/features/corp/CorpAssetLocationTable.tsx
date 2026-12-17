@@ -152,6 +152,7 @@ export function CorpAssetLocationTable({
 
   const picker = (
     <ColumnPickerMenu
+      rows={rows}
       available={CORP_ASSET_LOCATION_COLUMN_IDS}
       visible={columnVisibility.visible}
       columnsById={allColumns}
@@ -174,6 +175,7 @@ export function CorpAssetLocationTable({
       ) : (
         <TableScroll>
           <DataTable
+            hideEmptyColumns
             label={t('corp.assets.locationTableLabel')}
             columns={columns}
             rows={rows}

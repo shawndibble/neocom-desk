@@ -875,6 +875,7 @@ export function CourierResults({
         actions={
           <>
             <ColumnPickerMenu
+              rows={displayRows}
               available={COURIER_COLUMN_IDS}
               visible={visibleColumns}
               columnsById={courierColumnsById}
@@ -915,6 +916,7 @@ export function CourierResults({
             )}
             <TableScroll>
               <DataTable
+                hideEmptyColumns
                 {...courierExport.tableProps}
                 label={t('contractSearch.courierTitle')}
                 columns={columns}

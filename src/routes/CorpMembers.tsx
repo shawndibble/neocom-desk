@@ -449,7 +449,7 @@ function CorpMembersView({ tabs }: { tabs: MembersTabsSlot | null }) {
                       onChange={(view) => setFilterParams({ view })}
                     />
                   )}
-                  <CorpRosterColumnPicker />
+                  <CorpRosterColumnPicker rows={playersView ? undefined : visibleRows} />
                 </>
               }
             >

@@ -431,7 +431,7 @@ describe('CorpStructures', () => {
         renderPage();
         const tableEl = await table();
         await waitFor(() => expect(column(tableEl, 'Fuel blocks')).toEqual(['400Rate updating']));
-        expect(column(tableEl, 'Needed')).toEqual(['—']);
+        expect(columnHeaders(tableEl)).not.toContain('Needed');
       });
 
       it('uses the rate last measured for the structure', async () => {
@@ -454,7 +454,7 @@ describe('CorpStructures', () => {
         name: 'Efa - Drill',
         corporationId: 10,
         typeId: 81826,
-        fuelExpiresMs: now + 90 * DAY_MS,
+        fuelExpiresMs: now + 2 * DAY_MS,
       });
       feed([metenox], [[10, 'ALP', 'Alpha Corp']]);
       mockedBays.mockResolvedValue(

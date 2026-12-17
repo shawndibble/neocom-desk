@@ -20,6 +20,7 @@ import { altChordDisplayKey, isApplePlatform } from '@/lib/shortcuts';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { MAX_SNAPSHOT_ITEMS } from '@/engine/market/appraisalSnapshot';
 import type { AppraisalController } from './useAppraisal';
+import type { OwnedRow } from '@/engine/market/appraisalOwned';
 import { useAppraisalColumns } from './useAppraisalColumns';
 import { useAppraisalCopyLists, COPY_LISTS } from './useAppraisalCopyLists';
 import { useAppraisalJanice } from './useAppraisalJanice';
@@ -44,6 +45,7 @@ interface AppraisalResultActionsProps {
   janice: Pick<Janice, 'handleOpenInJanice'> & { canOpen: boolean };
   characterId: number | null;
   rowCount: number;
+  tableRows: readonly OwnedRow[];
 }
 
 export function AppraisalResultActions({
@@ -57,6 +59,7 @@ export function AppraisalResultActions({
   janice: { handleOpenInJanice, canOpen },
   characterId,
   rowCount,
+  tableRows,
 }: AppraisalResultActionsProps) {
   const { t } = useTranslation();
   const openAfterMenu = useOpenAfterMenu();
@@ -90,6 +93,7 @@ export function AppraisalResultActions({
         available={availableColumns}
         visible={visibleColumns}
         columnsById={optionalColumnsById}
+        rows={tableRows}
         onToggle={toggleColumn}
         buttonLabel={t('market.appraisal.columnsButton')}
         menuTitle={t('market.appraisal.columnsMenuTitle')}

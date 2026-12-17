@@ -206,6 +206,7 @@ export function Contacts() {
         available={availableCharacterColumnIds}
         visible={characterColumnVisibility.visible}
         columnsById={optionalCharacterColumns}
+        rows={filteredContacts}
         onToggle={characterColumnVisibility.toggle}
         buttonLabel={t('common.columnsButton')}
         menuTitle={t('common.columnsMenuTitle')}
@@ -397,6 +398,7 @@ export function Contacts() {
                       {...characterExport.tableProps}
                       label={t('contacts.title')}
                       columns={tableColumns}
+                      hideEmptyColumns
                       rows={filteredContacts}
                       rowKey={(contact) => contact.contact_id}
                       virtualize="auto"
