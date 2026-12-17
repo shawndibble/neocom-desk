@@ -7,7 +7,11 @@ import { DEFAULT_TIME_FORMAT, useTimeFormat } from '@/lib/timeFormat';
 import { formatTimestamp } from '@/lib/timestamp';
 
 const CHANGED_AT = Date.UTC(2026, 9, 15, 23, 30);
-const fixture = vi.hoisted(() => ({ changes: [] as unknown[], loadedAt: 0 }));
+const fixture = vi.hoisted(() => ({
+  changes: [] as unknown[],
+  loadedAt: 0,
+  risks: undefined as unknown,
+}));
 
 vi.mock('@/lib/useRouteSnapshot', () => ({
   useRouteSnapshot: () => ({
@@ -33,6 +37,7 @@ vi.mock('@/lib/useRouteSnapshot', () => ({
           [3, 'Gamma'],
         ]),
         ceoId: 3,
+        risks: fixture.risks,
         fetchedAt: null,
         fromCache: false,
       },
@@ -49,6 +54,7 @@ afterEach(() => {
   useTimeFormat.setState({ value: DEFAULT_TIME_FORMAT, hydrated: true });
   fixture.changes = [];
   fixture.loadedAt = 0;
+  fixture.risks = undefined;
 });
 
 const originalTz = process.env.TZ;
@@ -82,6 +88,25 @@ describe('CorpRoleAudit', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('2 Directors. Members with a sensitive role: 3.')).toBeInTheDocument();
+  });
+
+  it('chips at-risk holders, counts them and lists them first', () => {
+    fixture.risks = new Map([
+      [2, { darkDays: 41, mainLeftId: 3 }],
+      [1, { darkDays: 35, mainLeftId: null }],
+    ]);
+    render(
+      <MemoryRouter>
+        <CorpRoleAudit tabs={{ bar: null, tabsId: 't', tabId: 'x' }} />
+      </MemoryRouter>
+    );
+    expect(screen.getByText(/2 at risk\./)).toBeInTheDocument();
+    const holders = screen.getByRole('table', { name: 'Members with sensitive roles' });
+    const rows = holders.querySelectorAll('tbody tr');
+    expect(within(rows[0] as HTMLElement).getByText('Alpha')).toBeVisible();
+    expect(within(rows[1] as HTMLElement).getByText('Dark 41d')).toBeVisible();
+    expect(within(rows[1] as HTMLElement).getByText('Main left the corp')).toBeVisible();
+    expect(within(rows[0] as HTMLElement).queryByText('Main left the corp')).toBeNull();
   });
 
   it('marks the CEO in the holders table', () => {

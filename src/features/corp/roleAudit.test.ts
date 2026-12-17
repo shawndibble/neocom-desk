@@ -4,8 +4,23 @@ const roles = vi.fn();
 const history = vi.fn();
 const titles = vi.fn();
 const memberTitles = vi.fn();
+const tracking = vi.fn();
+const memberIds = vi.fn();
+const miners = vi.fn();
+vi.mock('./taxBook/bookClient', () => ({ readBookMiners: (...a: unknown[]) => miners(...a) }));
 vi.mock('./members', () => ({
   loadCorporationCeoId: async () => 1,
+  loadCorporationMemberTracking: (...a: unknown[]) => tracking(...a),
+  loadCorporationMemberIds: (...a: unknown[]) => memberIds(...a),
+  toMemberActivity: (rows: { character_id: number; logoff_date?: string }[]) =>
+    rows.map((r) => ({
+      characterId: r.character_id,
+      logonMs: null,
+      logoffMs: r.logoff_date ? Date.parse(r.logoff_date) : null,
+      startMs: null,
+      shipTypeId: null,
+      locationId: null,
+    })),
   loadCorporationMemberRoles: (...a: unknown[]) => roles(...a),
   toMemberRoles: (rows: { character_id: number; roles?: string[] }[]) =>
     new Map(rows.map((r) => [r.character_id, r.roles ?? []])),
@@ -55,6 +70,9 @@ beforeEach(() => {
   );
   titles.mockResolvedValue(ok([{ title_id: 1, name: 'CEO' }, { title_id: 2 }]));
   memberTitles.mockResolvedValue(ok([{ character_id: 1, titles: [1, 2] }]));
+  tracking.mockResolvedValue(ok([{ character_id: 1, logoff_date: new Date().toISOString() }]));
+  memberIds.mockResolvedValue(ok([1, 2, 3]));
+  miners.mockResolvedValue([]);
 });
 
 describe('loadRoleAudit', () => {
@@ -66,6 +84,16 @@ describe('loadRoleAudit', () => {
     expect(result.data.titlesKnown).toBe(true);
     expect(result.data.changes).toHaveLength(1);
     expect(result.data.names.get(9)).toBe('n9');
+  });
+
+  it('flags a dark holder whose Player main left the corp', async () => {
+    tracking.mockResolvedValue(ok([{ character_id: 1, logoff_date: '2020-01-01T00:00:00Z' }]));
+    miners.mockResolvedValue([{ mainCharacterId: 50, characterIds: [50, 1] }]);
+    const result = await loadRoleAudit(7, 98, { withTitles: false });
+    if (!('data' in result)) throw new Error('expected data');
+    expect(result.data.risks?.get(1)).toMatchObject({ mainLeftId: 50 });
+    expect(result.data.risks?.get(1)?.darkDays).toBeGreaterThan(30);
+    expect(result.data.names.get(50)).toBe('n50');
   });
 
   it('reads no titles for the widget', async () => {

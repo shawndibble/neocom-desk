@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SENSITIVE_ROLES,
+  holderRisk,
   isSensitiveRole,
   recentChanges,
   sensitiveRolesOf,
@@ -94,5 +95,30 @@ describe('recentChanges', () => {
     ]);
     expect(recentChanges(changes, now, 7)).toHaveLength(1);
     expect(recentChanges(changes, now, 30)).toHaveLength(2);
+  });
+});
+
+describe('holderRisk', () => {
+  const DAY = 86_400_000;
+  const groups = [{ mainCharacterId: 9, characterIds: [9, 1, 2] }];
+  it('flags dark and main-left together', () => {
+    expect(holderRisk(1, 41.5 * DAY, 30, groups, new Set([1, 2]))).toEqual({
+      darkDays: 41,
+      mainLeftId: 9,
+    });
+  });
+  it('flags only dark when the main is in the corp', () => {
+    expect(holderRisk(1, 41 * DAY, 30, groups, new Set([1, 9]))).toEqual({
+      darkDays: 41,
+      mainLeftId: null,
+    });
+  });
+  it('is null for an active holder with a present main, or a main itself', () => {
+    expect(holderRisk(1, DAY, 30, groups, new Set([1, 9]))).toBeNull();
+    expect(holderRisk(9, DAY, 30, groups, new Set([1]))).toBeNull();
+  });
+  it('flags dark without Player data and ignores unknown activity', () => {
+    expect(holderRisk(5, 30 * DAY, 30, [], new Set([5]))?.darkDays).toBe(30);
+    expect(holderRisk(5, null, 30, [], new Set([5]))).toBeNull();
   });
 });

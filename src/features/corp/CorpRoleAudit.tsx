@@ -11,6 +11,7 @@ import {
   Panel,
   Spinner,
   TabPanel,
+  Tooltip,
   type DataTableColumn,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
@@ -18,7 +19,12 @@ import { Pill } from '@/components/ui/Pill';
 import { DataGate } from '@/components/DataGate';
 import { CharacterLink } from '@/features/entities';
 import { label } from '@/engine/corp/members';
-import { recentChanges, roleLabel, type RoleChange } from '@/engine/corp/roleAudit';
+import {
+  recentChanges,
+  roleLabel,
+  type HolderRisk,
+  type RoleChange,
+} from '@/engine/corp/roleAudit';
 import { formatAge } from '@/lib/age';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -58,6 +64,8 @@ interface HolderRow {
   isCeo: boolean;
   titles: string;
   lastChangeMs: number | null;
+  risk: HolderRisk | null;
+  mainName: string | null;
 }
 
 interface HistoryRow {
@@ -190,9 +198,12 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
         isCeo: holder.characterId === audit.ceoId,
         titles: holder.titles.join(', '),
         lastChangeMs: lastChange.get(holder.characterId) ?? null,
+        risk: audit.risks?.get(holder.characterId) ?? null,
+        mainName: audit.names.get(audit.risks?.get(holder.characterId)?.mainLeftId ?? 0) ?? null,
       }))
       .sort(
         (a, b) =>
+          Number(b.risk !== null) - Number(a.risk !== null) ||
           Number(b.isDirector) - Number(a.isDirector) ||
           label(a.name, a.characterId).localeCompare(label(b.name, b.characterId)) ||
           a.characterId - b.characterId
@@ -229,6 +240,24 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
               {label(row.name, row.characterId)}
             </CharacterLink>
             {row.isCeo && <Pill className="shrink-0">{t('corp.members.ceo')}</Pill>}
+            {row.risk?.darkDays != null && (
+              <Pill tone="warning" outlined className="shrink-0">
+                {t('corp.roles.riskDark', { days: row.risk.darkDays })}
+              </Pill>
+            )}
+            {row.risk?.mainLeftId != null && (
+              <Tooltip
+                content={t('corp.roles.riskMainLeftTip', {
+                  main: label(row.mainName, row.risk.mainLeftId),
+                })}
+              >
+                <span tabIndex={0} className="inline-flex shrink-0">
+                  <Pill tone="warning" outlined>
+                    {t('corp.roles.riskMainLeft')}
+                  </Pill>
+                </span>
+              </Tooltip>
+            )}
           </span>
         ),
         sortValue: (row) => row.name ?? undefined,
@@ -264,6 +293,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
 
   const loadFailed = data === null || audit === null;
   const directors = holders.filter((holder) => holder.isDirector).length;
+  const atRisk = holders.filter((holder) => holder.risk !== null).length;
   const shownHistory = showOlder ? [...history.recent, ...history.older] : history.recent;
 
   return (
@@ -312,6 +342,7 @@ export function CorpRoleAudit({ tabs }: { tabs: MembersTabsSlot }) {
                   directors,
                   holders: holders.length,
                 })}
+                {atRisk > 0 && ` ${t('corp.roles.atRisk', { count: atRisk })}`}
               </p>
               {holders.length === 0 ? (
                 <EmptyState

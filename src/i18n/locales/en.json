@@ -7038,6 +7038,7 @@
           "removed": "Removed",
           "changedBy": "Changed by"
         },
+        "atRisk": "{{count}} at risk.",
         "summary_one": "{{count}} Director. Members with a sensitive role: {{holders}}.",
         "summary_other": "{{count}} Directors. Members with a sensitive role: {{holders}}."
       },
@@ -18174,6 +18175,10 @@
       "tab": "Roles",
       "refresh": "Refresh roles",
       "holdersHeading": "Sensitive roles",
+      "riskDark": "Dark {{days}}d",
+      "riskMainLeft": "Main left the corp",
+      "riskMainLeftTip": "{{main}} is this Player's main and is no longer in the corp.",
+      "atRisk": "{{count}} at risk.",
       "holdersSummary_one": "{{directors}} Director. Members with a sensitive role: {{holders}}.",
       "holdersSummary_other": "{{directors}} Directors. Members with a sensitive role: {{holders}}.",
       "holdersEmpty": "No member holds a sensitive role",
