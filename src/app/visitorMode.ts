@@ -1,4 +1,5 @@
 import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
+import { tabPath, type PageTabs } from '@/lib/pageTabs';
 import { pagePathFor } from './pagePathFor';
 import { tabbedPageFor } from './pageTabs';
 import {
@@ -22,6 +23,11 @@ export function isVisitorPath(
 
 export function hasVisitorOpenTab(path: string): boolean {
   return isVisitorPath(path) || VISITOR_OPEN_PREFIXES.some((open) => isWithin(path, open));
+}
+
+export function visitorLandingTab(page: PageTabs): string | null {
+  if (isVisitorPath(tabPath(page, page.defaultTab))) return null;
+  return page.tabs.find((tab) => isVisitorPath(tabPath(page, tab.id)))?.id ?? null;
 }
 
 export function useVisitorMode(): boolean {

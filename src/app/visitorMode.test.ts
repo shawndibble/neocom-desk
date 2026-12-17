@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { hasVisitorOpenTab, isVisitorPath, lockedTipKey, visitorLocked } from './visitorMode';
+import {
+  hasVisitorOpenTab,
+  isVisitorPath,
+  lockedTipKey,
+  visitorLandingTab,
+  visitorLocked,
+} from './visitorMode';
+import { MINING_TABS, SETTINGS_TABS, WALLET_TABS } from './pageTabs';
 import { ROUTE_REQUIREMENTS, VISITOR } from './routeScopes';
 
 const TABLE = { '/market': VISITOR, '/corp/assets/*': VISITOR, '/wallet': 'ungated' } as const;
@@ -60,6 +67,12 @@ describe('visitorMode', () => {
   it('marks Travel and Pilot lookup visitor routes', () => {
     expect(ROUTE_REQUIREMENTS['/travel']).toBe(VISITOR);
     expect(ROUTE_REQUIREMENTS['/pilot-lookup']).toBe(VISITOR);
+  });
+
+  it('lands a visitor on the first open tab when the default tab is locked', () => {
+    expect(visitorLandingTab(MINING_TABS)).toBe('survey');
+    expect(visitorLandingTab(WALLET_TABS)).toBe('lp-store');
+    expect(visitorLandingTab(SETTINGS_TABS)).toBeNull();
   });
 
   it('locks every non-visitor page for a visitor, and defers to scopes otherwise', () => {
