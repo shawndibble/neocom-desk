@@ -1,5 +1,5 @@
 import { fixed1 } from '@/lib/fixedFormat';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -27,6 +27,7 @@ import type { CurrencyWorth } from '@/engine/loyalty/storeCurrency';
 import {
   isLowVolume,
   iskPerLpTone,
+  itemShortfalls,
   lpShortfall,
   resolveLoyaltyRowItem,
   tagWordClassName,
@@ -61,10 +62,44 @@ export function LoyaltyOfferCost({
 }) {
   const { t } = useTranslation();
   const short = lpShortfall(row, playerLp);
+  const shortItems = itemShortfalls(row);
+  const { lp_cost: lp, isk_cost: isk } = row.offer;
+  const parts: ReactNode[] = [];
+  if (lp > 0 || (isk === 0 && row.requiredItems.length === 0))
+    parts.push(<span key="lp">{formatCount(lp)} LP</span>);
+  if (isk > 0 || lp > 0) parts.push(<IskAmount key="isk" value={isk} decimals={0} />);
+  for (const item of row.requiredItems)
+    parts.push(
+      <span key={item.typeId}>
+        {formatCount(item.quantity)} × {item.name}
+      </span>
+    );
   return (
     <>
-      {formatCount(row.offer.lp_cost)} LP + <IskAmount value={row.offer.isk_cost} decimals={0} />
-      {short !== null && <span> · {t('loyaltyStore.needMoreLp', { lp: formatCount(short) })}</span>}
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && ' + '}
+          {part}
+        </Fragment>
+      ))}
+      {short !== null && (
+        <span> · {t('loyaltyStore.needMoreLp', { amount: formatCount(short) })}</span>
+      )}
+      {shortItems.map((item) => (
+        <span key={item.typeId}>
+          {' '}
+          ·{' '}
+          {t(
+            row.requiredItems.length === 1
+              ? 'loyaltyStore.needMoreOfIt'
+              : 'loyaltyStore.needMoreItem',
+            {
+              amount: formatCount(item.missing),
+              name: item.name,
+            }
+          )}
+        </span>
+      ))}
     </>
   );
 }

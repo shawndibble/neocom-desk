@@ -746,4 +746,27 @@ describe('computeLoyaltyOfferRows', () => {
     });
     expect(row.currency).toBeNull();
   });
+
+  it('records how many of each required item the pilot holds, only once holdings are known', () => {
+    const offer: LoyaltyStoreOffer = {
+      ...probes,
+      offer_id: 9,
+      lp_cost: 0,
+      isk_cost: 0,
+      required_items: [{ type_id: TRITANIUM_ID, quantity: 600 }],
+    };
+    const compute = (ownedItems?: ReadonlyMap<number, number>) =>
+      computeLoyaltyOfferRows({
+        offers: [offer],
+        catalog: makeCatalog(),
+        hubPrices: {},
+        skills: {},
+        standing: undefined,
+        playerLp: 0,
+        ownedItems,
+      } as unknown as Parameters<typeof computeLoyaltyOfferRows>[0])[0].requiredItems[0];
+    expect(compute(new Map([[TRITANIUM_ID, 250]])).owned).toBe(250);
+    expect(compute(new Map()).owned).toBe(0);
+    expect(compute().owned).toBeUndefined();
+  });
 });

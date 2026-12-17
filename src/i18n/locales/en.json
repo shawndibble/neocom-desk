@@ -14395,6 +14395,8 @@
     "colCost": "Cost",
     "lowVolumeTag": "Low volume",
     "needMoreLp": "Needs {{amount}} more LP",
+    "needMoreItem": "Needs {{amount}} more {{name}}",
+    "needMoreOfIt": "Needs {{amount}} more",
     "perDayAffix": "/day",
     "profitAffix": " profit",
     "iskPerLpUnit": "ISK/LP",

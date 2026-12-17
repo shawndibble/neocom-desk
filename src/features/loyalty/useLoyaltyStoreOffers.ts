@@ -149,6 +149,7 @@ export function useLoyaltyStoreOffers(corporationId: number): LoyaltyStoreResult
     if (!offers || !catalog) return [];
     const ids = new Set<number>();
     for (const offer of offers) {
+      for (const req of offer.required_items) ids.add(req.type_id);
       const entry = catalog.byBlueprintTypeID.get(offer.type_id);
       if (entry) for (const m of entry.blueprint.materials) ids.add(m.typeID);
     }
@@ -184,6 +185,14 @@ export function useLoyaltyStoreOffers(corporationId: number): LoyaltyStoreResult
     return map;
   }, [stock, materialTypeIds]);
 
+  const ownedItems = useMemo<ReadonlyMap<number, number> | undefined>(
+    () =>
+      ownedStockSnapshot.sources.length === 0
+        ? undefined
+        : new Map([...stock].map(([typeId, detected]) => [typeId, detected.quantity])),
+    [ownedStockSnapshot, stock]
+  );
+
   const { snapshot: hubSnapshot } = useMarketSnapshot(hub, hubHydrated ? typeIds : []);
   const priced = useMemo(
     () => (hubSnapshot ? lpPricesAtPercent(hubSnapshot, demand?.types, pricePercent) : null),
@@ -208,6 +217,7 @@ export function useLoyaltyStoreOffers(corporationId: number): LoyaltyStoreResult
         itemNames,
         useOwnMaterialsFor,
         playerLp,
+        ownedItems,
         sellsPerDayByType: volume,
         tradedPrices: priced?.tradedPrices,
       });
@@ -222,6 +232,7 @@ export function useLoyaltyStoreOffers(corporationId: number): LoyaltyStoreResult
       itemNames,
       useOwnMaterialsFor,
       playerLp,
+      ownedItems,
       volume,
       priced,
     ]

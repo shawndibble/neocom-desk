@@ -51,7 +51,7 @@ import {
 } from '@/features/loyalty/useLoyaltyOfferColumns';
 import { LoyaltyOfferFilterBar } from '@/features/loyalty/LoyaltyOfferFilterBar';
 import { OfferDetail } from '@/features/loyalty/OfferDetail';
-import { resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
+import { isAffordable, resolveLoyaltyRowItem } from '@/features/loyalty/offerRowDisplay';
 import { LoyaltyStoreLanding } from '@/features/loyalty/LoyaltyStoreLanding';
 import { NearestStationLine } from '@/features/loyalty/NearestStationLine';
 import { LpStoreActions } from '@/features/loyalty/LpStoreChrome';
@@ -158,7 +158,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     return rows.filter((row) => {
       if (row.offer.offer_id === arrivedOfferId && row.offer.offer_id === selectedOfferId)
         return true;
-      if (affordableOnly && row.profit.affordableLp === false) return false;
+      if (affordableOnly && !isAffordable(row)) return false;
       if (blueprintsOnly && !row.isBlueprint) return false;
       if (q && !row.itemName.toLowerCase().includes(q)) return false;
       return true;
@@ -178,10 +178,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
     activeCharacterId,
   });
 
-  const affordableCount = useMemo(
-    () => rows.filter((row) => row.profit.affordableLp !== false).length,
-    [rows]
-  );
+  const affordableCount = useMemo(() => rows.filter(isAffordable).length, [rows]);
 
   const selectedRow = filteredRows.find((row) => row.offer.offer_id === selectedOfferId);
 
@@ -244,7 +241,7 @@ function LoyaltyStoreView({ corporationId }: { corporationId: number }) {
   const offersSortProps = useUrlSort('sort', lpOffers ? OFFERS_SORT : CURRENCY_OFFERS_SORT, [
     'item',
     ...LOYALTY_STORE_OFFERS_COLUMN_IDS,
-    ...(currencyStore ? [CURRENCY_COLUMN_ID] : []),
+    ...(currencyStore ? ['cost', CURRENCY_COLUMN_ID] : []),
   ]);
   const { columns, optionalColumns: optionalOfferColumns } = useLoyaltyOfferColumns({
     lpBasis,
