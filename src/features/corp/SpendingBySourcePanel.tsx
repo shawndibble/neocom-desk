@@ -16,10 +16,12 @@ import {
 } from '@/engine/corp/spendingBySource';
 import { formatIsk } from '@/lib/isk';
 import { formatSignedPercent } from '@/lib/formatSignedPercent';
-import { formatNumber } from '@/lib/numberLocale';
+import { createNumberFormat } from '@/lib/numberLocale';
 import { useCorpSnapshot } from './useCorpSnapshot';
 import { loadCorpSpending, type CorpSpending } from './walletSpending';
 import { spendingKindLabel } from './spendingLabel';
+
+const formatShare = createNumberFormat({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 interface Props {
   characterId: number | null;
@@ -68,7 +70,7 @@ export function SpendingBySourcePanel({
         id: 'share',
         header: t('corp.wallet.spending.col.share'),
         align: 'right',
-        render: (r) => `${formatNumber(Math.round(r.share * 1000) / 10)}%`,
+        render: (r) => `${formatShare(r.share * 100)}%`,
         sortValue: (r) => r.share,
       },
       {
@@ -77,7 +79,9 @@ export function SpendingBySourcePanel({
         align: 'right',
         render: (r) => {
           const pct = changePercent(r);
-          return pct === null ? t('corp.wallet.spending.noChange') : formatSignedPercent(pct);
+          return pct === null || Math.round(pct * 10) === 0
+            ? t('corp.wallet.spending.noChange')
+            : formatSignedPercent(pct);
         },
         sortValue: (r) => changePercent(r) ?? Number.NEGATIVE_INFINITY,
       },

@@ -5,7 +5,7 @@ import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { shareText } from '@/lib/share';
 import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
-import { shareCell, signedCell } from './cellKit';
+import { shareCell } from './cellKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { TableCell, TableModel } from './types';
 
@@ -34,8 +34,8 @@ export const corpSpending: Builder = (feeds, { t }) => {
   const hasChange = rows.some((row) => row.previous !== null);
   const changeCell = (amount: number, previous: number | null): TableCell => {
     if (previous === null || previous <= 0) return UNKNOWN;
-    const change = amount / previous - 1;
-    return signedCell(formatSignedPercent(change * 100), -change);
+    const percent = (amount / previous - 1) * 100;
+    return Math.round(percent * 10) === 0 ? UNKNOWN : formatSignedPercent(percent);
   };
   const table: TableModel = {
     fitWidth: true,
