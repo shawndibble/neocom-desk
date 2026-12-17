@@ -47,6 +47,12 @@ describe('VisitorGate', () => {
     expect(screen.queryByRole('tab', { name: /transactions/i })).not.toBeInTheDocument();
   });
 
+  it('leaves the in-page view switch of Contacts out of the tabs', async () => {
+    renderAt('/contacts/character', '/contacts');
+    expect(await screen.findByRole('tab', { name: 'NPC Standings' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /across/i })).not.toBeInTheDocument();
+  });
+
   it('renders a visitor-open tab of a pilot page', async () => {
     renderAt('/mining/survey', '/mining');
     expect(await screen.findByText('real page')).toBeInTheDocument();
