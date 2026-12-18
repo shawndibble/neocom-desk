@@ -1,12 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { boundedString, docId, record } from './communities.js';
 import { oneOf } from './inputParse.js';
-import {
-  BOOK_DEFAULTS,
-  DIVISION_NAME_MAX,
-  shiftDate,
-  type ForfeitBasis,
-} from './corpTaxBookEngine.js';
+import { BOOK_DEFAULTS, DIVISION_NAME_MAX, shiftDate } from './corpTaxBookEngine.js';
 import { DAY_MS, HOUR_MS, MINUTE_MS, utcDay } from './timeConstants.js';
 import { payOldestFirst, type OwedDay } from './corpTaxBookRunningAccounts.js';
 import { matchesStatedTransfer } from './corpTaxBookTransferMatch.js';
@@ -35,13 +30,11 @@ import {
   POP_TIMES,
   audienceKey,
   type PopAudience,
-  type PopSharingOverridePatch,
   type PopSharingSettings,
 } from './popSharing.js';
 import {
   CLAIM_CHECK_RESULTS,
   DISPUTE_KINDS,
-  LIVE_CHECK_ACTION_NAMES,
   NOTICE_AFTER_KINDS,
   NOTICE_RULE_BOUNDS,
   PAYMENT_NOTE_MAX,
@@ -49,8 +42,16 @@ import {
   TRANSFER_RECIPIENTS,
   type NoticeRules,
 } from './corpTaxBookKinds.js';
+import {
+  EDIT_ACTION_NAMES,
+  LIVE_CHECK_ACTIONS,
+  needsLiveCheck,
+  type EditAction,
+  type EditActionName,
+} from './corpTaxBookEditProtocol.js';
 
 export { CLAIM_CHECK_RESULTS, DISPUTE_KINDS, TAX_CONTACT_MAX_CHARACTERS, TRANSFER_RECIPIENTS };
+export { EDIT_ACTION_NAMES, LIVE_CHECK_ACTIONS, needsLiveCheck, type EditAction };
 
 export {
   OBSERVED,
@@ -235,13 +236,16 @@ export function parseTurnOnInput(data: unknown): TurnOnInput {
   };
 }
 
+type EditOf<Name extends EditActionName> = Extract<EditAction, { action: Name }>;
+
 export type StoredRate =
-  | { scope: 'corp' | 'guest'; pct: number; effectiveFrom: string }
-  | { scope: 'miner'; minerId: string; pct: number; effectiveFrom: string }
-  | { scope: 'moon'; moonId: number; pct: number; effectiveFrom: string }
-  | { scope: 'structure'; structureId: number; pct: number; effectiveFrom: string }
-  | { scope: 'feeder' | 'feeder-member'; feederId: number; pct: number; effectiveFrom: string }
-  | { scope: 'record'; recordKey: string; pct: number };
+  EditOf<'addRate'>['rate'] | { scope: 'record'; recordKey: string; pct: number };
+export type SettingsPatch = EditOf<'updateSettings'>['patch'];
+export type TaxContact = NonNullable<SettingsPatch['taxContact']>;
+export type SurveyScanSnapshot = NonNullable<EditOf<'linkSurvey'>['surveyScan']>;
+export type CloseCredit = EditOf<'closeAccount'>['credit'];
+type RecordedRunningAccount = EditOf<'recordAccounts'>['accounts'][number];
+export type RecordedCheckpoint = NonNullable<RecordedRunningAccount['snapshot']>;
 
 const MAX_BATCH_RATES = 50;
 
@@ -279,26 +283,6 @@ export function parseRecordKey(value: unknown): { characterId: number; date: str
   return { characterId: Number(character), date: dateString(date, 'recordKey date'), key };
 }
 
-export interface SettingsPatch {
-  hubId?: string;
-  oreForm?: 'compressed' | 'raw';
-  graceHours?: number;
-  overdueDays?: number;
-  divisions?: number[];
-  divisionsBase?: number[];
-  primaryDivision?: number;
-  addDivision?: number;
-  divisionNames?: Record<string, string>;
-  chunkM3PerHour?: number;
-  structureExpiryHours?: Record<string, number>;
-  dismissApprovalAboveIsk?: number | null;
-  taxContact?: TaxContact | null;
-  startDate?: string;
-  showToMembers?: true;
-  noticeRules?: NoticeRules;
-  dayTolerancePct?: number;
-}
-
 function parseNoticeRules(raw: unknown): NoticeRules {
   const d = record(raw);
   const a = record(d.after);
@@ -321,9 +305,6 @@ function parseNoticeRules(raw: unknown): NoticeRules {
       : {}),
   };
 }
-
-export type TaxContact =
-  { kind: 'mailingList'; id: number; name: string } | { kind: 'characters'; ids: number[] };
 
 function parseTaxContact(value: unknown): TaxContact {
   const c = record(value);
@@ -473,156 +454,6 @@ export function moveStartRate(
   return moved.filter((r, i) => last.get(rateKey(r)) === i);
 }
 
-export type EditAction =
-  | { action: 'addRate'; rate: ReturnType<typeof parseDatedRate> }
-  | { action: 'addRates'; rates: ReturnType<typeof parseDatedRate>[] }
-  | { action: 'setRecordRate'; recordKey: string; pct: number; reason: string }
-  | { action: 'updateSettings'; patch: SettingsPatch }
-  | {
-      action: 'recordPayment';
-      paymentId: string;
-      minerId: string;
-      characterId: number;
-      amount: number;
-      at: string;
-      note?: string;
-      declarationId?: string;
-    }
-  | { action: 'markNotTax'; paymentId: string; notTaxAmount: number; reason?: string }
-  | {
-      action: 'assignPayment';
-      paymentId: string;
-      minerId: string;
-      declarationId?: string;
-    }
-  | { action: 'reassignPayment'; paymentId: string; minerId: string | null }
-  | { action: 'ignoreUncounted'; uncountedId: string }
-  | {
-      action: 'dismiss';
-      scope: 'record' | 'miner' | 'moon' | 'extraction';
-      targetId: string;
-      reason: string;
-      amountIsk?: number;
-    }
-  | {
-      action: 'dismissRecords';
-      targets: { targetId: string; amountIsk: number }[];
-      reason: string;
-    }
-  | { action: 'reverseDismissal'; dismissalId: string; reason: string }
-  | {
-      action: 'linkSurvey';
-      extractionId: string;
-      surveyId: string | null;
-      surveyScan?: SurveyScanSnapshot;
-    }
-  | { action: 'setFullyMined'; extractionId: string; fullyMined: boolean }
-  | { action: 'setMiner'; minerId: string; characterIds: number[]; mainCharacterId: number }
-  | {
-      action: 'unlink';
-      minerId: string;
-      characterId: number;
-      leftOn?: string;
-    }
-  | {
-      action: 'regroupMiner';
-      minerId: string;
-      characterIds: number[];
-      mainCharacterId: number;
-      absorbMinerIds: string[];
-    }
-  | {
-      action: 'addAdjustment';
-      minerId: string;
-      date: string;
-      amount: number;
-      reason: string;
-      kind?: 'opening';
-    }
-  | { action: 'reverseAdjustment'; adjustmentId: string; reason: string }
-  | {
-      action: 'editAdjustment';
-      adjustmentId: string;
-      date: string;
-      amount: number;
-      reason: string;
-    }
-  | { action: 'reverseWriteOff'; writeOffId: string; reason: string }
-  | {
-      action: 'setToleranceExemption';
-      minerId: string;
-      date: string;
-      forgive: number;
-      reason: string;
-    }
-  | { action: 'writeOff'; minerId: string; amount: number; reason: string }
-  | { action: 'rebill'; minerId: string; fromDate: string; reason: string }
-  | {
-      action: 'closeAccount';
-      minerId: string;
-      reason: string;
-      notice?: LateNotice;
-      credit: CloseCredit;
-      runningCredit?: number;
-    }
-  | { action: 'issueLateNotice'; notice: LateNotice }
-  | {
-      action: 'declare';
-      noticeId: string;
-      kind: 'contract' | 'other-division' | 'wrong-corp';
-      note?: string;
-    }
-  | { action: 'rejectDispute'; disputeId: string; reason: string; nextStep?: string }
-  | {
-      action: 'dismissDispute';
-      disputeId: string;
-      minerId: string;
-      amountIsk?: number;
-      reason: string;
-    }
-  | {
-      action: 'resolveDeclaration';
-      declarationId: string;
-      resolution: 'confirmed' | 'rejected';
-      reason?: string;
-      nextStep?: string;
-    }
-  | { action: 'recordReminder'; noticeId: string }
-  | { action: 'setPopSharing'; enabled?: boolean; defaults?: Partial<PopSharingSettings> }
-  | { action: 'setPopSharingMoon'; moonId: number; override: PopSharingOverridePatch }
-  | { action: 'recordLateNoticeMail'; noticeId: string; mailId: number; kind: LateNoticeMailKind }
-  | { action: 'recordAccounts'; accounts: RecordedRunningAccount[] };
-
-export type LateNoticeMailKind = 'notice' | 'reminder';
-
-export type RecordedCheckpoint = Omit<RunningAccountCheckpoint, 'at' | 'by'>;
-
-export interface RecordedRunningAccount {
-  minerId: string;
-  owed: number;
-  paid: number;
-  days: number;
-  oldest?: string;
-  paidThrough?: string;
-  unpaidDays?: OwedDay[];
-  settledThrough?: string;
-  credit?: number;
-  snapshot?: RecordedCheckpoint;
-}
-
-export type CloseCredit = { kind: 'refund' } | { kind: 'forfeit'; basis: ForfeitBasis };
-
-export const LIVE_CHECK_ACTIONS: ReadonlySet<EditAction['action']> = new Set(
-  LIVE_CHECK_ACTION_NAMES satisfies readonly EditAction['action'][]
-);
-
-export function needsLiveCheck(action: EditAction): boolean {
-  return (
-    LIVE_CHECK_ACTIONS.has(action.action) ||
-    (action.action === 'closeAccount' && action.credit.kind === 'forfeit')
-  );
-}
-
 export function dismissalNeedsDirector(
   limit: number | null | undefined,
   amounts: readonly (number | undefined)[],
@@ -643,12 +474,6 @@ const optNote = (v: unknown) =>
   v === undefined ? undefined : boundedString(v, 'note', PAYMENT_NOTE_MAX);
 const optNextStep = (v: unknown) =>
   v === undefined ? undefined : boundedString(v, 'nextStep', 500);
-export interface SurveyScanSnapshot {
-  at?: number;
-  volumeM3: number;
-  ores: { typeId: number; volumeM3: number }[];
-}
-
 const MAX_SURVEY_ORES = 50;
 
 function surveyScanOf(raw: unknown): SurveyScanSnapshot {
@@ -679,44 +504,6 @@ function parseCloseCredit(raw: unknown): CloseCredit {
     ? { kind: 'forfeit', basis: { kind: 'consent', note: boundedString(b.note, 'note', 500) } }
     : { kind: 'forfeit', basis: { kind: 'no-reply', askedAt: dateString(b.askedAt, 'askedAt') } };
 }
-
-export const EDIT_ACTION_NAMES = [
-  'addRate',
-  'addRates',
-  'setRecordRate',
-  'updateSettings',
-  'recordPayment',
-  'markNotTax',
-  'assignPayment',
-  'reassignPayment',
-  'ignoreUncounted',
-  'dismiss',
-  'dismissRecords',
-  'reverseDismissal',
-  'linkSurvey',
-  'setFullyMined',
-  'setMiner',
-  'unlink',
-  'regroupMiner',
-  'addAdjustment',
-  'reverseAdjustment',
-  'editAdjustment',
-  'reverseWriteOff',
-  'setToleranceExemption',
-  'writeOff',
-  'rebill',
-  'closeAccount',
-  'issueLateNotice',
-  'declare',
-  'resolveDeclaration',
-  'rejectDispute',
-  'dismissDispute',
-  'recordReminder',
-  'recordLateNoticeMail',
-  'recordAccounts',
-  'setPopSharing',
-  'setPopSharingMoon',
-] as const satisfies readonly EditAction['action'][];
 
 export function parseEditAction(data: unknown): EditAction {
   const d = record(data);

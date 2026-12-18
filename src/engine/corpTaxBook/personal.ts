@@ -45,7 +45,7 @@ import type { HeldPayment } from './docShapes';
 import type { ClaimCheck, ClaimedTransfer, Declaration } from './overdue';
 import { disputeHold, disputeKindOf, type DisputeKind, type OreDispute } from './disputes';
 import { HOUR_MS } from '@/lib/age';
-import { sum } from '../math';
+import { clamp, sum } from '../math';
 import type { EstimateDay } from './paymentPreview';
 import type { ClosedDay, ClosedDayBook } from './closedDayFix';
 
@@ -290,6 +290,7 @@ export interface PersonalOverlay {
   trimmed: Map<string, Map<string, { oreLines: OreLine[]; valueShare: number }>>;
   alsoBilled: Map<string, Map<string, number>>;
   conflicted: Map<string, Map<string, number>>;
+  billedElsewhere: Map<string, number>;
   labels: Map<string, { state: BookLabelState; corporationId: number; corpName: string }>;
   books: BookSummary[];
   closedDays: ClosedDay[];
@@ -644,6 +645,25 @@ function disputeOf(
 const addTaken = (map: Map<string, OreLine[]>, key: string, lines: readonly OreLine[]) => {
   if (lines.length > 0) map.set(key, addLines(map.get(key) ?? [], lines));
 };
+
+function billedElsewhereOf(
+  verdicts: Pick<PersonalOverlay, 'absorbed' | 'trimmed' | 'alsoBilled' | 'conflicted'>
+): Map<string, number> {
+  const kept = new Map<string, number>();
+  for (const ids of verdicts.absorbed.values()) for (const id of ids) kept.set(id, 0);
+  for (const byId of verdicts.trimmed.values())
+    for (const [id, { valueShare }] of byId) kept.set(id, clamp(valueShare, 0, 1));
+  const also = new Map<string, number>();
+  for (const byId of verdicts.alsoBilled.values())
+    for (const [id, share] of byId) also.set(id, share);
+  const waiting = new Map<string, number>();
+  for (const byId of verdicts.conflicted.values())
+    for (const [id, share] of byId) waiting.set(id, share);
+  const out = new Map<string, number>();
+  for (const id of new Set([...kept.keys(), ...also.keys(), ...waiting.keys()]))
+    out.set(id, 1 - (kept.get(id) ?? 1) * (1 - (also.get(id) ?? 0)) * (1 - (waiting.get(id) ?? 0)));
+  return out;
+}
 
 export function overlayCorpBooks(input: {
   entries: readonly PersonalEntry[];
@@ -1241,6 +1261,7 @@ export function overlayCorpBooks(input: {
     trimmed,
     alsoBilled,
     conflicted,
+    billedElsewhere: billedElsewhereOf({ absorbed, trimmed, alsoBilled, conflicted }),
     labels,
     books: summaries,
     closedDays,
