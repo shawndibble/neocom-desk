@@ -7,6 +7,7 @@ import {
 import { HOUR_MS } from './timeConstants.js';
 
 export const FLEET_TRACK_MAX_MS = 12 * HOUR_MS;
+export const FLEET_TRACK_BUDGET_MS = 45_000;
 export const FLEET_GONE_READS = 3;
 export const FLEET_TRACKING_COLLECTION = 'fleetTracking';
 
@@ -73,9 +74,25 @@ export async function runFleetTracking(deps: FleetTrackingDeps): Promise<FleetTr
     summary.stopped += 1;
     await deps.stop(opId, reason);
   };
+  const startedAt = deps.now();
+  const cached = new Map<number, ReturnType<FleetTrackingDeps['accessToken']>>();
+  const shared: FleetTrackingDeps = {
+    ...deps,
+    accessToken: (characterId) => {
+      const known = cached.get(characterId);
+      if (known) return known;
+      const fresh = deps.accessToken(characterId);
+      cached.set(characterId, fresh);
+      return fresh;
+    },
+  };
   for (const record of await deps.list()) {
+    if (deps.now() - startedAt > FLEET_TRACK_BUDGET_MS) {
+      deps.log('Fleet tracking ran out of time', { opId: record.opId });
+      break;
+    }
     try {
-      await trackOne(deps, record, summary, stop);
+      await trackOne(shared, record, summary, stop);
     } catch (error) {
       deps.log('Fleet tracking failed for one op', {
         opId: record.opId,

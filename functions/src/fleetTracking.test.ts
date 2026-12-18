@@ -65,6 +65,27 @@ function harness(
 }
 
 describe('runFleetTracking', () => {
+  it('asks for one access token per Character in a run', async () => {
+    const h = harness({
+      records: [record(), record({ opId: 'op2' })],
+    });
+    let asked = 0;
+    h.deps.accessToken = async () => {
+      asked += 1;
+      return { kind: 'ok', accessToken: 'tok' };
+    };
+    await runFleetTracking(h.deps);
+    expect(asked).toBe(1);
+  });
+
+  it('stops working through the list once the minute budget is spent', async () => {
+    const h = harness({ records: [record(), record({ opId: 'op2' })] });
+    let clock = NOW;
+    h.deps.now = () => (clock += 40_000);
+    const summary = await runFleetTracking(h.deps);
+    expect(summary.read).toBe(1);
+  });
+
   it('does nothing when nothing is tracked', async () => {
     const h = harness({ records: [] });
     expect(await runFleetTracking(h.deps)).toEqual({ read: 0, stopped: 0 });

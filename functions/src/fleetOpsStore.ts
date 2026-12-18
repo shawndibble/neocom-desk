@@ -384,7 +384,12 @@ export async function recordServerAttendance(
   });
 }
 
-async function endOpAt(db: Firestore, opId: string, at: number, now: number): Promise<void> {
+export async function endFleetOpFromTracking(
+  db: Firestore,
+  opId: string,
+  at: number,
+  now: number
+): Promise<void> {
   const ref = opRef(db, opId);
   await db.runTransaction(async (tx) => {
     const op = await liveOp(tx, ref);
@@ -401,8 +406,6 @@ async function endOpAt(db: Firestore, opId: string, at: number, now: number): Pr
   });
   await clearList(db, ref, 'waitlist');
 }
-
-export const endFleetOpFromTracking = endOpAt;
 
 async function tombstone(db: Firestore, opId: string, now: number): Promise<void> {
   const ref = opRef(db, opId);
