@@ -13,7 +13,7 @@ import { heldPaymentKeys } from '@/engine/miningTax/payeeRunningAccount';
 import { PayeeRunningAccounts, withPaidStatus } from './payeeRunningAccounts';
 import { saveBilledElsewhere, saveBookOwned } from './paymentLinkStore';
 import type { NamedCorporation } from '@/engine/miningTax/payeeCorporation';
-import { billedElsewhereOf, bookOwnersOf } from './owedNow';
+import { bookOwnersOf } from './owedNow';
 import type { TaxSnapshot } from './taxSnapshot';
 import type { TrackedCharacter } from './snapshot';
 
@@ -75,10 +75,7 @@ export function useTaxCorpBooks(
     hiddenCorps: leftAck.hidden,
   });
   const overlay = corpView?.overlay;
-  const billed = useMemo(
-    () => (overlay ? billedElsewhereOf(overlay) : data?.billedElsewhere),
-    [overlay, data?.billedElsewhere]
-  );
+  const billed = overlay?.billedElsewhere ?? data?.billedElsewhere;
   const bookOwners = useMemo(
     () => bookOwnersOf(payees, shownBooks, corpNameOf),
     [payees, shownBooks, corpNameOf]

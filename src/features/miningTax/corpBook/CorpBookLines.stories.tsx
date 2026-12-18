@@ -71,6 +71,7 @@ const overlay: PersonalOverlay = {
   trimmed: new Map(),
   alsoBilled: new Map(),
   conflicted: new Map(),
+  billedElsewhere: new Map(),
   labels: new Map(),
   books: [],
   closedDays: [],
