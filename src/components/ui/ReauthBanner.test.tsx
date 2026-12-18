@@ -48,4 +48,25 @@ describe('ReauthBanner', () => {
 
     expect(screen.getByRole('button', { name: 'Log in' })).toHaveClass(...heightClasses('md'));
   });
+
+  it('puts a primary action and a Dismiss side by side, and dismisses without logging in', async () => {
+    const onLogin = vi.fn();
+    const onDismiss = vi.fn();
+    render(
+      <ReauthBanner
+        title="Login needed"
+        actionLabel="Log in"
+        onLogin={onLogin}
+        onDismiss={onDismiss}
+        dismissLabel="Dismiss"
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onLogin).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Log in' }).parentElement).toBe(
+      screen.getByRole('button', { name: 'Dismiss' }).parentElement
+    );
+  });
 });

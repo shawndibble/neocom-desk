@@ -35,3 +35,19 @@ export const Compact: Story = {
     hint: "EVE access for this data has lapsed, so what's saved on this device is shown.",
   },
 };
+
+/** @summary `onDismiss`: the primary action and a secondary Dismiss sit together at the top right; on a phone they wrap under the text, side by side. */
+export const Dismissible: Story = {
+  args: {
+    title: 'Kestrel Vane: grant character details',
+    hint: 'Broker fees assume 0 standings',
+    actionLabel: 'Grant in EVE',
+    onDismiss: () => {},
+    dismissLabel: 'Dismiss',
+  },
+  render: (args) => (
+    <div className="rounded-xs border border-warning/40 bg-panel px-3 py-1">
+      <ReauthBanner {...args} />
+    </div>
+  ),
+};

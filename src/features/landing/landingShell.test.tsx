@@ -7,7 +7,7 @@ import en from '@/i18n/locales/en.json';
 import { LANDING_SHELL_ID } from '@/app/landingShell';
 import { Login } from '@/routes/Login';
 
-const HEADING = `${en.login.heading} ${en.login.headingAccent}`;
+const HEADING = `${en.login.hero.heading} ${en.login.hero.headingAccent}`;
 
 async function landingShellHtml(): Promise<string> {
   const { container } = render(
@@ -46,7 +46,7 @@ describe('landing shell', () => {
   it('holds the first screen and the ship as a high-priority load', async () => {
     const shell = new DOMParser().parseFromString(await landingShellHtml(), 'text/html');
     expect(shell.querySelector('h1')?.textContent).toBe(HEADING);
-    expect(shell.body.textContent).toContain(en.login.tagline);
+    expect(shell.body.textContent).toContain(en.login.hero.tagline);
     expect(
       shell.querySelector('img[src="/landing/megathron.webp"]')?.getAttribute('fetchpriority')
     ).toBe('high');

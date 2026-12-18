@@ -11,6 +11,8 @@ interface ReauthBannerProps {
   variant?: 'primary' | 'ghost';
   soleAction?: boolean;
   compact?: boolean;
+  onDismiss?: () => void;
+  dismissLabel?: string;
 }
 
 export function ReauthBanner({
@@ -21,6 +23,8 @@ export function ReauthBanner({
   variant = 'primary',
   soleAction = false,
   compact = false,
+  onDismiss,
+  dismissLabel,
 }: ReauthBannerProps) {
   useEffect(() => reportUsage('reauth_prompted', {}), []);
   if (compact) {
@@ -35,6 +39,26 @@ export function ReauthBanner({
             {actionLabel}
           </Button>
         </NeedsConnection>
+      </div>
+    );
+  }
+  if (onDismiss) {
+    return (
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-2">
+        <div className="min-w-0 flex-1 basis-60 space-y-1">
+          <p className="text-xs font-semibold tracking-widest text-warning uppercase">{title}</p>
+          {hint && <p className="text-xs text-text-dim">{hint}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <NeedsConnection>
+            <Button variant="primary" size="sm" onClick={onLogin}>
+              {actionLabel}
+            </Button>
+          </NeedsConnection>
+          <Button size="sm" onClick={onDismiss}>
+            {dismissLabel}
+          </Button>
+        </div>
       </div>
     );
   }
