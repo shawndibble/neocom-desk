@@ -26,6 +26,7 @@ const ALLOWED = new Set<string>([
   'src/features/fittings/ImproveSearchStatus.tsx',
   'src/features/fittings/ImproveSelectionSummary.tsx',
   'src/features/fittings/ImproveSettingsPanel.tsx',
+  'src/features/fleets/op/PublicCheckCard.tsx',
   'src/features/industry/corpProjects/CorpProjectCards.tsx',
   'src/features/industry/corpProjects/CorpProjectCells.tsx',
   'src/features/industry/corpProjects/CorpProjectsPanel.tsx',
