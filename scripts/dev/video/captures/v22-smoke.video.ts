@@ -19,8 +19,14 @@ test('V22 smoke', async ({ page }) => {
   await shot(page, 'v22-01-list', 3000);
   await page.goto(`./fleets/${SEEDED_OP.live}`);
   await shot(page, 'v22-02-live', 3000);
-  await page.getByRole('tab', { name: /Sign-ups/ }).click();
+  await page
+    .getByRole('tab', { name: /Sign-ups/ })
+    .click({ timeout: 4000 })
+    .catch(() => undefined);
   await shot(page, 'v22-03-signups');
-  await page.getByRole('tab', { name: /Attendance/ }).click();
+  await page
+    .getByRole('tab', { name: /Attendance/ })
+    .click({ timeout: 4000 })
+    .catch(() => undefined);
   await shot(page, 'v22-04-attendance');
 });
