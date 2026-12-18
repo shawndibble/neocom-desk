@@ -17,12 +17,6 @@ const SWAPS: [string, string][] = [
   ['1DQ1-A', 'Nourvukaiken'],
 ];
 
-const SHIP_SWAPS: [string, string][] = [
-  ['"ship_type_id":16227', '"ship_type_id":621'],
-  ['"ship_type_id":11978', '"ship_type_id":11993'],
-  ['"ship_type_id":22456', '"ship_type_id":583'],
-];
-
 export function v22Ops() {
   let text = JSON.stringify(fleetOps(SCENE_AT));
   for (const [from, to] of SWAPS) text = text.split(from).join(to);
@@ -53,14 +47,8 @@ export const scene: Scene = {
   active: ARDEN,
   warm: false,
   install: async (page: Page) => {
-    await installFleetEsi(page);
+    await installFleetEsi(page, { 16227: 621, 11978: 11993, 22456: 583 });
     await installRecentLosses(page);
-    await page.route(/esi\.evetech\.net\/(latest\/)?fleets\/\d+\/members/, async (route) => {
-      const response = await route.fetch();
-      let text = await response.text();
-      for (const [from, to] of SHIP_SWAPS) text = text.split(from).join(to);
-      await route.fulfill({ response, body: text });
-    });
   },
   afterOpen: async (page: Page) => {
     await putOps(page, v22Ops());

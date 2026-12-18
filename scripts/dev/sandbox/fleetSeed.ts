@@ -667,7 +667,10 @@ export async function installRecentLosses(page: Page): Promise<void> {
   });
 }
 
-export async function installFleetEsi(page: Page): Promise<void> {
+export async function installFleetEsi(
+  page: Page,
+  shipMap: Record<number, number> = {}
+): Promise<void> {
   const claims = fleetOps(Date.now()).flatMap((op) => op.claims ?? []);
   await installFleetClaimFiling(page, claims);
   await installFleetKillmails(page, claims);
@@ -699,7 +702,7 @@ export async function installFleetEsi(page: Page): Promise<void> {
             ...crew(1 + (minute % 3), FEROX_DOCTRINE, 34),
           ].map(({ characterId, picked }) => ({
             character_id: characterId,
-            ship_type_id: picked.shipTypeId,
+            ship_type_id: shipMap[picked.shipTypeId] ?? picked.shipTypeId,
             solar_system_id: SYSTEM.home,
             join_time: new Date(started).toISOString(),
             role: characterId === CHARACTER_ID ? 'fleet_commander' : 'squad_member',
