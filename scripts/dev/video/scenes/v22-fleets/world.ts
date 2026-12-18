@@ -40,6 +40,48 @@ async function putOps(page: Page, ops: unknown[]): Promise<void> {
   }, ops);
 }
 
+const CORS_HEADERS = { 'access-control-allow-origin': '*' };
+
+const killEntry = (id: number, daysAgo: number, ship: number) => ({
+  killmail_id: 140_000_000 + id,
+  killmail_time: new Date(SCENE_AT - daysAgo * 86_400_000).toISOString(),
+  solar_system_id: 30002813,
+  zkb: { hash: `${'b'.repeat(39)}${id % 10}`, totalValue: 48_000_000 + id * 1_000_000 },
+  victim: { ship_type_id: ship, damage_taken: 5000, character_id: 95_000_000 + id },
+  attackers: [{ final_blow: true, damage_done: 5000, ship_type_id: 22456 }],
+});
+
+async function installStranger(page: Page): Promise<void> {
+  await page.route(/zkillboard\.com\/api\/(kills|losses)\/characterID\//, async (route) => {
+    const kills = route.request().url().includes('/kills/');
+    const rows = kills
+      ? Array.from({ length: 11 }, (_, i) => killEntry(i, 3 + i * 7, 621))
+      : [killEntry(50, 11, 22456), killEntry(51, 40, 22456)];
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: CORS_HEADERS,
+      body: JSON.stringify(rows),
+    });
+  });
+  await page.route(
+    /esi\.evetech\.net\/(latest\/)?characters\/\d+\/corporationhistory/,
+    async (route) => {
+      const at = (days: number) => new Date(SCENE_AT - days * 86_400_000).toISOString();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify([
+          { record_id: 3, corporation_id: 98_000_101, start_date: at(26) },
+          { record_id: 2, corporation_id: 98_000_102, start_date: at(94) },
+          { record_id: 1, corporation_id: 98_000_103, start_date: at(150) },
+        ]),
+      });
+    }
+  );
+}
+
 export const SCENE_AT = Date.parse('2026-12-20T17:00:00Z');
 
 export const scene: Scene = {
@@ -49,6 +91,7 @@ export const scene: Scene = {
   install: async (page: Page) => {
     await installFleetEsi(page, { 16227: 621, 11978: 11993, 22456: 583 });
     await installRecentLosses(page);
+    await installStranger(page);
   },
   afterOpen: async (page: Page) => {
     await putOps(page, v22Ops());
