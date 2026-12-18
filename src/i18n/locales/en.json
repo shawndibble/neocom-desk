@@ -25327,6 +25327,9 @@
       "corpNote": "Corporation ops use corp SRP.",
       "corpLink": "Open corp SRP",
       "noClaims": "No loss claims.",
+      "digest": "{{count}} claims, {{pending}} pending.",
+      "digestNone": "No loss claims.",
+      "digestOpen": "Review claims",
       "claims": "Loss claims",
       "terms": {
         "pays": "Pays",
