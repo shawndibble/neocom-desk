@@ -15,7 +15,7 @@ export function ReimbursementDigest({ op, onOpen }: { op: FleetOp; onOpen: () =>
   return (
     <Panel title={t('fleets.reimbursement.title')}>
       <div className="space-y-3 text-sm">
-        {op.reimbursement && <TermsList terms={op.reimbursement} />}
+        {op.reimbursement && <TermsList terms={op.reimbursement} inline />}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-text-dim">
             {claims.length === 0

@@ -75,7 +75,7 @@ describe('ReimbursementPanel', () => {
 
   it('shows the creator the flags and approves the suggested amount', async () => {
     await show(1, [claim({})]);
-    expect(screen.getByText('Not seen on the op')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Not seen on the op' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Approve the claim of Loser Two' }));
     expect(await screen.findByText('Approved')).toBeInTheDocument();
     const held = (await db.fleetOps.get('op-1'))!.claims![0]!;

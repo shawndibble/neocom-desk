@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, IskInput } from '@/components/ui';
+import { Button, IconButton, IskInput, SeverityIcon, Tooltip } from '@/components/ui';
+import * as Icon from '@/components/ui/icons';
 import { Pill, type PillTone } from '@/components/ui/Pill';
 import { claimFlags, type LossClaim, type LossClaimState } from '@/engine/fleets/reimbursement';
 import type { FleetOp } from '@/engine/fleets/types';
@@ -53,11 +54,20 @@ export function ClaimMarks({
           {t(creator ? 'fleets.reimbursement.addedByYou' : 'fleets.reimbursement.addedByOrganiser')}
         </Pill>
       )}
-      {flags.map((flag) => (
-        <Pill key={flag} tone="warning">
-          {t(`fleets.reimbursement.flag.${flag}`)}
-        </Pill>
-      ))}
+      {flags.length > 0 && (
+        <Tooltip
+          openOnTap
+          content={flags.map((flag) => t(`fleets.reimbursement.flag.${flag}`)).join(' · ')}
+        >
+          <button
+            type="button"
+            aria-label={flags.map((flag) => t(`fleets.reimbursement.flag.${flag}`)).join(', ')}
+            className="inline-flex items-center rounded-xs focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <SeverityIcon severity="warning" />
+          </button>
+        </Tooltip>
+      )}
     </span>
   );
 }
@@ -124,20 +134,27 @@ export function ClaimButtons({ claim, decision }: { claim: LossClaim; decision: 
   if (decision.deciding) {
     return (
       <>
-        <Button
+        <IconButton
           size="sm"
-          variant="success"
-          aria-label={named('approveNamed')}
+          tone="positive"
+          icon={<Icon.Select />}
+          label={named('approveNamed')}
+          tooltip={
+            claim.state === 'approved'
+              ? t('fleets.reimbursement.claim.saveAmount')
+              : t('fleets.reimbursement.claim.approve')
+          }
           aria-disabled={!decision.ready || undefined}
           onClick={decision.approve}
-        >
-          {claim.state === 'approved'
-            ? t('fleets.reimbursement.claim.saveAmount')
-            : t('fleets.reimbursement.claim.approve')}
-        </Button>
-        <Button size="sm" aria-label={named('rejectNamed')} onClick={() => setRejecting(true)}>
-          {t('fleets.reimbursement.claim.reject')}
-        </Button>
+        />
+        <IconButton
+          size="sm"
+          tone="danger"
+          icon={<Icon.Close />}
+          label={named('rejectNamed')}
+          tooltip={t('fleets.reimbursement.claim.reject')}
+          onClick={() => setRejecting(true)}
+        />
         {decision.editing && (
           <Button size="sm" variant="ghost" onClick={decision.cancel}>
             {t('common.cancel')}
@@ -156,26 +173,34 @@ export function ClaimButtons({ claim, decision }: { claim: LossClaim; decision: 
   }
   if (claim.state === 'paid') {
     return (
-      <Button size="sm" aria-label={named('undoPaidNamed')} onClick={() => decision.setPaid(false)}>
-        {t('fleets.reimbursement.claim.undoPaid')}
-      </Button>
+      <IconButton
+        size="sm"
+        icon={<Icon.Undo />}
+        label={named('undoPaidNamed')}
+        tooltip={t('fleets.reimbursement.claim.undoPaid')}
+        onClick={() => decision.setPaid(false)}
+      />
     );
   }
   return (
     <>
       {claim.state === 'approved' && (
-        <Button
+        <IconButton
           size="sm"
-          variant="success"
-          aria-label={named('markPaidNamed')}
+          tone="positive"
+          icon={<Icon.Wallet />}
+          label={named('markPaidNamed')}
+          tooltip={t('fleets.reimbursement.claim.markPaid')}
           onClick={() => decision.setPaid(true)}
-        >
-          {t('fleets.reimbursement.claim.markPaid')}
-        </Button>
+        />
       )}
-      <Button size="sm" aria-label={named('editNamed')} onClick={decision.edit}>
-        {t('fleets.reimbursement.claim.edit')}
-      </Button>
+      <IconButton
+        size="sm"
+        icon={<Icon.EditBoard />}
+        label={named('editNamed')}
+        tooltip={t('fleets.reimbursement.claim.edit')}
+        onClick={decision.edit}
+      />
     </>
   );
 }
