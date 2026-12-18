@@ -44,6 +44,10 @@ Pure rules: `functions/src/fleetReimbursement.ts`, re-exported and extended by `
 
 `esi-fleets.read_fleet.v1`, a default Permission. It only answers while the Character is fleet boss.
 
+## Server tracking
+
+The fleet boss can let the server read the fleet (ADR 0036): "Use server tracking" on the op page, Community, corp, alliance and link ops. The permission `esi-fleets.read_fleet.v1` is an optional scope of the Alerts Grant, so a Character with Alerts keeps them and gains it, and one without gets a grant holding only it (`alertsFleet` extra, not an Alerts row). `fleetTracking/{opId}` names the op and Character; the `trackFleetOps` job (every minute, `fleetTracking.ts`) reads `/characters/{id}/fleet` and `/fleets/{id}/members` and merges with `applyReading`, shared through `fleetModel.ts`. It stops after 12 hours, when the op ends, the grant goes, the boss changes, ESI says not boss, or the fleet is missing for three reads. A fleet-only grant is deleted then. Starting it turns this tab's own reading off for the op.
+
 ## Not built
 
 Fleet invites, setting contact standings, server push for fleet alerts, and payouts for corp, alliance or public-link ops.

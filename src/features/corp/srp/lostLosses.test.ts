@@ -40,6 +40,19 @@ describe('collectLosses', () => {
     });
   });
 
+  it('keeps losses from any corporation when none is named, for a fleet claim', async () => {
+    const out = await collectLosses({
+      refs: [
+        { killmail_id: 3, killmail_hash: HASH },
+        { killmail_id: 4, killmail_hash: HASH },
+      ],
+      readKillmail: async (id) => (id === 3 ? km(3, { corporation_id: 99 }) : km(4)),
+      characterId: ME,
+      groupOf: () => 10,
+    });
+    expect(out.map((l) => l.killmailId).sort()).toEqual([3, 4]);
+  });
+
   it('skips a killmail ESI cannot read or that lacks what a claim needs', async () => {
     const out = await run({
       1: null,

@@ -10,7 +10,12 @@ import {
   scopesForRetry,
   LoginError,
 } from './session';
-import { ALERTS_LOCATION_SCOPE, ALERTS_MAIL_SCOPE, ALERTS_SCOPE } from './alertsScope';
+import {
+  ALERTS_FLEET_SCOPE,
+  ALERTS_LOCATION_SCOPE,
+  ALERTS_MAIL_SCOPE,
+  ALERTS_SCOPE,
+} from './alertsScope';
 import { db } from '@/db';
 
 const cfg = { clientId: 'client-abc', redirectUri: 'https://app.example/neocom-desk/callback' };
@@ -78,6 +83,19 @@ describe('startAlertsLogin', () => {
       [ALERTS_LOCATION_SCOPE, ALERTS_MAIL_SCOPE, ALERTS_SCOPE].sort()
     );
     expect(await scopes({})).toEqual([ALERTS_SCOPE]);
+  });
+
+  it('asks only for the fleet scope when the Character holds no alerts, and adds it to the rest when it does', async () => {
+    const scopes = async (options: Parameters<typeof startAlertsLogin>[2]) =>
+      new URL(await startAlertsLogin(111, cfg, options)).searchParams
+        .get('scope')
+        ?.split(' ')
+        .sort();
+    expect(await scopes({ notifications: false, fleet: true })).toEqual([ALERTS_FLEET_SCOPE]);
+    expect(await scopes({ fleet: true })).toEqual([ALERTS_FLEET_SCOPE, ALERTS_SCOPE].sort());
+    expect(await scopes({ notifications: false, mail: true, fleet: true })).toEqual(
+      [ALERTS_FLEET_SCOPE, ALERTS_MAIL_SCOPE].sort()
+    );
   });
 
   it('records which Character the row was for, under that round trip', async () => {

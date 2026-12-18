@@ -298,6 +298,7 @@ here — they go one per file in `docs/context/decisions/`.
 - **Discord ping**: The text a **Fleet Op**'s creator copies from the op menu to post in Discord: name, type, start as Discord timestamps (each reader sees their own time and a countdown) plus EVE time, form-up, doctrine ships and the op's link. Mentions and markdown in names are defused.
 - **Attendance**: The time each pilot was seen in a **Fleet Op**'s fleet while tracking ran, with their ship and system. It covers every pilot in the fleet, whether or not they use the app, and is kept 1 year.
 - **Fleet boss**: The Character who holds fleet boss in game. Only the boss can read who is in the fleet, so tracking needs the boss.
+- **Server tracking**: The fleet boss letting our server read a **Fleet Op**'s fleet once a minute so the app can be closed. It needs the fleet-read permission, added to the Character's Alerts Grant, and stops by itself after 12 hours or when the op ends.
 - **Sign-up**: "I plan to come" to a **Fleet Op**, Coming or Maybe, with a ship.
 - **Waitlist**: Who wants into a live **Fleet Op** and is not in fleet, including Coming **Sign-ups** past the pilot limit, in the order they asked.
 - **Loss Claim**: A pilot's killmail on a **Fleet Op** that reimburses losses, filed by a pilot seen on the op for their own loss, or added by the op's creator for any pilot. Pending, approved, rejected or paid; only the op's creator decides it, and pays in game. Not an **SRP Claim**, which is a corporation's.

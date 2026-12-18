@@ -52,6 +52,15 @@ import {
 } from './alertGrant.js';
 import { parseAlertsKey } from './alertGrantCrypto.js';
 import { firestoreAlertGrantStore, firestorePollerStore } from './alertGrantStore.js';
+import { runFleetTracking } from './fleetTracking.js';
+import { esiFleetReader } from './fleetTrackingEsi.js';
+import {
+  firestoreFleetTracking,
+  getFleetTracking,
+  releaseFleetOnlyGrant,
+  startFleetTracking,
+  stopFleetTracking,
+} from './fleetTrackingStore.js';
 import { firestoreNearbyStore, forgetNearbyCharacter } from './nearbyStore.js';
 import { fetchCharacterLocation, fetchIncursions, fetchRaidableSkyhooks } from './esiNearby.js';
 import type { PushMessage } from './eveNotificationPush.js';
@@ -1472,8 +1481,9 @@ const fleetActions = createActionGroup('fleet');
 const fleetAction = (name: CallableAction<'fleet'>, handler: CallableHandler): void => {
   fleetActions.register(name, handler);
 };
-export const fleetCall = onCall<unknown>({ maxInstances: 10 }, (request) =>
-  fleetActions.route(request)
+export const fleetCall = onCall<unknown>(
+  { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
+  (request) => fleetActions.route(request)
 );
 
 const fleetClaimDeps = () => ({ ...fleetDeps(), killmails: srpKillmailSource() });
@@ -1522,6 +1532,49 @@ fleetAction('readLinkFleetOpCallable', (request) =>
     request.auth ? callerOf(request) : null,
     parseReadInput(request.data).opId
   )
+);
+
+const releaseFleetGrant = (characterId: number) =>
+  releaseFleetOnlyGrant(firestore(), firestoreAlertGrantStore(firestore()), characterId, (id) =>
+    deleteAlertGrantFor(alertGrantDeps(), id)
+  );
+
+fleetAction('startFleetTrackingCallable', (request) =>
+  startFleetTracking(
+    { db: firestore(), now: () => Date.now(), grants: firestoreAlertGrantStore(firestore()) },
+    callerOf(request),
+    parseReadInput(request.data)
+  )
+);
+
+fleetAction('stopFleetTrackingCallable', (request) =>
+  stopFleetTracking(firestore(), callerOf(request), parseReadInput(request.data), releaseFleetGrant)
+);
+
+fleetAction('getFleetTrackingCallable', (request) =>
+  getFleetTracking(firestore(), callerOf(request), parseReadInput(request.data))
+);
+
+export const trackFleetOps = onSchedule(
+  { schedule: 'every 1 minutes', secrets: [ALERTS_TOKEN_KEY], timeoutSeconds: 55, maxInstances: 1 },
+  async () => {
+    const summary = await runFleetTracking(
+      firestoreFleetTracking({
+        db: firestore(),
+        now: () => Date.now(),
+        grants: firestoreAlertGrantStore(firestore()),
+        refresh: (characterId) =>
+          firestorePollerStore(firestore(), {
+            key: () => parseAlertsKey(ALERTS_TOKEN_KEY.value()),
+            refresh: (clientId, refreshToken) => refreshAtSso(clientId, refreshToken),
+          }).refresh(characterId),
+        readFleet: esiFleetReader(),
+        release: releaseFleetGrant,
+        log: (message, data) => logWarn(message, data),
+      })
+    );
+    if (summary.read > 0 || summary.stopped > 0) logInfo('trackFleetOps finished', { ...summary });
+  }
 );
 
 fleetAction('purgeMyFleetOpsCallable', async (request) => {

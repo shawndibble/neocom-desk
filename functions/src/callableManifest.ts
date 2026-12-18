@@ -140,6 +140,9 @@ export const CALLABLE_ACTIONS = {
     'fileFleetClaimCallable',
     'addFleetClaimCallable',
     'decideFleetClaimCallable',
+    'startFleetTrackingCallable',
+    'stopFleetTrackingCallable',
+    'getFleetTrackingCallable',
   ],
 } as const;
 

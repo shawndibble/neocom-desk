@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed (2026-12-13). Nothing here is built. It needs the owner's approval first,
-because CLAUDE.md names the only refresh tokens that may leave the device.
+Accepted (2026-12-17), with two changes the owner asked for. The fleet permission is an
+optional scope on the existing Alerts Grant, not a fourth grant, and the cap is 12 hours.
 
 ## Context
 
@@ -16,38 +16,44 @@ Only the fleet boss can read membership (`GET /fleets/{fleet_id}/members/`), wit
 `esi-fleets.read_fleet.v1`. An access token lasts 20 minutes, so reading a whole fleet
 needs a refresh token on the server.
 
-## Decision (proposed)
+## Decision
 
-- **A third narrow grant, fleet read only.** Its scope list is exactly
-  `esi-fleets.read_fleet.v1`. A token that carries any other scope is refused. It is
-  joined to the named exceptions in CLAUDE.md: the Alerts Grant (ADR 0020), the Corp Tax
-  Book sync grant (ADR 0025) and the feeder's mining-only grant.
-- **Asked for per op, at the moment the boss turns server tracking on.** No standing
-  Grant button in Settings or Permissions.
-- **Stored like the Alerts Grant.** Encrypted at rest, server-only documents, rules deny
-  every client read and write, never logged. It is bound to one op id, one Character and
-  its owner hash.
-- **Deleted as soon as it is not needed**, and revoked at SSO: when the op ends or is
-  deleted, when the boss turns server tracking off, when the Character is
-  logged out, on Delete all data, when the owner hash changes, when ESI says the
-  Character is no longer fleet boss, and after a hard cap of 24 hours in any case.
-- **A scheduled job reads each tracked fleet once a minute** and writes attendance to
-  `fleetOps/{id}/attendance` with the same merge rules the tab uses. It honours ESI's
-  cache time, `X-Ratelimit-*` and `Retry-After`. It reuses an existing scheduled function
-  only if one already runs every minute; otherwise it is a new export, listed in
-  `deployedFunctions.test.ts`.
-- **A new boss has to start tracking again.** The server cannot read a fleet whose boss
-  is someone else.
+- **Fleet read is a third optional scope on the Alerts Grant**, beside nearby and mail
+  (`esi-fleets.read_fleet.v1`). One grant per Character. A Character with no grant gets
+  one that holds only the fleet scope. A Character with a grant keeps every scope it has
+  and gains this one, so the sign-in asks for the union. A grant may hold no notifications
+  scope; the alerts poller skips it.
+- **Asked for per op, at the moment the boss turns server tracking on**, and only when the
+  grant lacks the scope. No standing button in Settings.
+- **The grant is stored as it is today** (encrypted, server-only, rules deny every client
+  access, never logged). A tracking record `fleetTracking/{opId}` names the op, the boss
+  Character and the owner hash. It holds no token.
+- **Tracking stops** when the op ends or is deleted, when the boss turns it off, when the
+  grant is deleted or revoked (Character logged out, Delete all data), when the op's boss
+  changes, when ESI says the Character is not the fleet boss or the fleet is gone for three
+  reads, and after a hard cap of **12 hours**. The cap and the automatic stop are shown in
+  the UI.
+- **A grant that holds only the fleet scope is deleted and revoked** when the Character's
+  last tracked op stops. A grant that holds other scopes stays; the fleet scope stays on it
+  until the Character turns Alerts off, because a scope cannot be removed without a new
+  sign-in. The privacy text says so.
+- **A scheduled job (`trackFleetOps`) reads each tracked fleet once a minute** and writes
+  attendance to `fleetOps/{id}/attendance` with the merge the tab uses
+  (`applyReading`, shared through `functions/src/fleetModel.ts`). No existing function runs
+  every minute, so it is a new export, listed in `deployedFunctions.test.ts`. An idle run
+  reads one collection and exits.
+- **A new boss has to start tracking again.**
 - **Retention does not change.** Attendance leaves the server 30 days after the op ends.
 
 ## Consequences
 
-- One more kind of refresh token on the server, with a short life and one scope.
-- A once-a-minute job has a cost that grows with the number of ops tracked at once.
-- The app's privacy text and "What we store" must say this before it ships.
+- No new kind of token. The Alerts Grant gains a scope and may now exist without
+  notifications.
+- The once-a-minute job costs in proportion to the ops tracked at once.
+- The privacy text and "What we store" say this.
 
 ## Alternatives
 
-- **Tab only** (today). No token leaves the device; attendance has gaps.
-- **Reuse the Alerts Grant.** Rejected: it would widen a standing, notifications-only
-  grant to every user who wants alerts.
+- **Tab only** (today). Attendance has gaps.
+- **A separate fleet-only grant.** Rejected by the owner: a Character would hold two
+  grants, and a second sign-in would be asked for even when the first could be extended.

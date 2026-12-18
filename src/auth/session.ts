@@ -15,7 +15,12 @@ import {
   purgeCorpScopedCache,
 } from '@/esi/cachePurge';
 import { revokedScopes } from '@/esi/scopes';
-import { ALERTS_LOCATION_SCOPE, ALERTS_MAIL_SCOPE, ALERTS_SCOPE } from './alertsScope';
+import {
+  ALERTS_FLEET_SCOPE,
+  ALERTS_LOCATION_SCOPE,
+  ALERTS_MAIL_SCOPE,
+  ALERTS_SCOPE,
+} from './alertsScope';
 import { CORP_SYNC_SCOPES, FEEDER_SYNC_SCOPES } from './corpSyncScopes';
 import { VETTING_SCOPES } from './vettingScopes';
 
@@ -87,12 +92,18 @@ export function startLogin(scopes: string[], config?: SsoConfig): Promise<string
 export function startAlertsLogin(
   characterId: number,
   config?: SsoConfig,
-  { nearby = false, mail = false }: { nearby?: boolean; mail?: boolean } = {}
+  {
+    nearby = false,
+    mail = false,
+    fleet = false,
+    notifications = true,
+  }: { nearby?: boolean; mail?: boolean; fleet?: boolean; notifications?: boolean } = {}
 ): Promise<string> {
   const scopes = [
-    ALERTS_SCOPE,
+    ...(notifications ? [ALERTS_SCOPE] : []),
     ...(nearby ? [ALERTS_LOCATION_SCOPE] : []),
     ...(mail ? [ALERTS_MAIL_SCOPE] : []),
+    ...(fleet ? [ALERTS_FLEET_SCOPE] : []),
   ];
   return beginLogin(scopes, config, { kind: 'alerts', characterId });
 }

@@ -3,10 +3,12 @@ import { db } from '@/db';
 
 const remote = vi.hoisted(() => ({
   save: vi.fn<
-    (tokens: {
-      accessToken: string;
-      refreshToken: string;
-    }) => Promise<{ nearby?: boolean; mail?: boolean } | void>
+    (tokens: { accessToken: string; refreshToken: string }) => Promise<{
+      nearby?: boolean;
+      mail?: boolean;
+      fleet?: boolean;
+      notifications?: boolean;
+    } | void>
   >(),
   del: vi.fn<(characterId: number) => Promise<void>>(),
 }));
@@ -31,6 +33,7 @@ import {
   takeNextQueuedAlerts,
   clearAlertsQueue,
   deleteAlertGrantsBestEffort,
+  readAlertsFleet,
   readAlertsMail,
   readAlertsNearby,
   recordAlertsGrantScopes,
@@ -58,6 +61,34 @@ describe('alertsRowState', () => {
     expect(alertsRowState(undefined)).toBe('off');
     expect(alertsRowState({ status: 'active', enabledAt: 1 })).toBe('on');
     expect(alertsRowState({ status: 'needs-reauth', enabledAt: 1 })).toBe('needs-reauth');
+  });
+});
+
+describe('completeAlertsGrant: fleet reading', () => {
+  it('a fleet-only grant records fleet coverage and does not turn Alerts on', async () => {
+    auth.complete.mockResolvedValue(result(111));
+    remote.save.mockResolvedValue({ fleet: true, notifications: false });
+    await completeAlertsGrant({ code: 'c', state: 's' });
+    expect((await readAlertsFleet()).characterIds).toEqual([111]);
+    expect((await readAlertsGrants())[111]).toBeUndefined();
+  });
+
+  it('adding fleet to a Character that has Alerts keeps the Alerts row on', async () => {
+    auth.complete.mockResolvedValue(result(111));
+    remote.save.mockResolvedValue({ notifications: true });
+    await completeAlertsGrant({ code: 'c', state: 's' });
+    remote.save.mockResolvedValue({ fleet: true, notifications: true });
+    await completeAlertsGrant({ code: 'c', state: 's' });
+    expect((await readAlertsGrants())[111]).toMatchObject({ status: 'active' });
+    expect((await readAlertsFleet()).characterIds).toEqual([111]);
+  });
+
+  it('turning Alerts off forgets fleet coverage too, since the grant is deleted', async () => {
+    auth.complete.mockResolvedValue(result(111));
+    remote.save.mockResolvedValue({ fleet: true, notifications: true });
+    await completeAlertsGrant({ code: 'c', state: 's' });
+    await turnOffAlerts(111);
+    expect((await readAlertsFleet()).characterIds).toEqual([]);
   });
 });
 

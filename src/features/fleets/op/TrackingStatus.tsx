@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GrantBanner } from '@/app/GrantNote';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import { Button } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
 import { Pill } from '@/components/ui/Pill';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import { trackingView } from '@/engine/fleets/opView';
@@ -15,6 +16,10 @@ import { changeOp, startTracking } from '../fleetStore';
 import { readLiveFleets } from '../readLiveFleets';
 import { TrackFleetDialog } from '../TrackFleetDialog';
 import { TRACKING_TONE } from '../trackingTone';
+import { formatDuration } from '@/lib/duration';
+import { SERVER_TRACKING_MAX_HOURS } from '../serverTracking';
+import { ServerTrackingSwitch } from './ServerTracking';
+import { useServerTracking } from './useServerTracking';
 import { useFleetClock } from './useFleetClock';
 
 const FLEET_ENDPOINTS = ['getCharacterFleet', 'getFleetMembers'] as const;
@@ -32,6 +37,7 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
   useHydratedStore(useNeedsLogin);
   const loginRefused = useNeedsLogin((store) => store.value.includes(op.bossId));
   const lacksScope = useCharacterLacksEndpoints(op.bossId, FLEET_ENDPOINTS);
+  const server = useServerTracking(op, viewer.boss);
   const needsGrant = lacksScope || loginRefused || op.trackStatus === 'no-access';
   const state = opState(op);
   const notice = t(`fleets.op.notice.${state === 'done' ? 'recorded' : 'tracked'}`);
@@ -39,6 +45,7 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
     return <p className="text-xs text-text-dim">{notice}</p>;
   }
 
+  const onServer = server.until !== null && state === 'live';
   const view = state === 'planned' ? 'off' : trackingView(op, now, viewer.boss);
   const lastRead = op.attendance.lastReadAt;
   const detailKey =
@@ -51,21 +58,35 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
         : view === 'off'
           ? 'offLive'
           : view;
-  const detail = t(`fleets.op.tracking.detail.${detailKey}`, {
-    boss: op.bossName,
-    time: lastRead === null ? '' : clock.when(lastRead),
-  });
+  const detail = onServer
+    ? t('fleets.op.tracking.server.detail', {
+        left: formatDuration(Math.max(0, (server.until! - now) / 1000)),
+        hours: SERVER_TRACKING_MAX_HOURS,
+      })
+    : t(`fleets.op.tracking.detail.${detailKey}`, {
+        boss: op.bossName,
+        time: lastRead === null ? '' : clock.when(lastRead),
+      });
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
         <p className="flex flex-wrap items-center gap-2" role="status">
-          <Pill tone={TRACKING_TONE[view]}>{t(`fleets.op.tracking.label.${view}`)}</Pill>
+          <Pill tone={onServer ? 'success' : TRACKING_TONE[view]}>
+            {onServer
+              ? t('fleets.op.tracking.server.label')
+              : t(`fleets.op.tracking.label.${view}`)}
+          </Pill>
           <span>
             {detail} {notice}
           </span>
         </p>
-        {view !== 'running' && viewer.boss && (
+        {onServer && viewer.boss && (
+          <Button size="sm" disabled={server.busy} onClick={() => void server.stop()}>
+            {t('fleets.op.tracking.stop')}
+          </Button>
+        )}
+        {!onServer && view !== 'running' && viewer.boss && (
           <Button
             size="sm"
             variant="primary"
@@ -74,12 +95,18 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
             {t(state === 'planned' ? 'fleets.op.tracking.start' : 'fleets.op.tracking.resume')}
           </Button>
         )}
-        {state === 'live' && viewer.boss && op.trackStatus !== 'off' && (
+        {!onServer && state === 'live' && viewer.boss && op.trackStatus !== 'off' && (
           <Button size="sm" onClick={() => void changeOp(op.id, () => ({ trackStatus: 'off' }))}>
             {t('fleets.op.tracking.stop')}
           </Button>
         )}
+        {!onServer && state === 'live' && viewer.boss && server.available && (
+          <ServerTrackingSwitch busy={server.busy} onStart={() => void server.start()} />
+        )}
       </div>
+      {server.failed && viewer.boss && (
+        <InlineError>{t('fleets.op.tracking.server.failed')}</InlineError>
+      )}
       {viewer.boss && needsGrant && (
         <GrantBanner variant="ghost" characterId={op.bossId} endpoints={FLEET_ENDPOINTS} />
       )}
