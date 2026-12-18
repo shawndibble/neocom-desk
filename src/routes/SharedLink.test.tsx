@@ -222,4 +222,34 @@ describe('SharedLink', () => {
       expect(await screen.findByText(/couldn.t open|isn.t valid|try again/i)).toBeInTheDocument();
     });
   });
+
+  describe('a fleet op short link', () => {
+    const opId = 'ffcd4389-1e94-41f3-b706-b7422e8be487';
+
+    it('opens the fleet op share page', async () => {
+      vi.mocked(loadShare).mockResolvedValue({
+        ok: true,
+        share: {
+          type: 'fleet-op',
+          payload: { v: 1, search: `fleetOp=${opId}` },
+          expiresAt: Date.now() + 1000,
+        },
+      });
+      renderAt('/s/k7m3pq');
+      expect(await screen.findByTestId('landed')).toHaveTextContent(`/share/fleet/${opId}`);
+    });
+
+    it('says the link is not valid when the stored op id is not an op id', async () => {
+      vi.mocked(loadShare).mockResolvedValue({
+        ok: true,
+        share: {
+          type: 'fleet-op',
+          payload: { v: 1, search: 'fleetOp=../../admin' },
+          expiresAt: Date.now() + 1000,
+        },
+      });
+      renderAt('/s/k7m3pq');
+      expect(await screen.findByText(/couldn.t open|isn.t valid|try again/i)).toBeInTheDocument();
+    });
+  });
 });

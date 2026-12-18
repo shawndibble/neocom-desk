@@ -6,6 +6,8 @@ import {
   checkNewLink,
   type CallerState,
   START_LINK_TTL_MS,
+  FLEET_LINK_TTL_MS,
+  shareTypeOf,
   callerKey,
   callerAddress,
   clientIp,
@@ -48,6 +50,30 @@ describe('canonicalSearch', () => {
       ok: true,
       search: 'notes=Boost%3A+90km+%7C+x%0Aline2',
     });
+  });
+});
+
+const OP = 'ffcd4389-1e94-41f3-b706-b7422e8be487';
+
+describe('canonicalSearch for a fleet op', () => {
+  it('takes a fleet op id alone and lowercases it', () => {
+    expect(canonicalSearch({ fleetOp: OP.toUpperCase() })).toEqual({
+      ok: true,
+      search: `fleetOp=${OP}`,
+    });
+  });
+
+  it('refuses anything that is not an op id, or an op id mixed with survey fields', () => {
+    expect(canonicalSearch({ fleetOp: 'nope' })).toMatchObject({ ok: false });
+    expect(canonicalSearch({ fleetOp: 5 })).toMatchObject({ ok: false });
+    expect(canonicalSearch({ fleetOp: OP, place: 'Efa' })).toMatchObject({ ok: false });
+  });
+});
+
+describe('shareTypeOf', () => {
+  it('tells a fleet op link from a survey start link', () => {
+    expect(shareTypeOf(`fleetOp=${OP}`)).toBe('fleet-op');
+    expect(shareTypeOf('place=Efa')).toBe('survey-start');
   });
 });
 
@@ -130,6 +156,15 @@ describe('callerKey', () => {
 describe('makeShortStartLink', () => {
   const NOW = 1_800_000_000_000;
   const A = 'caller-a';
+
+  it('keeps a fleet op link for a year, so a link in an old Discord post still opens', async () => {
+    const { rows, store } = memoryStore();
+    const res = await makeShortStartLink({ fleetOp: OP }, store, A, NOW, 'https://x.test');
+    expect(res.status).toBe(200);
+    expect(res.body.expiresAt).toBe(new Date(NOW + FLEET_LINK_TTL_MS).toISOString());
+    expect(FLEET_LINK_TTL_MS).toBe(365 * 24 * 60 * 60 * 1000);
+    expect(rows.get(res.body.id as string)?.search).toBe(`fleetOp=${OP}`);
+  });
 
   it('answers with the short path, url and 60-day expiry', async () => {
     const { rows, store } = memoryStore();

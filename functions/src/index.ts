@@ -12,7 +12,7 @@ import {
   SHORT_LINK_LIMITS,
   checkNewLink,
   type CallerState,
-  SURVEY_START_SHARE_TYPE,
+  shareTypeOf,
   callerKey,
   PROXY_CLIENT_HEADER,
   PROXY_SECRET_HEADER,
@@ -1845,7 +1845,7 @@ const shortLinkStore: ShortLinkStore = {
         });
       }
       tx.set(ref, {
-        type: SURVEY_START_SHARE_TYPE,
+        type: shareTypeOf(search),
         payload: { v: 1, search },
         createdAt: Timestamp.fromMillis(now),
         expiresAt: Timestamp.fromMillis(expiresAt),

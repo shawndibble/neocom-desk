@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ARDEN } from '../../world/cast';
+import { putRows } from '../../world/seed';
 import { openScene, type Scene, type SceneOptions } from '../../world/scene';
 import { CHARACTER_NAME } from '../../../../../e2e/support/fixtureData';
 import {
@@ -155,6 +156,24 @@ async function installStranger(page: Page): Promise<void> {
 export const POST_OP = 'f1ee7000-0000-4000-8000-000000000122';
 export const SCENE_AT = Date.parse('2026-12-20T17:00:00Z');
 
+const SAVED_FITS = [
+  {
+    id: 'v22-fit-caracal',
+    name: 'Caracal Missiles',
+    code: '[Caracal, Caracal Missiles]\nDamage Control II\nBallistic Control System II\nBallistic Control System II\n1MN Afterburner II\nMedium Shield Extender II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II',
+  },
+  {
+    id: 'v22-fit-osprey',
+    name: 'Osprey Logi',
+    code: '[Osprey, Osprey Logi]\nDamage Control II\nMedium Shield Extender II\nMedium Remote Shield Booster II\nMedium Remote Shield Booster II\n1MN Afterburner II',
+  },
+  {
+    id: 'v22-fit-condor',
+    name: 'Condor Tackle',
+    code: '[Condor, Condor Tackle]\n1MN Afterburner II\nWarp Scrambler II\nStasis Webifier II\nLight Missile Launcher II',
+  },
+].map((fit) => ({ ...fit, characterId: ARDEN.id, updatedAt: SCENE_AT - 86_400_000 }));
+
 export const scene: Scene = {
   at: SCENE_AT,
   active: ARDEN,
@@ -166,6 +185,7 @@ export const scene: Scene = {
   },
   afterOpen: async (page: Page) => {
     await putOps(page, v22Ops());
+    await putRows(page, 'fittings', SAVED_FITS);
   },
 };
 

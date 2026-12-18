@@ -78,6 +78,10 @@ const renameViewer = async (page: Page, name: string) => {
     const fix = () => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.nodeValue?.includes('Test Corp'))
+          n.nodeValue = n.nodeValue.split('Test Corp').join('Halcyon Forge Industries');
+        if (n.nodeValue?.includes('Test Alliance'))
+          n.nodeValue = n.nodeValue.split('Test Alliance').join('Halcyon Alliance');
         if (n.nodeValue?.trim() === '1DQ1-A') n.nodeValue = 'Tama';
         if (n.nodeValue?.trim() === 'Aria Vance') n.nodeValue = 'Arden Kessil';
         if (n.nodeValue?.trim() !== 'Arden Kessil') continue;
@@ -113,22 +117,70 @@ test('V22 takes', async ({ page }) => {
       await t.type('Sunday Tama roam', 'type-name');
     });
     await beat('02-02', () => a.glide('roles', page.getByText('Roles: DPS')));
-    await beat('02-03', () => a.glide('time', page.getByText('Use EVE time')));
+    await beat('02-03', async () => {
+      await a.click(
+        'evetime',
+        page.getByRole('button', { name: /Use EVE time/ }).or(page.getByText('Use EVE time')),
+        900
+      );
+      await t.hold(900, 'eve-time-on');
+      await a.click('time', page.locator('input[type="datetime-local"]'), 700);
+      await page.locator('input[type="datetime-local"]').fill('2026-12-20T17:00');
+      await t.hold(1500, 'time-set');
+    });
     await beat('02-04', () => a.click('formup', page.getByLabel('Form up'), 700));
-    await beat('02-05', () =>
-      a.glide(
-        'fits',
-        page
-          .getByRole('dialog')
-          .getByText(/fitting/i)
-          .first()
-      )
-    );
+    await beat('02-05', async () => {
+      const dialog = page.getByRole('dialog');
+      for (const name of ['Caracal Missiles', 'Osprey Logi', 'Condor Tackle']) {
+        await a.click('addfit', dialog.getByRole('button', { name: 'Add my fitting' }), 700);
+        await a.click('fitpick', dialog.getByRole('combobox', { name: /Fitting/i }), 500);
+        await a.click('fit-' + name, page.getByRole('option', { name }), 500);
+      }
+      for (const [ship, count] of [
+        ['Caracal', '8'],
+        ['Osprey', '2'],
+        ['Condor', '2'],
+      ]) {
+        const box = dialog.getByLabel(new RegExp(`${ship} wanted`));
+        await box.fill(count);
+      }
+      await t.hold(900, 'fits-added');
+    });
     await beat('02-06', () =>
       a.click('link', page.getByRole('radio', { name: /Anyone with the link/ }))
     );
-    await beat('02-07', () => a.glide('limit', page.getByLabel('Pilot limit')));
-    await beat('02-08', () => a.glide('reimb', page.getByLabel(/Reimbursement/i).first()));
+    await beat('02-07', async () => {
+      await a.click('limit', page.getByLabel('Pilot limit'), 800);
+      await page.keyboard.press('Control+A');
+      await t.type('15', 'type-limit');
+    });
+    await beat('02-08', async () => {
+      await a.click('newrule', page.getByRole('button', { name: 'New rule set' }), 800);
+      await t.hold(900, 'rule-dialog');
+    });
+    await beat('02-09', async () => {
+      const rule = page.getByRole('dialog').last();
+      await a.click('rule-name', rule.getByLabel('Name'), 600);
+      await t.type('New pilots', 'rule-name-type');
+      await a.click('pct', rule.getByLabel(/Killmail percent/), 600);
+      await page.keyboard.press('Control+A');
+      await t.type('100', 'pct-type');
+      await a.click('max', rule.getByLabel(/Most per claim/), 600);
+      await t.type('30000000', 'max-type');
+    });
+    await beat('02-10', async () => {
+      await a.glide(
+        'window',
+        page
+          .getByRole('dialog')
+          .last()
+          .getByLabel(/Claim window/),
+        700
+      );
+      await t.hold(900, 'window');
+      await a.click('save-rule', page.getByRole('button', { name: 'Save rule set' }), 800);
+      await t.hold(900, 'rule-saved');
+    });
     await beat('02-11', async () => {
       await a.click('create', page.getByRole('button', { name: /Create op/i }), 800);
       await page.waitForTimeout(2500);
@@ -185,7 +237,7 @@ test('V22 takes', async ({ page }) => {
   await page.waitForTimeout(1500);
   await chapter(page, 'ch04-checks', '04-03', '04-05', async (t, beat) => {
     const a = attempt(t);
-    const row = page.getByRole('row').nth(5);
+    const row = page.getByRole('row', { name: /Edda Voss/ }).first();
     await beat('04-03', async () => {
       await a.glide('row', row, 800);
       await row.click({ button: 'right' });

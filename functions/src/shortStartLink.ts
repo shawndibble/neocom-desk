@@ -2,7 +2,9 @@ import { DAY_MS, HOUR_MS } from './timeConstants.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const SURVEY_START_SHARE_TYPE = 'survey-start';
+export const FLEET_OP_SHARE_TYPE = 'fleet-op';
 export const START_LINK_TTL_MS = 60 * DAY_MS;
+export const FLEET_LINK_TTL_MS = 365 * DAY_MS;
 export const NEW_LINK_GAP_MS = 30_000;
 export const SHORT_LINK_LIMITS = 'shortLinkLimits';
 export const NEW_LINKS_PER_WINDOW = 30;
@@ -69,11 +71,23 @@ function rateOf(value: unknown): string | null | { error: string } {
   return String(n);
 }
 
+const FLEET_OP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export function shareTypeOf(search: string): string {
+  return search.startsWith('fleetOp=') ? FLEET_OP_SHARE_TYPE : SURVEY_START_SHARE_TYPE;
+}
+
 export function canonicalSearch(input: unknown): CanonicalResult {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return { ok: false, error: 'send place, placeId, payee, payeeId, rate and/or notes' };
   }
   const body = input as Record<string, unknown>;
+  if (body.fleetOp !== undefined) {
+    const id = typeof body.fleetOp === 'string' ? body.fleetOp.trim().toLowerCase() : '';
+    if (!FLEET_OP_ID.test(id)) return { ok: false, error: 'fleetOp must be a fleet op id' };
+    if (Object.keys(body).length > 1) return { ok: false, error: 'send fleetOp on its own' };
+    return { ok: true, search: `fleetOp=${id}` };
+  }
   const parts: [string, string | null | { error: string }][] = [
     ['place', text(body.place, MAX_PLACE, 'place')],
     ['placeId', wholeId(body.placeId, 'placeId')],
@@ -175,7 +189,9 @@ export async function makeShortStartLink(
 ): Promise<ShortLinkResponse> {
   const canonical = canonicalSearch(input);
   if (!canonical.ok) return { status: 400, body: { error: canonical.error } };
-  const expiresAt = now + START_LINK_TTL_MS;
+  const expiresAt =
+    now +
+    (shareTypeOf(canonical.search) === FLEET_OP_SHARE_TYPE ? FLEET_LINK_TTL_MS : START_LINK_TTL_MS);
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const id = shortIdFor(canonical.search, attempt);
     const claimed = await store.claim(id, canonical.search, caller, now, expiresAt);
