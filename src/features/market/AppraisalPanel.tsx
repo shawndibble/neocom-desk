@@ -71,6 +71,7 @@ interface AppraisalPanelProps {
   onHubPicked: () => void;
   standing: ResolvedStandings;
   characterId: number | null;
+  ownedControlsRequested?: boolean;
   defaultCompareExpanded?: boolean;
 }
 
@@ -85,6 +86,7 @@ export function AppraisalPanel({
   onHubPicked,
   standing,
   characterId,
+  ownedControlsRequested = false,
   defaultCompareExpanded = false,
 }: AppraisalPanelProps) {
   const { t } = useTranslation();
@@ -380,6 +382,7 @@ export function AppraisalPanel({
           percentText={percentText}
           onPercentChange={handlePercentChange}
           minusOwned={minusOwned}
+          ownedControlsRequested={ownedControlsRequested}
           ownedFailed={minusOwned && ownedFailed}
           lacksAssets={lacksAssets}
           ownedPref={ownedPref}

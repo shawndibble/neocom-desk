@@ -6,7 +6,6 @@ import { FITTINGS_PATH } from '@/features/fittings/fittingRoutes';
 import { tabPath } from '@/lib/pageTabs';
 import type {
   FittingLoadState,
-  IndustryBlueprintListState,
   MarketAppraiseState,
   PilotListState,
   SkillPlanImportState,
@@ -42,10 +41,6 @@ export const DESTINATIONS: Record<
   skillPlan: (text) => [
     SKILL_PLANS_PATH,
     { state: { skillPlanImportText: text } satisfies SkillPlanImportState },
-  ],
-  blueprintList: (text) => [
-    '/industry',
-    { state: { blueprintListText: text } satisfies IndustryBlueprintListState },
   ],
   pilotList: pilotLookup,
   dscan: pilotLookup,

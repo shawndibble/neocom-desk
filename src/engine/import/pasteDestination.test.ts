@@ -218,7 +218,7 @@ describe('detectPasteDestination', () => {
       'survey',
       'fitting',
       'dscan',
-      'blueprintList',
+      'appraisal',
       'skillPlan',
       'appraisal',
       'pilotList',
@@ -233,7 +233,7 @@ describe('detectPasteDestination', () => {
     }
   });
 
-  it('sends a mostly-blueprint list to a Build Group, never the Appraisal', () => {
+  it('sends a mostly-blueprint list to the Appraisal', () => {
     const blueprintNames = new Set(['rifter blueprint', 'rifter ii invention blueprint']);
     const sources = { ...SOURCES, blueprintNames };
     const catalogue = new Map([
@@ -243,7 +243,7 @@ describe('detectPasteDestination', () => {
     const list = ['Rifter Blueprint\t1', 'Rifter II Invention Blueprint\t1', 'Tritanium\t5'].join(
       '\n'
     );
-    expect(pasteDestination(list, { ...sources, catalogue })).toBe('blueprintList');
+    expect(pasteDestination(list, { ...sources, catalogue })).toBe('appraisal');
   });
 
   it('keeps a mixed list that is mostly other items in the Appraisal', () => {
