@@ -32,6 +32,13 @@ const TM = JSON.parse(
   readFileSync(new URL('./v22-timing.json', import.meta.url), 'utf8')
 ) as Record<string, [number, number]>;
 const TAIL = 0.45;
+const LOOT = [
+  'Mjolnir Heavy Missile\t24000',
+  'Heavy Missile Launcher II\t9',
+  'Damage Control II\t6',
+  'Ballistic Control System II\t5',
+  'Medium Shield Extender II\t4',
+].join('\n');
 
 const clock = (page: Page, first: string, last: string) => {
   const base = TM[first][0];
@@ -264,17 +271,63 @@ test('V22 takes', async ({ page }) => {
     await beat('06-03', () =>
       a.click('overview', page.getByRole('tab', { name: /Overview/ }), 900)
     );
-    await beat('06-04', () =>
-      a.glide('approve', page.getByRole('button', { name: 'Approve' }).first())
-    );
+    await beat('06-04', async () => {
+      await a.click(
+        'approve',
+        page.getByRole('button', { name: /Approve the claim of Juno Castellan/ }),
+        900
+      );
+      await t.hold(1200, 'approved');
+    });
     await beat('06-05', () => a.glide('flag', page.getByText('Flew a different hull')));
-    await beat('06-06', () =>
-      a.glide('amount', page.getByRole('button', { name: 'Approve' }).nth(1))
-    );
-    await beat('06-07', () => a.click('summary2', page.getByRole('tab', { name: /Summary/ }), 900));
-    await beat('06-08', () =>
-      a.glide('split', page.getByRole('button', { name: /Split payout/ }).first())
-    );
+    await beat('06-06', async () => {
+      const copy = page.getByRole('button', { name: /copy/i }).first();
+      await a.click('copy', copy, 800).catch(() => undefined);
+      await a.click(
+        'paid',
+        page.getByRole('button', { name: /Mark the claim of Juno Castellan paid/ }),
+        900
+      );
+      await t.hold(1000, 'paid');
+    });
+    await beat('06-07', async () => {
+      await a.click('summary2', page.getByRole('tab', { name: /Summary/ }), 900);
+      await a.click('split', page.getByRole('button', { name: /Split payout/ }).first(), 900);
+      await t.hold(700, 'split-open');
+      const dialog = page.getByRole('dialog');
+      await a.click(
+        'items',
+        dialog.getByRole('radio', { name: /Item list/ }).or(dialog.getByText('Item list')),
+        700
+      );
+      await a.click('pile', dialog.locator('#split-items'), 600);
+      await t.paste(LOOT, 'paste-loot');
+      await t.hold(1500, 'priced');
+    });
+    await beat('06-08', async () => {
+      await a.click(
+        'change',
+        page.getByRole('dialog').getByRole('button', { name: /Change split or pilots/ }),
+        800
+      );
+      await a.click(
+        'minutes',
+        page
+          .getByRole('dialog')
+          .getByRole('radio', { name: /By minutes/ })
+          .or(page.getByRole('dialog').getByText('By minutes')),
+        800
+      );
+      await t.hold(1500, 'minutes-held');
+    });
+    await beat('06-09', async () => {
+      await a.click(
+        'create',
+        page.getByRole('dialog').getByRole('button', { name: /Create payout/ }),
+        900
+      );
+      await t.hold(1500, 'created');
+    });
   });
 
   await go(page, './fleets/stats');

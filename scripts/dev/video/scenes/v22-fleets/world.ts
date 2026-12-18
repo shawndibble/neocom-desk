@@ -160,17 +160,17 @@ const SAVED_FITS = [
   {
     id: 'v22-fit-caracal',
     name: 'Caracal Missiles',
-    code: '[Caracal, Caracal Missiles]\nDamage Control II\nBallistic Control System II\nBallistic Control System II\n1MN Afterburner II\nMedium Shield Extender II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II',
+    code: '[Caracal, Caracal Missiles]\nDamage Control II\nBallistic Control System II\nBallistic Control System II\n\n1MN Afterburner II\nMedium Shield Extender II\n\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II\nHeavy Missile Launcher II',
   },
   {
     id: 'v22-fit-osprey',
     name: 'Osprey Logi',
-    code: '[Osprey, Osprey Logi]\nDamage Control II\nMedium Shield Extender II\nMedium Remote Shield Booster II\nMedium Remote Shield Booster II\n1MN Afterburner II',
+    code: '[Osprey, Osprey Logi]\nDamage Control II\n\n1MN Afterburner II\nMedium Shield Extender II\n\nMedium Remote Shield Booster II\nMedium Remote Shield Booster II',
   },
   {
     id: 'v22-fit-condor',
     name: 'Condor Tackle',
-    code: '[Condor, Condor Tackle]\n1MN Afterburner II\nWarp Scrambler II\nStasis Webifier II\nLight Missile Launcher II',
+    code: '[Condor, Condor Tackle]\nDamage Control II\n\n1MN Afterburner II\nWarp Scrambler II\nStasis Webifier II\n\nLight Missile Launcher II',
   },
 ].map((fit) => ({ ...fit, characterId: ARDEN.id, updatedAt: SCENE_AT - 86_400_000 }));
 
