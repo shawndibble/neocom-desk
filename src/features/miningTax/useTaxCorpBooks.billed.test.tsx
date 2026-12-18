@@ -75,12 +75,7 @@ describe('useTaxCorpBooks billed elsewhere', () => {
     hoisted.shownBooks = [];
     hoisted.booksKnown = true;
     hoisted.view = {
-      overlay: {
-        absorbed: new Map([['x', ['a1']]]),
-        trimmed: new Map(),
-        alsoBilled: new Map(),
-        conflicted: new Map(),
-      },
+      overlay: { billedElsewhere: new Map([['a1', 1]]) },
     } as unknown as CorpBookView;
   });
 

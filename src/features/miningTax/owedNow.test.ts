@@ -13,7 +13,7 @@ vi.mock('./corpBook/corpBookSources', () => ({
 }));
 vi.mock('./madePayments', () => ({ loadMadePaymentsWithStatus: mocks.made }));
 
-const { billedElsewhereOf, bookCreditsOf, bookOwnersOf, bookDaysOf, bookOwesOf, loadOwedBalances } =
+const { bookCreditsOf, bookOwnersOf, bookDaysOf, bookOwesOf, loadOwedBalances } =
   await import('./owedNow');
 
 const CHAR = 90000001;
@@ -89,71 +89,6 @@ describe('loadOwedBalances', () => {
     expect(balances[0]).toMatchObject({ payee: { id: 'p1' }, owed: 80 });
     expect(balances[0].members.map((m) => m.assignment.id)).toEqual(['a2', 'a3']);
     expect(mocks.made).not.toHaveBeenCalled();
-  });
-});
-
-describe('billedElsewhereOf', () => {
-  const none = new Map();
-  const noneAbsorbed = new Map<string, Set<string>>();
-
-  it('is nothing without a Corp Tax Book overlay', () => {
-    expect(billedElsewhereOf(undefined).size).toBe(0);
-  });
-
-  it("reads an Assignment another Payee's book bills too as that share", () => {
-    const out = billedElsewhereOf({
-      alsoBilled: new Map([['e1', new Map([['a1', 0.25]])]]),
-      trimmed: none,
-      absorbed: noneAbsorbed,
-    });
-    expect([...out]).toEqual([['a1', 0.25]]);
-  });
-
-  it('reads an Assignment a book took part of as the part it no longer keeps', () => {
-    const out = billedElsewhereOf({
-      alsoBilled: none,
-      trimmed: new Map([['e1', new Map([['a1', { oreLines: [], valueShare: 0.4 }]])]]),
-      absorbed: noneAbsorbed,
-    });
-    expect(out.get('a1')).toBeCloseTo(0.6, 9);
-  });
-
-  it('reads a contested Assignment as the share the Payee waits on', () => {
-    const out = billedElsewhereOf({
-      alsoBilled: none,
-      trimmed: none,
-      absorbed: noneAbsorbed,
-      conflicted: new Map([['e1', new Map([['a1', 1]])]]),
-    });
-    expect(out.get('a1')).toBe(1);
-  });
-
-  it('adds a contested share to what a book bills too, never past all of it', () => {
-    const out = billedElsewhereOf({
-      alsoBilled: new Map([['e1', new Map([['a1', 0.5]])]]),
-      trimmed: none,
-      absorbed: noneAbsorbed,
-      conflicted: new Map([['e1', new Map([['a1', 0.25]])]]),
-    });
-    expect(out.get('a1')).toBeCloseTo(0.625, 9);
-  });
-
-  it('composes both, the second relative to what the first left', () => {
-    const out = billedElsewhereOf({
-      alsoBilled: new Map([['e1', new Map([['a1', 0.5]])]]),
-      trimmed: new Map([['e1', new Map([['a1', { oreLines: [], valueShare: 0.4 }]])]]),
-      absorbed: noneAbsorbed,
-    });
-    expect(out.get('a1')).toBeCloseTo(0.8, 9);
-  });
-
-  it('reads an Assignment a book took whole as all of it', () => {
-    const out = billedElsewhereOf({
-      alsoBilled: none,
-      trimmed: none,
-      absorbed: new Map([['e1', new Set(['a1'])]]),
-    });
-    expect(out.get('a1')).toBe(1);
   });
 });
 
