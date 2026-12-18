@@ -144,16 +144,13 @@ const WIRE_NAMES = [
 
 const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');
 const HELPER_GROUP: Record<string, CallableGroup> = {
-  alertsAction: 'alerts',
   communityAction: 'community',
   corpTaxBookAction: 'corpTaxBook',
   vettingAction: 'vetting',
-  fleetAction: 'fleet',
 };
+const DEFINED_IN_OWN_MODULE: CallableGroup[] = ['alerts', 'fleet'];
 const registered = [
-  ...index.matchAll(
-    /^(communityAction|corpTaxBookAction|alertsAction|vettingAction|fleetAction)\(\s*'(\w+)'/gm
-  ),
+  ...index.matchAll(/^(communityAction|corpTaxBookAction|vettingAction)\(\s*'(\w+)'/gm),
 ].map((m) => `${HELPER_GROUP[m[1]]}:${m[2]}`);
 
 describe('callable manifest', () => {
@@ -172,9 +169,9 @@ describe('callable manifest', () => {
   });
 
   it('registers every manifest action once, through its own group helper', () => {
-    const declared = (Object.keys(CALLABLE_ACTIONS) as CallableGroup[]).flatMap((g) =>
-      CALLABLE_ACTIONS[g].map((n) => `${g}:${n}`)
-    );
+    const declared = (Object.keys(CALLABLE_ACTIONS) as CallableGroup[])
+      .filter((g) => !DEFINED_IN_OWN_MODULE.includes(g))
+      .flatMap((g) => CALLABLE_ACTIONS[g].map((n) => `${g}:${n}`));
     expect(new Set(registered).size).toBe(registered.length);
     expect([...registered].sort()).toEqual([...declared].sort());
   });
