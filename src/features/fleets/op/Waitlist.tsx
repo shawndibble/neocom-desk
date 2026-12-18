@@ -39,7 +39,7 @@ function ChecksButton({ waiter }: { waiter: FleetWaiter }) {
         align="end"
         collisionPadding={8}
         aria-label={t('fleets.signups.dialog.checks', { name: waiter.name })}
-        className="w-80 max-w-[calc(100vw-1rem)] p-3"
+        className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] p-3"
       >
         <PublicCheckCard pilotId={waiter.characterId} name={waiter.name} />
       </PopoverContent>

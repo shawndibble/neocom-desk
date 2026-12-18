@@ -2,21 +2,32 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  entityLinkClassName,
+  CharacterAvatar,
+  Eyebrow,
   LoadFailedState,
   Spinner,
-  ValueList,
-  ValueRow,
+  StatChip,
+  StatChips,
 } from '@/components/ui';
-import { Pill } from '@/components/ui/Pill';
+import { buttonClassName } from '@/components/ui/buttonClassName';
+import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
+import { DividedList } from '@/components/ui/DividedList';
+import { RowCaret } from '@/components/ui/RowCaret';
+import * as Icon from '@/components/ui/icons';
+import { Well } from '@/components/ui/Well';
 import { useCharacters } from '@/features/character/useCharacters';
+import { StandingTag } from '@/features/character/StandingTag';
 import { useCorpAccess } from '@/features/corp/useCorpAccess';
-import { DAY_MS } from '@/lib/age';
-import { formatDuration } from '@/lib/duration';
+import { CharacterLink, CorporationLink } from '@/features/entities/EntityLink';
+import { DAY_MS, formatAge } from '@/lib/age';
+import { cx } from '@/lib/cx';
+import { formatTenure } from '@/lib/duration';
+import { formatIskCompact } from '@/lib/isk';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useNow } from '@/lib/useNow';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { loadPublicChecks } from './publicChecks';
-import { PilotName } from './parts';
+import { openKillmail } from '@/stores/entityInfoNavigator';
+import { loadPublicChecks, type OurLoss, type PublicChecks } from './publicChecks';
 
 const NEW_CORP_MS = 7 * DAY_MS;
 
@@ -37,83 +48,190 @@ export function PublicCheckCard({ pilotId, name }: { pilotId: number; name: stri
     [pilotId, characterId, accountKey, canVet]
   );
   const load = useKeyedLoad(`${pilotId}:${characterId}:${accountKey}:${canVet}`, loader);
-  const checks = load.data;
+  if (load.status === 'loading') return <Spinner label={t('common.loading')} showLabel />;
+  if (load.status === 'failed') return <LoadFailedState onRetry={load.retry} />;
+  if (!load.data) return null;
+  return <PublicCheckView pilotId={pilotId} name={name} checks={load.data} canVet={canVet} />;
+}
+
+type Flag = { key: string; tone: 'danger' | 'warning'; text: string };
+
+function useFlags(checks: PublicChecks): Flag[] {
+  const { t } = useTranslation();
+  const flags: Flag[] = [];
+  const lost = checks.killedOurs?.length ?? 0;
+  if (lost > 0)
+    flags.push({
+      key: 'killedOurs',
+      tone: 'danger',
+      text: t('fleets.signups.checks.flag.killedOurs', { count: lost }),
+    });
+  if (checks.watchlisted.length > 0)
+    flags.push({
+      key: 'watchlist',
+      tone: 'danger',
+      text: t('fleets.signups.checks.flag.watchlist', { names: checks.watchlisted.join(', ') }),
+    });
+  if (checks.standing && checks.standing.standing < 0)
+    flags.push({
+      key: 'standing',
+      tone: 'danger',
+      text: t(`fleets.signups.checks.flag.standing.${checks.standing.owner}`, {
+        value: checks.standing.standing,
+      }),
+    });
+  if (checks.inCorpMs !== null && checks.inCorpMs < NEW_CORP_MS)
+    flags.push({
+      key: 'newCorp',
+      tone: 'warning',
+      text: t('fleets.signups.checks.flag.newCorp', {
+        tenure: formatTenure(checks.inCorpMs / 1000),
+      }),
+    });
+  return flags;
+}
+
+function Verdict({ flags }: { flags: Flag[] }) {
+  const { t } = useTranslation();
+  if (flags.length === 0)
+    return (
+      <Well as="p" size="flat" className="flex items-center gap-2">
+        <Icon.SeverityClear aria-hidden="true" className="shrink-0 text-success" />
+        <span>{t('fleets.signups.checks.clear')}</span>
+      </Well>
+    );
+  const tone = flags.some((flag) => flag.tone === 'danger') ? 'danger' : 'warning';
+  return (
+    <Well size="flat" tone={tone}>
+      <ul className="space-y-1">
+        {flags.map((flag) => (
+          <li key={flag.key} className="flex items-start gap-2">
+            <Icon.Warn
+              aria-hidden="true"
+              className={cx(
+                'mt-0.5 shrink-0',
+                flag.tone === 'danger' ? 'text-danger' : 'text-warning'
+              )}
+            />
+            <span>{flag.text}</span>
+          </li>
+        ))}
+      </ul>
+    </Well>
+  );
+}
+
+function LossRow({ loss }: { loss: OurLoss }) {
+  const { t } = useTranslation();
+  const now = useNow();
+  const victim = loss.victimName ?? t('fleets.signups.checks.unknown');
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => openKillmail(loss.killmailId)}
+        aria-label={t('fleets.signups.checks.openLoss', { name: victim })}
+        className={cx(
+          'group flex w-full items-center gap-2.5 px-2.5 py-1.5 text-left',
+          rowInteractiveClassName,
+          focusRingInsetClassName
+        )}
+      >
+        {loss.victimId !== null && <CharacterAvatar characterId={loss.victimId} size="sm" />}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{victim}</span>
+          <span className="block text-xs text-text-dim">{formatAge(now - loss.at, t)}</span>
+        </span>
+        {loss.value !== null && (
+          <span className="text-xs tabular-nums text-isk-neg">
+            {t('fleets.signups.checks.lossValue', { value: formatIskCompact(loss.value) })}
+          </span>
+        )}
+        <RowCaret />
+      </button>
+    </li>
+  );
+}
+
+export function PublicCheckView({
+  pilotId,
+  name,
+  checks,
+  canVet,
+}: {
+  pilotId: number;
+  name: string;
+  checks: PublicChecks;
+  canVet: boolean;
+}) {
+  const { t } = useTranslation();
+  const flags = useFlags(checks);
   const unknown = t('fleets.signups.checks.unknown');
   const count = (value: number | null) => value ?? unknown;
-  const newCorp = checks?.inCorpMs != null && checks.inCorpMs < NEW_CORP_MS;
-  const hostile = !!checks?.killedOurs;
+  const losses = checks.killedOurs ?? [];
 
   return (
-    <div className="space-y-3 text-sm">
-      <PilotName characterId={pilotId} name={name} />
-      {load.status === 'loading' && <Spinner label={t('common.loading')} showLabel />}
-      {load.status === 'failed' && <LoadFailedState onRetry={load.retry} />}
-      {checks && (
-        <>
-          {(newCorp || hostile) && (
-            <ul className="flex flex-wrap gap-1">
-              {newCorp && (
-                <li>
-                  <Pill tone="warning">{t('fleets.signups.checks.newCorp')}</Pill>
-                </li>
-              )}
-              {hostile && (
-                <li>
-                  <Pill tone="warning">{t('fleets.signups.checks.killedOurs')}</Pill>
-                </li>
-              )}
-            </ul>
+    <div className="space-y-4 text-sm">
+      <div className="flex items-center gap-3">
+        <CharacterAvatar characterId={pilotId} size="lg" />
+        <div className="min-w-0 space-y-0.5">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <CharacterLink id={pilotId} className="truncate text-base font-semibold">
+              {name}
+            </CharacterLink>
+            <StandingTag standing={checks.standing} />
+          </span>
+          <p className="truncate text-text-dim">
+            {checks.corporationId !== null ? (
+              <CorporationLink id={checks.corporationId}>
+                {checks.corporationName ?? unknown}
+              </CorporationLink>
+            ) : (
+              unknown
+            )}
+          </p>
+          {checks.inCorpMs !== null && (
+            <p className="text-xs text-text-dim">
+              {t('fleets.signups.checks.tenure', { tenure: formatTenure(checks.inCorpMs / 1000) })}
+            </p>
           )}
-          <ValueList variant="plain">
-            <ValueRow
-              label={t('fleets.signups.checks.corporation')}
-              value={checks.corporationName ?? unknown}
-            />
-            <ValueRow
-              label={t('fleets.signups.checks.inItFor')}
-              value={checks.inCorpMs === null ? unknown : formatDuration(checks.inCorpMs / 1000)}
-              tone={newCorp ? 'warning' : 'default'}
-            />
-            <ValueRow
-              label={t('fleets.signups.checks.before')}
-              value={
-                checks.recentCorps === null
-                  ? unknown
-                  : t('fleets.signups.checks.corpsInSixMonths', { count: checks.recentCorps })
-              }
-            />
-            <ValueRow label={t('fleets.signups.checks.kills')} value={count(checks.kills)} />
-            <ValueRow label={t('fleets.signups.checks.losses')} value={count(checks.losses)} />
-            {checks.killedOurs !== null && (
-              <ValueRow
-                label={t('fleets.signups.checks.ourLosses')}
-                value={checks.killedOurs}
-                tone={hostile ? 'danger' : 'default'}
-              />
-            )}
-            {checks.watchlisted.length > 0 && (
-              <ValueRow
-                label={t('fleets.signups.checks.watchlist')}
-                value={checks.watchlisted.join(', ')}
-                tone="danger"
-              />
-            )}
-            {checks.standing && (
-              <ValueRow
-                label={t(`fleets.signups.checks.standing.${checks.standing.owner}`)}
-                value={String(checks.standing.standing)}
-                tone={checks.standing.standing < 0 ? 'danger' : 'default'}
-              />
-            )}
-          </ValueList>
-          <p className="text-xs text-text-dim">{t('fleets.signups.checks.note')}</p>
-          {canVet && (
-            <Link to="/corp/vetting" className={entityLinkClassName('text-xs')}>
-              {t('fleets.signups.checks.requestReview')}
-            </Link>
-          )}
-        </>
+        </div>
+      </div>
+
+      <Verdict flags={flags} />
+
+      <StatChips>
+        <StatChip label={t('fleets.signups.checks.kills')} value={count(checks.kills)} />
+        <StatChip label={t('fleets.signups.checks.losses')} value={count(checks.losses)} />
+        <StatChip
+          label={t('fleets.signups.checks.corpsHeading')}
+          value={count(checks.recentCorps)}
+        />
+      </StatChips>
+
+      {losses.length > 0 && (
+        <section className="space-y-1.5" aria-labelledby={`our-losses-${pilotId}`}>
+          <Eyebrow as="h3" id={`our-losses-${pilotId}`}>
+            {t('fleets.signups.checks.ourLossesHeading')}
+          </Eyebrow>
+          <DividedList as="ul">
+            {losses.map((loss) => (
+              <LossRow key={loss.killmailId} loss={loss} />
+            ))}
+          </DividedList>
+        </section>
       )}
+
+      <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
+        <p className="min-w-0 flex-1 basis-48 text-xs text-text-dim">
+          {t('fleets.signups.checks.note')}
+        </p>
+        {canVet && (
+          <Link to="/corp/vetting" className={buttonClassName({ size: 'sm' })}>
+            {t('fleets.signups.checks.requestReview')}
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

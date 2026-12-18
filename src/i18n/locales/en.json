@@ -25893,17 +25893,25 @@
       },
       "checks": {
         "unknown": "Unknown",
-        "newCorp": "New to their corp",
-        "killedOurs": "Killed our pilots",
-        "corporation": "Corporation",
-        "inItFor": "In it for",
-        "before": "Before that",
-        "corpsInSixMonths_one": "{{count}} corp in 6 months",
-        "corpsInSixMonths_other": "{{count}} corps in 6 months",
-        "kills": "Kills, 90 days",
-        "losses": "Losses, 90 days",
-        "ourLosses": "Killed our pilots",
-        "watchlist": "Corp watchlist",
+        "tenure": "In this corp for {{tenure}}",
+        "clear": "Nothing in public data or your corp's records flags this pilot.",
+        "flag": {
+          "killedOurs_one": "Killed {{count}} of your corp's pilots in the past year",
+          "killedOurs_other": "Killed {{count}} of your corp's pilots in the past year",
+          "watchlist": "On your corp watchlist: {{names}}",
+          "newCorp": "Joined their corp {{tenure}} ago",
+          "standing": {
+            "personal": "Your standing is {{value}}",
+            "corporation": "Your corp's standing is {{value}}",
+            "alliance": "Your alliance's standing is {{value}}"
+          }
+        },
+        "kills": "Kills, 90d",
+        "losses": "Losses, 90d",
+        "corpsHeading": "Corps, 6mo",
+        "ourLossesHeading": "Our pilots they killed",
+        "openLoss": "Open the killmail for {{name}}",
+        "lossValue": "{{value}} ISK",
         "standing": {
           "personal": "Your standing",
           "corporation": "Corp standing",
