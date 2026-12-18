@@ -27,10 +27,8 @@ import {
   type SystemActivity,
 } from '@/features/route/routeSafetyData';
 import {
-  bridgeEndsFromKey,
-  bridgeKey,
-  holeEndsFromKey,
-  holeNetworkKey,
+  networkEndsFromKeys,
+  networkKeys,
   pinsFromKey,
   pinsKey,
 } from '@/features/route/routeSafetyKeys';
@@ -143,11 +141,10 @@ export function useRouteSafety({
   const { rules, key: routeKey, hydrated } = route;
   const { optimize = false, returnToStart = false, keepLastStopLast = false } = tripOptions;
   const stopsKey = stops.join(',');
-  const holesKey = holeNetworkKey(holes);
-  const bridgesKey = bridges === null ? '' : bridgeKey(bridges);
+  const { holesKey, bridgesKey } = networkKeys(holes, bridges);
   const networkKey = bridgesKey === '' ? holesKey : `${holesKey}|${bridgesKey}`;
   const { networkEnds, network } = useMemo(() => {
-    const ends = { holes: holeEndsFromKey(holesKey), bridges: bridgeEndsFromKey(bridgesKey) };
+    const ends = networkEndsFromKeys({ holesKey, bridgesKey });
     return { networkEnds: ends, network: routeSafetyNetwork(ends.holes, ends.bridges) };
   }, [holesKey, bridgesKey]);
   const listedById = useMemo(

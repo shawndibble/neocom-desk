@@ -7,6 +7,9 @@ import {
   bridgeKey,
   holeEndsFromKey,
   holeNetworkKey,
+  networkEndsFromKeys,
+  networkFromKeys,
+  networkKeys,
   pinsFromKey,
   pinsKey,
 } from './routeSafetyKeys';
@@ -66,6 +69,35 @@ describe('bridgeKey', () => {
       { fromId: 30000001, toId: 30000004, name: '' },
     ]);
     expect(bridgeEndsFromKey('')).toEqual([]);
+  });
+});
+
+describe('the network keys', () => {
+  const AD: AnsiblexGate = { fromId: 30000001, toId: 30000004, name: 'A » D' };
+  const holes = [hole({ exitSystemId: 30002676 })];
+
+  it('names an absent bridge list by the empty key, like an empty one', () => {
+    expect(networkKeys(holes, null)).toEqual({ holesKey: '30002676:thera', bridgesKey: '' });
+    expect(networkKeys([], [AD])).toEqual({ holesKey: '', bridgesKey: '30000001:30000004' });
+    expect(networkKeys([], [])).toEqual({ holesKey: '', bridgesKey: '' });
+  });
+
+  it('gives back the ends the keys were made from', () => {
+    expect(networkEndsFromKeys(networkKeys(holes, [AD]))).toEqual({
+      holes: [{ exitSystemId: 30002676, hub: 'thera' }],
+      bridges: [{ fromId: 30000001, toId: 30000004, name: '' }],
+    });
+  });
+
+  it('builds one network from the same keys, so equal keys give equal connections', () => {
+    const network = networkFromKeys(networkKeys(holes, [AD]));
+    expect(network.extraConnections).toContainEqual([30000001, 30000004]);
+    expect(network.extraConnections).toContainEqual([30002676, 31000005]);
+    expect(network.freeSystems).toEqual(new Set([31000005]));
+    expect(networkFromKeys(networkKeys([], null))).toEqual({
+      extraConnections: [],
+      freeSystems: new Set(),
+    });
   });
 });
 
