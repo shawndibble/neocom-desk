@@ -7,6 +7,7 @@ import {
   isAddable,
   storedShow,
   type DayRange,
+  type WidgetKindDef,
   type WidgetKindId,
   type WidgetRange,
   type WidgetShow,
@@ -43,7 +44,7 @@ export type RaidsWhere = 'alliance' | 'near';
 export const RAIDS_WHERES: readonly RaidsWhere[] = ['alliance', 'near'];
 export const RAIDS_RADII: readonly number[] = [5, 8, 10, 15];
 export const DEFAULT_RAIDS_RADIUS = 8;
-export const isRaidsRadius = (value: unknown): value is number =>
+const isRaidsRadius = (value: unknown): value is number =>
   typeof value === 'number' && RAIDS_RADII.includes(value);
 
 export type ProfitSource = 'builds' | 'trading' | 'both';
@@ -61,7 +62,7 @@ export const CAMPAIGN_FACTIONS: readonly CampaignFaction[] = [
   'gallente',
   'minmatar',
 ];
-export const isCampaignFaction = (value: unknown): value is CampaignFaction =>
+const isCampaignFaction = (value: unknown): value is CampaignFaction =>
   CAMPAIGN_FACTIONS.includes(value as CampaignFaction);
 
 export { DEFAULT_RANGE } from './kinds';
@@ -266,21 +267,150 @@ export function setRange(layout: OverviewLayout, id: string, range: WidgetRange)
   });
 }
 
+export type WidgetSettingKey =
+  | 'rowsPerPage'
+  | 'plexPer30Days'
+  | 'calendarEvents'
+  | 'hiddenKinds'
+  | 'raidsWhere'
+  | 'raidsRadius'
+  | 'hiddenLayers'
+  | 'profitSource'
+  | 'campaignFaction'
+  | 'trendItems'
+  | 'trendHubs'
+  | 'show'
+  | 'columns';
+
+type SettingValue<K extends WidgetSettingKey> = K extends 'raidsWhere'
+  ? RaidsWhere
+  : K extends 'campaignFaction'
+    ? CampaignFaction
+    : NonNullable<Widget[K]>;
+
+interface WidgetSetting<V> {
+  applies: (kind: WidgetKindDef | undefined) => boolean;
+  clean: (value: unknown, kind: WidgetKindDef | undefined) => V | undefined;
+  fallback: (kind: WidgetKindDef | undefined) => V | undefined;
+  keepsFallbackOnSet?: true;
+  keepsFallbackOnParse?: true;
+}
+
+const WIDGET_SETTINGS: { [K in WidgetSettingKey]: WidgetSetting<SettingValue<K>> } = {
+  rowsPerPage: {
+    applies: () => true,
+    clean: (value) => (isRowsPerPage(value) ? value : undefined),
+    fallback: () => DEFAULT_ROWS_PER_PAGE,
+    keepsFallbackOnParse: true,
+  },
+  plexPer30Days: {
+    applies: (kind) => kind?.hasPlexPlan === true,
+    clean: (value) => (isPlexPlan(value) ? value : undefined),
+    fallback: () => DEFAULT_PLEX_PER_30_DAYS,
+    keepsFallbackOnParse: true,
+  },
+  calendarEvents: {
+    applies: (kind) => kind?.hasCalendarEvents === true,
+    clean: (value) => CALENDAR_EVENTS_CHOICES.find((choice) => choice === value),
+    fallback: () => 'committed',
+  },
+  hiddenKinds: {
+    applies: (kind) => kind?.hasCalendarEvents === true,
+    clean: cleanHiddenKinds,
+    fallback: () => [],
+  },
+  raidsWhere: {
+    applies: (kind) => kind?.hasRaidsWhere === true,
+    clean: (value) => RAIDS_WHERES.find((where) => where === value),
+    fallback: () => 'alliance',
+  },
+  raidsRadius: {
+    applies: (kind) => kind?.hasRaidsWhere === true,
+    clean: (value) => (isRaidsRadius(value) ? value : undefined),
+    fallback: () => DEFAULT_RAIDS_RADIUS,
+  },
+  hiddenLayers: {
+    applies: (kind) => kind?.hasLayerPicker === true,
+    clean: cleanHiddenLayers,
+    fallback: () => [],
+  },
+  profitSource: {
+    applies: (kind) => kind?.hasProfitSource === true,
+    clean: (value) => (isProfitSource(value) ? value : undefined),
+    fallback: () => LEGACY_PROFIT_SOURCE,
+    keepsFallbackOnSet: true,
+    keepsFallbackOnParse: true,
+  },
+  campaignFaction: {
+    applies: (kind) => kind?.hasCampaignFaction === true,
+    clean: (value) => (isCampaignFaction(value) ? value : undefined),
+    fallback: () => 'all',
+  },
+  trendItems: {
+    applies: (kind) => kind?.hasTrendSources === true,
+    clean: cleanTrendItems,
+    fallback: () => [],
+  },
+  trendHubs: {
+    applies: (kind) => kind?.hasTrendSources === true,
+    clean: cleanTrendHubs,
+    fallback: () => [],
+  },
+  show: {
+    applies: (kind) => (kind?.shows.length ?? 0) > 0,
+    clean: (value, kind) => kind?.shows.find((show) => show === value),
+    fallback: (kind) => kind?.shows[0],
+  },
+  columns: {
+    applies: () => true,
+    clean: cleanColumns,
+    fallback: () => [],
+  },
+};
+
+const sameSetting = (a: unknown, b: unknown) =>
+  Array.isArray(a) && Array.isArray(b) ? sameList(a, b) : a === b;
+
+export function setWidgetSetting(
+  layout: OverviewLayout,
+  id: string,
+  key: WidgetSettingKey,
+  value: unknown
+): OverviewLayout {
+  const setting = WIDGET_SETTINGS[key];
+  return update(layout, id, (w) => {
+    const kind = getKind(w.kind);
+    if (!setting.applies(kind)) return null;
+    const next = setting.clean(value, kind);
+    const fallback = setting.fallback(kind);
+    if (next === undefined || sameSetting(next, w[key] ?? fallback)) return null;
+    if (setting.keepsFallbackOnSet || !sameSetting(next, fallback)) return { ...w, [key]: next };
+    const rest = { ...w };
+    delete rest[key];
+    return rest;
+  });
+}
+
+export function parseWidgetSettings(
+  stored: Record<string, unknown>,
+  kind: WidgetKindDef
+): Record<string, unknown> {
+  const out = { ...stored };
+  for (const [key, setting] of Object.entries(WIDGET_SETTINGS)) {
+    const clean = setting.applies(kind) ? setting.clean(stored[key], kind) : undefined;
+    const atFallback = !setting.keepsFallbackOnParse && sameSetting(clean, setting.fallback(kind));
+    if (clean === undefined || atFallback) delete out[key];
+    else out[key] = clean;
+  }
+  return out;
+}
+
 export function setRowsPerPage(
   layout: OverviewLayout,
   id: string,
   rows: RowsPerPage
 ): OverviewLayout {
-  if (!isRowsPerPage(rows)) return layout;
-  return update(layout, id, (w) => {
-    if (rows === (w.rowsPerPage ?? DEFAULT_ROWS_PER_PAGE)) return null;
-    if (rows === DEFAULT_ROWS_PER_PAGE) {
-      const { rowsPerPage: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, rowsPerPage: rows };
-  });
+  return setWidgetSetting(layout, id, 'rowsPerPage', rows);
 }
 
 export function isPlexPlan(value: unknown): value is number {
@@ -290,18 +420,7 @@ export function isPlexPlan(value: unknown): value is number {
 }
 
 export function setPlexPer30Days(layout: OverviewLayout, id: string, plex: number): OverviewLayout {
-  if (!isPlexPlan(plex)) return layout;
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasPlexPlan || plex === (w.plexPer30Days ?? DEFAULT_PLEX_PER_30_DAYS)) {
-      return null;
-    }
-    if (plex === DEFAULT_PLEX_PER_30_DAYS) {
-      const { plexPer30Days: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, plexPer30Days: plex };
-  });
+  return setWidgetSetting(layout, id, 'plexPer30Days', plex);
 }
 
 export function setCalendarEvents(
@@ -309,17 +428,7 @@ export function setCalendarEvents(
   id: string,
   choice: CalendarEventsChoice
 ): OverviewLayout {
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasCalendarEvents || choice === (w.calendarEvents ?? 'committed')) {
-      return null;
-    }
-    if (choice === 'committed') {
-      const { calendarEvents: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, calendarEvents: choice };
-  });
+  return setWidgetSetting(layout, id, 'calendarEvents', choice);
 }
 
 export function setRaidsWhere(
@@ -327,45 +436,15 @@ export function setRaidsWhere(
   id: string,
   where: RaidsWhere
 ): OverviewLayout {
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasRaidsWhere || where === (w.raidsWhere ?? 'alliance')) return null;
-    if (where === 'alliance') {
-      const { raidsWhere: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, raidsWhere: 'near' };
-  });
+  return setWidgetSetting(layout, id, 'raidsWhere', where);
 }
 
 export function setShow(layout: OverviewLayout, id: string, show: WidgetShow): OverviewLayout {
-  return update(layout, id, (w) => {
-    const def = getKind(w.kind);
-    if (!def?.shows.includes(show)) return null;
-    const next = storedShow(def, show);
-    if (next === storedShow(def, w.show)) return null;
-    if (!next) {
-      const { show: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, show: next };
-  });
+  return setWidgetSetting(layout, id, 'show', show);
 }
 
 export function setRaidsRadius(layout: OverviewLayout, id: string, radius: number): OverviewLayout {
-  if (!isRaidsRadius(radius)) return layout;
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasRaidsWhere || radius === (w.raidsRadius ?? DEFAULT_RAIDS_RADIUS)) {
-      return null;
-    }
-    if (radius === DEFAULT_RAIDS_RADIUS) {
-      const { raidsRadius: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, raidsRadius: radius };
-  });
+  return setWidgetSetting(layout, id, 'raidsRadius', radius);
 }
 
 export function setProfitSource(
@@ -373,13 +452,7 @@ export function setProfitSource(
   id: string,
   source: ProfitSource
 ): OverviewLayout {
-  if (!isProfitSource(source)) return layout;
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasProfitSource || source === (w.profitSource ?? LEGACY_PROFIT_SOURCE)) {
-      return null;
-    }
-    return { ...w, profitSource: source };
-  });
+  return setWidgetSetting(layout, id, 'profitSource', source);
 }
 
 export function setCampaignFaction(
@@ -387,18 +460,7 @@ export function setCampaignFaction(
   id: string,
   faction: CampaignFaction
 ): OverviewLayout {
-  if (!isCampaignFaction(faction)) return layout;
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasCampaignFaction || faction === (w.campaignFaction ?? 'all')) {
-      return null;
-    }
-    if (faction === 'all') {
-      const { campaignFaction: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, campaignFaction: faction };
-  });
+  return setWidgetSetting(layout, id, 'campaignFaction', faction);
 }
 
 export function renameWidget(layout: OverviewLayout, id: string, title: string): OverviewLayout {
@@ -526,13 +588,13 @@ export function moveToWidget(layout: OverviewLayout, id: string, overId: string)
   return moveWidget(layout, id, to);
 }
 
-export function cleanTrendItems(raw: unknown): number[] {
+function cleanTrendItems(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
   const ids = raw.filter((v): v is number => Number.isInteger(v) && v > 0);
   return [...new Set(ids)].slice(0, TREND_MAX_SERIES);
 }
 
-export function cleanTrendHubs(raw: unknown): string[] {
+function cleanTrendHubs(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const ids = raw.filter((v): v is string => typeof v === 'string' && getTradeHub(v) !== undefined);
   return [...new Set(ids)].slice(0, MAX_TREND_HUBS);
@@ -541,23 +603,14 @@ export function cleanTrendHubs(raw: unknown): string[] {
 const MAX_COLUMN_KEYS = 24;
 const COLUMN_KEY = /^[A-Za-z0-9_-]{1,40}$/;
 
-export function cleanColumns(raw: unknown): string[] {
+function cleanColumns(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const keys = raw.filter((v): v is string => typeof v === 'string' && COLUMN_KEY.test(v));
   return [...new Set(keys)].slice(0, MAX_COLUMN_KEYS);
 }
 
 export function setColumns(layout: OverviewLayout, id: string, keys: unknown): OverviewLayout {
-  const next = cleanColumns(keys);
-  return update(layout, id, (w) => {
-    if (sameList(w.columns, next)) return null;
-    if (next.length === 0) {
-      const { columns: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, columns: next };
-  });
+  return setWidgetSetting(layout, id, 'columns', keys);
 }
 
 export function cleanHiddenLayers(raw: unknown): LayerId[] {
@@ -575,42 +628,15 @@ const sameList = (a: readonly unknown[] | undefined, b: readonly unknown[]) =>
   (a ?? []).length === b.length && b.every((v, i) => a![i] === v);
 
 export function setTrendItems(layout: OverviewLayout, id: string, items: unknown): OverviewLayout {
-  const next = cleanTrendItems(items);
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasTrendSources || sameList(w.trendItems, next)) return null;
-    if (next.length === 0) {
-      const { trendItems: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, trendItems: next };
-  });
+  return setWidgetSetting(layout, id, 'trendItems', items);
 }
 
 export function setTrendHubs(layout: OverviewLayout, id: string, hubs: unknown): OverviewLayout {
-  const next = cleanTrendHubs(hubs);
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasTrendSources || sameList(w.trendHubs, next)) return null;
-    if (next.length === 0) {
-      const { trendHubs: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, trendHubs: next };
-  });
+  return setWidgetSetting(layout, id, 'trendHubs', hubs);
 }
 
 export function setHiddenKinds(layout: OverviewLayout, id: string, kinds: unknown): OverviewLayout {
-  const next = cleanHiddenKinds(kinds);
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasCalendarEvents || sameList(w.hiddenKinds, next)) return null;
-    if (next.length === 0) {
-      const { hiddenKinds: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, hiddenKinds: next };
-  });
+  return setWidgetSetting(layout, id, 'hiddenKinds', kinds);
 }
 
 export function setHiddenLayers(
@@ -618,14 +644,5 @@ export function setHiddenLayers(
   id: string,
   layers: unknown
 ): OverviewLayout {
-  const next = cleanHiddenLayers(layers);
-  return update(layout, id, (w) => {
-    if (!getKind(w.kind)?.hasLayerPicker || sameList(w.hiddenLayers, next)) return null;
-    if (next.length === 0) {
-      const { hiddenLayers: _dropped, ...rest } = w;
-      void _dropped;
-      return rest;
-    }
-    return { ...w, hiddenLayers: next };
-  });
+  return setWidgetSetting(layout, id, 'hiddenLayers', layers);
 }

@@ -1,0 +1,7 @@
+# Scope decisions — One table declares each per-widget setting
+
+_Recorded 2026-12-18._
+
+- **A per-widget setting is one entry of `WIDGET_SETTINGS` in `widgets/layout.ts`:** the capability that gates it, what an absent field means, and how a value is cleaned. The setters (`setRowsPerPage`, `setShow` and the rest) and the stored-layout read (`parseWidgetSettings`, called by `parseLayout`) both read that entry, so the rule is stated once. It rules out a setting's default or capability being restated in a reducer, in `parseLayout` and in a menu.
+- **Behaviour is unchanged, quirks included.** The stored shape stays additive and the same: a field at its default is omitted by a setter, `parseLayout` still keeps a stored `rowsPerPage` or `plexPer30Days` equal to its default, and Profit Source is never omitted (absent reads as Builds). The table names those two cases (`keepsFallbackOnSet`, `keepsFallbackOnParse`) instead of hiding them.
+- **The table lives in `layout.ts`, not a sibling module, for now.** The values it needs (`isPlexPlan`, `DEFAULT_RAIDS_RADIUS`, `LEGACY_PROFIT_SOURCE`, the `clean*` functions) are exported from `layout.ts` and used by `migrate.ts`, `data/viewSettings.ts` and the widget menu, so a table in its own module would import `layout.ts` while `layout.ts` imports it: a cycle that fails with an uninitialised constant depending on which module loads first. The table moves out together with those values once `kinds.ts` derives its `hasX` flags from it.

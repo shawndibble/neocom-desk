@@ -14,12 +14,28 @@ import {
   setShow,
   setTrendHubs,
   setTrendItems,
+  setWidgetSetting,
   type OverviewLayout,
   type Widget,
+  type WidgetSettingKey,
 } from './layout';
 import { parseLayout } from './layoutStore';
 
 type Setter = (layout: OverviewLayout, id: string, value: never) => OverviewLayout;
+
+const VIA = ['its setter', 'setWidgetSetting'] as const;
+
+const through = <C extends { key: string; set: Setter }>(cases: C[]) =>
+  cases.flatMap((c) =>
+    VIA.map((via) => ({
+      ...c,
+      via,
+      set: (via === 'its setter'
+        ? c.set
+        : (layout, id, value) =>
+            setWidgetSetting(layout, id, c.key as WidgetSettingKey, value)) as Setter,
+    }))
+  );
 
 const fresh = (kind: string, extra: Record<string, unknown> = {}): Widget => {
   const def = getKind(kind);
@@ -187,7 +203,7 @@ const LISTS: ListCase[] = [
 ];
 
 describe('every scalar widget setting, through its setter', () => {
-  describe.each(SCALARS)('$key', (c) => {
+  describe.each(through(SCALARS))('$key through $via', (c) => {
     const empty = layoutOf(fresh(c.kind));
 
     it('stores a value that is not the default', () => {
@@ -230,7 +246,7 @@ describe('every scalar widget setting, through its setter', () => {
 });
 
 describe('every list widget setting, through its setter', () => {
-  describe.each(LISTS)('$key', (c) => {
+  describe.each(through(LISTS))('$key through $via', (c) => {
     const empty = layoutOf(fresh(c.kind));
 
     it('stores the cleaned list', () => {
