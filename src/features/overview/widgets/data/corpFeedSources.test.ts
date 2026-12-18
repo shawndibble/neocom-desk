@@ -31,7 +31,6 @@ vi.mock('./corpFeedLoaders', () => {
     loadCorpRoleAuditAll: vi.fn(),
     loadCorpContractsAll: vi.fn(),
     loadCorpOrdersAll: vi.fn(),
-    loadEveryCorp: vi.fn(),
   };
 });
 
@@ -100,6 +99,8 @@ const ACCOUNT_WIDE: readonly (readonly [FeedId, string, LoaderModule, string])[]
   ['corpKillmailsAll', 'corp:killmails-all', 'corpKillsLoaders', 'loadCorpKillmailsAll'],
 ];
 
+const loadedAtImport = [...loaded];
+
 const SENTINEL = { sentinel: true };
 
 async function exportOf(module: LoaderModule, name: string) {
@@ -126,7 +127,7 @@ function readFeed(feed: FeedId, characterId: number): Promise<unknown> {
 
 describe('corp feed sources', () => {
   it('loads no loader module until a feed is read', () => {
-    expect(loaded).toEqual([]);
+    expect(loadedAtImport).toEqual([]);
   });
 
   describe.each(PER_CHARACTER)('%s', (feed, cacheKey, module, name) => {
@@ -140,7 +141,6 @@ describe('corp feed sources', () => {
       const result = await readFeed(feed, 7);
       expect(loader.mock.calls).toEqual([[7]]);
       expect(result).toBe(SENTINEL);
-      loader.mockReset();
     });
   });
 
@@ -155,7 +155,6 @@ describe('corp feed sources', () => {
       const result = await readFeed(feed, 0);
       expect(loader.mock.calls).toEqual([[]]);
       expect(result).toBe(SENTINEL);
-      loader.mockReset();
     });
   });
 });
