@@ -293,8 +293,7 @@ export function Market() {
   const ownedControlsRequested =
     (location.state as Partial<MarketAppraiseState> | null)?.showOwnedControls === true;
   useEffect(() => {
-    const state = location.state as Partial<MarketAppraiseState> | null;
-    const text = state?.appraiseText;
+    const text = (location.state as Partial<MarketAppraiseState> | null)?.appraiseText;
     if (!text || handledAppraiseKey.current === location.key) return;
     handledAppraiseKey.current = location.key;
     appraisal.appraiseText(text);

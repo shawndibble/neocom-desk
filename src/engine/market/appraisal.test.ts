@@ -719,3 +719,27 @@ describe('refine on each price basis', () => {
     expect(totals.refineSell).toBeCloseTo(rows[0].refineSellTotal ?? NaN, 6);
   });
 });
+
+describe('buildAppraisal contract-only rows', () => {
+  it('keeps the contract price and does not count a contract-only row as unpriced', () => {
+    const appraisal = buildAppraisal(
+      [
+        { typeId: 34, name: 'Tritanium', quantity: 10, buy: 4, sell: 5, contractEach: 4.5 },
+        {
+          typeId: 98768,
+          name: 'Cryonic 100MN Afterburner Blueprint',
+          quantity: 1,
+          buy: null,
+          sell: null,
+          contractOnly: true,
+          contractEach: 420_000_000,
+        },
+      ],
+      100
+    );
+    expect(appraisal.totals.unpricedRows).toBe(0);
+    expect(appraisal.rows.map((row) => row.contractEach)).toEqual([4.5, 420_000_000]);
+    expect(appraisal.rows[1].contractOnly).toBe(true);
+    expect(appraisal.totals.sell).toBe(50);
+  });
+});

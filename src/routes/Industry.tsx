@@ -533,7 +533,7 @@ export function Industry() {
       setBuildGroups,
       groupName: fitImportGroupName(preview, {
         withHull: (fit, ship) => t('industry.fitImportGroupName', { fit, ship }),
-        untitled: t('industry.blueprintPasteGroupName'),
+        untitled: t('industry.pastedItemsGroupName'),
       }),
     });
     if (!result) return;

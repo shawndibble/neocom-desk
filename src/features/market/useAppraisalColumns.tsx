@@ -295,7 +295,7 @@ export function useAppraisalColumns({
             to={`/contracts/search/items?items.type=${row.typeId}`}
             className={entityLinkClassName()}
           >
-            {eachCell(row.contractEach)}
+            {formatIskCompact(row.contractEach)}
           </Link>
         ),
       sortValue: (row) => row.contractEach ?? undefined,

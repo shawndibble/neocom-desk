@@ -115,11 +115,7 @@ export async function appraisePaste(
     : { abyssal: [], unmatched: matchResult.unmatched };
   const { abyssal } = split;
   const typeIds = matched.map((match) => match.typeId);
-  const contracts = await loadAppraisalContracts(typeIds, split.unmatched, entries);
-  const unmatched = [
-    ...contracts.unmatched,
-    ...unreadable.map(({ name, lines }) => ({ name, lines })),
-  ].sort((a, b) => a.lines[0] - b.lines[0]);
+  const contractsLoad = loadAppraisalContracts(typeIds, split.unmatched, entries);
 
   const [reprocessingMap, modifiers, lpMatches] =
     characterId === null
@@ -155,6 +151,12 @@ export async function appraisePaste(
   const sellPrices = new Map(
     [...prices].map(([typeId, agg]) => [typeId, agg.sellMin ?? undefined])
   );
+
+  const contracts = await contractsLoad;
+  const unmatched = [
+    ...contracts.unmatched,
+    ...unreadable.map(({ name, lines }) => ({ name, lines })),
+  ].sort((a, b) => a.lines[0] - b.lines[0]);
 
   let implantApplied = false;
   let refinesOreOrIce = false;
