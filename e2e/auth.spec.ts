@@ -10,9 +10,7 @@ test('first login via mocked EVE SSO lands straight on the first-run Overview', 
   await expect(page).toHaveURL(/\/login$/);
   const app = page.locator('#root');
   await expect(app.getByText('Neocom Desk', { exact: true })).toBeVisible();
-  await expect(
-    app.getByRole('heading', { name: /everything you do outside the client/i })
-  ).toBeVisible();
+  await expect(app.getByRole('heading', { name: /search it\. or paste it\./i })).toBeVisible();
 
   await app.getByRole('button', { name: 'Log in with EVE Online' }).first().click();
 
