@@ -12,12 +12,17 @@ const shot = async (page: Page, name: string, ms = 2000) => {
   await page.screenshot({ path: `${OUT}/${name}.png`, scale: 'css' });
 };
 
+const go = async (page: Page, url: string) => {
+  await page.waitForTimeout(1500);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+};
+
 test('V22 smoke', async ({ page }) => {
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await hideSandboxNoise(page);
   await openV22(page, './fleets');
   await shot(page, 'v22-01-list', 3000);
-  await page.goto(`./fleets/${SEEDED_OP.live}`);
+  await go(page, `./fleets/${SEEDED_OP.live}`);
   await shot(page, 'v22-02-live', 3000);
   await page
     .getByRole('tab', { name: /Sign-ups/ })
@@ -37,29 +42,43 @@ test('V22 smoke', async ({ page }) => {
     .catch(() => undefined);
   await shot(page, 'v22-05-menu', 800);
   await page.keyboard.press('Escape');
-  await page.goto('./fleets');
+  await go(page, './fleets');
   await page
     .getByRole('button', { name: 'New fleet op' })
     .click({ timeout: 5000 })
     .catch(() => undefined);
   await shot(page, 'v22-06-new', 1500);
   await page.keyboard.press('Escape');
-  await page.goto(`./fleets/${SEEDED_OP.memberView}`);
+  await go(page, `./fleets/${SEEDED_OP.memberView}`);
   await shot(page, 'v22-07-member', 2500);
-  await page.goto(`./fleets/${seededOpId(13)}`);
+  await go(page, `./fleets/${seededOpId(13)}`);
   await shot(page, 'v22-08-claims', 3000);
   await page
     .getByRole('tab', { name: /Summary/ })
     .click({ timeout: 4000 })
     .catch(() => undefined);
   await shot(page, 'v22-09-summary', 1500);
-  await page.goto('./fleets/stats');
+  await go(page, './fleets/stats');
   await shot(page, 'v22-10-stats', 3000);
-  await page.goto('./fleets');
+  await go(page, './fleets');
   await page
     .getByRole('link', { name: /Payouts?/ })
     .first()
     .click({ timeout: 4000 })
     .catch(() => undefined);
   await shot(page, 'v22-11-payouts', 2000);
+  await go(page, `./fleets/${SEEDED_OP.live}`);
+  await page
+    .getByRole('tab', { name: /Sign-ups/ })
+    .click({ timeout: 5000 })
+    .catch(() => undefined);
+  await page.waitForTimeout(1500);
+  const row = page.getByRole('row').nth(5);
+  await row.click({ button: 'right', timeout: 5000 }).catch(() => undefined);
+  await shot(page, 'v22-12-rowmenu', 800);
+  await page
+    .getByRole('menuitem', { name: 'Public checks' })
+    .click({ timeout: 4000 })
+    .catch(() => undefined);
+  await shot(page, 'v22-13-checks', 3500);
 });
