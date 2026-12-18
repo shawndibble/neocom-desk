@@ -60,11 +60,11 @@ interface SetCase {
   key: string;
   set: Setter;
   kind: string;
-  bare: string | null;
+  without: string | null;
   value: unknown;
   stored: unknown;
   fallback: unknown;
-  junk?: unknown;
+  junk: unknown;
 }
 
 const SCALARS: SetCase[] = [
@@ -72,7 +72,7 @@ const SCALARS: SetCase[] = [
     key: 'rowsPerPage',
     set: setRowsPerPage as Setter,
     kind: 'orders',
-    bare: null,
+    without: null,
     value: 25,
     stored: 25,
     fallback: 10,
@@ -82,7 +82,7 @@ const SCALARS: SetCase[] = [
     key: 'plexPer30Days',
     set: setPlexPer30Days as Setter,
     kind: 'omega',
-    bare: 'orders',
+    without: 'orders',
     value: 1200,
     stored: 1200,
     fallback: 500,
@@ -92,25 +92,27 @@ const SCALARS: SetCase[] = [
     key: 'calendarEvents',
     set: setCalendarEvents as Setter,
     kind: 'comingUp',
-    bare: 'orders',
+    without: 'orders',
     value: 'all',
     stored: 'all',
     fallback: 'committed',
+    junk: 'everything',
   },
   {
     key: 'raidsWhere',
     set: setRaidsWhere as Setter,
     kind: 'sovRaids',
-    bare: 'orders',
+    without: 'orders',
     value: 'near',
     stored: 'near',
     fallback: 'alliance',
+    junk: 'everywhere',
   },
   {
     key: 'raidsRadius',
     set: setRaidsRadius as Setter,
     kind: 'sovRaids',
-    bare: 'orders',
+    without: 'orders',
     value: 15,
     stored: 15,
     fallback: 8,
@@ -120,7 +122,7 @@ const SCALARS: SetCase[] = [
     key: 'campaignFaction',
     set: setCampaignFaction as Setter,
     kind: 'militaryCampaigns',
-    bare: 'orders',
+    without: 'orders',
     value: 'gallente',
     stored: 'gallente',
     fallback: 'all',
@@ -130,7 +132,7 @@ const SCALARS: SetCase[] = [
     key: 'show',
     set: setShow as Setter,
     kind: 'wallet',
-    bare: 'orders',
+    without: 'orders',
     value: 'flow',
     stored: 'flow',
     fallback: 'balance',
@@ -142,7 +144,7 @@ interface ListCase {
   key: string;
   set: Setter;
   kind: string;
-  bare: string | null;
+  without: string | null;
   value: unknown;
   stored: unknown;
   other: unknown;
@@ -154,7 +156,7 @@ const LISTS: ListCase[] = [
     key: 'hiddenKinds',
     set: setHiddenKinds as Setter,
     kind: 'comingUp',
-    bare: 'orders',
+    without: 'orders',
     value: ['planetExtraction', 'nope', 'skillTraining', 'skillTraining'],
     stored: ['skillTraining', 'planetExtraction'],
     other: ['industryJob'],
@@ -164,7 +166,7 @@ const LISTS: ListCase[] = [
     key: 'hiddenLayers',
     set: setHiddenLayers as Setter,
     kind: 'netWorth',
-    bare: 'orders',
+    without: 'orders',
     value: ['assets', 'nope', 'assets'],
     stored: ['assets'],
     other: ['escrow'],
@@ -174,7 +176,7 @@ const LISTS: ListCase[] = [
     key: 'trendItems',
     set: setTrendItems as Setter,
     kind: 'marketTrend',
-    bare: 'wallet',
+    without: 'wallet',
     value: [34, 34, 35, 36, 37, 38, 39, 40],
     stored: [34, 35, 36, 37, 38, 39],
     other: [35],
@@ -184,7 +186,7 @@ const LISTS: ListCase[] = [
     key: 'trendHubs',
     set: setTrendHubs as Setter,
     kind: 'marketTrend',
-    bare: 'wallet',
+    without: 'wallet',
     value: ['jita', 'nowhere', 'amarr', 'rens', 'hek'],
     stored: ['jita', 'amarr', 'rens'],
     other: ['hek'],
@@ -194,7 +196,7 @@ const LISTS: ListCase[] = [
     key: 'columns',
     set: setColumns as Setter,
     kind: 'orders',
-    bare: null,
+    without: null,
     value: ['price', 'qty', 'price', 'bad key!', 3],
     stored: ['price', 'qty'],
     other: ['name'],
@@ -226,20 +228,19 @@ describe('every scalar widget setting, through its setter', () => {
     });
 
     it('ignores a value the setting does not offer', () => {
-      if (c.junk === undefined) return;
       expect(c.set(empty, 'a', c.junk as never)).toBe(empty);
     });
 
-    it('is a no-op on a kind without the setting, and on a kind this build does not know', () => {
+    it('applies only where the kind has the setting (rowsPerPage and columns are ungated)', () => {
       const mystery = layoutOf(fresh('quantumMail'));
-      if (c.bare === null) {
+      if (c.without === null) {
         expect(c.set(mystery, 'a', c.value as never).widgets[0]).toStrictEqual(
           fresh('quantumMail', { [c.key]: c.stored })
         );
         return;
       }
-      const bare = layoutOf(fresh(c.bare));
-      expect(c.set(bare, 'a', c.value as never)).toBe(bare);
+      const without = layoutOf(fresh(c.without));
+      expect(c.set(without, 'a', c.value as never)).toBe(without);
       expect(c.set(mystery, 'a', c.value as never)).toBe(mystery);
     });
   });
@@ -279,16 +280,16 @@ describe('every list widget setting, through its setter', () => {
       );
     });
 
-    it('is a no-op on a kind without the setting, and on a kind this build does not know', () => {
+    it('applies only where the kind has the setting (rowsPerPage and columns are ungated)', () => {
       const mystery = layoutOf(fresh('quantumMail'));
-      if (c.bare === null) {
+      if (c.without === null) {
         expect(c.set(mystery, 'a', c.value as never).widgets[0]).toStrictEqual(
           fresh('quantumMail', { [c.key]: c.stored })
         );
         return;
       }
-      const bare = layoutOf(fresh(c.bare));
-      expect(c.set(bare, 'a', c.value as never)).toBe(bare);
+      const without = layoutOf(fresh(c.without));
+      expect(c.set(without, 'a', c.value as never)).toBe(without);
       expect(c.set(mystery, 'a', c.value as never)).toBe(mystery);
     });
   });
@@ -355,7 +356,7 @@ interface ParseCase {
   kind: string;
   keeps: [unknown, unknown][];
   drops: unknown[];
-  bare: string | null;
+  without: string | null;
   whenMissing?: Record<string, unknown>;
 }
 
@@ -369,7 +370,7 @@ const PARSES: ParseCase[] = [
       [10, 10],
     ],
     drops: [7, '10', 0, null, true],
-    bare: null,
+    without: null,
   },
   {
     key: 'plexPer30Days',
@@ -381,14 +382,14 @@ const PARSES: ParseCase[] = [
       [500, 500],
     ],
     drops: [-3, 0, 1.5, '500', 5001, null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'calendarEvents',
     kind: 'comingUp',
     keeps: [['all', 'all']],
     drops: ['committed', 'everything', true, null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'hiddenKinds',
@@ -401,14 +402,14 @@ const PARSES: ParseCase[] = [
       ],
     ],
     drops: [[], ['gone'], 'industryJob', null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'raidsWhere',
     kind: 'sovRaids',
     keeps: [['near', 'near']],
     drops: ['alliance', 'everywhere', true, null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'raidsRadius',
@@ -419,7 +420,7 @@ const PARSES: ParseCase[] = [
       [10, 10],
     ],
     drops: [8, 7, '15', null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'hiddenLayers',
@@ -432,7 +433,7 @@ const PARSES: ParseCase[] = [
       ],
     ],
     drops: [[], ['nope'], ['isk', 'assets', 'escrow', 'sellOrders', 'contracts'], 'assets'],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'profitSource',
@@ -442,8 +443,8 @@ const PARSES: ParseCase[] = [
       ['builds', 'builds'],
       ['trading', 'trading'],
     ],
-    drops: [],
-    bare: 'wallet',
+    drops: ['garbage', null, 3],
+    without: 'wallet',
     whenMissing: { profitSource: 'builds' },
   },
   {
@@ -454,7 +455,7 @@ const PARSES: ParseCase[] = [
       ['amarr', 'amarr'],
     ],
     drops: ['all', 'jove', 3, null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'trendItems',
@@ -466,7 +467,7 @@ const PARSES: ParseCase[] = [
       ],
     ],
     drops: [[], ['x'], [-1, 1.5], 34, null],
-    bare: 'wallet',
+    without: 'wallet',
   },
   {
     key: 'trendHubs',
@@ -478,14 +479,14 @@ const PARSES: ParseCase[] = [
       ],
     ],
     drops: [[], ['nowhere'], 'jita', null],
-    bare: 'wallet',
+    without: 'wallet',
   },
   {
     key: 'show',
     kind: 'wallet',
     keeps: [['flow', 'flow']],
     drops: ['balance', 'sources', 'nonsense', 3, null],
-    bare: 'orders',
+    without: 'orders',
   },
   {
     key: 'columns',
@@ -497,7 +498,7 @@ const PARSES: ParseCase[] = [
       ],
     ],
     drops: [[], [3, 'bad key!'], 'price', null],
-    bare: null,
+    without: null,
   },
 ];
 
@@ -523,13 +524,13 @@ describe('parseLayout reads each stored setting', () => {
 
     it('drops it from a kind without the setting, and keeps it where the setting is ungated', () => {
       const [raw] = c.keeps[0];
-      if (c.bare === null) {
+      if (c.without === null) {
         expect(parsed('quantumMail', { [c.key]: raw })).toStrictEqual(
           fresh('quantumMail', { [c.key]: raw })
         );
         return;
       }
-      expect(parsed(c.bare, { [c.key]: raw })).toStrictEqual(fresh(c.bare));
+      expect(parsed(c.without, { [c.key]: raw })).toStrictEqual(fresh(c.without));
     });
   });
 });

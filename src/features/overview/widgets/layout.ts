@@ -267,144 +267,6 @@ export function setRange(layout: OverviewLayout, id: string, range: WidgetRange)
   });
 }
 
-export type WidgetSettingKey =
-  | 'rowsPerPage'
-  | 'plexPer30Days'
-  | 'calendarEvents'
-  | 'hiddenKinds'
-  | 'raidsWhere'
-  | 'raidsRadius'
-  | 'hiddenLayers'
-  | 'profitSource'
-  | 'campaignFaction'
-  | 'trendItems'
-  | 'trendHubs'
-  | 'show'
-  | 'columns';
-
-type SettingValue<K extends WidgetSettingKey> = K extends 'raidsWhere'
-  ? RaidsWhere
-  : K extends 'campaignFaction'
-    ? CampaignFaction
-    : NonNullable<Widget[K]>;
-
-interface WidgetSetting<V> {
-  applies: (kind: WidgetKindDef | undefined) => boolean;
-  clean: (value: unknown, kind: WidgetKindDef | undefined) => V | undefined;
-  fallback: (kind: WidgetKindDef | undefined) => V | undefined;
-  keepsFallbackOnSet?: true;
-  keepsFallbackOnParse?: true;
-}
-
-const WIDGET_SETTINGS: { [K in WidgetSettingKey]: WidgetSetting<SettingValue<K>> } = {
-  rowsPerPage: {
-    applies: () => true,
-    clean: (value) => (isRowsPerPage(value) ? value : undefined),
-    fallback: () => DEFAULT_ROWS_PER_PAGE,
-    keepsFallbackOnParse: true,
-  },
-  plexPer30Days: {
-    applies: (kind) => kind?.hasPlexPlan === true,
-    clean: (value) => (isPlexPlan(value) ? value : undefined),
-    fallback: () => DEFAULT_PLEX_PER_30_DAYS,
-    keepsFallbackOnParse: true,
-  },
-  calendarEvents: {
-    applies: (kind) => kind?.hasCalendarEvents === true,
-    clean: (value) => CALENDAR_EVENTS_CHOICES.find((choice) => choice === value),
-    fallback: () => 'committed',
-  },
-  hiddenKinds: {
-    applies: (kind) => kind?.hasCalendarEvents === true,
-    clean: cleanHiddenKinds,
-    fallback: () => [],
-  },
-  raidsWhere: {
-    applies: (kind) => kind?.hasRaidsWhere === true,
-    clean: (value) => RAIDS_WHERES.find((where) => where === value),
-    fallback: () => 'alliance',
-  },
-  raidsRadius: {
-    applies: (kind) => kind?.hasRaidsWhere === true,
-    clean: (value) => (isRaidsRadius(value) ? value : undefined),
-    fallback: () => DEFAULT_RAIDS_RADIUS,
-  },
-  hiddenLayers: {
-    applies: (kind) => kind?.hasLayerPicker === true,
-    clean: cleanHiddenLayers,
-    fallback: () => [],
-  },
-  profitSource: {
-    applies: (kind) => kind?.hasProfitSource === true,
-    clean: (value) => (isProfitSource(value) ? value : undefined),
-    fallback: () => LEGACY_PROFIT_SOURCE,
-    keepsFallbackOnSet: true,
-    keepsFallbackOnParse: true,
-  },
-  campaignFaction: {
-    applies: (kind) => kind?.hasCampaignFaction === true,
-    clean: (value) => (isCampaignFaction(value) ? value : undefined),
-    fallback: () => 'all',
-  },
-  trendItems: {
-    applies: (kind) => kind?.hasTrendSources === true,
-    clean: cleanTrendItems,
-    fallback: () => [],
-  },
-  trendHubs: {
-    applies: (kind) => kind?.hasTrendSources === true,
-    clean: cleanTrendHubs,
-    fallback: () => [],
-  },
-  show: {
-    applies: (kind) => (kind?.shows.length ?? 0) > 0,
-    clean: (value, kind) => kind?.shows.find((show) => show === value),
-    fallback: (kind) => kind?.shows[0],
-  },
-  columns: {
-    applies: () => true,
-    clean: cleanColumns,
-    fallback: () => [],
-  },
-};
-
-const sameSetting = (a: unknown, b: unknown) =>
-  Array.isArray(a) && Array.isArray(b) ? sameList(a, b) : a === b;
-
-export function setWidgetSetting(
-  layout: OverviewLayout,
-  id: string,
-  key: WidgetSettingKey,
-  value: unknown
-): OverviewLayout {
-  const setting = WIDGET_SETTINGS[key];
-  return update(layout, id, (w) => {
-    const kind = getKind(w.kind);
-    if (!setting.applies(kind)) return null;
-    const next = setting.clean(value, kind);
-    const fallback = setting.fallback(kind);
-    if (next === undefined || sameSetting(next, w[key] ?? fallback)) return null;
-    if (setting.keepsFallbackOnSet || !sameSetting(next, fallback)) return { ...w, [key]: next };
-    const rest = { ...w };
-    delete rest[key];
-    return rest;
-  });
-}
-
-export function parseWidgetSettings(
-  stored: Record<string, unknown>,
-  kind: WidgetKindDef
-): Record<string, unknown> {
-  const out = { ...stored };
-  for (const [key, setting] of Object.entries(WIDGET_SETTINGS)) {
-    const clean = setting.applies(kind) ? setting.clean(stored[key], kind) : undefined;
-    const atFallback = !setting.keepsFallbackOnParse && sameSetting(clean, setting.fallback(kind));
-    if (clean === undefined || atFallback) delete out[key];
-    else out[key] = clean;
-  }
-  return out;
-}
-
 export function setRowsPerPage(
   layout: OverviewLayout,
   id: string,
@@ -624,8 +486,145 @@ export function cleanHiddenKinds(raw: unknown): CharacterBoardItemKind[] {
   return CHARACTER_BOARD_ITEM_KINDS.filter((kind) => raw.includes(kind));
 }
 
-const sameList = (a: readonly unknown[] | undefined, b: readonly unknown[]) =>
-  (a ?? []).length === b.length && b.every((v, i) => a![i] === v);
+export type WidgetSettingKey =
+  | 'rowsPerPage'
+  | 'plexPer30Days'
+  | 'calendarEvents'
+  | 'hiddenKinds'
+  | 'raidsWhere'
+  | 'raidsRadius'
+  | 'hiddenLayers'
+  | 'profitSource'
+  | 'campaignFaction'
+  | 'trendItems'
+  | 'trendHubs'
+  | 'show'
+  | 'columns';
+
+type SettingValue<K extends WidgetSettingKey> = K extends 'raidsWhere'
+  ? RaidsWhere
+  : K extends 'campaignFaction'
+    ? CampaignFaction
+    : NonNullable<Widget[K]>;
+
+interface WidgetSetting<V> {
+  applies: (kind: WidgetKindDef | undefined) => boolean;
+  clean: (value: unknown, kind: WidgetKindDef | undefined) => V | undefined;
+  fallback: (kind: WidgetKindDef | undefined) => V | undefined;
+  keepsFallbackOnSet?: true;
+  keepsFallbackOnParse?: true;
+}
+
+const WIDGET_SETTINGS: { [K in WidgetSettingKey]: WidgetSetting<SettingValue<K>> } = {
+  rowsPerPage: {
+    applies: () => true,
+    clean: (value) => (isRowsPerPage(value) ? value : undefined),
+    fallback: () => DEFAULT_ROWS_PER_PAGE,
+    keepsFallbackOnParse: true,
+  },
+  plexPer30Days: {
+    applies: (kind) => kind?.hasPlexPlan === true,
+    clean: (value) => (isPlexPlan(value) ? value : undefined),
+    fallback: () => DEFAULT_PLEX_PER_30_DAYS,
+    keepsFallbackOnParse: true,
+  },
+  calendarEvents: {
+    applies: (kind) => kind?.hasCalendarEvents === true,
+    clean: (value) => CALENDAR_EVENTS_CHOICES.find((choice) => choice === value),
+    fallback: () => 'committed',
+  },
+  hiddenKinds: {
+    applies: (kind) => kind?.hasCalendarEvents === true,
+    clean: cleanHiddenKinds,
+    fallback: () => [],
+  },
+  raidsWhere: {
+    applies: (kind) => kind?.hasRaidsWhere === true,
+    clean: (value) => RAIDS_WHERES.find((where) => where === value),
+    fallback: () => 'alliance',
+  },
+  raidsRadius: {
+    applies: (kind) => kind?.hasRaidsWhere === true,
+    clean: (value) => (isRaidsRadius(value) ? value : undefined),
+    fallback: () => DEFAULT_RAIDS_RADIUS,
+  },
+  hiddenLayers: {
+    applies: (kind) => kind?.hasLayerPicker === true,
+    clean: cleanHiddenLayers,
+    fallback: () => [],
+  },
+  profitSource: {
+    applies: (kind) => kind?.hasProfitSource === true,
+    clean: (value) => (isProfitSource(value) ? value : undefined),
+    fallback: () => LEGACY_PROFIT_SOURCE,
+    keepsFallbackOnSet: true,
+    keepsFallbackOnParse: true,
+  },
+  campaignFaction: {
+    applies: (kind) => kind?.hasCampaignFaction === true,
+    clean: (value) => (isCampaignFaction(value) ? value : undefined),
+    fallback: () => 'all',
+  },
+  trendItems: {
+    applies: (kind) => kind?.hasTrendSources === true,
+    clean: cleanTrendItems,
+    fallback: () => [],
+  },
+  trendHubs: {
+    applies: (kind) => kind?.hasTrendSources === true,
+    clean: cleanTrendHubs,
+    fallback: () => [],
+  },
+  show: {
+    applies: (kind) => (kind?.shows.length ?? 0) > 0,
+    clean: (value, kind) => kind?.shows.find((show) => show === value),
+    fallback: (kind) => kind?.shows[0],
+  },
+  columns: {
+    applies: () => true,
+    clean: cleanColumns,
+    fallback: () => [],
+  },
+};
+
+const sameSetting = (a: unknown, b: unknown) =>
+  Array.isArray(a) && Array.isArray(b)
+    ? a.length === b.length && a.every((v, i) => v === b[i])
+    : a === b;
+
+export function setWidgetSetting(
+  layout: OverviewLayout,
+  id: string,
+  key: WidgetSettingKey,
+  value: unknown
+): OverviewLayout {
+  const setting = WIDGET_SETTINGS[key];
+  return update(layout, id, (w) => {
+    const kind = getKind(w.kind);
+    if (!setting.applies(kind)) return null;
+    const next = setting.clean(value, kind);
+    const fallback = setting.fallback(kind);
+    if (next === undefined || sameSetting(next, w[key] ?? fallback)) return null;
+    if (setting.keepsFallbackOnSet || !sameSetting(next, fallback)) return { ...w, [key]: next };
+    const rest = { ...w };
+    delete rest[key];
+    return rest;
+  });
+}
+
+export function parseWidgetSettings(
+  stored: Record<string, unknown>,
+  kind: WidgetKindDef
+): Record<string, unknown> {
+  const out = { ...stored };
+  for (const [key, setting] of Object.entries(WIDGET_SETTINGS)) {
+    const clean = setting.applies(kind) ? setting.clean(stored[key], kind) : undefined;
+    const atFallback = !setting.keepsFallbackOnParse && sameSetting(clean, setting.fallback(kind));
+    if (clean === undefined || atFallback) delete out[key];
+    else out[key] = clean;
+  }
+  return out;
+}
 
 export function setTrendItems(layout: OverviewLayout, id: string, items: unknown): OverviewLayout {
   return setWidgetSetting(layout, id, 'trendItems', items);
