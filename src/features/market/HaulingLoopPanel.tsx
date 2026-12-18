@@ -44,12 +44,8 @@ import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import { HaulingItemDetail } from './HaulingItemDetail';
 import { HaulingItemActions } from './HaulingHiddenItems';
-import type {
-  HaulingLoopResult,
-  HaulingLoopState,
-  LoopEditing,
-  SellNowFill,
-} from './useHaulingLoop';
+import type { HaulingLoopResult } from './haulingLoopAssemble';
+import type { HaulingLoopState, LoopEditing, SellNowFill } from './useHaulingLoop';
 import {
   loopDefaultSort,
   lineSellPrice,
