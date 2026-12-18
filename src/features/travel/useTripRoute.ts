@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { parseStopRefs, serializeStopRefs, type StopRef } from '@/engine/route/stopRef';
 import { capStops, repeatsStop } from '@/engine/route/tripPlan';
 import { useCurrentSystem } from '@/features/route/currentSystem';
-import { useJumpBasisParts } from '@/features/route/jumpBasisParts';
+import { useJumpBasisInputs } from '@/features/route/jumpBasisInputs';
 import { useRouteJump } from '@/features/route/routeJumpSettings';
 import { shipBarredFromHighsec, useRouteShipMass } from '@/features/route/routeShip';
 import { ROUTE_PARAMS } from '@/features/route/routeSafetyLink';
@@ -43,15 +43,15 @@ export function useTripRoute({
   const optimizing = settings.optimize && stops.length > 1 && !repeats;
   const routeShip = useRouteShipMass();
   const { routeQuery, holeQuery, holesState, holes, listed, bridgeQuery, gateRecords, bridges } =
-    useJumpBasisParts({
+    useJumpBasisInputs({
       preference: params.pref,
-      holes: {
+      holeOverrides: {
         enabled: params.wh,
         shipSize: params.whsize,
         minLifeHours: params.whlife,
         hubs: params.whhub,
       },
-      bridges: params.jb,
+      bridgeOverride: params.jb,
       barredFromHighsec: shipBarredFromHighsec(routeShip.ship),
     });
   const jumpDrive = useRouteJump();

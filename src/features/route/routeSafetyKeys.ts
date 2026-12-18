@@ -1,7 +1,8 @@
 import type { AnsiblexGate } from '@/engine/route/ansiblex';
 import { bridgePairKey } from '@/engine/route/ansiblex';
 import { parseLegPin, pinWaitsOnHoleList, type PinnableHole } from '@/engine/route/legWays';
-import type { HoleEnds } from '@/engine/route/routeHoles';
+import type { HoleEnds, HoleNetwork } from '@/engine/route/routeHoles';
+import { routeSafetyNetwork } from '@/engine/route/routeSafetyTrip';
 import type { TheraConnection } from '@/engine/route/theraConnections';
 
 export function holeNetworkKey(holes: readonly HoleEnds[]): string {
@@ -26,6 +27,33 @@ export function bridgeEndsFromKey(key: string): AnsiblexGate[] {
     const [fromId, toId] = part.split(':').map(Number);
     return Number.isFinite(fromId) && Number.isFinite(toId) ? [{ fromId, toId, name: '' }] : [];
   });
+}
+
+export interface NetworkKeys {
+  holesKey: string;
+  bridgesKey: string;
+}
+
+export function networkKeys(
+  holes: readonly HoleEnds[],
+  bridges: readonly AnsiblexGate[] | null
+): NetworkKeys {
+  return {
+    holesKey: holeNetworkKey(holes),
+    bridgesKey: bridges === null ? '' : bridgeKey(bridges),
+  };
+}
+
+export function networkEndsFromKeys({ holesKey, bridgesKey }: NetworkKeys): {
+  holes: HoleEnds[];
+  bridges: AnsiblexGate[];
+} {
+  return { holes: holeEndsFromKey(holesKey), bridges: bridgeEndsFromKey(bridgesKey) };
+}
+
+export function networkFromKeys(keys: NetworkKeys): HoleNetwork {
+  const ends = networkEndsFromKeys(keys);
+  return routeSafetyNetwork(ends.holes, ends.bridges);
 }
 
 export function pinsKey(

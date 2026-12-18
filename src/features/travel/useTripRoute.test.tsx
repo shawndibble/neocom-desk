@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { db } from '@/db';
 import type { TheraConnection } from '@/engine/route/theraConnections';
+import type { HullJumpDrive } from '@/engine/route/jumpLegs';
 import type { RouteShipMass, RouteShipOption } from '@/features/route/routeShip';
 import type { RouteHolesState } from '@/features/route/useRouteHoles';
-import { ROUTE_RULE_STORES } from '@/features/route/routeRules';
-import { ROUTE_BRIDGES_KEY, useRouteBridgesEnabled } from '@/features/route/routeBridgeSettings';
+import { ROUTE_BRIDGES_KEY } from '@/features/route/routeBridgeSettings';
+import { gateRecord, resetBasisStores, theraHole } from '@/test/routeBasis';
 import { loadJumpBasis, useJumpBasis } from '@/features/route/jumpBasis';
 import { useTripRoute, type TripParams } from './useTripRoute';
 
@@ -33,12 +34,11 @@ vi.mock('@/features/route/ansiblexGates', async (importOriginal) => ({
 
 const FROM = 30000142;
 const STOP = 30002187;
-const EXIT = 30000007;
 const SUPERCARRIER_GROUP = 659;
 const JUMP_FREIGHTER_GROUP = 902;
-const DRIVE = { fuelTypeId: 16274, fuelPerLy: 1, distanceFactor: 1, baseRangeLy: 6 };
+const DRIVE: HullJumpDrive = [6, 16274, 1];
 
-const PARAMS = {
+const PARAMS: TripParams['params'] = {
   from: null,
   stops: [],
   to: null,
@@ -52,7 +52,7 @@ const PARAMS = {
   whhub: null,
   jb: null,
   pin: [],
-} as unknown as TripParams['params'];
+};
 
 function ship(groupId: number, hasDrive: boolean): RouteShipOption {
   return {
@@ -60,7 +60,7 @@ function ship(groupId: number, hasDrive: boolean): RouteShipOption {
     name: 'Hull',
     groupId,
     massKg: 1,
-    drive: hasDrive ? (DRIVE as unknown as RouteShipOption['drive']) : null,
+    drive: hasDrive ? DRIVE : null,
   };
 }
 
@@ -76,34 +76,6 @@ function withShip(option: RouteShipOption | null) {
   } satisfies RouteShipMass;
 }
 
-function gate(fromId: number, toId: number) {
-  return {
-    id: `paste:${fromId}:${toId}`,
-    fromId,
-    toId,
-    name: 'gate',
-    source: 'paste' as const,
-    foundBy: [],
-    savedAt: 0,
-  };
-}
-
-function hole(id: string): TheraConnection {
-  return {
-    id,
-    hub: 'thera',
-    hubSignature: null,
-    exitSignature: null,
-    exitSystemId: EXIT,
-    exitSystemName: null,
-    exitClass: null,
-    exitRegionName: null,
-    wormholeType: null,
-    maxShipSize: null,
-    expiresAt: 0,
-  };
-}
-
 interface Request {
   route: { rules: Record<string, unknown>; key: string; hydrated: boolean };
   holes: readonly TheraConnection[];
@@ -117,10 +89,7 @@ function lastRequest(): Request {
 
 beforeEach(async () => {
   await db.settings.clear();
-  for (const store of [...ROUTE_RULE_STORES, useRouteBridgesEnabled]) {
-    const setState = store.setState as (partial: { hydrated: boolean; value?: unknown }) => void;
-    setState({ hydrated: false, value: store.getInitialState().value });
-  }
+  resetBasisStores();
   safety.mockClear();
   withShip(null);
   holes.state = { kind: 'off' };
@@ -181,7 +150,7 @@ describe('useTripRoute', () => {
 
   describe('bridges', () => {
     it('uses the saved gates when the link says Ansiblex bridges are on', async () => {
-      const records = [gate(FROM, STOP)];
+      const records = [gateRecord(FROM, STOP)];
       gates.records = records;
       const { result } = await trip({ jb: true });
       expect(lastRequest().bridges).toBe(records);
@@ -191,20 +160,20 @@ describe('useTripRoute', () => {
 
     it('uses the saved gates when the saved setting is on and the link is silent', async () => {
       await db.settings.put({ key: ROUTE_BRIDGES_KEY, value: true });
-      gates.records = [gate(FROM, STOP)];
+      gates.records = [gateRecord(FROM, STOP)];
       await trip();
       await waitFor(() => expect(lastRequest().bridges).toHaveLength(1));
     });
 
     it('uses no gates when the link turns bridges off over a saved on', async () => {
       await db.settings.put({ key: ROUTE_BRIDGES_KEY, value: true });
-      gates.records = [gate(FROM, STOP)];
+      gates.records = [gateRecord(FROM, STOP)];
       await trip({ jb: false });
       expect(lastRequest().bridges).toBeNull();
     });
 
     it('uses no gates while bridges are off', async () => {
-      gates.records = [gate(FROM, STOP)];
+      gates.records = [gateRecord(FROM, STOP)];
       await trip();
       expect(lastRequest().bridges).toBeNull();
     });
@@ -214,10 +183,8 @@ describe('useTripRoute', () => {
       const { result } = renderHook(() =>
         useTripRoute({ params: PARAMS, fromId: FROM, stops: [STOP] })
       );
-      await waitFor(() => {
-        expect(result.current.routeQuery.hydrated).toBe(true);
-        expect(result.current.bridgeQuery.hydrated).toBe(true);
-      });
+      await waitFor(() => expect(result.current.routeQuery.hydrated).toBe(true));
+      await waitFor(() => expect(result.current.bridgeQuery.hydrated).toBe(true));
       expect(lastRequest().route.hydrated).toBe(false);
       expect(lastRequest().bridges).toBeNull();
     });
@@ -225,8 +192,8 @@ describe('useTripRoute', () => {
 
   describe('wormholes', () => {
     it('plans through the holes once the list is in, and keeps the whole list for pins', async () => {
-      const open = [hole('a')];
-      const listed = [hole('a'), hole('b')];
+      const open = [theraHole('a')];
+      const listed = [theraHole('a'), theraHole('b')];
       holes.state = { kind: 'ready', holes: open, listed, fetchedAt: new Date(0), now: 0 };
       const { result } = await trip({ wh: true, whsize: 'large', whlife: 3, whhub: 'thera' });
       expect(lastRequest().holes).toBe(open);

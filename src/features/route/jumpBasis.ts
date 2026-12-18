@@ -5,10 +5,11 @@ import { routeHoles } from '@/engine/route/routeHoles';
 import { gatesOf } from '@/features/route/ansiblexGates';
 import { loadTheraConnections } from '@/lib/eveScout';
 import { findLocalJumps, type RouteGraphExtras } from './localRoute';
-import { networkFromKeys, networkKeys, useJumpBasisParts } from './jumpBasisParts';
+import { useJumpBasisInputs } from './jumpBasisInputs';
 import { useRouteBridgesEnabled } from './routeBridgeSettings';
 import { loadRouteHoleQuery } from './routeHoleSettings';
 import { loadRouteRules, type RouteRules } from './routeRules';
+import { networkFromKeys, networkKeys } from './routeSafetyKeys';
 
 export interface JumpBasis {
   rules: RouteRules;
@@ -20,7 +21,7 @@ export interface JumpBasis {
 
 export function useJumpBasis(preferenceOverride?: RoutePreferenceKind | null): JumpBasis {
   const { routeQuery, holeQuery, holesState, holes, bridgeQuery, gateRecords, bridges } =
-    useJumpBasisParts({ preference: preferenceOverride });
+    useJumpBasisInputs({ preference: preferenceOverride });
   const { holesKey, bridgesKey } = networkKeys(holes, bridges);
   const network = useMemo(() => networkFromKeys({ holesKey, bridgesKey }), [holesKey, bridgesKey]);
 
