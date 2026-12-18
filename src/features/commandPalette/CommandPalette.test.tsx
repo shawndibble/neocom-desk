@@ -48,6 +48,7 @@ vi.mock('@/app/useGrantedScopes', () => ({
   useGrantedScopes: () => undefined,
   useLockedRoutes: () => LOCKED,
   useCharacterLacksEndpoints: () => false,
+  useEndpointsGranted: () => false,
 }));
 vi.mock('@/features/corp/useCorpNavVisible', () => ({ useCorpNavVisible: () => false }));
 vi.mock('@/features/corp/useCorpAccess', () => ({
@@ -66,6 +67,11 @@ const loadShipTree = vi.hoisted(() => vi.fn());
 vi.mock('@/sde/loadSde', () => ({ loadShipTree }));
 const beginAddCharacterLogin = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@/app/loginFlow', () => ({ beginAddCharacterLogin }));
+const searchPilots = vi.hoisted(() => vi.fn());
+vi.mock('@/features/travel/pilotLookup', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/travel/pilotLookup')>()),
+  searchPilots,
+}));
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -100,6 +106,7 @@ beforeEach(async () => {
   await useActiveCharacter.getState().setActiveCharacter(1);
   await db.esiCache.clear();
   loadShipTree.mockResolvedValue(SHIP_TREE);
+  searchPilots.mockResolvedValue([]);
   loadSolarSystems.mockResolvedValue([
     { id: 30000142, name: 'Jita', security: 0.9, regionId: 10000002 },
   ]);
@@ -291,6 +298,7 @@ describe('CommandPalette', () => {
     renderShell();
     await user.keyboard('{Control>}k{/Control}');
     await user.type(await screen.findByRole('combobox'), 'settings');
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Pilots' })).toBeNull());
 
     const groups = screen
       .getAllByRole('group')
@@ -361,7 +369,8 @@ describe('CommandPalette', () => {
 
     await user.type(input, 'rif');
     expect(input).toHaveValue('rif');
-    expect(screen.getByText('Searching…')).toBeInTheDocument();
+    const marketItems = () => screen.getByRole('group', { name: 'Market items' });
+    expect(within(marketItems()).getByText('Searching…')).toBeInTheDocument();
     await user.type(input, 't');
     expect(input).toHaveValue('rift');
 
@@ -372,7 +381,7 @@ describe('CommandPalette', () => {
         .getAllByRole('option')
         .map((option) => option.textContent)
     ).toEqual(['Rifter']);
-    expect(screen.queryByText('Searching…')).not.toBeInTheDocument();
+    expect(within(items).queryByText('Searching…')).not.toBeInTheDocument();
     expect(catalogue.load).toHaveBeenCalledTimes(1);
   });
 
@@ -584,5 +593,42 @@ describe('CommandPalette', () => {
         within(screen.getByRole('group', { name: 'LP Stores' })).getByText('Searching…')
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('CommandPalette pilots and the empty state', () => {
+  it('lists a pilot the typed name finds, and Enter opens that pilot in Pilot Lookup', async () => {
+    searchPilots.mockResolvedValue([{ characterId: 42, name: 'Mero Otichoda' }]);
+    const user = userEvent.setup();
+    renderShell();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(await screen.findByRole('combobox'), 'Mero Otichoda');
+    expect(await screen.findByRole('option', { name: /Mero Otichoda/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Pilots' })).toBeInTheDocument();
+    expect(searchPilots).toHaveBeenLastCalledWith('Mero Otichoda', expect.any(AbortSignal), null);
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('where')).toHaveTextContent('/travel/pilot');
+    expect(screen.getByTestId('search')).toHaveTextContent('?pilot=42');
+  });
+
+  it('asks a visitor with no results to log in with EVE Online', async () => {
+    beginAddCharacterLogin.mockClear();
+    await db.characters.clear();
+    const user = userEvent.setup();
+    renderShell();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(await screen.findByRole('combobox'), 'zzzzqq');
+    expect(await screen.findByText(/No results found/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /log in with eve online/i }));
+    expect(beginAddCharacterLogin).toHaveBeenCalledOnce();
+  });
+
+  it('only says nothing matches to someone who is already logged in', async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(await screen.findByRole('combobox'), 'zzzzqq');
+    expect(await screen.findByText('Nothing matches.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /log in with eve online/i })).toBeNull();
   });
 });

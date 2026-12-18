@@ -5107,13 +5107,6 @@
   "login": {
     "button": "Log in with EVE Online",
     "header": {
-      "nav": "Page sections",
-      "areas": "Areas",
-      "away": "Away",
-      "tour": "Tour",
-      "trust": "Trust",
-      "community": "Community",
-      "faq": "FAQ",
       "discord": "Join the Discord",
       "github": "View the source on GitHub"
     },
@@ -5154,12 +5147,7 @@
       "revoke": "Revoke anytime"
     },
     "video": {
-      "heading": "Watch it work",
-      "lead": "Start with the {{duration}} overview, then pick the walkthrough for what you do in EVE. Each one follows a real job from start to finish.",
-      "play": "Play the {{duration}} tour video",
-      "playerTitle": "Neocom Desk tour video",
-      "moreLink": "More walkthroughs on YouTube",
-      "listLabel": "Walkthrough videos"
+      "playerTitle": "Neocom Desk tour video"
     },
     "tourVideos": {
       "evening": {
@@ -5213,63 +5201,6 @@
       "secondAgent": {
         "title": "EVE Online Mission Hubs: Find a Level 4 Agent Near You on the Star Map",
         "link": "Find an agent"
-      }
-    },
-    "trust": {
-      "reads": {
-        "eyebrow": "Reads",
-        "name": "Your characters, as far as you allow",
-        "desc": "Skills, wallet, assets, orders, contracts, industry, planets, mail and location. Corporation data only as far as your in-game roles allow."
-      },
-      "writes": {
-        "eyebrow": "Writes",
-        "name": "Only when you act",
-        "items": {
-          "mail": "Mark a mail read",
-          "calendar": "Answer a calendar invite",
-          "send": "Send a mail you wrote",
-          "fitting": "Save a Fitting",
-          "waypoints": "Set waypoints",
-          "window": "Open a window in the client"
-        },
-        "note": "It cannot move ISK."
-      },
-      "stays": {
-        "eyebrow": "Stays",
-        "name": "Your login stays on this device",
-        "desc": "The refresh token lives in this device's storage, never on our server or in a log. A few opt-in features keep their own narrow token on our server while on: Alerts when closed, server fleet tracking, a Corp Tax Book's Automatic sync, and joining a Corp Tax Book as a moon owner."
-      },
-      "costs": {
-        "eyebrow": "Costs",
-        "name": "Free and open source",
-        "desc": "No account to create, no ads, no subscription, no paid tier. Read the source before you decide to trust it."
-      }
-    },
-    "faq": {
-      "readMore": "Read more in the privacy policy",
-      "writes": {
-        "q": "Can it move ISK or change anything in EVE?",
-        "a": "It cannot move ISK. It writes to EVE only on the short list under Trust (marking mail read, calendar replies, mail you send, saving a Fitting, setting waypoints, Open in EVE), and only when you act. Nothing else is ever written."
-      },
-      "free": {
-        "q": "Is it free?",
-        "a": "Yes. There is no account to create, no ads and no subscription. Donations are welcome, never expected, and the app stays free."
-      },
-      "stores": {
-        "q": "What does it store, and where?",
-        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, fleet ops you share (with their sign-ups and attendance), Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. A few opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; server fleet tracking, which can read only the fleet you boss and shares that token's storage with Alerts (a character that has neither Alerts nor a tracked op holds none); a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on; and joining a Corp Tax Book as a moon owner, limited to that corporation's mining ledger and structure locations and the connecting character's notifications. Turn one off, leave the book, or remove the character, and its token is deleted."
-      },
-      "delete": {
-        "q": "Can I leave and delete my data?",
-        "a": "Yes. Settings › Log out & delete › Delete all data deletes every character's synced data, and the record of which characters are yours, from our server, then erases everything on this device. Anything you shared with a Community is removed by leaving that Community. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it, as do fleet ops made for a corporation or a Community, until 30 days after they end."
-      },
-      "phone": {
-        "q": "Does it work on a phone?",
-        "a": "Yes. In a phone browser, or installed to the home screen, the same pages use a narrower layout with a bottom navigation. It is designed first for a desktop beside the game, so dense tables and editors are easier on a larger screen."
-      },
-      "community": {
-        "q": "What is a Community?",
-        "a": "A named group of Characters under one admin. You create one or join with an invite link, and share only what you pick: blueprints, Fittings and Skill Plans. Every Member can read what is shared, and it is stored on our server. Members can also post Requests for items and Pledge to fill each other's, and split fleet loot with a Fleet Payout."
       }
     },
     "footerOpenSource": "Free & open source",
@@ -16514,7 +16445,7 @@
     },
     "planets": {
       "label": "Planets",
-      "caption": "Your planetary colonies."
+      "caption": "Your planetary colonies. EVE's consent screen calls this permission \"manage your planetary installations\"; Neocom Desk only reads it and never writes."
     },
     "mail": {
       "label": "Mail",
@@ -17594,6 +17525,7 @@
     "resultsLabel": "Results",
     "keyHint": "↑ ↓ move · ↵ open · Esc close",
     "noResults": "Nothing matches.",
+    "noResultsLoggedOut": "No results found. Log in with EVE Online to also search partial pilot names, your assets and your contacts.",
     "loadingGroup": "Searching…",
     "groupError": "Couldn't load these results.",
     "itemSearchNeedsDownload": "Item search needs a one-time download. Connect once to get it.",
@@ -17602,6 +17534,7 @@
     "activeCharacter": "Active",
     "contactStanding": "{{standing}} {{character}}",
     "lpBalance": "{{lp}} LP",
+    "pilotLookupHint": "Pilot Lookup",
     "assetHolder": "{{character}} ×{{quantity}}",
     "assetQuantity": "×{{quantity}}",
     "groups": {
@@ -17613,6 +17546,7 @@
       "lpStores": "LP Stores",
       "ships": "Ships",
       "places": "Places",
+      "pilots": "Pilots",
       "marketItems": "Market items"
     },
     "commands": {

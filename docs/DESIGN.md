@@ -404,16 +404,15 @@ No bundled fonts, no new deps — system stack approximating EVE's condensed san
 - `--font-sans` / `--font-display`: `'Segoe UI', Roboto, 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif`
 
 **Landing page HUD exception** (logged-out Login page only, decision
-`20261125-013219`): it is a marketing page for a space game, so it reads like a
-ship's console. Headings use `--font-hud` (Chakra Petch 700, self-hosted from
-`public/fonts`, SIL OFL, preloaded by the landing-shell gate in `index.html`),
-uppercase, and the hero and closing headings may go past the scale
-(`text-6xl`–`text-8xl`). Its section labels, nav links and reticle read-outs use
-`hudLabelClassName` (`features/landing/hudLabel.ts`), the landing's mono take on
-the Eyebrow. Its decoration may use 2px accent rings and corner brackets
-(`.lp-hud`), round ship renders (`rounded-full`), and `warning`
-amber for the reticle's target-lock brackets and the fit read-out, as game-HUD
-colour, not as a caution. None of this is used on app pages.
+`20261125-013219`; the page is now the search hero and a footer, decision
+`20261218-114731`): it is the front door of a space game, so it reads like a
+ship's console. The headline uses `--font-hud` (Chakra Petch 700, self-hosted
+from `public/fonts`, SIL OFL, preloaded by the landing-shell gate in
+`index.html`), uppercase, and may go past the scale (`text-6xl`). Its eyebrow
+uses `hudLabelClassName` (`features/landing/hudLabel.ts`), the landing's mono
+take on the Eyebrow. The hero card may carry an accent glow, and the backdrop
+(`LandingBackdrop`) draws a ship render and a grid behind it. None of this is
+used on app pages.
 
 Rules:
 
@@ -556,8 +555,6 @@ shape has to be carried into them by hand.
   editor (`max-w-[120rem]`, its Ring and stats side by side).
 - Radius: **minimal**. `rounded-xs` (2px) for panels, buttons, chips, inputs.
   `rounded-full` only for avatars, dots, spinners. Never `rounded-md`+ on rectangles.
-  The one exception: the landing page's phone-capture frames (`AwaySection`) keep
-  `rounded-xl shadow-lg`, imitating a phone bezel; lint-disabled inline.
 - Borders: always 1px (`border`), never 2px. The one exception is a **state
   stripe** — the 2px edge that marks an active tab (`tabItemClassName`'s
   `border-b-2`), the work-through's current order (Open Orders) or the

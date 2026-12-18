@@ -14,7 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCharacters } from '@/features/character/useCharacters';
+import { useCharacters, useCharactersOrLoading } from '@/features/character/useCharacters';
 import { EmptyState, LiveStatus, Modal, SearchInput, Spinner } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import {
@@ -26,6 +26,7 @@ import {
 import { COARSE_POINTER_QUERY, MD_UP_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { cx } from '@/lib/cx';
 import { moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
+import { useEndpointsGranted } from '@/app/useGrantedScopes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { beginAddCharacterLogin } from '@/app/loginFlow';
 import { routePaste } from '@/app/pasteRouting';
@@ -52,6 +53,9 @@ import { loadLpCorporations, loadSolarSystems } from '@/sde/loadMarketSde';
 import { loadShipTree } from '@/sde/loadSde';
 import { createShipsProvider } from './shipsProvider';
 import { createPlacesProvider } from './placesProvider';
+import { createPilotsProvider } from './pilotsProvider';
+import { PaletteLoginPrompt } from './PaletteLoginPrompt';
+import { PILOT_SEARCH_ENDPOINTS, searchPilots } from '@/features/travel/pilotLookup';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import { useOnline } from '@/stores/network';
@@ -212,6 +216,18 @@ function useShippedProviders(): {
   );
   const activeName = characters.find((c) => c.characterId === activeCharacterId)?.name;
 
+  const canSuggestPilots = useEndpointsGranted(PILOT_SEARCH_ENDPOINTS) === true;
+  const suggestFor = canSuggestPilots ? activeCharacterId : null;
+  const pilots = useMemo(
+    () =>
+      createPilotsProvider({
+        search: (query, signal) => searchPilots(query, signal, suggestFor),
+        open: (characterId) => void navigate(`/travel/pilot?pilot=${characterId}`),
+        hint: t('commandPalette.pilotLookupHint'),
+      }),
+    [navigate, suggestFor, t]
+  );
+
   const providers = useMemo(
     () => [
       createPagesProvider({ destinations, navigate: (path) => void navigate(path) }),
@@ -264,6 +280,7 @@ function useShippedProviders(): {
       places,
       lpStores,
       ships,
+      pilots,
       createMarketItemsProvider({
         catalogue: marketItemCatalogue,
         onSelect: ({ typeId }) => void navigate(marketItemUrl(typeId, location.search)),
@@ -283,6 +300,7 @@ function useShippedProviders(): {
       places,
       lpStores,
       ships,
+      pilots,
       fleets,
       activeName,
     ]
@@ -296,6 +314,8 @@ interface CommandPaletteBodyProps {
   autoFocus?: boolean;
   initialQuery?: string;
   searchName?: string;
+  placeholder?: string;
+  bare?: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
   onQueryChange?: (query: string) => void;
 }
@@ -319,6 +339,8 @@ export function CommandPaletteBody({
   autoFocus = true,
   initialQuery = '',
   searchName,
+  placeholder,
+  bare = false,
   inputRef: forwardedInputRef,
   onQueryChange,
 }: CommandPaletteBodyProps) {
@@ -335,6 +357,7 @@ export function CommandPaletteBody({
   const touch = useMediaQuery(COARSE_POINTER_QUERY);
   const recent = useRecentNav((state) => state.value);
   const [query, setQuery] = useState(initialQuery);
+  const loggedOut = useCharactersOrLoading()?.length === 0;
   const found = usePaletteSearch(providers, query);
   const groups = useMemo(() => rankGroups(found, query), [found, query]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -369,7 +392,10 @@ export function CommandPaletteBody({
   const activeDescendant = highlightedIndex === null ? undefined : optionDomId(highlightedIndex);
 
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
+    const input = inputRef.current;
+    if (!autoFocus || !input) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
   }, [autoFocus, inputRef]);
 
   useEffect(
@@ -420,6 +446,7 @@ export function CommandPaletteBody({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (inline && event.key === 'Tab') return;
     switch (event.key) {
       case 'Tab':
       case 'ArrowDown':
@@ -469,7 +496,7 @@ export function CommandPaletteBody({
   let optionIndex = 0;
   const trimmed = query.trim();
   const recentViews =
-    trimmed === '' && isDesktop
+    trimmed === '' && isDesktop && !inline
       ? recentNavFor(recent, viewPathFor(pathname)).flatMap((path) => {
           const destination = destinations.find((candidate) => candidate.path === path);
           return destination ? [destination] : [];
@@ -500,7 +527,10 @@ export function CommandPaletteBody({
           }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder={t('commandPalette.placeholder')}
+          placeholder={placeholder ?? t('commandPalette.placeholder')}
+          inputClassName={
+            bare ? 'border-transparent! bg-transparent! focus-visible:outline-none!' : undefined
+          }
           aria-label={t('commandPalette.inputLabel')}
           role="combobox"
           aria-autocomplete="list"
@@ -624,9 +654,12 @@ export function CommandPaletteBody({
             })}
           </div>
         ) : (
-          trimmed !== '' && (
+          trimmed !== '' &&
+          (loggedOut ? (
+            <PaletteLoginPrompt />
+          ) : (
             <p className="px-2 py-1.5 text-sm text-text-dim">{t('commandPalette.noResults')}</p>
-          )
+          ))
         )}
         {trimmed === '' && !inline && (
           <EmptyState title={t('commandPalette.emptyTitle')} hint={t('commandPalette.emptyHint')} />
@@ -664,7 +697,7 @@ export function CommandPaletteBody({
             {altOutcome.text}
           </p>
         )}
-        {groups.length > 0 && !touch && (
+        {groups.length > 0 && !touch && !inline && (
           <p className="hidden px-2 text-xs text-text-dim md:block">
             {t('commandPalette.keyHint')}
           </p>

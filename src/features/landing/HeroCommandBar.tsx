@@ -45,16 +45,17 @@ export function HeroCommandBar({ className }: { className?: string }) {
   return (
     <div
       className={cx(
-        'overflow-hidden rounded-xs border border-accent bg-panel text-left shadow-[0_0_40px_-12px_var(--color-accent)]',
+        'overflow-hidden rounded-xs border border-accent bg-panel text-left shadow-[0_0_40px_-12px_var(--color-accent)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
         className
       )}
     >
-      <div className="border-b border-line p-2">
+      <div className="border-b border-line p-1">
         <InlineCommandSearch
           name="hero"
           placeholder={t('login.hero.search')}
           onSearchingChange={setSearching}
           captureShortcut
+          bare
           showShortcutHint
         />
       </div>

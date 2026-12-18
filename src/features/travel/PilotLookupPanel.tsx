@@ -41,6 +41,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { openPublicInfoModal } from '@/stores/publicInfoModal';
 import {
   loadPilotProfile,
+  PILOT_SEARCH_ENDPOINTS,
   resolvePilotByName,
   searchBoxSeed,
   type PilotProfile,
@@ -53,7 +54,6 @@ import type { TravelTabProps } from './travelTab';
 import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const PILOT_PARAMS = { pilot: optionalIdParam() };
-const SEARCH_ENDPOINTS = ['getCharacterSearch'] as const;
 export function PilotLookupPanel({ tabBar, tabsId }: TravelTabProps) {
   const { t } = useTranslation();
   const [params, setParams] = useUrlParams(PILOT_PARAMS);
@@ -143,7 +143,8 @@ function PilotSearch({
   const { t } = useTranslation();
   const touchCtx = useTouchContext();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
-  const canSuggest = useEndpointsGranted(SEARCH_ENDPOINTS) === true && activeCharacterId !== null;
+  const canSuggest =
+    useEndpointsGranted(PILOT_SEARCH_ENDPOINTS) === true && activeCharacterId !== null;
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<PilotSummary[]>([]);
   const [open, setOpen] = useState(false);

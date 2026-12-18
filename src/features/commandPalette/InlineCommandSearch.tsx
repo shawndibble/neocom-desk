@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { guarded } from '@/app/routeChunks';
 import { SearchInput } from '@/components/ui';
 import { cx } from '@/lib/cx';
@@ -21,6 +22,7 @@ interface InlineCommandSearchProps {
   placeholder: string;
   onSearchingChange?: (searching: boolean) => void;
   captureShortcut?: boolean;
+  bare?: boolean;
   showShortcutHint?: boolean;
   className?: string;
 }
@@ -31,20 +33,36 @@ function StaticSearch({
   placeholder,
   onType,
   onActivate,
+  bare,
+  restoreFocus,
 }: {
   name: string;
   value: string;
   placeholder: string;
   onType: (value: string) => void;
   onActivate: () => void;
+  bare: boolean;
+  restoreFocus: boolean;
 }) {
   const { t } = useTranslation();
+  const take = useCallback(
+    (input: HTMLInputElement | null) => {
+      if (!input || !restoreFocus) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    },
+    [restoreFocus]
+  );
   return (
     <SearchInput
+      ref={take}
       data-inline-search={name}
       value={value}
       onChange={(event) => onType(event.target.value)}
       onFocus={onActivate}
+      inputClassName={
+        bare ? 'border-transparent! bg-transparent! focus-visible:outline-none!' : undefined
+      }
       placeholder={placeholder}
       aria-label={t('commandPalette.inputLabel')}
       autoComplete="off"
@@ -58,6 +76,7 @@ export function InlineCommandSearch({
   placeholder,
   onSearchingChange,
   captureShortcut = false,
+  bare = false,
   showShortcutHint = false,
   className,
 }: InlineCommandSearchProps) {
@@ -96,37 +115,46 @@ export function InlineCommandSearch({
     setActive(true);
   }
 
-  const fallback = (
+  const staticSearch = (restoreFocus: boolean) => (
     <StaticSearch
       name={name}
       value={typed}
       placeholder={placeholder}
       onType={type}
       onActivate={() => setActive(true)}
+      bare={bare}
+      restoreFocus={restoreFocus}
     />
   );
 
   return (
     <div className={cx('group/search relative', className)}>
       {active ? (
-        <Suspense fallback={fallback}>
-          <PaletteBody
-            key={round}
-            inline
-            searchName={name}
-            initialQuery={typed}
-            onQueryChange={change}
-            onClose={() => {
-              change('');
-              setRound((current) => current + 1);
-            }}
-          />
-        </Suspense>
+        <ErrorBoundary fallback={staticSearch(false)}>
+          <Suspense fallback={staticSearch(true)}>
+            <PaletteBody
+              key={round}
+              inline
+              searchName={name}
+              placeholder={placeholder}
+              bare={bare}
+              initialQuery={typed}
+              onQueryChange={change}
+              onClose={() => {
+                change('');
+                setRound((current) => current + 1);
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
-        fallback
+        staticSearch(false)
       )}
       {showShortcutHint && (
-        <kbd className="pointer-events-none absolute top-[1.125rem] right-3 -translate-y-1/2 rounded-xs border border-line px-1.5 py-0.5 font-mono text-xs text-text-dim group-focus-within/search:hidden group-has-[input:not(:placeholder-shown)]/search:hidden touch:hidden">
+        <kbd
+          aria-hidden
+          className="pointer-events-none absolute top-[1.125rem] right-3 -translate-y-1/2 rounded-xs border border-line px-1.5 py-0.5 font-mono text-xs text-text-dim group-focus-within/search:hidden group-has-[input:not(:placeholder-shown)]/search:hidden touch:hidden"
+        >
           {commandPaletteDisplayKey(APPLE)}
         </kbd>
       )}

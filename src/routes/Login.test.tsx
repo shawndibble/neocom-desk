@@ -221,6 +221,29 @@ describe('Login', () => {
     expect(screen.queryByRole('link', { name: /^Market search/ })).toBeNull();
   });
 
+  it('keeps focus and every typed letter when the first keystroke follows a click', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    await screen.findByRole('contentinfo');
+    await user.click(screen.getByRole('searchbox'));
+    await user.keyboard('jita');
+    const box = await screen.findByRole('combobox', { name: /search/i });
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue('jita');
+  });
+
+  it('lets Tab leave the hero search instead of cycling through its results', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    await screen.findByRole('contentinfo');
+    await user.click(screen.getByRole('searchbox'));
+    await user.keyboard('jita');
+    const box = await screen.findByRole('combobox', { name: /search/i });
+    await screen.findByRole('listbox');
+    await user.tab();
+    expect(box).not.toHaveFocus();
+  });
+
   it('teaches paste anywhere and lists the FAQ, privacy, Discord, YouTube and source links in the footer', async () => {
     renderLogin();
     await screen.findByRole('contentinfo');
