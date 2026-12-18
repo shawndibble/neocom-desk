@@ -51,6 +51,20 @@ function StartLinkRedirect({ payload }: { payload: unknown }) {
   return <Navigate to={`/survey?${search}`} replace />;
 }
 
+const FLEET_OP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function FleetLinkRedirect({ payload }: { payload: unknown }) {
+  const { t } = useTranslation();
+  const search = (payload as { search?: unknown } | null)?.search;
+  const opId = typeof search === 'string' ? new URLSearchParams(search).get('fleetOp') : null;
+  if (opId === null || !FLEET_OP_ID.test(opId)) {
+    return (
+      <EmptyState title={t('share.failedTitle')} hint={t('share.failedHint')} className="py-10" />
+    );
+  }
+  return <Navigate to={`/share/fleet/${opId}`} replace />;
+}
+
 function SharedScreen({ share, shareId }: { share: StoredShare; shareId: string }) {
   switch (share.type) {
     case 'appraisal':
@@ -63,6 +77,8 @@ function SharedScreen({ share, shareId }: { share: StoredShare; shareId: string 
       return <FittingSharedView share={share} />;
     case 'survey-start':
       return <StartLinkRedirect payload={share.payload} />;
+    case 'fleet-op':
+      return <FleetLinkRedirect payload={share.payload} />;
   }
 }
 

@@ -20,11 +20,11 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 import { opState, type FleetViewer } from '@/engine/fleets/ops';
 import type { FleetAudience, FleetOp } from '@/engine/fleets/types';
 import { discordPing } from '@/engine/fleets/discordPing';
-import { writeToClipboard } from '@/lib/clipboard';
+import { writeToClipboardLater } from '@/lib/clipboard';
 import { changeOp, deleteOp, endOp, reopenOp } from '../fleetStore';
 import { draftOfOp } from '../opDraft';
 import { FleetOpDialog } from '../FleetOpDialog';
-import { opLinkFor, shareLinkFor } from '../opText';
+import { shortOpLink } from '../shortOpLink';
 import { useFleetCatalog } from '../fleetFits';
 import { useFleetAudiences } from '../useFleetAudiences';
 import { StatePill } from './parts';
@@ -110,17 +110,15 @@ export function OpHeader({
   const close = () => setAsk(null);
   const choose = (next: Ask) => () => afterMenu.run(() => setAsk(next), { keepFocus: true });
   const copyLink = () =>
-    void writeToClipboard(shareLinkFor(op.id)).then(
+    void writeToClipboardLater(shortOpLink(op)).then(
       () => setCopied('link'),
       () => undefined
     );
   const copyPing = () =>
-    void writeToClipboard(
-      discordPing(op, {
-        t,
-        shipName: (typeId) => catalog!.typeName(typeId),
-        link: opLinkFor(op),
-      })
+    void writeToClipboardLater(
+      shortOpLink(op).then((link) =>
+        discordPing(op, { t, shipName: (typeId) => catalog!.typeName(typeId), link })
+      )
     ).then(
       () => setCopied('ping'),
       () => undefined

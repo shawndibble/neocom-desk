@@ -40,10 +40,7 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
   const server = useServerTracking(op, viewer.boss);
   const needsGrant = lacksScope || loginRefused || op.trackStatus === 'no-access';
   const state = opState(op);
-  const notice = t(`fleets.op.notice.${state === 'done' ? 'recorded' : 'tracked'}`);
-  if (state === 'done' || (state !== 'live' && !viewer.creator && !viewer.boss)) {
-    return <p className="text-xs text-text-dim">{notice}</p>;
-  }
+  if (state === 'done' || (state !== 'live' && !viewer.creator && !viewer.boss)) return null;
 
   const onServer = server.until !== null && state === 'live';
   const view = state === 'planned' ? 'off' : trackingView(op, now, viewer.boss);
@@ -51,22 +48,25 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
   const detailKey =
     state === 'planned'
       ? viewer.boss
-        ? 'off'
+        ? null
         : 'waitingBoss'
       : view === 'paused' && lastRead === null
         ? 'noReads'
         : view === 'off'
           ? 'offLive'
           : view;
-  const detail = onServer
-    ? t('fleets.op.tracking.server.detail', {
-        left: formatDuration(Math.max(0, (server.until! - now) / 1000)),
-        hours: SERVER_TRACKING_MAX_HOURS,
-      })
-    : t(`fleets.op.tracking.detail.${detailKey}`, {
-        boss: op.bossName,
-        time: lastRead === null ? '' : clock.when(lastRead),
-      });
+  const detail =
+    detailKey === null
+      ? ''
+      : onServer
+        ? t('fleets.op.tracking.server.detail', {
+            left: formatDuration(Math.max(0, (server.until! - now) / 1000)),
+            hours: SERVER_TRACKING_MAX_HOURS,
+          })
+        : t(`fleets.op.tracking.detail.${detailKey}`, {
+            boss: op.bossName,
+            time: lastRead === null ? '' : clock.when(lastRead),
+          });
 
   return (
     <div className="space-y-2">
@@ -77,9 +77,7 @@ export function TrackingStatus({ op, viewer }: { op: FleetOp; viewer: FleetViewe
               ? t('fleets.op.tracking.server.label')
               : t(`fleets.op.tracking.label.${view}`)}
           </Pill>
-          <span>
-            {detail} {notice}
-          </span>
+          {detail !== '' && <span>{detail}</span>}
         </p>
         {onServer && viewer.boss && (
           <Button size="sm" disabled={server.busy} onClick={() => void server.stop()}>

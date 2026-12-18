@@ -9,6 +9,7 @@ import { useTimeZone } from '@/lib/timeFormat';
 import { DoctrineShips } from './DoctrineShips';
 import { PilotName } from './parts';
 import { audienceLabel, formatOpStart } from '../opText';
+import { ReimbursementDigest } from '../reimbursement/ReimbursementDigest';
 import { ReimbursementPanel } from '../reimbursement/ReimbursementPanel';
 import { TermsList } from '../reimbursement/TermsList';
 import { useHullNames } from './useOpData';
@@ -53,10 +54,12 @@ export function OverviewTab({
   op,
   mine,
   viewer,
+  onOpenSummary,
 }: {
   op: FleetOp;
   mine: ReadonlySet<number>;
   viewer: FleetViewer;
+  onOpenSummary: () => void;
 }) {
   const { t } = useTranslation();
   const zone = useTimeZone();
@@ -122,7 +125,9 @@ export function OverviewTab({
             )}
           </ValueList>
         </Panel>
-        {opState(op) === 'live' || mine.has(op.characterId) ? (
+        {opState(op) === 'done' ? (
+          <ReimbursementDigest op={op} onOpen={onOpenSummary} />
+        ) : opState(op) === 'live' || mine.has(op.characterId) ? (
           <ReimbursementPanel op={op} />
         ) : (
           op.reimbursement && (

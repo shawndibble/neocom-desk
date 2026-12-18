@@ -42,13 +42,14 @@ import { useFleetOps } from '@/features/fleets/fleetStore';
 import { draftOfOp } from '@/features/fleets/opDraft';
 import { StatePill } from '@/features/fleets/op/parts';
 import { usePhoneTable } from '@/features/fleets/op/usePhoneTable';
-import { audienceLabel, formatOpStart, shareLinkFor } from '@/features/fleets/opText';
+import { audienceLabel, formatOpStart } from '@/features/fleets/opText';
+import { shortOpLink } from '@/features/fleets/shortOpLink';
 import {
   FLEET_PAYOUTS_PATH,
   FLEET_STATS_PATH,
   useEmptyFleetPaths,
 } from '@/features/fleets/useEmptyFleetPaths';
-import { writeToClipboard } from '@/lib/clipboard';
+import { writeToClipboardLater } from '@/lib/clipboard';
 import { MINUTE_MS } from '@/lib/age';
 import { toggleInSet } from '@/lib/sets';
 import { useTicker } from '@/lib/ticker';
@@ -343,7 +344,7 @@ export function Fleets() {
                           {t('fleets.list.duplicate')}
                         </MenuItem>
                         {op.audience.kind === 'link' && (
-                          <MenuItem onSelect={() => void writeToClipboard(shareLinkFor(op.id))}>
+                          <MenuItem onSelect={() => void writeToClipboardLater(shortOpLink(op))}>
                             {t('fleets.list.copyLink')}
                           </MenuItem>
                         )}

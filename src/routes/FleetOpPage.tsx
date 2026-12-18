@@ -97,7 +97,14 @@ function OpView({ op, mine }: { op: FleetOp; mine: ReadonlySet<number> }) {
         className="max-md:[&_[role=tab]]:px-2"
       />
       <TabPanel tabsId={tabsId} tabId={tab}>
-        {tab === 'overview' && <OverviewTab op={op} mine={mine} viewer={viewer} />}
+        {tab === 'overview' && (
+          <OverviewTab
+            op={op}
+            mine={mine}
+            viewer={viewer}
+            onOpenSummary={() => setTab('summary')}
+          />
+        )}
         {tab === 'signups' && <SignUpsTab op={op} mine={mine} viewer={viewer} />}
         {tab === 'attendance' && <AttendanceTab op={op} viewer={viewer} />}
         {tab === 'roster' && <RosterTab op={op} mine={mine} viewer={viewer} />}

@@ -25,7 +25,7 @@ const mayClaimUnseen = (op: FleetOp, characterId: number) =>
   op.audience.kind === 'community' ||
   [...op.signUps, ...op.waiting].some((entry) => entry.characterId === characterId);
 
-export function ReimbursementPanel({ op }: { op: FleetOp }) {
+export function ReimbursementPanel({ op, compact = false }: { op: FleetOp; compact?: boolean }) {
   const { t } = useTranslation();
   const characters = useCharacters();
   const now = useTicker(MINUTE_MS);
@@ -89,7 +89,7 @@ export function ReimbursementPanel({ op }: { op: FleetOp }) {
   return (
     <Panel title={t('fleets.reimbursement.title')}>
       <div className="space-y-4 text-sm">
-        {terms && <TermsList terms={terms} />}
+        {terms && <TermsList terms={terms} inline={compact} />}
         {failed && <InlineError>{t('fleets.reimbursement.error.decide')}</InlineError>}
         {creator && owed.some((claim) => claim.state === 'approved') && <PayoutOpenInEvePrompt />}
         {claims.length === 0 ? (

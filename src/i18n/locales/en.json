@@ -25319,6 +25319,11 @@
       "corpNote": "Corporation ops use corp SRP.",
       "corpLink": "Open corp SRP",
       "noClaims": "No loss claims.",
+      "digest_one": "{{count}} claim, {{pending}} pending.",
+      "digest_other": "{{count}} claims, {{pending}} pending.",
+      "digestNone": "No loss claims.",
+      "digestMine": "You have no loss claims.",
+      "digestOpen": "Review claims",
       "claims": "Loss claims",
       "terms": {
         "pays": "Pays",
@@ -25484,10 +25489,6 @@
         "summary": "Summary",
         "signUpsShort": "Sign-ups"
       },
-      "notice": {
-        "tracked": "Attendance is tracked for every pilot in the fleet, whether or not they use Neocom Desk.",
-        "recorded": "Attendance was recorded for every pilot in the fleet, whether or not they use Neocom Desk."
-      },
       "refused": {
         "publish": "The server refused to share this op. Only this device has your latest changes.",
         "invalid": "The server refused to share this op because a field is not accepted, such as one that is too long. Edit the op to try again.",
@@ -25561,8 +25562,7 @@
           "boss-changed": "Fleet boss changed. The new boss has to start tracking to carry on.",
           "not-boss": "Only the fleet boss can read the fleet. {{boss}} is not boss in game.",
           "unreachable": "The last read failed. It is tried again every minute.",
-          "no-access": "EVE refused the read. Grant the fleet Permission, then resume.",
-          "off": "Attendance is recorded once you start."
+          "no-access": "EVE refused the read. Grant the fleet Permission, then resume."
         }
       },
       "briefing": "Briefing",
