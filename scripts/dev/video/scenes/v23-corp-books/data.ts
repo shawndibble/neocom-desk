@@ -86,7 +86,7 @@ export const STATIONS_V23: readonly Station[] = [
   },
 ];
 
-export const state = { researchOffline: false };
+export const state = { researchOffline: false, liskStripped: false };
 
 export const servicesOf = (s: Station): [string, string][] =>
   s.kind === 'refinery'

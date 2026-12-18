@@ -19,7 +19,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 export const GROUPS = (() => {
   const dark = MEMBERS.filter((m) => m.darkDays >= 31 && m.id !== LISK.id);
-  const active = MEMBERS.filter((m) => m.darkDays < 31 && m.id !== CHARACTER_ID).slice(30);
+  const active = MEMBERS.filter((m) => m.darkDays <= 6 && m.id !== CHARACTER_ID).slice(10);
   const pairs = dark.slice(0, 22).map((alt, i) => ({ main: active[i]!, alt }));
   return pairs;
 })();

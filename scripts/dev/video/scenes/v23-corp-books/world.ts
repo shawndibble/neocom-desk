@@ -134,14 +134,28 @@ const track = (m: Member) => ({
   location_id: null,
 });
 
-const ROLES = [
+const rolesBody = () => [
   { character_id: CHARACTER_ID, roles: ['Director', 'Personnel_Manager', 'Station_Manager'] },
-  { character_id: LISK.id, roles: ['Hangar_Take_3', 'Container_Take_3'] },
+  ...(state.liskStripped
+    ? []
+    : [{ character_id: LISK.id, roles: ['Hangar_Take_3', 'Container_Take_3'] }]),
   ...MEMBERS.slice(40, 43).map((m) => ({ character_id: m.id, roles: ['Accountant'] })),
   ...MEMBERS.slice(43, 46).map((m) => ({ character_id: m.id, roles: ['Hangar_Take_1'] })),
 ];
 
-const HISTORY = [
+const historyBody = () => [
+  ...(state.liskStripped
+    ? [
+        {
+          changed_at: when(0.02),
+          character_id: LISK.id,
+          issuer_id: CHARACTER_ID,
+          role_type: 'roles',
+          old_roles: ['Hangar_Take_3', 'Container_Take_3'],
+          new_roles: [],
+        },
+      ]
+    : []),
   {
     changed_at: when(21),
     character_id: TOVAN.id,
@@ -304,8 +318,8 @@ export async function installKilnCorp(page: Page): Promise<void> {
         MEMBERS.map((m) => m.id)
       );
     if (path === `${corp}/membertracking`) return json(route, MEMBERS.map(track));
-    if (path === `${corp}/roles`) return json(route, ROLES);
-    if (path === `${corp}/roles/history`) return json(route, HISTORY);
+    if (path === `${corp}/roles`) return json(route, rolesBody());
+    if (path === `${corp}/roles/history`) return json(route, historyBody());
     if (path === `${corp}/titles` || path === `${corp}/members/titles`) return json(route, []);
     if (path === `${corp}/structures`) return json(route, structuresBody());
     if (path === `${corp}/industry/jobs`) return json(route, jobs());
@@ -373,6 +387,10 @@ export const takeResearchOffline = () => {
   state.researchOffline = true;
 };
 
+export const stripLisk = () => {
+  state.liskStripped = true;
+};
+
 export { HOUR_MS, blocksPerDay };
 
 export const boardLayout = (
@@ -396,3 +414,10 @@ export const MONEY_BOARD = boardLayout([
   { kind: 'corpCustomsOffices', size: 'F' },
   { kind: 'corpJobs', size: 'F' },
 ]);
+
+export const STOCK_TARGET = {
+  key: 'sync.corpStockTargets',
+  value: { [CORPORATION.id]: { [FUEL_BLOCK]: 120_000 } },
+};
+
+export const JOBS_BOARD = boardLayout([{ kind: 'corpJobs', size: 'F' }]);
