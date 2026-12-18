@@ -46,6 +46,30 @@ describe('editBook', () => {
     await editBook(7, 98000001, { action: 'assignPayment' });
     expect(token).not.toHaveBeenCalled();
   });
+
+  it('sends a token when a close forfeits, but not when it refunds', async () => {
+    fns.callable.mockResolvedValue({ data: {} });
+    await editBook(7, 98000001, { action: 'closeAccount', credit: { kind: 'refund' } });
+    expect(token).not.toHaveBeenCalled();
+    await editBook(7, 98000001, {
+      action: 'closeAccount',
+      credit: { kind: 'forfeit', basis: { kind: 'consent', note: 'agreed' } },
+    });
+    expect(token).toHaveBeenCalledWith(7);
+    expect(fns.callable.mock.calls[1]?.[0].data).toMatchObject({ accessToken: 'access-token' });
+  });
+
+  it('sends no token with a close that names no credit', async () => {
+    fns.callable.mockResolvedValue({ data: {} });
+    await editBook(7, 98000001, { action: 'closeAccount' });
+    expect(token).not.toHaveBeenCalled();
+  });
+
+  it('sends a token with any edit when asked for a fresh one', async () => {
+    fns.callable.mockResolvedValue({ data: {} });
+    await editBook(7, 98000001, { action: 'assignPayment' }, { freshToken: true });
+    expect(token).toHaveBeenCalledWith(7);
+  });
 });
 
 describe('bookFeederFrom', () => {
