@@ -65,7 +65,7 @@ export function LocalPayoutDetail({
   });
 
   return (
-    <Modal open onClose={onClose} title={payout.name} placement="wide">
+    <Modal open onClose={onClose} title={payout.name} placement="center">
       <div className="space-y-3 p-4 text-sm">
         <p className="text-xs text-text-dim">
           {t('fleets.payouts.fromOp')}{' '}

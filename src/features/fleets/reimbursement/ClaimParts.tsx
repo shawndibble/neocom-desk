@@ -190,7 +190,8 @@ export function ClaimButtons({ claim, decision }: { claim: LossClaim; decision: 
           tone="positive"
           icon={<Icon.Wallet />}
           label={named('markPaidNamed')}
-          tooltip={t('fleets.reimbursement.claim.markPaid')}
+          visibleLabel={t('fleets.reimbursement.claim.markPaid')}
+          labelAtEveryWidth
           onClick={() => decision.setPaid(true)}
         />
       )}
