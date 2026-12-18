@@ -290,8 +290,11 @@ export function Market() {
     refiningHydrated
   );
   const handledAppraiseKey = useRef<string | null>(null);
+  const ownedControlsRequested =
+    (location.state as Partial<MarketAppraiseState> | null)?.showOwnedControls === true;
   useEffect(() => {
-    const text = (location.state as Partial<MarketAppraiseState> | null)?.appraiseText;
+    const state = location.state as Partial<MarketAppraiseState> | null;
+    const text = state?.appraiseText;
     if (!text || handledAppraiseKey.current === location.key) return;
     handledAppraiseKey.current = location.key;
     appraisal.appraiseText(text);
@@ -626,6 +629,7 @@ export function Market() {
                 onHubPicked={handleAppraisalHubPicked}
                 standing={tradeHubStanding(tradeHubStandings, appraisalHub.id)}
                 characterId={activeCharacterId}
+                ownedControlsRequested={ownedControlsRequested}
                 defaultCompareExpanded={expandCompareOnAppraisal}
               />
             )}

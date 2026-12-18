@@ -25,6 +25,7 @@ import { loadCharacterModifiers } from '@/features/character/characterModifiers'
 import { findLpOfferMatches, toLpOfferInputs } from '@/features/market/appraisalLpAcquisition';
 import { COMPARED_HUBS, type TradeHub } from '@/market/hubs';
 import { getHubPricesWithStatus, invalidateHubPrices } from '@/market/prices';
+import { loadAppraisalContracts } from '@/features/market/appraisalContracts';
 import { loadMarketTypes } from '@/sde/loadMarketSde';
 import { knownPackagedVolumeOf } from '@/sde/marketTypes';
 import { loadMarketTypesById } from '@/sde/marketTypesById';
@@ -113,11 +114,12 @@ export async function appraisePaste(
     ? splitAbyssalUnmatched(matchResult.unmatched, abyssalNames)
     : { abyssal: [], unmatched: matchResult.unmatched };
   const { abyssal } = split;
+  const typeIds = matched.map((match) => match.typeId);
+  const contracts = await loadAppraisalContracts(typeIds, split.unmatched, entries);
   const unmatched = [
-    ...split.unmatched,
+    ...contracts.unmatched,
     ...unreadable.map(({ name, lines }) => ({ name, lines })),
   ].sort((a, b) => a.lines[0] - b.lines[0]);
-  const typeIds = matched.map((match) => match.typeId);
 
   const [reprocessingMap, modifiers, lpMatches] =
     characterId === null
@@ -204,13 +206,26 @@ export async function appraisePaste(
       buy: aggregate?.buyMax ?? null,
       sell: aggregate?.sellMin ?? null,
       unitVolume: knownPackagedVolumeOf(typesById.get(match.typeId)),
+      ...(contracts.asks.has(match.typeId)
+        ? { contractEach: contracts.asks.get(match.typeId) }
+        : {}),
       ...(refine ? { refine } : {}),
       ...(lpOption ? { lpOption } : {}),
     };
   });
 
+  const contractOnlyItems: AppraisalItem[] = contracts.contractOnly.map((line) => ({
+    typeId: line.typeId,
+    name: line.name,
+    quantity: line.quantity,
+    buy: null,
+    sell: null,
+    contractOnly: true,
+    ...(contracts.asks.has(line.typeId) ? { contractEach: contracts.asks.get(line.typeId) } : {}),
+  }));
+
   return {
-    appraisal: buildAppraisal(items, pricePercent),
+    appraisal: buildAppraisal([...items, ...contractOnlyItems], pricePercent),
     unmatched,
     pasteText: text,
     textQuantityLines: unreadable.filter((line) => line.reason === 'text-quantity'),

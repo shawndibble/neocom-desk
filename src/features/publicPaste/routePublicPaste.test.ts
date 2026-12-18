@@ -58,7 +58,7 @@ describe('routePublicPaste', () => {
     expect(await routePublicPaste('x')).toEqual({ kind: 'unreadable' });
   });
 
-  it.each(['skillPlan', 'blueprintList'])('asks for a login on %s', async (destination) => {
+  it.each(['skillPlan'])('asks for a login on %s', async (destination) => {
     classified(destination);
     expect(await routePublicPaste('x')).toEqual({ kind: 'login' });
     expect(loadFittingFromText).not.toHaveBeenCalled();

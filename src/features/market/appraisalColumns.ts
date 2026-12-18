@@ -6,6 +6,7 @@ export const APPRAISAL_COLUMN_IDS = [
   'splitEach',
   'buyTotal',
   'sellTotal',
+  'contract',
   'refineTotal',
   'refineWithLeftover',
   'turnIn',

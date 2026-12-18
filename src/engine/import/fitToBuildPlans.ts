@@ -35,6 +35,7 @@ export interface FitToBuildPlansResult {
 
 export interface FitToBuildPlansOptions {
   includeCharges?: boolean;
+  asList?: boolean;
 }
 
 function runsFor(quantity: number, unitsPerRun: number): number {
@@ -58,9 +59,9 @@ function candidateFor(resolution: FitBlueprintResolution, quantity: number): Fit
 export function fitToBuildPlans(
   fit: EftFit,
   lookup: FitBlueprintLookup,
-  { includeCharges = false }: FitToBuildPlansOptions = {}
+  { includeCharges = false, asList = false }: FitToBuildPlansOptions = {}
 ): FitToBuildPlansResult {
-  const headerFailed = fit.shipName === '';
+  const headerFailed = !asList && fit.shipName === '';
 
   const resolved = new Map<number, { resolution: FitBlueprintResolution; quantity: number }>();
   const order: number[] = [];
@@ -97,8 +98,8 @@ export function fitToBuildPlans(
     addResolved(resolution, item.isCharge ? resolution.unitsPerRun : item.quantity);
   }
 
-  const hullResolution = headerFailed ? null : lookup(fit.shipName);
-  if (!headerFailed && !hullResolution) {
+  const hullResolution = headerFailed || asList ? null : lookup(fit.shipName);
+  if (!headerFailed && !asList && !hullResolution) {
     addSkipped(skipped, { name: fit.shipName, quantity: 1, line: fit.headerLine });
   }
 

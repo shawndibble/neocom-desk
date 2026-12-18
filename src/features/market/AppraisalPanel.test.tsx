@@ -1718,10 +1718,20 @@ describe('AppraisalPanel — shopping list (#2868)', () => {
     expect(written).toEqual(['Damage Control II\t3\nCivilian Gatling Railgun\t4']);
   });
 
+  it('hides the owned-stock controls until a page that needs them asks or the box is ticked', async () => {
+    renderPanel({ controller: controller({ result: LIST_OUTCOME }) });
+    await screen.findByRole('button', { name: 'Appraise' });
+    expect(screen.queryByRole('checkbox', { name: 'Minus what I own at' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Include items on ships')).not.toBeInTheDocument();
+  });
+
   it('remembers the Minus owned checkbox', async () => {
     await seedAssetsGrant();
     loadAllCharactersAssets.mockResolvedValue({ entries: [], skipped: [] });
-    renderPanel({ controller: controller({ result: LIST_OUTCOME }) });
+    renderPanel({
+      controller: controller({ result: LIST_OUTCOME }),
+      ownedControlsRequested: true,
+    });
     const box = await screen.findByRole('checkbox', { name: 'Minus what I own at' });
     await waitFor(() => expect(box).toBeEnabled());
     await userEvent.click(box);
@@ -1777,7 +1787,10 @@ describe('AppraisalPanel — shopping list (#2868)', () => {
   it('disables Minus owned with a grant note without the assets permission', async () => {
     useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
     await seedGrant(1, []);
-    renderPanel({ controller: controller({ result: LIST_OUTCOME }) });
+    renderPanel({
+      controller: controller({ result: LIST_OUTCOME }),
+      ownedControlsRequested: true,
+    });
     expect(await screen.findByText('This character: grant Assets')).toBeInTheDocument();
     expect(screen.getByText('Owned stock needs the Assets permission')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Grant in EVE' })).toBeInTheDocument();

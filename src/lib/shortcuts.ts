@@ -3,6 +3,7 @@ import { focusPageSearch } from './pageSearch';
 
 export interface MarketAppraiseState {
   readonly appraiseText: string;
+  readonly showOwnedControls?: true;
 }
 
 export interface FittingLoadState {
@@ -27,14 +28,6 @@ export interface PilotListState {
 
 export interface IndustryFitImportState {
   readonly fitImportText: string;
-}
-
-export interface IndustryBlueprintListState {
-  readonly blueprintListText: string;
-}
-
-export interface BlueprintPasteNoticeState {
-  readonly blueprintPasteNotice: { readonly skipped: number; readonly reused: boolean };
 }
 
 export const KEYBOARD_OVERLAY_ATTRIBUTE = 'data-keyboard-overlay';

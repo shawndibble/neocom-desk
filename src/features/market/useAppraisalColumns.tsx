@@ -1,6 +1,8 @@
 import { useMemo, type ReactElement } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { MenuItem, MenuSeparator, type DataTableColumn } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -111,6 +113,7 @@ export function useAppraisalColumns({
   }, [rows, owned]);
   const hasRefine = refineReady && pileFigures(rows, refineBasis).refinable;
   const hasLpOption = rows.some((row) => row.lpCorpName !== undefined);
+  const hasContract = rows.some((row) => row.contractEach !== undefined);
   const hasTurnIn = turnIns?.any ?? false;
   function turnInSurfaceLine(row: OwnedRow, turnIn: RowTurnIn) {
     const against = turnIn.beats
@@ -278,6 +281,25 @@ export function useAppraisalColumns({
       ),
       sortValue: (row) => row.sellTotal ?? undefined,
     },
+    contract: {
+      id: 'contract',
+      header: t('market.appraisal.columnContract'),
+      headerTooltip: t('market.appraisal.columnContractHelp'),
+      align: 'right',
+      className: 'whitespace-nowrap tabular-nums',
+      render: (row) =>
+        row.contractEach === undefined ? (
+          '—'
+        ) : (
+          <Link
+            to={`/contracts/search/items?items.type=${row.typeId}`}
+            className={entityLinkClassName()}
+          >
+            {eachCell(row.contractEach)}
+          </Link>
+        ),
+      sortValue: (row) => row.contractEach ?? undefined,
+    },
     refineTotal: {
       id: 'refineTotal',
       header: t('market.appraisal.columnRefineTotal'),
@@ -422,6 +444,7 @@ export function useAppraisalColumns({
       ((id !== 'refineTotal' && id !== 'refineWithLeftover') || hasRefine) &&
       (id !== 'turnIn' || hasTurnIn) &&
       (id !== 'lpTotal' || hasLpOption) &&
+      (id !== 'contract' || hasContract) &&
       (feeInputs !== null || (id !== 'salesTax' && id !== 'brokerFee' && id !== 'sellAfterFees'))
   );
   for (const id of availableColumns) {

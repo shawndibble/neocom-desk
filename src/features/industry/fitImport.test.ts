@@ -283,3 +283,19 @@ describe('applyFitImport', () => {
     expect(first?.groupId).not.toBe(second?.groupId);
   });
 });
+
+describe('previewFitImport with a plain list', () => {
+  it('plans each item and blueprint line, one run per blueprint, with no ship header', () => {
+    const preview = previewFitImport(
+      ['Buzzard Blueprint\t5', 'Scourge Fury Heavy Missile\t250', 'Nonsense\t1'].join('\n'),
+      CATALOG
+    );
+    expect(preview.headerFailed).toBe(false);
+    expect(preview.hull).toBeNull();
+    expect(preview.items.map((c) => [c.productName, c.runs])).toEqual([
+      ['Buzzard', 1],
+      ['Scourge Fury Heavy Missile', 3],
+    ]);
+    expect(preview.skipped.map((s) => s.name)).toEqual(['Nonsense']);
+  });
+});

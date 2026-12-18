@@ -170,7 +170,7 @@ export function useFittingExport(fitting: Fitting, cloneImplants: readonly numbe
     const text = await exportFitting('multibuy', fitting, cloneImplants);
     if (text === null) return;
     navigate(tabPath(MARKET_TABS, 'appraisal'), {
-      state: { appraiseText: text } satisfies MarketAppraiseState,
+      state: { appraiseText: text, showOwnedControls: true } satisfies MarketAppraiseState,
     });
   }
 
