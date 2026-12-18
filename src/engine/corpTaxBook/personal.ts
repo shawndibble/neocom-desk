@@ -45,7 +45,7 @@ import type { HeldPayment } from './docShapes';
 import type { ClaimCheck, ClaimedTransfer, Declaration } from './overdue';
 import { disputeHold, disputeKindOf, type DisputeKind, type OreDispute } from './disputes';
 import { HOUR_MS } from '@/lib/age';
-import { sum } from '../math';
+import { clamp, sum } from '../math';
 import type { EstimateDay } from './paymentPreview';
 import type { ClosedDay, ClosedDayBook } from './closedDayFix';
 
@@ -652,7 +652,7 @@ function billedElsewhereOf(
   const kept = new Map<string, number>();
   for (const ids of verdicts.absorbed.values()) for (const id of ids) kept.set(id, 0);
   for (const byId of verdicts.trimmed.values())
-    for (const [id, { valueShare }] of byId) kept.set(id, Math.min(1, Math.max(0, valueShare)));
+    for (const [id, { valueShare }] of byId) kept.set(id, clamp(valueShare, 0, 1));
   const also = new Map<string, number>();
   for (const byId of verdicts.alsoBilled.values())
     for (const [id, share] of byId) also.set(id, share);

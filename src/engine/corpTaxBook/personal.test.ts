@@ -3319,7 +3319,6 @@ describe('overlayCorpBooks: the share of an Assignment billed elsewhere', () => 
       ],
     });
   const toOther = (quantity: number) => assigned('a-other', 'other', quantity);
-  const billedOf = (out: ReturnType<typeof overlay>) => [...out.billedElsewhere];
 
   it('is nothing without a Corp Tax Book', () => {
     expect(overlay([toOther(43_050)], []).billedElsewhere.size).toBe(0);
@@ -3327,7 +3326,7 @@ describe('overlayCorpBooks: the share of an Assignment billed elsewhere', () => 
 
   it("reads an Assignment another Payee's book bills too as that share", () => {
     const out = overlay([toOther(50_000)], [book()], LATE);
-    expect(billedOf(out).map(([id]) => id)).toEqual(['a-other']);
+    expect([...out.billedElsewhere.keys()]).toEqual(['a-other']);
     expect(out.billedElsewhere.get('a-other')).toBeCloseTo(43_050 / 50_000, 9);
   });
 
@@ -3337,11 +3336,11 @@ describe('overlayCorpBooks: the share of an Assignment billed elsewhere', () => 
       [book()],
       NOW
     );
-    expect(billedOf(out).map(([id]) => id)).toEqual(['a-default']);
+    expect([...out.billedElsewhere.keys()]).toEqual(['a-default']);
     expect(out.billedElsewhere.get('a-default')).toBeCloseTo(43_050 / 50_000, 9);
   });
 
-  it('reads a contested Assignment as the share the Payee waits on', () => {
+  it('reads an Assignment in a Conflict as the share the Payee waits on', () => {
     expect(overlay([toOther(43_050)], [book()]).billedElsewhere.get('a-other')).toBe(1);
     expect(overlay([toOther(50_000)], [book()]).billedElsewhere.get('a-other')).toBeCloseTo(
       43_050 / 50_000,
@@ -3349,7 +3348,7 @@ describe('overlayCorpBooks: the share of an Assignment billed elsewhere', () => 
     );
   });
 
-  it('adds a contested share to what a book bills too, never past all of it', () => {
+  it('composes the share in a Conflict with what a book bills too', () => {
     const out = overlay(
       [toOther(50_000)],
       [
@@ -3363,23 +3362,43 @@ describe('overlayCorpBooks: the share of an Assignment billed elsewhere', () => 
     expect(out.billedElsewhere.get('a-other')).toBeCloseTo(0.75, 9);
   });
 
-  it('reads the rest of a trimmed Assignment a book bills too as all of it', () => {
-    const out = overlay(
-      [assigned('a-bmw', 'bmw', 60_000)],
-      [book({ ownPayeeIds: ['bmw'], observed: [observedBy(CORP, 40_000)] }), secondBook(5_000)],
-      LATE
-    );
-    expect(out.trimmed.get(KEY_OF_DAY)?.get('a-bmw')?.valueShare).toBeCloseTo(5_000 / 60_000, 9);
-    expect(out.billedElsewhere.get('a-bmw')).toBe(1);
-  });
+  describe('an own Payee Assignment a book took part of, the rest of which another book reaches', () => {
+    const ownTaken = (over: Partial<PersonalBook> = {}) =>
+      book({ ownPayeeIds: ['bmw'], observed: [observedBy(CORP, 40_000)], ...over });
 
-  it('reads the rest of a trimmed Assignment a book contests as all of it', () => {
-    const out = overlay(
-      [assigned('a-bmw', 'bmw', 60_000)],
-      [book({ ownPayeeIds: ['bmw'], observed: [observedBy(CORP, 40_000)] }), secondBook(5_000)]
-    );
-    expect(out.trimmed.get(KEY_OF_DAY)?.get('a-bmw')?.valueShare).toBeCloseTo(5_000 / 60_000, 9);
-    expect(out.billedElsewhere.get('a-bmw')).toBe(1);
+    it.each([
+      ['bills too', LATE],
+      ['holds in Conflict', NOW],
+    ])('reads the rest as all of it once the other book %s it', (_, now) => {
+      const out = overlay([assigned('a-bmw', 'bmw', 60_000)], [ownTaken(), secondBook(5_000)], now);
+      expect(out.trimmed.get(KEY_OF_DAY)?.get('a-bmw')?.valueShare).toBeCloseTo(5_000 / 60_000, 9);
+      expect(out.billedElsewhere.get('a-bmw')).toBe(1);
+    });
+
+    it('composes what a book took with the share of the rest another book bills', () => {
+      const out = overlay(
+        [assigned('a-bmw', 'bmw', 60_000)],
+        [
+          ownTaken({
+            dismissals: [
+              {
+                id: 'd1',
+                scope: 'record',
+                targetId: `${ME}:1000:2026-10-17`,
+                by: 1,
+                at: '2026-10-18T09:00:00Z',
+                reason: 'Fleet op',
+              },
+            ],
+          }),
+          secondBook(5_000),
+        ],
+        LATE
+      );
+      expect(out.trimmed.get(KEY_OF_DAY)?.get('a-bmw')?.valueShare).toBeCloseTo(1 / 3, 9);
+      expect(out.alsoBilled.get(KEY_OF_DAY)?.get('a-bmw')).toBeCloseTo(0.25, 9);
+      expect(out.billedElsewhere.get('a-bmw')).toBeCloseTo(0.75, 9);
+    });
   });
 
   it('reads an Assignment two books took whole as all of it', () => {
