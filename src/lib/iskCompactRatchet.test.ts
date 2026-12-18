@@ -21,6 +21,8 @@ const ALLOWED = new Set<string>([
   'src/features/contractSearch/CourierResults.tsx',
   'src/features/corp/srp/DoctrineFitsPanel.tsx',
   'src/features/corp/srp/SrpBulkBar.tsx',
+  'src/features/corp/srp/SrpCostPreviewPanel.tsx',
+  'src/features/corp/structures/StructureDetail.tsx',
   'src/features/fittings/ImproveSearchStatus.tsx',
   'src/features/fittings/ImproveSelectionSummary.tsx',
   'src/features/fittings/ImproveSettingsPanel.tsx',
