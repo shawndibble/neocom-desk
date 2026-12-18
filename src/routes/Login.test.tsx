@@ -6,11 +6,10 @@ import '@/i18n';
 import { db } from '@/db';
 import { SCOPES } from '@/esi/scopes';
 import { assignLocation } from '@/app/navigation';
-import { AUTHORIZED_APPS_URL, DISCORD_URL, REPO_URL, YOUTUBE_CHANNEL_URL } from '@/lib/links';
+import { DISCORD_URL, REPO_URL, YOUTUBE_CHANNEL_URL } from '@/lib/links';
 import { PLAY_STORE_PACKAGE } from '@/lib/playStoreApp';
 import { LANDING_SHELL_ATTR, LANDING_SHELL_ID } from '@/app/landingShell';
 import { takeLoginReturnTo } from '@/auth/loginReturnTo';
-import { useCommandPalette } from '@/features/commandPalette/store';
 import { Login } from './Login';
 
 vi.mock('@/app/navigation', () => ({ assignLocation: vi.fn() }));
@@ -163,7 +162,7 @@ describe('Login', () => {
     expect(screen.getByText('Neocom Desk')).toBeInTheDocument();
     await screen.findByRole('contentinfo');
     const buttons = screen.getAllByRole('button', { name: /log in with eve online/i });
-    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    expect(buttons.length).toBeGreaterThanOrEqual(1);
   });
 
   it('exposes banner and contentinfo landmarks and hides decorative icons', async () => {
@@ -185,94 +184,10 @@ describe('Login', () => {
     );
   });
 
-  it('leads with the areas of the app, each question under its job', async () => {
-    renderLogin();
-    expect(
-      await screen.findByRole('heading', { name: /one desk for every job you do in eve/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /cheapest one without crossing lowsec/i })
-    ).toBeInTheDocument();
-  });
-
-  it('gives the screenshot alt text and loads it lazily', async () => {
-    renderLogin();
-    const areas = within(
-      await screen.findByRole('region', { name: /one desk for every job you do in eve/i })
-    );
-    const image = within(areas.getByRole('tabpanel')).getByRole('img');
-    expect(image.getAttribute('alt')).toBeTruthy();
-    expect(image).toHaveAttribute('loading', 'lazy');
-    expect(image.getAttribute('src')).toMatch(/^\/screenshots\/[a-z-]+\.webp$/);
-  });
-
-  it('enlarges a screenshot in a dialog when it is clicked', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    const areas = within(
-      await screen.findByRole('region', { name: /one desk for every job you do in eve/i })
-    );
-    await user.click(areas.getByRole('button', { name: /enlarge: the market page/i }));
-    const dialog = await screen.findByRole('dialog', { name: /a live order book/i });
-    expect(within(dialog).getByRole('img')).toHaveAttribute(
-      'src',
-      '/screenshots/desktop-market.webp'
-    );
-  });
-
-  it('tabs the feature catalog by job and names every surface that ships today', async () => {
-    renderLogin();
-    const section = within(
-      await screen.findByRole('region', { name: /one desk for every job you do in eve/i })
-    );
-    const user = userEvent.setup();
-
-    const covered: Record<string, string[]> = {
-      Trade: ['Market', 'Open Orders', 'Wallet', 'Assets', 'Contracts'],
-      Build: ['Industry', 'Mining', 'Planetary Industry'],
-      Fly: ['Skills', 'Ships', 'Clones', 'Travel'],
-      'Run a corp': ['Corporation', 'Corp Tax Book', 'SRP', 'Communities'],
-      'Stay in touch': ['Mail & Calendar', 'Contacts & Standings'],
-    };
-    for (const [tab, pages] of Object.entries(covered)) {
-      await user.click(section.getByRole('tab', { name: tab }));
-      const panel = within(section.getByRole('tabpanel'));
-      for (const page of pages) expect(panel.getByText(page)).toBeInTheDocument();
-    }
-  });
-
-  it('has no How it works section or header link any more', async () => {
-    renderLogin();
-    await screen.findByRole('region', { name: /one desk for every job you do in eve/i });
-    expect(screen.queryByRole('region', { name: /how it works/i })).toBeNull();
-    expect(
-      within(screen.getByRole('navigation', { name: /page sections/i })).queryByRole('link', {
-        name: 'How it works',
-      })
-    ).toBeNull();
-  });
-
-  it('numbers the sections as the header lists them, Areas first', async () => {
-    renderLogin();
-    await screen.findByRole('contentinfo');
-    const nav = within(screen.getByRole('navigation', { name: /page sections/i }));
-    expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Areas',
-      'Away',
-      'Tour',
-      'Trust',
-      'Community',
-      'FAQ',
-    ]);
-    expect(screen.getByText('01 · Areas')).toBeInTheDocument();
-    expect(screen.getByText('06 · FAQ')).toBeInTheDocument();
-  });
-
-  it('leads with a search and quick links, with the at-a-glance strip under the hero', async () => {
+  it('leads with a search and quick links', async () => {
     renderLogin();
     await screen.findByRole('contentinfo');
     expect(screen.getByText(/find any page, item or pilot/i)).toBeVisible();
-    expect(screen.getByRole('list', { name: 'At a glance' })).toBeInTheDocument();
   });
 
   it('links each quick link to its open page, with Market search apart from Appraisal', async () => {
@@ -293,18 +208,20 @@ describe('Login', () => {
     }
   });
 
-  it('opens the command palette from the hero search and from Ctrl+K', async () => {
+  it('searches in place from the hero box, with no modal, and Ctrl+K focuses it', async () => {
     const user = userEvent.setup();
     renderLogin();
     await screen.findByRole('contentinfo');
-    await user.click(screen.getByRole('button', { name: /search a page, item or pilot/i }));
-    expect(useCommandPalette.getState().open).toBe(true);
-    useCommandPalette.getState().hide();
     await user.keyboard('{Control>}k{/Control}');
-    expect(useCommandPalette.getState().open).toBe(true);
+    const box = await screen.findByRole('combobox', { name: /search/i });
+    await waitFor(() => expect(box).toHaveFocus());
+    await user.type(box, 'jita');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Market search/ })).toBeNull();
   });
 
-  it('teaches paste anywhere and keeps the privacy, Discord and source links in the footer', async () => {
+  it('teaches paste anywhere and lists the FAQ, privacy, Discord, YouTube and source links in the footer', async () => {
     renderLogin();
     await screen.findByRole('contentinfo');
     expect(
@@ -319,46 +236,15 @@ describe('Login', () => {
       '/privacy.html'
     );
     expect(footer.getByRole('link', { name: /discord/i })).toHaveAttribute('href', DISCORD_URL);
+    expect(footer.getByRole('link', { name: /^faq$/i })).toHaveAttribute('href', '/help/faq');
+    expect(footer.getByRole('link', { name: /youtube/i })).toHaveAttribute(
+      'href',
+      YOUTUBE_CHANNEL_URL
+    );
     expect(footer.getByRole('link', { name: /free & open source/i })).toHaveAttribute(
       'href',
       REPO_URL
     );
-  });
-
-  it('shows the alerts section and the tour with its more-videos link', async () => {
-    renderLogin();
-    expect(
-      await screen.findByRole('heading', { name: /it keeps watching while eve is closed/i })
-    ).toBeInTheDocument();
-    const tour = within(screen.getByRole('region', { name: /watch it work/i }));
-    const picker = within(tour.getByRole('group', { name: 'Walkthrough videos' }));
-    expect(picker.getAllByRole('button')).toHaveLength(6);
-    expect(picker.queryByRole('button', { name: /compare fittings/i })).toBeNull();
-    expect(picker.getByRole('button', { name: 'Play The quick tour (1:38)' })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
-    expect(tour.getByText(/market search by jumps, fit upgrades/i)).toBeInTheDocument();
-    expect(tour.getByRole('link', { name: /more walkthroughs on youtube/i })).toHaveAttribute(
-      'href',
-      YOUTUBE_CHANNEL_URL
-    );
-  });
-
-  it('plays a picked walkthrough in the tour player', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    const tour = within(await screen.findByRole('region', { name: /watch it work/i }));
-    await user.click(tour.getByRole('button', { name: 'Play Plan your skills (5:14)' }));
-    expect(tour.getByRole('button', { name: 'Play Plan your skills (5:14)' })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
-    expect(
-      tour.getByLabelText(
-        'Plan Your EVE Online Skills: A Faster Queue, Remaps, Accelerators and Masteries'
-      ).tagName
-    ).toBe('IFRAME');
   });
 
   it('renders no unresolved i18n keys anywhere on the page', async () => {
@@ -371,132 +257,12 @@ describe('Login', () => {
     expect(leaked ?? []).toEqual([]);
   });
 
-  it('answers the trust objections and enumerates the scopes it asks for', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    expect(
-      await screen.findByRole('heading', { name: /what it can touch, and what it can't/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /only when you act/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /your login stays on this device/i })
-    ).toBeInTheDocument();
-
-    const trust = within(screen.getByRole('region', { name: /what it can touch/i }));
-    expect(trust.getByText(/every permission, by area/i)).toBeInTheDocument();
-    expect(trust.queryByRole('button', { name: /money & market/i })).not.toBeInTheDocument();
-    await user.click(trust.getByRole('button', { name: /open the full list/i }));
-    for (const name of [
-      /skills & clones/i,
-      /money & market/i,
-      /industry & planets/i,
-      /social & calendar/i,
-      /location & ships/i,
-      /^structures/i,
-    ]) {
-      expect(trust.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'false');
-    }
-    expect(trust.getByRole('button', { name: /money & market/i })).toHaveTextContent(
-      '5 permissions'
-    );
-  });
-
-  it('opens an area to list its permissions with their captions', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    await user.click(await screen.findByRole('button', { name: /open the full list/i }));
-    await user.click(screen.getByRole('button', { name: /industry & planets/i }));
-    expect(screen.getByText('Your mining ledger.')).toBeInTheDocument();
-    expect(screen.getByText('Your planetary colonies.')).toBeInTheDocument();
-  });
-
-  it('keeps the planetary-scope note, the one-login note and the revoke link', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    const trust = within(await screen.findByRole('region', { name: /what it can touch/i }));
-    await user.click(trust.getByRole('button', { name: /open the full list/i }));
-    expect(trust.getByText(/manage your planetary installations/i)).toHaveTextContent(
-      /only reads that data and never writes/i
-    );
-    expect(trust.getByText(/asks for every read above at once/i)).toHaveTextContent(
-      /log in with custom permissions/i
-    );
-    expect(trust.getByRole('link', { name: /authorized apps page/i })).toHaveAttribute(
-      'href',
-      AUTHORIZED_APPS_URL
-    );
-    expect(trust.getByRole('link', { name: /view the source on github/i })).toHaveAttribute(
-      'href',
-      REPO_URL
-    );
-  });
-
-  it('puts a Discord section and a FAQ after trust, with FAQ links to public pages only', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    const community = within(await screen.findByRole('region', { name: /bugs, ideas and chat/i }));
-    expect(community.getByRole('link', { name: /join the discord/i })).toHaveAttribute(
-      'href',
-      DISCORD_URL
-    );
-    expect(community.getByRole('link', { name: /view the source on github/i })).toHaveAttribute(
-      'href',
-      REPO_URL
-    );
-    expect(community.queryByRole('figure')).not.toBeInTheDocument();
-
-    const faq = within(screen.getByRole('region', { name: /quick answers/i }));
-    await user.click(faq.getByRole('button', { name: /move isk or change anything/i }));
-    expect(faq.getByRole('link', { name: /read more/i })).toHaveAttribute(
-      'href',
-      '/privacy.html#writes'
-    );
-    for (const link of faq.queryAllByRole('link')) {
-      expect(link.getAttribute('href')).not.toMatch(/^\/help/);
-    }
-  });
-
-  it('scrolls a cold load straight to the section its hash names', async () => {
-    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
-    window.history.replaceState({}, '', '/login#login-faq');
-    try {
-      renderLogin('/login#login-faq');
-      const faq = await screen.findByRole('region', { name: /quick answers/i });
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
-      expect(scrollIntoView.mock.contexts[0]).toBe(faq);
-    } finally {
-      window.history.replaceState({}, '', '/');
-    }
-  });
-
-  it('links the permissions note to the privacy policy', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-    const trust = within(await screen.findByRole('region', { name: /what it can touch/i }));
-    await user.click(trust.getByRole('button', { name: /open the full list/i }));
-    expect(trust.getByRole('link', { name: /privacy policy/i })).toHaveAttribute(
-      'href',
-      '/privacy.html'
-    );
-  });
-
   it('never calls the app read-only, since the Base Grant carries write scopes', async () => {
     const { container } = renderLogin();
     await screen.findByRole('contentinfo');
     expect(container.textContent ?? '').not.toMatch(
       /read-only access|it never writes|read-only, and/i
     );
-  });
-
-  it('discloses each write scope in the trust card, not the read sentence', async () => {
-    renderLogin();
-    await screen.findByRole('heading', { name: /only when you act/i });
-
-    const permissions = screen.getByText(/skills, wallet, assets, orders/i);
-    for (const phrase of Object.values(WRITE_SCOPE_PHRASES)) {
-      expect(permissions).not.toHaveTextContent(phrase);
-      expect(screen.getByText(new RegExp(phrase, 'i'))).toBeInTheDocument();
-    }
   });
 
   it('discloses every scope in the Base Grant, and nothing it no longer asks for', () => {

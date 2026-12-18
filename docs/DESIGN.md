@@ -411,7 +411,7 @@ uppercase, and the hero and closing headings may go past the scale
 (`text-6xl`–`text-8xl`). Its section labels, nav links and reticle read-outs use
 `hudLabelClassName` (`features/landing/hudLabel.ts`), the landing's mono take on
 the Eyebrow. Its decoration may use 2px accent rings and corner brackets
-(`.lp-hud`, `HeroReticle`), round ship renders (`rounded-full`), and `warning`
+(`.lp-hud`), round ship renders (`rounded-full`), and `warning`
 amber for the reticle's target-lock brackets and the fit read-out, as game-HUD
 colour, not as a caution. None of this is used on app pages.
 

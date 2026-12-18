@@ -9,6 +9,7 @@ import {
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
+  type RefObject,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -289,15 +290,43 @@ function useShippedProviders(): {
   return { providers, destinations };
 }
 
-interface CommandPaletteProps {
+interface CommandPaletteBodyProps {
   onClose: () => void;
+  inline?: boolean;
+  autoFocus?: boolean;
+  initialQuery?: string;
+  searchName?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  onQueryChange?: (query: string) => void;
 }
 
-export function CommandPalette({ onClose }: CommandPaletteProps) {
+export function CommandPalette({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+  return (
+    <Modal open onClose={onClose} title={t('commandPalette.title')} placement="top">
+      <CommandPaletteBody onClose={onClose} inputRef={inputRef} autoFocus={false} />
+    </Modal>
+  );
+}
+
+export function CommandPaletteBody({
+  onClose,
+  inline = false,
+  autoFocus = true,
+  initialQuery = '',
+  searchName,
+  inputRef: forwardedInputRef,
+  onQueryChange,
+}: CommandPaletteBodyProps) {
   const { t } = useTranslation();
   const baseId = useId();
   const listboxId = `${baseId}-listbox`;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const ownInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = forwardedInputRef ?? ownInputRef;
   const { providers, destinations } = useShippedProviders();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -305,7 +334,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const isDesktop = useMediaQuery(MD_UP_QUERY);
   const touch = useMediaQuery(COARSE_POINTER_QUERY);
   const recent = useRecentNav((state) => state.value);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const found = usePaletteSearch(providers, query);
   const groups = useMemo(() => rankGroups(found, query), [found, query]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -340,8 +369,8 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const activeDescendant = highlightedIndex === null ? undefined : optionDomId(highlightedIndex);
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus, inputRef]);
 
   useEffect(
     () => () => {
@@ -459,12 +488,16 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
       : `${statusParts.map((part) => part.replace(/\.$/, '')).join('. ')}${statusParts.length > 1 ? '.' : ''}`;
 
   return (
-    <Modal open onClose={onClose} title={t('commandPalette.title')} placement="top">
+    <>
       <div className="flex flex-col gap-2">
         <SearchInput
           ref={inputRef}
+          data-inline-search={searchName}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            onQueryChange?.(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={t('commandPalette.placeholder')}
@@ -482,7 +515,10 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             id={listboxId}
             role="listbox"
             aria-label={t('commandPalette.resultsLabel')}
-            className="flex max-h-[min(30rem,calc(70dvh-9rem))] scroll-py-2 flex-col gap-2 overflow-y-auto overscroll-contain"
+            className={cx(
+              'flex scroll-py-2 flex-col gap-2 overflow-y-auto overscroll-contain',
+              inline ? 'max-h-[min(24rem,60dvh)]' : 'max-h-[min(30rem,calc(70dvh-9rem))]'
+            )}
           >
             {groups.map((group) => {
               const headingId = `${baseId}-group-${group.provider.id}`;
@@ -592,7 +628,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             <p className="px-2 py-1.5 text-sm text-text-dim">{t('commandPalette.noResults')}</p>
           )
         )}
-        {trimmed === '' && (
+        {trimmed === '' && !inline && (
           <EmptyState title={t('commandPalette.emptyTitle')} hint={t('commandPalette.emptyHint')} />
         )}
         {recentViews.length > 0 && (
@@ -635,6 +671,6 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
         )}
         <LiveStatus>{statusText}</LiveStatus>
       </div>
-    </Modal>
+    </>
   );
 }
