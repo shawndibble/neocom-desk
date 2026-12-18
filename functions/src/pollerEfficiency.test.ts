@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ALERTS_LOCATION_SCOPE, ALERTS_MAIL_SCOPE, ALERTS_SCOPE } from './alertGrant.js';
+import {
+  ALERTS_FLEET_SCOPE,
+  ALERTS_LOCATION_SCOPE,
+  ALERTS_MAIL_SCOPE,
+  ALERTS_SCOPE,
+} from './alertGrant.js';
 import {
   FRESH_DEVICE_MS,
   POLL_RUN_MS,
@@ -133,6 +138,18 @@ describe('planGrant', () => {
       live: 2,
       sleeping: 1,
     });
+  });
+});
+
+describe('planGrant: a fleet-only grant', () => {
+  it('never asks ESI for notifications and stays idle, even for a new grant with a device', () => {
+    const plan = planGrant(
+      grant([ALERTS_FLEET_SCOPE], []),
+      [device({ eveTypes: ['WarDeclared'] })],
+      OFF_RUN
+    );
+    expect(plan.action).toBe('idle');
+    expect(plan.call.notifications).toBe(false);
   });
 });
 

@@ -1198,6 +1198,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Server fleet tracking (ADR 0036): which Fleet Ops the server reads for
+    // their boss. Admin SDK only; it points at the Alerts Grant and holds no token.
+    match /fleetTracking/{opId} {
+      allow read, write: if false;
+    }
+
     // Pledges across a Community (issue #3808): the board reads every Pledge of
     // one Community with a single collection-group query filtered by
     // `communityId`. A write rule above binds that field to the path, so the

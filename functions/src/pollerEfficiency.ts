@@ -1,5 +1,10 @@
 import { DAY_MS, MINUTE_MS } from './timeConstants.js';
-import { grantCoversMail, grantCoversNearby, type AlertGrantDoc } from './alertGrant.js';
+import {
+  grantCoversMail,
+  grantCoversNearby,
+  grantCoversNotifications,
+  type AlertGrantDoc,
+} from './alertGrant.js';
 import { NEARBY_EVENT_IDS } from './nearbyAlerts.js';
 import { isAccountStale } from './purgeStaleAccounts.js';
 
@@ -46,7 +51,8 @@ function wantsOf(
   const mailScope = grantCoversMail(grant);
   const nearbyScope = grantCoversNearby(grant);
   return {
-    notifications: bootstrap || devices.some((d) => d.eveTypes.length > 0),
+    notifications:
+      grantCoversNotifications(grant) && (bootstrap || devices.some((d) => d.eveTypes.length > 0)),
     mail: mailScope && devices.some((d) => d.serverEvents?.includes('newMail')),
     nearby:
       nearbyScope &&

@@ -9,6 +9,7 @@ import { MINUTE_MS } from '@/lib/age';
 const GRANTS_KEY = 'alertsGrants';
 const NEARBY_KEY = 'alertsNearby';
 const MAIL_KEY = 'alertsMail';
+const FLEET_KEY = 'alertsFleet';
 const QUEUE_KEY = 'neocom.alerts.queue';
 const QUEUE_TTL_MS = 15 * MINUTE_MS;
 const DELETE_TIMEOUT_MS = 8_000;
@@ -79,8 +80,12 @@ async function writeGrants(
   });
 }
 
-export type AlertsExtra = 'nearby' | 'mail';
-const EXTRA_KEYS: Record<AlertsExtra, string> = { nearby: NEARBY_KEY, mail: MAIL_KEY };
+export type AlertsExtra = 'nearby' | 'mail' | 'fleet';
+const EXTRA_KEYS: Record<AlertsExtra, string> = {
+  nearby: NEARBY_KEY,
+  mail: MAIL_KEY,
+  fleet: FLEET_KEY,
+};
 const ALERTS_EXTRAS = Object.keys(EXTRA_KEYS) as AlertsExtra[];
 
 export interface AlertsExtraState {
@@ -138,6 +143,8 @@ export const readAlertsNearby = () => readAlertsExtra('nearby');
 export const useAlertsNearby = () => useAlertsExtra('nearby');
 export const recordAlertsNearby = (nearbyGrants: readonly number[] | undefined) =>
   recordExtra('nearby', nearbyGrants);
+export const readAlertsFleet = () => readAlertsExtra('fleet');
+export const useAlertsFleet = () => useAlertsExtra('fleet');
 export const readAlertsMail = () => readAlertsExtra('mail');
 export const useAlertsMail = () => useAlertsExtra('mail');
 
@@ -191,7 +198,7 @@ export async function completeAlertsGrant(params: {
       authorizedName: result.name,
     };
   }
-  let saved: { nearby?: boolean; mail?: boolean } | void;
+  let saved: { nearby?: boolean; mail?: boolean; fleet?: boolean; notifications?: boolean } | void;
   try {
     const { saveAlertGrantRemote } = await import('@/sync/alertsGrantApi');
     saved = await saveAlertGrantRemote({
@@ -202,9 +209,11 @@ export async function completeAlertsGrant(params: {
     reportFailure('auth', error);
     return { status: 'failed', characterId: result.characterId };
   }
-  await writeGrants((grants) => {
-    grants[result.characterId] = { status: 'active', enabledAt: Date.now() };
-  });
+  if (saved?.notifications !== false) {
+    await writeGrants((grants) => {
+      grants[result.characterId] = { status: 'active', enabledAt: Date.now() };
+    });
+  }
   for (const extra of ALERTS_EXTRAS) {
     const covered = saved?.[extra];
     if (typeof covered !== 'boolean') continue;

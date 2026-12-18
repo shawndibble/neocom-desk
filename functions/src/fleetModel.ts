@@ -187,3 +187,45 @@ export function trackingGapsOf(op: TrackedTimes, now: number): TimeWindow[] {
 
 export const inTrackingGap = (op: TrackedTimes, at: number, now: number): boolean =>
   trackingGapsOf(op, now).some((gap) => at >= gap.from && at <= gap.to);
+
+export interface FleetReading {
+  characterId: number;
+  shipTypeId: number;
+  systemId: number;
+  joinedAt: number;
+}
+
+export const EMPTY_ATTENDANCE: Attendance = { pilots: [], lastReadAt: null, gaps: [] };
+
+export function applyReading(
+  attendance: Attendance,
+  members: readonly FleetReading[],
+  readAt: number,
+  startedAt: number
+): Attendance {
+  const previous = attendance.lastReadAt;
+  const since = previous ?? startedAt;
+  const gapped = readAt - since > MAX_READ_GAP_MS;
+  const floor = gapped ? readAt : since;
+  const pilots = new Map(attendance.pilots.map((p) => [p.characterId, p.spans]));
+
+  for (const member of members) {
+    const spans = [...(pilots.get(member.characterId) ?? [])];
+    const last = spans.at(-1);
+    const stayed = !gapped && previous !== null && last?.to === previous;
+    const { shipTypeId, systemId } = member;
+    if (stayed && last.shipTypeId === shipTypeId) {
+      spans[spans.length - 1] = { ...last, to: readAt, systemId };
+    } else {
+      const from = stayed ? previous : Math.min(readAt, Math.max(member.joinedAt, floor));
+      spans.push({ from, to: readAt, shipTypeId, systemId });
+    }
+    pilots.set(member.characterId, spans);
+  }
+
+  return {
+    pilots: [...pilots].map(([characterId, spans]) => ({ characterId, spans })),
+    lastReadAt: readAt,
+    gaps: gapped ? [...attendance.gaps, { from: since, to: readAt }] : attendance.gaps,
+  };
+}

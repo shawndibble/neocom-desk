@@ -56,17 +56,26 @@ export async function beginEveLogin(options: EveLoginOptions = {}): Promise<void
 
 export async function beginAlertsLogin(
   characterId: number,
-  { nearby = true, mail = false }: { nearby?: boolean; mail?: boolean } = {}
+  {
+    nearby = true,
+    mail = false,
+    fleet = false,
+    notifications = true,
+  }: { nearby?: boolean; mail?: boolean; fleet?: boolean; notifications?: boolean } = {}
 ): Promise<void> {
-  const { readAlertsNearby, readAlertsMail } = await import('@/features/notifications/alertsGrant');
+  const { readAlertsNearby, readAlertsMail, readAlertsFleet } =
+    await import('@/features/notifications/alertsGrant');
   const none = (): AlertsExtraState => ({ supported: false, characterIds: [] });
   const nearbyState = await readAlertsNearby().catch(none);
   const mailState = await readAlertsMail().catch(none);
+  const fleetState = await readAlertsFleet().catch(none);
   rememberThisPage();
   assignLocation(
     await startAlertsLogin(characterId, undefined, {
       nearby: nearbyState.supported && (nearby || nearbyState.characterIds.includes(characterId)),
       mail: mailState.supported && (mail || mailState.characterIds.includes(characterId)),
+      fleet: fleet || fleetState.characterIds.includes(characterId),
+      notifications,
     })
   );
 }
