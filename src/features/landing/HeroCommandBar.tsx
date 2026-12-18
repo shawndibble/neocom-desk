@@ -15,10 +15,9 @@ import {
 } from '@/components/ui/icons';
 import { useCommandPalette } from '@/features/commandPalette/store';
 import { cx } from '@/lib/cx';
-import { isApplePlatform } from '@/lib/shortcuts';
+import { commandPaletteDisplayKey, isApplePlatform, pasteDisplayKey } from '@/lib/shortcuts';
 
 const APPLE = isApplePlatform();
-const MOD = APPLE ? '⌘' : 'Ctrl';
 
 interface QuickLink {
   key: 'market' | 'appraisal' | 'plans' | 'route' | 'pilot';
@@ -71,7 +70,7 @@ export function HeroCommandBar({ className }: { className?: string }) {
         <Search size={ICON_SIZE.md} aria-hidden="true" className="shrink-0 text-accent" />
         <span className="min-w-0 flex-1 truncate text-text-dim">{t('login.hero.search')}</span>
         <span className="touch:hidden">
-          <KeyCap>{`${MOD} K`}</KeyCap>
+          <KeyCap>{commandPaletteDisplayKey(APPLE)}</KeyCap>
         </span>
       </button>
       <ul>
@@ -93,7 +92,9 @@ export function HeroCommandBar({ className }: { className?: string }) {
       </ul>
       <p className="flex items-center gap-2 border-t border-dashed border-line bg-bg/40 px-4 py-2.5 text-sm text-text-dim">
         <ImportClipboard size={ICON_SIZE.sm} aria-hidden="true" className="shrink-0 text-accent" />
-        <span className="touch:hidden">{t('login.hero.pasteHint', { key: `${MOD} V` })}</span>
+        <span className="touch:hidden">
+          {t('login.hero.pasteHint', { key: pasteDisplayKey(APPLE) })}
+        </span>
         <span className="hidden touch:inline">{t('login.hero.pasteHintTouch')}</span>
       </p>
     </div>

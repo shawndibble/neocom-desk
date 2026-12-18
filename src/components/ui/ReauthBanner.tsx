@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { reportUsage } from '@/lib/reportUsage';
 import { Button } from './Button';
 import { NeedsConnection } from './NeedsConnection';
@@ -12,7 +13,6 @@ interface ReauthBannerProps {
   soleAction?: boolean;
   compact?: boolean;
   onDismiss?: () => void;
-  dismissLabel?: string;
 }
 
 export function ReauthBanner({
@@ -24,8 +24,8 @@ export function ReauthBanner({
   soleAction = false,
   compact = false,
   onDismiss,
-  dismissLabel,
 }: ReauthBannerProps) {
+  const { t } = useTranslation();
   useEffect(() => reportUsage('reauth_prompted', {}), []);
   if (compact) {
     return (
@@ -51,12 +51,12 @@ export function ReauthBanner({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <NeedsConnection>
-            <Button variant="primary" size="sm" onClick={onLogin}>
+            <Button variant={variant} size="sm" onClick={onLogin}>
               {actionLabel}
             </Button>
           </NeedsConnection>
           <Button size="sm" onClick={onDismiss}>
-            {dismissLabel}
+            {t('reauth.dismiss')}
           </Button>
         </div>
       </div>

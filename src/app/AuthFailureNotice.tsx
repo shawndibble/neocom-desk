@@ -57,7 +57,6 @@ export function NeedsLoginNotice() {
         actionLabel={t('reauth.loginAction')}
         onLogin={() => void beginEveLogin({ characterId: character.characterId })}
         onDismiss={() => setDismissedId(character.characterId)}
-        dismissLabel={t('reauth.dismiss')}
       />
     </div>
   );

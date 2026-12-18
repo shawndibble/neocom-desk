@@ -87,7 +87,7 @@ function GrantBannerView({
       {...(variant ? { variant } : {})}
       {...(soleAction ? { soleAction } : {})}
       {...(compact ? { compact } : {})}
-      {...(onDismiss ? { onDismiss, dismissLabel: t('reauth.dismiss') } : {})}
+      {...(onDismiss ? { onDismiss } : {})}
     />
   );
 }

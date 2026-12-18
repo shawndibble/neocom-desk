@@ -310,6 +310,9 @@ describe('Login', () => {
     expect(
       screen.getByText(/anywhere with a fit, cargo, scan, d-scan or local list/i)
     ).toBeVisible();
+    expect(
+      screen.getByText(/or paste a fit, cargo, scan, d-scan or local list into search/i)
+    ).toBeInTheDocument();
     const footer = within(screen.getByRole('contentinfo'));
     expect(footer.getByRole('link', { name: /privacy policy/i })).toHaveAttribute(
       'href',
