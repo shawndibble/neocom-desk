@@ -11,6 +11,8 @@ export const VETTING_EVENT_IDS = ['vettingShared'] as const;
 
 export const CORP_TAX_BOOK_EVENT_IDS = ['corpTaxBookSyncStopped'] as const;
 
+export const CLAIM_EVENT_IDS = ['claimFiled'] as const;
+
 export const POLLED_EVENT_IDS = ['priceAlertTriggered'] as const;
 export type PolledEventId = (typeof POLLED_EVENT_IDS)[number];
 
@@ -166,13 +168,26 @@ export interface CorpTaxBookSyncStoppedFire {
   stoppedAt: number;
 }
 
+export interface ClaimFiledFire {
+  eventId: 'claimFiled';
+  characterId: number;
+  kind: 'srp' | 'loss';
+  killmailId: number;
+  pilotName: string;
+  filedAt: number;
+  corporationId?: number;
+  opId?: string;
+  opName?: string;
+}
+
 export type ServerEventFire =
   | CommunityJoinRequestFire
   | CommunityMemberJoinedFire
   | CommunityRequestPledgedFire
   | PriceAlertTriggeredFire
   | VettingSharedFire
-  | CorpTaxBookSyncStoppedFire;
+  | CorpTaxBookSyncStoppedFire
+  | ClaimFiledFire;
 
 export interface PriceAlertSnapshotEntry extends PriceAlertInput {
   price: number | null;
@@ -236,6 +251,15 @@ export function serverEventOccurrenceKey(fire: ServerEventFire): string {
       return [fire.characterId, fire.eventId, fire.corporationId, fire.reviewId].join(':');
     case 'corpTaxBookSyncStopped':
       return [fire.characterId, fire.eventId, fire.corporationId, fire.stoppedAt].join(':');
+    case 'claimFiled':
+      return [
+        fire.characterId,
+        fire.eventId,
+        fire.kind,
+        fire.opId ?? fire.corporationId ?? '',
+        fire.killmailId,
+        fire.filedAt,
+      ].join(':');
   }
 }
 
@@ -276,7 +300,19 @@ function floorCopy(fire: ServerEventFire): { title: string; body: string } {
       };
     case 'corpTaxBookSyncStopped':
       return { title: 'Automatic sync stopped', body: syncStoppedFloorBody(fire) };
+    case 'claimFiled':
+      return claimFiledFloorCopy(fire);
   }
+}
+
+function claimFiledFloorCopy(fire: ClaimFiledFire): { title: string; body: string } {
+  const pilot = fire.pilotName || 'A pilot';
+  return fire.kind === 'loss'
+    ? {
+        title: 'New Loss Claim',
+        body: `${pilot} filed a Loss Claim on ${fire.opName || 'your Fleet Op'}.`,
+      }
+    : { title: 'New SRP Claim', body: `${pilot} filed an SRP Claim for review.` };
 }
 
 function syncStoppedFloorBody(fire: CorpTaxBookSyncStoppedFire): string {

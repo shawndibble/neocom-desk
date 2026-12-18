@@ -13,6 +13,7 @@ import {
   SYNC_STOPPED_ALERT_REASONS,
   type CorpTaxBookSyncStoppedFire,
 } from '@/engine/corpTaxBook/syncStoppedAlert';
+import type { ClaimFiledFire } from '@/engine/claimFiledAlert';
 import { is, shapeGuard } from './snapshotShape';
 import type { ServerPushedEventId } from './serverEvents';
 
@@ -25,7 +26,8 @@ export type ServerEventFire =
   | IncursionNearbyFire
   | SkyhookRaidableNearbyFire
   | VettingSharedFire
-  | CorpTaxBookSyncStoppedFire;
+  | CorpTaxBookSyncStoppedFire
+  | ClaimFiledFire;
 
 const community = {
   characterId: is.number,
@@ -75,6 +77,17 @@ const GUARDS: Record<ServerPushedEventId, (raw: unknown) => boolean> = {
     reason: is.oneOf(SYNC_STOPPED_ALERT_REASONS),
     characterName: is.string,
     stoppedAt: is.number,
+  }),
+  claimFiled: shapeGuard<ClaimFiledFire>({
+    eventId: is.oneOf(['claimFiled'] as const),
+    characterId: is.number,
+    kind: is.oneOf(['srp', 'loss'] as const),
+    killmailId: is.number,
+    pilotName: is.string,
+    filedAt: is.number,
+    corporationId: is.optional(is.number),
+    opId: is.optional(is.string),
+    opName: is.optional(is.string),
   }),
   newMail: shapeGuard<NewMailPushFire>({
     eventId: is.oneOf(['newMail'] as const),

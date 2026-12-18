@@ -11,6 +11,7 @@ import type {
 } from '@/engine/notificationDiffs';
 import type { VettingSharedFire } from '@/engine/vettingAlert';
 import type { CorpTaxBookSyncStoppedFire } from '@/engine/corpTaxBook/syncStoppedAlert';
+import type { ClaimFiledFire } from '@/engine/claimFiledAlert';
 import { formatIsk, formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
 
@@ -60,6 +61,21 @@ export function corpTaxBookSyncStoppedText(
     title: fired(t, 'corpTaxBookSyncStopped', 'title'),
     body: fired(t, 'corpTaxBookSyncStopped', fire.reason, { name }),
   };
+}
+
+export function claimFiledText(t: Translate, fire: ClaimFiledFire): NotificationCopy {
+  const name = fire.pilotName || fired(t, 'claimFiled', 'someone');
+  return fire.kind === 'loss'
+    ? {
+        title: fired(t, 'claimFiled', 'lossTitle'),
+        body: fire.opName
+          ? fired(t, 'claimFiled', 'lossBody', { name, op: fire.opName })
+          : fired(t, 'claimFiled', 'lossBodyNoOp', { name }),
+      }
+    : {
+        title: fired(t, 'claimFiled', 'srpTitle'),
+        body: fired(t, 'claimFiled', 'srpBody', { name }),
+      };
 }
 
 export function communityMemberJoinedText(

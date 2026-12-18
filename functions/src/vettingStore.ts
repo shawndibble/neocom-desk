@@ -11,6 +11,7 @@ import type { EveTokenClaims } from './verifyEveToken.js';
 import type { BookCall } from './corpTaxBook.js';
 import type { PushSender } from './projectionStore.js';
 import { deliverServerEvent } from './serverEventStore.js';
+import { finishedWithin } from './officerNotify.js';
 import {
   decodeRawCursor,
   encodeRawCursor,
@@ -714,13 +715,11 @@ async function notifyShared(
   reviewId: string,
   review: StoredVettingReview
 ): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<true>((resolve) => {
-    timer = setTimeout(() => resolve(true), deps.notifyBudgetMs ?? VETTING_NOTIFY_BUDGET_MS);
-  });
-  const late = await Promise.race([pushShared(deps, reviewId, review), timedOut]);
-  clearTimeout(timer);
-  if (late) deps.logWarn?.('vettingShared push timed out', { reviewId });
+  const done = await finishedWithin(
+    pushShared(deps, reviewId, review),
+    deps.notifyBudgetMs ?? VETTING_NOTIFY_BUDGET_MS
+  );
+  if (!done) deps.logWarn?.('vettingShared push timed out', { reviewId });
 }
 
 export async function submitVetting(

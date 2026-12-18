@@ -1,13 +1,14 @@
-import { isPlainRecord } from './guards.js';
-import { DAY_MS } from './timeConstants.js';
+import {
+  OFFICER_NOTIFY_MAX,
+  OFFICER_NOTIFY_RECENT_DAYS,
+  recentEditorIds,
+} from './officerNotify.js';
 import type { CorpTaxBookSyncStoppedFire, SyncStoppedAlertReason } from './serverEvents.js';
 import type { StopReason } from './corpTaxBookScheduledSync.js';
 
-export const SYNC_STOPPED_EDITOR_DAYS = 30;
-export const SYNC_STOPPED_NOTIFY_MAX = 25;
+export const SYNC_STOPPED_EDITOR_DAYS = OFFICER_NOTIFY_RECENT_DAYS;
+export const SYNC_STOPPED_NOTIFY_MAX = OFFICER_NOTIFY_MAX;
 export const SYNC_STOPPED_NOTIFY_BUDGET_MS = 5000;
-
-const EDITOR_RECENT_MS = SYNC_STOPPED_EDITOR_DAYS * DAY_MS;
 
 export function isAlertedStop(reason: StopReason): reason is SyncStoppedAlertReason {
   return reason !== 'book-off';
@@ -22,16 +23,7 @@ export function syncStoppedRecipients(
   reason: SyncStoppedAlertReason,
   now: number
 ): number[] {
-  const editors = officers
-    .flatMap((raw) => {
-      if (!isPlainRecord(raw) || raw.canEdit !== true) return [];
-      const { characterId, checkedAt } = raw;
-      if (typeof characterId !== 'number' || !Number.isSafeInteger(characterId)) return [];
-      if (typeof checkedAt !== 'number' || now - checkedAt >= EDITOR_RECENT_MS) return [];
-      return [{ characterId, checkedAt }];
-    })
-    .sort((a, b) => b.checkedAt - a.checkedAt || a.characterId - b.characterId)
-    .map((entry) => entry.characterId);
+  const editors = recentEditorIds(officers, now);
   const told = holderGone(reason)
     ? editors.filter((id) => id !== holderCharacterId)
     : [holderCharacterId, ...editors];

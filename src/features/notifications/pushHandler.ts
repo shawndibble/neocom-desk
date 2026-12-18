@@ -18,6 +18,7 @@ import {
   communityMemberJoinedText,
   vettingSharedText,
   corpTaxBookSyncStoppedText,
+  claimFiledText,
   communityRequestPledgedText,
   newMailText,
   priceAlertText,
@@ -28,6 +29,7 @@ import {
   skyhookRaidableNearbyWording,
 } from './pollDomains/copy/nearbyWording';
 import { vettingSharedPath } from '@/engine/vettingAlert';
+import { claimFiledPath } from '@/engine/claimFiledAlert';
 
 const i18n = createInstance();
 void i18n.init({
@@ -168,6 +170,8 @@ async function presentServerFire(
       return { ...vettingSharedText(t, fire), feedKey, path: vettingSharedPath(fire) };
     case 'corpTaxBookSyncStopped':
       return { ...corpTaxBookSyncStoppedText(t, fire), feedKey };
+    case 'claimFiled':
+      return { ...claimFiledText(t, fire), feedKey, path: claimFiledPath(fire) };
     case 'newMail': {
       const character =
         (await withinBudget(

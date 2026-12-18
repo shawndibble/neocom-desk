@@ -294,6 +294,11 @@ const CATALOG = [
     labelKey: 'settings.notifications.event.corpTaxBookSyncStopped',
     defaultChannels: 'both',
   },
+  {
+    id: 'claimFiled',
+    labelKey: 'settings.notifications.event.claimFiled',
+    defaultChannels: 'both',
+  },
 ] as const satisfies readonly CatalogRow[];
 
 export type NotificationEventId = (typeof CATALOG)[number]['id'];

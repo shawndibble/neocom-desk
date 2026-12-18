@@ -155,6 +155,7 @@ import {
   communityRequestPledgedCopy,
   vettingSharedCopy,
   corpTaxBookSyncStoppedCopy,
+  claimFiledCopy,
   sharedMoonPopCopy,
   type SharedMoonPopNames,
   type IncursionNames,
@@ -168,6 +169,7 @@ import {
 } from './domainCopy';
 import type { VettingSharedFire } from '@/engine/vettingAlert';
 import type { CorpTaxBookSyncStoppedFire } from '@/engine/corpTaxBook/syncStoppedAlert';
+import type { ClaimFiledFire } from '@/engine/claimFiledAlert';
 import type { EveNotificationNames } from './eveNotificationText';
 import type { NotificationEventId } from './events';
 import { THRESHOLD_FIELDS, type ThresholdField } from './eventThresholdFields';
@@ -210,6 +212,7 @@ export type AnyNotificationFire =
   | CommunityRequestPledgedFire
   | VettingSharedFire
   | CorpTaxBookSyncStoppedFire
+  | ClaimFiledFire
   | SharedMoonPopFire;
 
 export interface SnapshotSource<TSnapshot, TNames> {
@@ -707,6 +710,10 @@ export const NOTIFICATION_EVENT_ENTRIES = {
   corpTaxBookSyncStopped: defineServerOnlyEvent<CorpTaxBookSyncStoppedFire>({
     copy: corpTaxBookSyncStoppedCopy,
     rowHintKey: 'settings.notifications.corpTaxBookSyncStoppedHint',
+  }),
+  claimFiled: defineServerOnlyEvent<ClaimFiledFire>({
+    copy: claimFiledCopy,
+    rowHintKey: 'settings.notifications.claimFiledHint',
   }),
 } satisfies { readonly [K in NotificationEventId]: ErasedEntryFor<K> };
 

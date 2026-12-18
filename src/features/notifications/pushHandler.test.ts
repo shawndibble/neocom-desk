@@ -624,6 +624,51 @@ describe('server-pushed events (issue #5121)', () => {
     );
   });
 
+  it('renders a new SRP Claim and opens it in the officer queue', async () => {
+    const fire = {
+      eventId: 'claimFiled',
+      characterId: 7,
+      kind: 'srp',
+      killmailId: 1001,
+      pilotName: 'Pilot 5',
+      filedAt: 1000,
+      corporationId: 98000001,
+    } as const;
+    const e = env();
+    await handlePush(e, serverPush(fire), 5000);
+    const [title, options] = vi.mocked(e.showNotification).mock.calls[0];
+    expect(title).toBe('New SRP Claim');
+    expect(options.body).toBe('Pilot 5 filed an SRP Claim. Open it to review.');
+    expect(String(options.data?.url)).toMatch(/^\/corp\/srp\?claim=1001&/);
+    expect(e.recordFeedEntry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: '7:claimFiled:srp:98000001:1001:1000',
+        eventId: 'claimFiled',
+        firedAt: 1000,
+        title: 'New SRP Claim',
+      })
+    );
+  });
+
+  it('renders a new Loss Claim and opens its Fleet Op’s Summary tab', async () => {
+    const fire = {
+      eventId: 'claimFiled',
+      characterId: 7,
+      kind: 'loss',
+      killmailId: 42,
+      pilotName: 'Pilot 2',
+      filedAt: 1000,
+      opId: 'op-1',
+      opName: 'Open roam',
+    } as const;
+    const e = env();
+    await handlePush(e, serverPush(fire), 5000);
+    const [title, options] = vi.mocked(e.showNotification).mock.calls[0];
+    expect(title).toBe('New Loss Claim');
+    expect(options.body).toBe('Pilot 2 filed a Loss Claim on Open roam. Open it to review.');
+    expect(String(options.data?.url)).toMatch(/^\/fleets\/op-1\?tab=summary&/);
+  });
+
   it('falls back to the sender’s copy and key for a fire that is not the push’s own', async () => {
     const e = env();
     await handlePush(e, serverPush({ ...priceFire, characterId: 8 }, { characterId: '7' }), 5000);

@@ -1,7 +1,8 @@
 import type { CorpTaxBookSyncStoppedFire } from '@/engine/corpTaxBook/syncStoppedAlert';
 import type { VettingSharedFire } from '@/engine/vettingAlert';
+import type { ClaimFiledFire } from '@/engine/claimFiledAlert';
 import i18n from '@/i18n';
-import { corpTaxBookSyncStoppedText, vettingSharedText } from './serverEventCopy';
+import { claimFiledText, corpTaxBookSyncStoppedText, vettingSharedText } from './serverEventCopy';
 import type { DomainCopy, NoNames } from './pollDomains/copy/shared';
 
 export type { DomainCopy, NoNames };
@@ -34,6 +35,10 @@ const t = (key: string, vars?: Record<string, unknown>) => i18n.t(key, vars);
 
 export const vettingSharedCopy: DomainCopy<VettingSharedFire, NoNames> = {
   poll: (fire) => vettingSharedText(t, fire),
+};
+
+export const claimFiledCopy: DomainCopy<ClaimFiledFire, NoNames> = {
+  poll: (fire) => claimFiledText(t, fire),
 };
 
 export const corpTaxBookSyncStoppedCopy: DomainCopy<CorpTaxBookSyncStoppedFire, NoNames> = {

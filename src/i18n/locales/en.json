@@ -14475,6 +14475,14 @@
         "application": "A pilot shared a report for review.",
         "promotion": "A member shared the review they were asked for."
       },
+      "claimFiled": {
+        "srpTitle": "New SRP Claim",
+        "srpBody": "{{name}} filed an SRP Claim. Open it to review.",
+        "lossTitle": "New Loss Claim",
+        "lossBody": "{{name}} filed a Loss Claim on {{op}}. Open it to review.",
+        "lossBodyNoOp": "{{name}} filed a Loss Claim on your Fleet Op. Open it to review.",
+        "someone": "A pilot"
+      },
       "corpTaxBookSyncStopped": {
         "title": "Automatic sync stopped",
         "holder": "The holder",
@@ -17192,11 +17200,13 @@
         "communityRequestPledged": "Pledge on your Request",
         "vettingShared": "New vetting report",
         "corpTaxBookSyncStopped": "Corp Tax Book Automatic sync stopped",
+        "claimFiled": "New SRP or Loss Claim",
         "priceAlertTriggered": "Quickbar price alert",
         "shipLost": "Ship lost",
         "characterNeedsLogin": "Character needs to log in again"
       },
       "vettingSharedHint": "Sent when a pilot shares a report with your corporation. Reaches reviewers who opened Vetting in the last 30 days.",
+      "claimFiledHint": "Sent when a pilot files an SRP Claim, or a Loss Claim on a Fleet Op you created. SRP Claims reach SRP officers who opened SRP in the last 30 days.",
       "corpTaxBookSyncStoppedHint": "Sent when our server stops your corporation's Automatic sync. Reaches the book's editors who opened the Corp Tax Book in the last 30 days.",
       "extractorExpiringHint": "Arrives up to 72 hours ahead, even with the app closed. Open the app at least that often to keep it current. Planetary Industry always shows the real expiry.",
       "mercenaryDenReinforcedHint": "Arrives up to 72 hours ahead, even with the app closed. Open the app at least that often to keep it current. A den that leaves reinforcement early can still send it.",
