@@ -1,7 +1,7 @@
 import { test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { hideSandboxNoise } from '../kit/recorder';
-import { openV22 } from '../scenes/v22-fleets/world';
+import { POST_OP, openV22 } from '../scenes/v22-fleets/world';
 import { SEEDED_OP, seededOpId } from '../../sandbox/fleetSeed';
 
 test.setTimeout(600_000);
@@ -81,4 +81,6 @@ test('V22 smoke', async ({ page }) => {
     .click({ timeout: 4000 })
     .catch(() => undefined);
   await shot(page, 'v22-13-checks', 3500);
+  await go(page, `./fleets/${POST_OP}`);
+  await shot(page, 'v22-14-postop', 3500);
 });

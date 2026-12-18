@@ -2,7 +2,12 @@ import type { Page } from '@playwright/test';
 import { ARDEN } from '../../world/cast';
 import { openScene, type Scene, type SceneOptions } from '../../world/scene';
 import { CHARACTER_NAME } from '../../../../../e2e/support/fixtureData';
-import { fleetOps, installFleetEsi, installRecentLosses } from '../../../sandbox/fleetSeed';
+import {
+  SEEDED_OP,
+  fleetOps,
+  installFleetEsi,
+  installRecentLosses,
+} from '../../../sandbox/fleetSeed';
 
 const SWAPS: [string, string][] = [
   ['Ferox Railguns', 'Caracal Missiles'],
@@ -20,7 +25,65 @@ const SWAPS: [string, string][] = [
 export function v22Ops() {
   let text = JSON.stringify(fleetOps(SCENE_AT));
   for (const [from, to] of SWAPS) text = text.split(from).join(to);
-  return JSON.parse(text) as unknown[];
+  const ops = JSON.parse(text) as Record<string, unknown>[];
+  const live = ops.find((op) => op.id === SEEDED_OP.live)!;
+  const started = SCENE_AT - 95 * 60_000;
+  const idOf = (pilot: string) =>
+    (live.signUps as { name: string; characterId: number }[]).find((row) => row.name === pilot)!
+      .characterId;
+  const claim = (
+    killmailId: number,
+    characterId: number,
+    name: string,
+    shipTypeId: number,
+    classId: number,
+    valueIsk: number,
+    minutes: number
+  ) => ({
+    characterId,
+    name,
+    killmailId,
+    killmailHash: 'a'.repeat(40),
+    killedAt: started + minutes * 60_000,
+    shipTypeId,
+    classId,
+    valueIsk,
+    filedAt: SCENE_AT - 20 * 60_000,
+    state: 'pending',
+    amountIsk: null,
+    reason: null,
+    decidedAt: null,
+    paidAt: null,
+  });
+  const ended = {
+    ...live,
+    id: POST_OP,
+    startsAt: started,
+    startedAt: started,
+    endedAt: SCENE_AT - 25 * 60_000,
+    trackStatus: 'off',
+    attendance: {
+      ...(live.attendance as { pilots: { spans: object[] }[] }),
+      lastReadAt: SCENE_AT - 25 * 60_000,
+      pilots: (live.attendance as { pilots: { spans: object[] }[] }).pilots.map((pilot) => ({
+        ...pilot,
+        spans: pilot.spans.map((span) => ({ ...span, from: started, to: SCENE_AT - 25 * 60_000 })),
+      })),
+    },
+    audience: { kind: 'link', id: null, name: '' },
+    reimbursement: {
+      name: 'Roam',
+      percentage: 100,
+      maxIsk: 30_000_000,
+      windowDays: 7,
+      overrides: [],
+    },
+    claims: [
+      claim(130_000_201, idOf('Juno Castellan'), 'Juno Castellan', 621, 26, 21_400_000, 40),
+      claim(130_000_202, idOf('Kess Hollis'), 'Kess Hollis', 627, 26, 14_900_000, 52),
+    ],
+  };
+  return [...ops, ended];
 }
 
 async function putOps(page: Page, ops: unknown[]): Promise<void> {
@@ -82,6 +145,7 @@ async function installStranger(page: Page): Promise<void> {
   );
 }
 
+export const POST_OP = 'f1ee7000-0000-4000-8000-000000000122';
 export const SCENE_AT = Date.parse('2026-12-20T17:00:00Z');
 
 export const scene: Scene = {
