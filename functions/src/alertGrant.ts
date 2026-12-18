@@ -5,14 +5,24 @@ import type { EveTokenClaims } from './verifyEveToken.js';
 export const ALERTS_SCOPE = 'esi-characters.read_notifications.v1';
 export const ALERTS_LOCATION_SCOPE = 'esi-location.read_location.v1';
 export const ALERTS_MAIL_SCOPE = 'esi-mail.read_mail.v1';
+export const ALERTS_FLEET_SCOPE = 'esi-fleets.read_fleet.v1';
 const ALLOWED_SCOPES: ReadonlySet<string> = new Set([
   ALERTS_SCOPE,
   ALERTS_LOCATION_SCOPE,
   ALERTS_MAIL_SCOPE,
+  ALERTS_FLEET_SCOPE,
 ]);
 
 export function grantCoversNearby(grant: Pick<AlertGrantDoc, 'scopes'>): boolean {
   return grant.scopes?.includes(ALERTS_LOCATION_SCOPE) === true;
+}
+
+export function grantCoversFleet(grant: Pick<AlertGrantDoc, 'scopes'>): boolean {
+  return grant.scopes?.includes(ALERTS_FLEET_SCOPE) === true;
+}
+
+export function grantCoversNotifications(grant: Pick<AlertGrantDoc, 'scopes'>): boolean {
+  return grant.scopes === undefined || grant.scopes.includes(ALERTS_SCOPE);
 }
 
 export function grantCoversMail(grant: Pick<AlertGrantDoc, 'scopes'>): boolean {
@@ -92,7 +102,14 @@ export function parseSaveAlertGrantInput(data: unknown): SaveAlertGrantInput {
 export async function saveAlertGrant(
   deps: AlertGrantDeps,
   input: SaveAlertGrantInput
-): Promise<{ characterId: number; enabledAt: number; nearby: boolean; mail: boolean }> {
+): Promise<{
+  characterId: number;
+  enabledAt: number;
+  nearby: boolean;
+  mail: boolean;
+  fleet: boolean;
+  notifications: boolean;
+}> {
   const supplied = await verifyAlertsToken(deps, input.accessToken);
 
   let refreshed: RefreshedTokens;
@@ -145,6 +162,8 @@ export async function saveAlertGrant(
     enabledAt: doc.enabledAt,
     nearby: grantCoversNearby(doc),
     mail: grantCoversMail(doc),
+    fleet: grantCoversFleet(doc),
+    notifications: grantCoversNotifications(doc),
   };
 }
 
@@ -162,12 +181,12 @@ async function verifyAlertsToken(
   const scopes = new Set(claims.scopes);
   if (
     scopes.size !== claims.scopes.length ||
-    !scopes.has(ALERTS_SCOPE) ||
+    scopes.size === 0 ||
     [...scopes].some((scope) => !ALLOWED_SCOPES.has(scope))
   ) {
     throw new AlertGrantError(
       'permission-denied',
-      `Token must carry ${ALERTS_SCOPE}, optionally with ${ALERTS_LOCATION_SCOPE} and ${ALERTS_MAIL_SCOPE}, and nothing else`
+      `Token may carry only ${[...ALLOWED_SCOPES].join(', ')}, and at least one`
     );
   }
   return claims;

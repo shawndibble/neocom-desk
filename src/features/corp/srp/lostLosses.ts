@@ -19,7 +19,7 @@ export interface CollectLossesInput {
   refs: readonly CharacterKillmailRef[];
   readKillmail: (id: number, hash: string) => Promise<Killmail | null>;
   characterId: number;
-  corporationId: number;
+  corporationId?: number;
   groupOf: (typeId: number) => number;
 }
 
@@ -37,7 +37,7 @@ export async function collectLosses(input: CollectLossesInput): Promise<LostLoss
     if (!km?.victim) return;
     const { victim } = km;
     if (victim.character_id !== input.characterId) return;
-    if (victim.corporation_id !== input.corporationId) return;
+    if (input.corporationId !== undefined && victim.corporation_id !== input.corporationId) return;
     const killedAt = km.killmail_time ? Date.parse(km.killmail_time) : NaN;
     if (Number.isNaN(killedAt) || km.solar_system_id === undefined) return;
     found.push({
@@ -69,7 +69,7 @@ function readKillmailOnce(id: number, hash: string): Promise<Killmail | null> {
 
 export async function loadLostLosses(
   characterId: number,
-  corporationId: number
+  corporationId?: number
 ): Promise<LostLoss[]> {
   const cached = await loadWithCache(
     characterId,

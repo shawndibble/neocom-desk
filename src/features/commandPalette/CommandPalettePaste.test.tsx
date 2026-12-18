@@ -36,6 +36,7 @@ vi.mock('@/features/industry/blueprintNames', () => ({
 }));
 vi.mock('@/app/useGrantedScopes', () => ({
   useCharacterLacksEndpoints: () => false,
+  useEndpointsGranted: () => false,
   useGrantedScopes: () => undefined,
   useLockedRoutes: () => new Set<string>(),
 }));
@@ -61,7 +62,6 @@ const SAMPLES: Record<PasteDestination, string> = {
   fitting: '[Rifter, Kite]\n\nDamage Control II',
   appraisal: 'Tritanium\t1,000\nDamage Control II\t2',
   skillPlan: 'Gunnery V\nGunnery IV',
-  blueprintList: 'Rifter Blueprint\nMerlin Blueprint',
   pilotList: 'Alpha One\nBeta Two\nGamma Three',
   dscan: '626\tMy Vexor\tVexor\t1 km\n626\tB\tVexor\t2 km',
 };

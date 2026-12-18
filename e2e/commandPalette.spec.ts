@@ -15,7 +15,7 @@ test('Ctrl+K opens the palette, searches and navigates', async ({ page }) => {
 
   await page.keyboard.press('Control+k');
   const input = page.getByRole('combobox', {
-    name: 'Search pages, commands, characters, assets and items',
+    name: 'Search pages, commands, characters, assets, items and pilots',
   });
   await expect(input).toBeFocused();
 

@@ -341,6 +341,15 @@
         for this.
       </p>
       <p>
+        <strong>Server fleet tracking</strong> is another opt-in exception. If a fleet boss turns it
+        on for a fleet op, the app asks for one more EVE permission, reading the fleet, and adds it
+        to the permissions that character's separate token already has (or creates that token with
+        only this permission). Our server then reads the fleet's members from EVE once a minute and
+        writes the attendance described above. It stops by itself after 12 hours, when the op ends
+        or is deleted, when the boss stops it, or when the token is deleted; a token that holds only
+        this permission is deleted when the last tracked op stops.
+      </p>
+      <p>
         A Community or public-link op that reimburses ship losses also stores its terms and each
         loss claim: the claiming pilot's name and character ID, the killmail link, when and in which
         ship the loss happened, its value, the claim's state, the amount and any reason the op's
@@ -417,9 +426,9 @@
         <li>
           <strong>CCP Games</strong> — source of all EVE Online game data: the ESI API
           (<code>esi.evetech.net</code>, which also sees your access token and the character IDs you
-          read), the EVE SSO login (<code>login.eveonline.com</code>), the static game data
-          (<code>sde.evetech.net</code>) and the Image Server (<code>images.evetech.net</code>, for
-          portraits and item icons).
+          read, and any pilot name you type into search to find that pilot), the EVE SSO login
+          (<code>login.eveonline.com</code>), the static game data (<code>sde.evetech.net</code>)
+          and the Image Server (<code>images.evetech.net</code>, for portraits and item icons).
         </li>
         <li>
           <strong>Google</strong> (Firebase) — sync and Community storage, SRP Claims and Corp Tax
@@ -516,6 +525,11 @@
         <li>
           Alerts when closed token: until you turn it off, remove the character, log out or delete
           everything, or the 90-day idle clean-up above.
+        </li>
+        <li>
+          Server fleet tracking: at most 12 hours per op, then it stops. A token that holds only the
+          fleet permission is deleted then; one that also holds Alerts permissions follows the
+          Alerts rule above.
         </li>
         <li>
           Corp Tax Book Automatic sync token: until the officer or the corporation's CEO turns it

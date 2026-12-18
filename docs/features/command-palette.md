@@ -1,22 +1,22 @@
 # Command palette ("Go to")
 
-Global modal launcher: one search box over grouped results to jump to a page or tab, run a command, switch Character, find an owned asset, open an item or an LP Store, or open a contact. Not a page; no route. Mounted once in `Layout` for every authenticated route. User goal: get anywhere in the app from the keyboard (or one tap) without learning the nav. It is explicitly not a page filter: a page's own search box filters that page, the palette goes elsewhere (the empty state says what it searches).
+Global modal launcher: one search box over grouped results to jump to a page or tab, run a command, switch Character, find an owned asset, open an item or an LP Store, or open a contact. Not a page; no route. Mounted once in `Layout` for every route (the modal), and its body also renders in place as `InlineCommandSearch` (the /login hero today, the phone More sheet next). User goal: get anywhere in the app from the keyboard (or one tap) without learning the nav. It is explicitly not a page filter: a page's own search box filters that page, the palette goes elsewhere (the empty state says what it searches).
 
 Code: `src/features/commandPalette/` (`CommandPaletteHost.tsx`, `CommandPalette.tsx`, `store.ts`, `types.ts`, `usePaletteSearch.ts`, `providers.ts`, `assetsProvider.ts`, `marketItems.ts`, `lpStoresProvider.ts`, `contactsProvider.ts`), nav descriptor `src/app/navDestinations.ts`, chord helpers `src/lib/shortcuts.ts`, ranking `src/lib/rankedSearch.ts`, openers `src/app/RailNav.tsx:47`, `src/app/MobileMoreSheet.tsx:106`.
 
 ## Summary
 
-| Feature                   | What                                                                                  | Where                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Open: chord               | Ctrl+K (Windows/Linux) / Cmd+K (Apple), also from inside text fields; again to close  | `CommandPaletteHost.tsx`, `shortcuts.ts` `isCommandPaletteShortcut` |
-| Open: desktop button      | "Go to..." button top of the rail, shows the chord                                    | `RailNav.tsx:47`                                                    |
-| Open: phone               | Search field at top of the More sheet (closes sheet first)                            | `MobileMoreSheet.tsx:106,153`                                       |
-| Groups (fixed order)      | Pages, Commands, Characters, Assets, Places, LP Stores, Contacts, Ships, Market items | `CommandPalette.tsx` `useShippedProviders`                          |
-| Keyboard                  | ArrowUp/Down, Home, End, Enter, Escape; focus stays in input                          | `CommandPalette.tsx` `handleKeyDown`                                |
-| Pointer                   | Click a row to activate; mouse-down does not steal focus                              | same                                                                |
-| Locked pages              | Marked with amber dot + sr-only text, still navigate                                  | `result.locked`                                                     |
-| Loading / error per group | "Searching..." row; "Couldn't load these results" in that group only                  | `usePaletteSearch.ts`                                               |
-| Result count (a11y)       | polite live region                                                                    | `CommandPalette.tsx`                                                |
+| Feature                   | What                                                                                          | Where                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Open: chord               | Ctrl+K (Windows/Linux) / Cmd+K (Apple), also from inside text fields; again to close          | `CommandPaletteHost.tsx`, `shortcuts.ts` `isCommandPaletteShortcut` |
+| Open: desktop button      | "Go to..." button top of the rail, shows the chord                                            | `RailNav.tsx:47`                                                    |
+| Open: phone               | Search field at top of the More sheet (closes sheet first)                                    | `MobileMoreSheet.tsx:106,153`                                       |
+| Groups (fixed order)      | Pages, Commands, Characters, Assets, Places, LP Stores, Contacts, Ships, Market items, Pilots | `CommandPalette.tsx` `useShippedProviders`                          |
+| Keyboard                  | ArrowUp/Down, Home, End, Enter, Escape; focus stays in input                                  | `CommandPalette.tsx` `handleKeyDown`                                |
+| Pointer                   | Click a row to activate; mouse-down does not steal focus                                      | same                                                                |
+| Locked pages              | Marked with amber dot + sr-only text, still navigate                                          | `result.locked`                                                     |
+| Loading / error per group | "Searching..." row; "Couldn't load these results" in that group only                          | `usePaletteSearch.ts`                                               |
+| Result count (a11y)       | polite live region                                                                            | `CommandPalette.tsx`                                                |
 
 ## Purpose and user goal
 
@@ -57,15 +57,16 @@ Code: `src/features/commandPalette/` (`CommandPaletteHost.tsx`, `CommandPalette.
 
 ## Groups
 
-| Order | Group        | Min chars | Matches                                                                 | On select                                                             | Source                                                              |
-| ----- | ------------ | --------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 0     | Pages        | 0         | label (primary), breadcrumb and translated keywords (secondary)         | `navigate(path)`                                                      | `listNavDestinations`                                               |
-| 1     | Commands     | 1         | label                                                                   | run command                                                           | `PALETTE_COMMANDS`                                                  |
-| 2     | Characters   | 1         | Character name; "Active" hint on the current one                        | `setActiveCharacter(id)`                                              | Dexie `characters` live query                                       |
-| 3     | Assets       | 2         | item name; sublabel "Char xN" per holder, hint total "xN"               | navigate `/assets?q=<name>[&chars=all]`                               | cached assets of all Characters whose token has the assets scope    |
-| 4     | Market items | 3         | name: exact, prefix, substring (own scan, alphabetical per rank)        | navigate `/market/browser?type=<id>` (keeps the browser's hub/region) | SDE market catalogue (~19.5k types, lazy ~1.5 MB, outside precache) |
-| 5     | LP Stores    | 2         | NPC corp name; hint "N LP" for corps the active Character holds LP with | navigate `/market/lp-store/<corpId>`                                  | SDE `loadLpCorporations` + cached loyalty balances                  |
-| 6     | Contacts     | 1         | contact name; sublabel type + "+standing Character" per holder          | open Public Info modal                                                | cached contacts across Characters whose token has contacts scope    |
+| Order | Group        | Min chars | Matches                                                                                                                                 | On select                                                             | Source                                                                       |
+| ----- | ------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0     | Pages        | 0         | label (primary), breadcrumb and translated keywords (secondary)                                                                         | `navigate(path)`                                                      | `listNavDestinations`                                                        |
+| 1     | Commands     | 1         | label                                                                                                                                   | run command                                                           | `PALETTE_COMMANDS`                                                           |
+| 2     | Characters   | 1         | Character name; "Active" hint on the current one                                                                                        | `setActiveCharacter(id)`                                              | Dexie `characters` live query                                                |
+| 3     | Assets       | 2         | item name; sublabel "Char xN" per holder, hint total "xN"                                                                               | navigate `/assets?q=<name>[&chars=all]`                               | cached assets of all Characters whose token has the assets scope             |
+| 4     | Market items | 3         | name: exact, prefix, substring (own scan, alphabetical per rank)                                                                        | navigate `/market/browser?type=<id>` (keeps the browser's hub/region) | SDE market catalogue (~19.5k types, lazy ~1.5 MB, outside precache)          |
+| 5     | LP Stores    | 2         | NPC corp name; hint "N LP" for corps the active Character holds LP with                                                                 | navigate `/market/lp-store/<corpId>`                                  | SDE `loadLpCorporations` + cached loyalty balances                           |
+| 6     | Contacts     | 1         | contact name; sublabel type + "+standing Character" per holder                                                                          | open Public Info modal                                                | cached contacts across Characters whose token has contacts scope             |
+| 9     | Pilots       | 3         | a pilot name typed in full (everyone) or in part (needs the active Character's search permission); one pause of 300 ms, then one lookup | navigate `/travel/pilot?pilot=<id>` (`pilotLookupHref`)               | ESI `POST /universe/ids` plus `GET /characters/{id}/search` (`searchPilots`) |
 
 - Pages: empty query lists pages only (kind `page`), uncapped, as a quick navigator; with a query, tabs and sub-views are included, capped to 6 (`providers.ts:34-53`). Corp pages are listed only while the Corp entry is visible (hidden, never locked); other scope-gated pages are marked locked, never hidden. Contacts lists Standings but not its character-filter views (`controlTabs`: no `/contacts/across` entry).
 - Commands (`PALETTE_COMMANDS`, `providers.ts:70-95`): Open settings (`/settings`), Keyboard shortcuts (`/help/shortcuts`), Add character (`beginAddCharacterLogin()`), Open notification feed (`/alerts`).
@@ -76,7 +77,7 @@ Code: `src/features/commandPalette/` (`CommandPaletteHost.tsx`, `CommandPalette.
 
 ## Persistence and permissions
 
-Nothing persisted: query and highlight are component state; no recents, no history. Open state is a zustand store (`store.ts`). ESI: none directly; groups read Dexie caches (assets, contacts, names, loyalty) and the SDE snapshot. Scope handling: assets and contacts groups need their scope on the Character's token; pages are marked locked via `useLockedRoutes(NAV_LOCK_PATHS)`.
+Nothing persisted: query and highlight are component state; no recents, no history. Open state is a zustand store (`store.ts`). ESI: only the Pilots group, which sends the typed text to `POST /universe/ids` (and the character search when the active Character may use it) after a 300 ms pause for any query shaped like a pilot name, including a Visitor's; its failure shows the group's own error row. Every other group reads Dexie caches (assets, contacts, names, loyalty) and the SDE snapshot. Scope handling: assets and contacts groups need their scope on the Character's token; pages are marked locked via `useLockedRoutes(NAV_LOCK_PATHS)`.
 
 ## Test-covered behaviours (`CommandPalette.test.tsx`, `providers.test.ts`, `usePaletteSearch.test.tsx`, provider tests)
 
@@ -113,3 +114,8 @@ Ctrl+K from a text field (:120), no stacking over dialogs (:137), empty query li
 - Surface stale-cache warnings per group; allow "include uncached characters" action.
 - More commands: switch time zone, toggle compact mode, refresh page, log out.
 - Result for System/Route Safety lookups and Public Info search (character/corp by name via ESI search).
+
+## Inline use and the empty state
+
+- `InlineCommandSearch` (`InlineCommandSearch.tsx`) is the same body without the modal: the caller owns the query, the results open under the box, Tab leaves it, Escape clears it, and there is no Recent list, empty-state hint or key hint. It shows a static box until the first focus or keystroke, then swaps in the lazy body and retakes focus; one `inputRef` serves both. `captureShortcut` makes Ctrl/Cmd+K focus it where no modal host is mounted.
+- With no results, a Visitor (no stored Character) sees `PaletteLoginPrompt`: "No results found. Log in with EVE Online to also search partial pilot names, your assets and your contacts." and the EVE login button. Anyone else sees "Nothing matches." (decision `20261218-114731`).

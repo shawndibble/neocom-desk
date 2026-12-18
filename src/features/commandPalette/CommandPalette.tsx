@@ -9,6 +9,7 @@ import {
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
+  type RefObject,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -51,8 +52,13 @@ import { loadLpCorporations, loadSolarSystems } from '@/sde/loadMarketSde';
 import { loadShipTree } from '@/sde/loadSde';
 import { createShipsProvider } from './shipsProvider';
 import { createPlacesProvider } from './placesProvider';
+import { createPilotsProvider } from './pilotsProvider';
+import { PaletteLoginPrompt } from './PaletteLoginPrompt';
+import { pilotLookupHref, searchPilots } from '@/features/travel/pilotLookup';
+import { usePilotSuggestCharacterId } from '@/features/travel/usePilotSuggestCharacterId';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
+import { useVisitorMode } from '@/app/visitorMode';
 import { useOnline } from '@/stores/network';
 import { setWaypointsInGame } from '@/features/travel/sendWaypoints';
 import {
@@ -211,6 +217,17 @@ function useShippedProviders(): {
   );
   const activeName = characters.find((c) => c.characterId === activeCharacterId)?.name;
 
+  const searchAs = usePilotSuggestCharacterId();
+  const pilots = useMemo(
+    () =>
+      createPilotsProvider({
+        search: (query, signal) => searchPilots(query, signal, searchAs),
+        open: (characterId) => void navigate(pilotLookupHref(characterId)),
+        hint: t('commandPalette.pilotLookupHint'),
+      }),
+    [navigate, searchAs, t]
+  );
+
   const providers = useMemo(
     () => [
       createPagesProvider({ destinations, navigate: (path) => void navigate(path) }),
@@ -263,6 +280,7 @@ function useShippedProviders(): {
       places,
       lpStores,
       ships,
+      pilots,
       createMarketItemsProvider({
         catalogue: marketItemCatalogue,
         onSelect: ({ typeId }) => void navigate(marketItemUrl(typeId, location.search)),
@@ -282,6 +300,7 @@ function useShippedProviders(): {
       places,
       lpStores,
       ships,
+      pilots,
       fleets,
       activeName,
     ]
@@ -289,15 +308,64 @@ function useShippedProviders(): {
   return { providers, destinations };
 }
 
-interface CommandPaletteProps {
-  onClose: () => void;
+export interface InlineSearchConfig {
+  readonly query: string;
+  readonly onQueryChange: (query: string) => void;
+  readonly placeholder: string;
+  readonly bare: boolean;
 }
 
-export function CommandPalette({ onClose }: CommandPaletteProps) {
+interface CommandPaletteBodyProps {
+  onClose: () => void;
+  inputRef: RefObject<HTMLInputElement | null>;
+  inline?: InlineSearchConfig;
+}
+
+interface PaletteChrome {
+  readonly tabCycles: boolean;
+  readonly showRecent: boolean;
+  readonly showEmptyHint: boolean;
+  readonly showKeyHint: boolean;
+  readonly listMaxHeight: string;
+}
+
+const MODAL_CHROME: PaletteChrome = {
+  tabCycles: true,
+  showRecent: true,
+  showEmptyHint: true,
+  showKeyHint: true,
+  listMaxHeight: 'max-h-[min(30rem,calc(70dvh-9rem))]',
+};
+
+const INLINE_CHROME: PaletteChrome = {
+  tabCycles: false,
+  showRecent: false,
+  showEmptyHint: false,
+  showKeyHint: false,
+  listMaxHeight: 'max-h-[min(24rem,60dvh)]',
+};
+
+export function CommandPalette({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t('commandPalette.title')}
+      placement="top"
+      initialFocusRef={inputRef}
+    >
+      <CommandPaletteBody onClose={onClose} inputRef={inputRef} />
+    </Modal>
+  );
+}
+
+export function CommandPaletteBody({ onClose, inputRef, inline }: CommandPaletteBodyProps) {
   const { t } = useTranslation();
   const baseId = useId();
   const listboxId = `${baseId}-listbox`;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const chrome = inline ? INLINE_CHROME : MODAL_CHROME;
   const { providers, destinations } = useShippedProviders();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -305,7 +373,10 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const isDesktop = useMediaQuery(MD_UP_QUERY);
   const touch = useMediaQuery(COARSE_POINTER_QUERY);
   const recent = useRecentNav((state) => state.value);
-  const [query, setQuery] = useState('');
+  const [ownQuery, setOwnQuery] = useState('');
+  const query = inline ? inline.query : ownQuery;
+  const setQuery = inline ? inline.onQueryChange : setOwnQuery;
+  const visitor = useVisitorMode();
   const found = usePaletteSearch(providers, query);
   const groups = useMemo(() => rankGroups(found, query), [found, query]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -339,9 +410,13 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const optionDomId = (index: number) => `${baseId}-option-${index}`;
   const activeDescendant = highlightedIndex === null ? undefined : optionDomId(highlightedIndex);
 
+  const isInline = inline !== undefined;
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    const input = inputRef.current;
+    if (!isInline || !input) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [isInline, inputRef]);
 
   useEffect(
     () => () => {
@@ -391,6 +466,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!chrome.tabCycles && event.key === 'Tab') return;
     switch (event.key) {
       case 'Tab':
       case 'ArrowDown':
@@ -440,7 +516,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   let optionIndex = 0;
   const trimmed = query.trim();
   const recentViews =
-    trimmed === '' && isDesktop
+    trimmed === '' && isDesktop && chrome.showRecent
       ? recentNavFor(recent, viewPathFor(pathname)).flatMap((path) => {
           const destination = destinations.find((candidate) => candidate.path === path);
           return destination ? [destination] : [];
@@ -459,7 +535,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
       : `${statusParts.map((part) => part.replace(/\.$/, '')).join('. ')}${statusParts.length > 1 ? '.' : ''}`;
 
   return (
-    <Modal open onClose={onClose} title={t('commandPalette.title')} placement="top">
+    <>
       <div className="flex flex-col gap-2">
         <SearchInput
           ref={inputRef}
@@ -467,7 +543,8 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder={t('commandPalette.placeholder')}
+          placeholder={inline?.placeholder ?? t('commandPalette.placeholder')}
+          bare={inline?.bare}
           aria-label={t('commandPalette.inputLabel')}
           role="combobox"
           aria-autocomplete="list"
@@ -482,7 +559,10 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             id={listboxId}
             role="listbox"
             aria-label={t('commandPalette.resultsLabel')}
-            className="flex max-h-[min(30rem,calc(70dvh-9rem))] scroll-py-2 flex-col gap-2 overflow-y-auto overscroll-contain"
+            className={cx(
+              'flex scroll-py-2 flex-col gap-2 overflow-y-auto overscroll-contain',
+              chrome.listMaxHeight
+            )}
           >
             {groups.map((group) => {
               const headingId = `${baseId}-group-${group.provider.id}`;
@@ -588,11 +668,14 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             })}
           </div>
         ) : (
-          trimmed !== '' && (
+          trimmed !== '' &&
+          (visitor ? (
+            <PaletteLoginPrompt />
+          ) : (
             <p className="px-2 py-1.5 text-sm text-text-dim">{t('commandPalette.noResults')}</p>
-          )
+          ))
         )}
-        {trimmed === '' && (
+        {trimmed === '' && chrome.showEmptyHint && (
           <EmptyState title={t('commandPalette.emptyTitle')} hint={t('commandPalette.emptyHint')} />
         )}
         {recentViews.length > 0 && (
@@ -628,13 +711,13 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             {altOutcome.text}
           </p>
         )}
-        {groups.length > 0 && !touch && (
+        {groups.length > 0 && !touch && chrome.showKeyHint && (
           <p className="hidden px-2 text-xs text-text-dim md:block">
             {t('commandPalette.keyHint')}
           </p>
         )}
         <LiveStatus>{statusText}</LiveStatus>
       </div>
-    </Modal>
+    </>
   );
 }

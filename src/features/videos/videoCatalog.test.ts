@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en.json';
 import {
-  LOGIN_VIDEOS,
   chapterTitleKey,
   PAGE_VIDEOS,
   TIP_VIDEOS,
@@ -44,12 +43,6 @@ describe('VIDEO_GROUPS', () => {
     for (const group of VIDEO_GROUPS) {
       expect(en.videos.groups[group.id]).toBeTruthy();
     }
-  });
-});
-
-describe('LOGIN_VIDEOS', () => {
-  it('keeps the login list to the promo and the key walkthroughs', () => {
-    expect(LOGIN_VIDEOS).toEqual(['promo', 'evening', 'undock', 'skills', 'industry', 'corp']);
   });
 });
 

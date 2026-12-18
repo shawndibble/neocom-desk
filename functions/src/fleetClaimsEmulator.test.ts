@@ -23,6 +23,7 @@ const HASH = 'a'.repeat(40);
 
 let now = T0;
 let victim = 2;
+const pushed: { token: string; data: Record<string, string> }[] = [];
 
 const deps = (): FleetClaimDeps => ({
   db,
@@ -42,7 +43,23 @@ const deps = (): FleetClaimDeps => ({
     shipGroupId: async () => 25,
     jitaValue: async () => null,
   },
+  push: {
+    send: async (message) => {
+      pushed.push(message);
+      return 'sent';
+    },
+  },
 });
+
+const device = (id: string, characterId: number, events: string[]) =>
+  db
+    .collection('deviceRegistrations')
+    .doc(id)
+    .set({
+      fcmToken: `fcm-${id}`,
+      characterIds: [characterId],
+      serverEventsByCharacter: { [String(characterId)]: events },
+    });
 
 const caller = (id: number): Caller => ({ uid: `char:${id}`, ownerHash: `h${id}` });
 const viewer = (id: number): FleetViewer => ({ ...caller(id), characterId: id });
@@ -131,6 +148,7 @@ const claimsSeenBy = async (id: number) =>
 emulatorSuite('Fleet Op loss claims', () => {
   beforeEach(async () => {
     now = T0;
+    pushed.length = 0;
     await clearEmulator();
     await publish();
     await signUp(2);
@@ -150,6 +168,27 @@ emulatorSuite('Fleet Op loss claims', () => {
       state: 'pending',
     });
     await expect(file(2)).rejects.toMatchObject({ details: { reason: 'already-claimed' } });
+  });
+
+  it('pushes a pilot’s Loss Claim to the op’s creator, but not one the creator added', async () => {
+    await device('creator', 1, ['claimFiled']);
+    await file(2);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0].token).toBe('fcm-creator');
+    expect(JSON.parse(pushed[0].data.fire)).toEqual({
+      eventId: 'claimFiled',
+      characterId: 1,
+      kind: 'loss',
+      killmailId: 42,
+      pilotName: 'Pilot 2',
+      filedAt: T0,
+      opId: OP,
+      opName: 'Open roam',
+    });
+    pushed.length = 0;
+    victim = 9;
+    await add(1);
+    expect(pushed).toEqual([]);
   });
 
   it('refuses another pilot’s loss, a stranger and an op that pays nothing', async () => {

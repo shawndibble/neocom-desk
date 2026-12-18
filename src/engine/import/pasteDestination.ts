@@ -7,7 +7,7 @@ import { parseAppraisalPaste } from '@/engine/market/appraisalPaste';
 import { classifyPilotPaste } from '@/engine/pilotList/parsePilotPaste';
 
 export type PasteDestination =
-  'survey' | 'fitting' | 'dscan' | 'blueprintList' | 'skillPlan' | 'appraisal' | 'pilotList';
+  'survey' | 'fitting' | 'dscan' | 'skillPlan' | 'appraisal' | 'pilotList';
 
 export interface PasteSources {
   catalogue: AppraisalCatalogue;
@@ -41,7 +41,7 @@ export const PASTE_DETECTORS: readonly PasteDetector[] = [
     detect: (text) => (classifyPilotPaste(text)?.kind === 'dscan' ? 'match' : 'pass'),
   },
   {
-    id: 'blueprintList',
+    id: 'appraisal',
     detect: (text, { blueprintNames }) =>
       blueprintNames && looksLikeBlueprintList(text, blueprintNames) ? 'match' : 'pass',
   },

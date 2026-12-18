@@ -72,6 +72,17 @@ export function usePaletteSearch(
     };
   }, [run]);
 
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queueMicrotask(() => {
+        if (!mounted.current) previousRun.current?.controller.abort();
+      });
+    };
+  }, []);
+
   const groups: PaletteGroup[] = [];
   for (const { provider, answer } of run.entries) {
     if (!isPending(answer)) {

@@ -17,6 +17,7 @@ const DEPLOYED = [
   'pushCommunityPledge',
   'shortStartLink',
   'syncCorpTaxBooks',
+  'trackFleetOps',
   'vettingCall',
 ];
 

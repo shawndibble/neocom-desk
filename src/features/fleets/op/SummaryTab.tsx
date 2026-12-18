@@ -183,7 +183,6 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
   return (
     <div className="space-y-4">
       <StatCallouts items={callouts} />
-      <ReimbursementPanel op={op} />
       <div className="flex items-center justify-end gap-2">
         <p className="mr-auto min-w-0 text-xs text-text-dim">
           {t('fleets.attendance.kept', {
@@ -202,62 +201,65 @@ export function SummaryTab({ op, viewer }: { op: FleetOp; viewer: FleetViewer })
           disabled={roster.length === 0}
         />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Payouts
-          op={op}
-          onSplit={viewer.creator && rows.length > 0 ? () => setSplitting(true) : null}
-        />
-        <SrpClaimsPanel op={op} pilotName={pilotName} />
-        {hulls.length > 0 && (
-          <Panel title={t('fleets.summary.hulls')}>
-            <ValueList>
-              {hulls.map((hull) => (
-                <ValueRow
-                  key={hull.shipTypeId}
-                  label={shipName(hull.shipTypeId)}
-                  note={t(`fleets.op.role.${hull.role}`)}
-                  value={
-                    hull.wanted === null
-                      ? hull.have
-                      : t('fleets.op.roles.of', { have: hull.have, wanted: hull.wanted })
-                  }
-                  tone={
-                    hull.wanted === null
-                      ? 'default'
-                      : hull.have >= hull.wanted
-                        ? 'success'
-                        : 'warning'
-                  }
-                />
-              ))}
-            </ValueList>
-          </Panel>
-        )}
-        {(['no-show', 'not-invited'] as const).map((outcome) => {
-          const missed = roster.filter((row) => row.outcome === outcome);
-          return (
-            missed.length > 0 && (
-              <Panel
-                key={outcome}
-                title={t(
-                  outcome === 'no-show' ? 'fleets.summary.noShows' : 'fleets.summary.notInvited'
-                )}
-              >
-                <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                  {missed.map(({ characterId }) => (
-                    <li key={characterId}>
-                      <PilotName
-                        characterId={characterId}
-                        name={pilotName(characterId)}
-                        portrait={false}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            )
-          );
-        })}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <ReimbursementPanel op={op} compact />
+        <div className="space-y-4">
+          <Payouts
+            op={op}
+            onSplit={viewer.creator && rows.length > 0 ? () => setSplitting(true) : null}
+          />
+          <SrpClaimsPanel op={op} pilotName={pilotName} />
+          {hulls.length > 0 && (
+            <Panel title={t('fleets.summary.hulls')}>
+              <ValueList>
+                {hulls.map((hull) => (
+                  <ValueRow
+                    key={hull.shipTypeId}
+                    label={shipName(hull.shipTypeId)}
+                    note={t(`fleets.op.role.${hull.role}`)}
+                    value={
+                      hull.wanted === null
+                        ? hull.have
+                        : t('fleets.op.roles.of', { have: hull.have, wanted: hull.wanted })
+                    }
+                    tone={
+                      hull.wanted === null
+                        ? 'default'
+                        : hull.have >= hull.wanted
+                          ? 'success'
+                          : 'warning'
+                    }
+                  />
+                ))}
+              </ValueList>
+            </Panel>
+          )}
+          {(['no-show', 'not-invited'] as const).map((outcome) => {
+            const missed = roster.filter((row) => row.outcome === outcome);
+            return (
+              missed.length > 0 && (
+                <Panel
+                  key={outcome}
+                  title={t(
+                    outcome === 'no-show' ? 'fleets.summary.noShows' : 'fleets.summary.notInvited'
+                  )}
+                >
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                    {missed.map(({ characterId }) => (
+                      <li key={characterId}>
+                        <PilotName
+                          characterId={characterId}
+                          name={pilotName(characterId)}
+                          portrait={false}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )
+            );
+          })}
+        </div>
       </div>
       <SplitPayoutDialog open={splitting} onClose={() => setSplitting(false)} op={op} />
       {copied && <Toast message={t('fleets.summary.copied')} onClose={() => setCopied(false)} />}

@@ -8,6 +8,10 @@ const MAX_NAME_LENGTH = 37;
 const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} '.-]*$/u;
 const DSCAN_LINE = /^(\d+)\t/;
 
+export function isPilotName(text: string): boolean {
+  return text.length <= MAX_NAME_LENGTH && NAME_PATTERN.test(text);
+}
+
 export interface DscanRow {
   typeId: number;
   name: string;
@@ -62,7 +66,7 @@ export function classifyPilotPaste(text: string): PilotPaste | null {
     };
   }
 
-  if (!lines.every((line) => line.length <= MAX_NAME_LENGTH && NAME_PATTERN.test(line))) {
+  if (!lines.every(isPilotName)) {
     return null;
   }
   const seen = new Set<string>();

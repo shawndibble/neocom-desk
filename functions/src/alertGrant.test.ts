@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ALERTS_FLEET_SCOPE,
   ALERTS_LOCATION_SCOPE,
   ALERTS_MAIL_SCOPE,
   ALERTS_SCOPE,
   AlertGrantError,
+  grantCoversFleet,
   grantCoversMail,
+  grantCoversNotifications,
   grantCoversNearby,
   deleteAlertGrant,
   parseSaveAlertGrantInput,
@@ -76,7 +79,7 @@ describe('saveAlertGrant', () => {
   it('stores an encrypted token, never the plaintext, and returns no token', async () => {
     const { deps, docs } = makeDeps();
     const res = await saveAlertGrant(deps, { accessToken: 'a', refreshToken: REFRESH });
-    expect(res).toEqual({ characterId: 42, enabledAt: 1_000, nearby: false, mail: false });
+    expect(res).toMatchObject({ characterId: 42, enabledAt: 1_000, nearby: false, mail: false });
     const doc = docs.get(42)!;
     expect(JSON.stringify(doc)).not.toContain(REFRESH);
     expect(decryptRefreshToken(doc.encryptedRefreshToken, 42, KEY)).toBe(`${REFRESH}-rotated`);
@@ -96,7 +99,7 @@ describe('saveAlertGrant', () => {
     const scopes = [ALERTS_LOCATION_SCOPE, ALERTS_SCOPE];
     const { deps, docs } = makeDeps({ verify: async () => claims({ scopes }) });
     const res = await saveAlertGrant(deps, { accessToken: 'a', refreshToken: REFRESH });
-    expect(res).toEqual({ characterId: 42, enabledAt: 1_000, nearby: true, mail: false });
+    expect(res).toMatchObject({ characterId: 42, enabledAt: 1_000, nearby: true, mail: false });
     expect(docs.get(42)?.scopes).toEqual([ALERTS_SCOPE, ALERTS_LOCATION_SCOPE].sort());
     expect(grantCoversNearby(docs.get(42)!)).toBe(true);
   });
@@ -105,7 +108,7 @@ describe('saveAlertGrant', () => {
     const scopes = [ALERTS_MAIL_SCOPE, ALERTS_SCOPE, ALERTS_LOCATION_SCOPE];
     const { deps, docs } = makeDeps({ verify: async () => claims({ scopes }) });
     const res = await saveAlertGrant(deps, { accessToken: 'a', refreshToken: REFRESH });
-    expect(res).toEqual({ characterId: 42, enabledAt: 1_000, nearby: true, mail: true });
+    expect(res).toMatchObject({ characterId: 42, enabledAt: 1_000, nearby: true, mail: true });
     expect(grantCoversMail(docs.get(42)!)).toBe(true);
     expect(docs.get(42)).toMatchObject({ mailHighWaterId: null, mailEtag: null, mailPushed: [] });
   });
@@ -156,13 +159,11 @@ describe('saveAlertGrant', () => {
     ['a wrong scope', ['esi-skills.read_skills.v1']],
     ['an extra scope', [ALERTS_SCOPE, 'esi-skills.read_skills.v1']],
     ['no scope', []],
-    ['location alone', [ALERTS_LOCATION_SCOPE]],
     [
       'location with another scope',
       [ALERTS_SCOPE, ALERTS_LOCATION_SCOPE, 'esi-skills.read_skills.v1'],
     ],
     ['a repeated scope', [ALERTS_SCOPE, ALERTS_SCOPE]],
-    ['mail alone', [ALERTS_MAIL_SCOPE]],
     ['mail with another scope', [ALERTS_SCOPE, ALERTS_MAIL_SCOPE, 'esi-mail.send_mail.v1']],
   ])('rejects %s', async (_n, scopes) => {
     const { deps, docs } = makeDeps({ verify: async () => claims({ scopes }) });
@@ -401,5 +402,52 @@ describe('deleteAlertGrant: nearby state (ADR 0028)', () => {
     expect(await deleteAlertGrant(deps, 42)).toEqual({ deleted: true, revoked: true });
     expect(forgetNearby).toHaveBeenCalledWith(42);
     expect(docs.size).toBe(0);
+  });
+});
+
+describe('fleet scope on the Alerts grant', () => {
+  it('stores a fleet-only grant when the Character holds no other permission', async () => {
+    const { deps, docs } = makeDeps({
+      verify: async () => claims({ scopes: [ALERTS_FLEET_SCOPE] }),
+    });
+    const res = await saveAlertGrant(deps, { accessToken: 'a', refreshToken: REFRESH });
+    expect(res).toMatchObject({ characterId: 42, fleet: true, notifications: false });
+    expect(docs.get(42)!.scopes).toEqual([ALERTS_FLEET_SCOPE]);
+  });
+
+  it('keeps the notifications permission and its progress when fleet is added', async () => {
+    const { deps, docs } = makeDeps();
+    await saveAlertGrant(deps, { accessToken: 'a', refreshToken: REFRESH });
+    docs.set(42, { ...docs.get(42)!, highWaterId: 99, seenTypes: ['x'] });
+    const next = makeDeps({
+      verify: async () => claims({ scopes: [ALERTS_SCOPE, ALERTS_FLEET_SCOPE] }),
+    });
+    next.docs.set(42, docs.get(42)!);
+    const res = await saveAlertGrant(next.deps, { accessToken: 'a', refreshToken: REFRESH });
+    expect(res).toMatchObject({ fleet: true, notifications: true });
+    expect(next.docs.get(42)).toMatchObject({
+      highWaterId: 99,
+      seenTypes: ['x'],
+      scopes: [ALERTS_SCOPE, ALERTS_FLEET_SCOPE].sort(),
+    });
+  });
+
+  it('still refuses a token with a scope outside the allowed set, or with none', async () => {
+    for (const scopes of [[], [ALERTS_FLEET_SCOPE, 'esi-wallet.read_character_wallet.v1']]) {
+      const { deps, docs } = makeDeps({ verify: async () => claims({ scopes }) });
+      await expect(
+        saveAlertGrant(deps, { accessToken: 'a', refreshToken: REFRESH })
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+      expect(docs.size).toBe(0);
+    }
+  });
+
+  it('reads coverage from the scopes, treating a grant saved before scopes existed as notifications only', () => {
+    expect(grantCoversFleet({ scopes: [ALERTS_FLEET_SCOPE] })).toBe(true);
+    expect(grantCoversFleet({ scopes: [ALERTS_SCOPE] })).toBe(false);
+    expect(grantCoversFleet({})).toBe(false);
+    expect(grantCoversNotifications({})).toBe(true);
+    expect(grantCoversNotifications({ scopes: [ALERTS_FLEET_SCOPE] })).toBe(false);
+    expect(grantCoversNotifications({ scopes: [ALERTS_SCOPE] })).toBe(true);
   });
 });

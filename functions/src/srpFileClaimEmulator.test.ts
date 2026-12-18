@@ -26,6 +26,8 @@ const killmails = new Map<number, EsiKillmail>();
 let zkill: (id: number) => Promise<ZkillRecord>;
 let jita: number | null;
 let jitaCalls = 0;
+const pushed: { token: string; data: Record<string, string> }[] = [];
+let pushFails = false;
 
 const source: SrpKillmailSource = {
   zkill: (id) => zkill(id),
@@ -67,6 +69,13 @@ const deps = (): SrpFileDeps => ({
     return corp;
   },
   killmails: source,
+  push: {
+    send: async (message) => {
+      if (pushFails) throw new Error('fcm down');
+      pushed.push(message);
+      return 'sent';
+    },
+  },
 });
 
 const DIRECTOR = 2;
@@ -88,6 +97,16 @@ async function reason(promise: Promise<unknown>): Promise<string> {
   }
   throw new Error('expected the call to fail');
 }
+
+const device = (id: string, characterId: number, events: string[]) =>
+  db
+    .collection('deviceRegistrations')
+    .doc(id)
+    .set({
+      fcmToken: `fcm-${id}`,
+      characterIds: [characterId],
+      serverEventsByCharacter: { [String(characterId)]: events },
+    });
 
 const corp = () => db.collection('corps').doc(String(CORP));
 const claim = async (id: number) =>
@@ -124,6 +143,8 @@ emulatorSuite('fileSrpClaim (emulator)', () => {
     now = T0;
     jita = null;
     jitaCalls = 0;
+    pushed.length = 0;
+    pushFails = false;
     zkill = async (id) => ({ hash: HASH, totalValue: id === 1 ? 20_000_000 : 20_000_000 });
     affiliations.clear();
     killmails.clear();
@@ -165,6 +186,35 @@ emulatorSuite('fileSrpClaim (emulator)', () => {
       detail: { killmailId: 1001, amount: 16_000_000 },
     });
     expect(jitaCalls).toBe(0);
+  });
+
+  it('pushes a new claim to the SRP officers who chose the alert, never to the filer', async () => {
+    await device('director', DIRECTOR, ['claimFiled']);
+    await device('pilot', PILOT, ['claimFiled']);
+    await file(1001);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0].token).toBe('fcm-director');
+    expect(pushed[0].data).toMatchObject({
+      characterId: String(DIRECTOR),
+      eventId: 'claimFiled',
+      occurrenceKey: `${DIRECTOR}:claimFiled:srp:${CORP}:1001:${T0}`,
+    });
+    expect(JSON.parse(pushed[0].data.fire)).toEqual({
+      eventId: 'claimFiled',
+      characterId: DIRECTOR,
+      kind: 'srp',
+      killmailId: 1001,
+      pilotName: `Pilot ${PILOT}`,
+      filedAt: T0,
+      corporationId: CORP,
+    });
+  });
+
+  it('a failed push never fails the claim', async () => {
+    await device('director', DIRECTOR, ['claimFiled']);
+    pushFails = true;
+    expect(await file(1001)).toMatchObject({ killmailId: 1001, state: 'pending' });
+    expect(pushed).toEqual([]);
   });
 
   it('records the Hull Rule used', async () => {

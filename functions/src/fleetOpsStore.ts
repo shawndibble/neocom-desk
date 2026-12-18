@@ -332,28 +332,79 @@ export async function uploadFleetAttendance(
     if (op.lastReadAt !== null && op.lastReadAt >= attendance.lastReadAt!) {
       return { stored: false };
     }
-    const seen = attendance.pilots.map((p) => p.characterId);
-    tx.set(attendanceRef(ref), attendance);
-    const startedAt =
-      op.startedAt ??
-      Math.min(
-        attendance.lastReadAt!,
-        ...attendance.pilots.flatMap((p) => p.spans.map((s) => s.from))
-      );
-    const stamp = nextStamp(deps.now(), op.updatedAt);
-    tx.update(ref, {
-      startedAt,
-      headerStamp: op.startedAt === null ? stamp : op.headerStamp,
-      lastReadAt: attendance.lastReadAt,
-      fleetId: input.fleetId ?? op.fleetId,
-      rosterIds: op.endedAt === null ? inFleetNow(attendance) : [],
-      attendeeIds: union(op.attendeeIds, seen),
-      watcherIds: union(op.watcherIds, seen),
-      ...closeTimes({ ...op, startedAt }, attendance.lastReadAt, deps.now()),
-      updatedAt: stamp,
-    });
+    writeAttendance(tx, ref, op, input.fleetId, attendance, deps.now());
     return { stored: true };
   });
+}
+
+function writeAttendance(
+  tx: Transaction,
+  ref: DocumentReference,
+  op: StoredFleetOp,
+  fleetId: number | null,
+  attendance: SharedAttendance,
+  now: number
+): void {
+  const seen = attendance.pilots.map((p) => p.characterId);
+  tx.set(attendanceRef(ref), attendance);
+  const startedAt =
+    op.startedAt ??
+    Math.min(
+      attendance.lastReadAt!,
+      ...attendance.pilots.flatMap((p) => p.spans.map((s) => s.from))
+    );
+  const stamp = nextStamp(now, op.updatedAt);
+  tx.update(ref, {
+    startedAt,
+    headerStamp: op.startedAt === null ? stamp : op.headerStamp,
+    lastReadAt: attendance.lastReadAt,
+    fleetId: fleetId ?? op.fleetId,
+    rosterIds: op.endedAt === null ? inFleetNow(attendance) : [],
+    attendeeIds: union(op.attendeeIds, seen),
+    watcherIds: union(op.watcherIds, seen),
+    ...closeTimes({ ...op, startedAt }, attendance.lastReadAt, now),
+    updatedAt: stamp,
+  });
+}
+
+export async function recordServerAttendance(
+  db: Firestore,
+  now: number,
+  input: { opId: string; fleetId: number; attendance: SharedAttendance }
+): Promise<{ stored: boolean }> {
+  const ref = opRef(db, input.opId);
+  return db.runTransaction(async (tx) => {
+    const op = await liveOp(tx, ref);
+    if (op.endedAt !== null) return { stored: false };
+    if (op.lastReadAt !== null && op.lastReadAt >= input.attendance.lastReadAt!) {
+      return { stored: false };
+    }
+    writeAttendance(tx, ref, op, input.fleetId, input.attendance, now);
+    return { stored: true };
+  });
+}
+
+export async function endFleetOpFromTracking(
+  db: Firestore,
+  opId: string,
+  at: number,
+  now: number
+): Promise<void> {
+  const ref = opRef(db, opId);
+  await db.runTransaction(async (tx) => {
+    const op = await liveOp(tx, ref);
+    if (op.endedAt !== null) return;
+    const closing = { endedAt: closeAt(at, op.startedAt, now) };
+    const stamp = nextStamp(now, op.updatedAt);
+    tx.update(ref, {
+      ...closing,
+      ...closeTimes({ ...op, ...closing }, op.lastReadAt, now),
+      rosterIds: [],
+      updatedAt: stamp,
+      headerStamp: stamp,
+    });
+  });
+  await clearList(db, ref, 'waitlist');
 }
 
 async function tombstone(db: Firestore, opId: string, now: number): Promise<void> {

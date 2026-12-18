@@ -70,7 +70,7 @@ describe('FitImportDialog — initialText', () => {
     );
     const textarea = screen.getByLabelText(/paste/i);
     fireEvent.change(textarea, { target: { value: '[Buzzard, Scout]' } });
-    await user.click(screen.getByRole('button', { name: 'Read fit' }));
+    await user.click(screen.getByRole('button', { name: 'Read list' }));
     expect(screen.queryByText(/Sisters Core Probe Launcher/)).not.toBeInTheDocument();
   });
 
@@ -86,7 +86,7 @@ describe('FitImportDialog — live status', () => {
     const user = userEvent.setup();
     render(<FitImportDialog catalog={CATALOG} onApply={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/paste/i), { target: { value: '[Buzzard, Scout]' } });
-    await user.click(screen.getByRole('button', { name: 'Read fit' }));
+    await user.click(screen.getByRole('button', { name: 'Read list' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/1 plan/));
   });
 });

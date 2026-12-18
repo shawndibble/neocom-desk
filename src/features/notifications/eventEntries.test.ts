@@ -70,6 +70,7 @@ describe('NOTIFICATION_EVENT_ENTRIES', () => {
       'skyhookRaidable',
       'vettingShared',
       'corpTaxBookSyncStopped',
+      'claimFiled',
     ]);
   });
 });

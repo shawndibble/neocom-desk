@@ -33,7 +33,14 @@ export function shareFirestore(characterId?: number): Firestore {
 export const SHARES_COLLECTION = 'shares';
 export const SHARE_TTL_MS = 7 * DAY_MS;
 
-export const SHARE_TYPES = ['appraisal', 'fitting', 'dscan', 'survey', 'survey-start'] as const;
+export const SHARE_TYPES = [
+  'appraisal',
+  'fitting',
+  'dscan',
+  'survey',
+  'survey-start',
+  'fleet-op',
+] as const;
 export type ShareType = (typeof SHARE_TYPES)[number];
 
 export interface StoredShare {

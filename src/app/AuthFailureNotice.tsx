@@ -56,12 +56,8 @@ export function NeedsLoginNotice() {
         hint={t('reauth.refusedHint')}
         actionLabel={t('reauth.loginAction')}
         onLogin={() => void beginEveLogin({ characterId: character.characterId })}
+        onDismiss={() => setDismissedId(character.characterId)}
       />
-      <div className="pb-2">
-        <Button size="sm" onClick={() => setDismissedId(character.characterId)}>
-          {t('reauth.dismiss')}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -140,7 +136,7 @@ function AuthFailureBlock({
       <div className="flex items-center gap-1.5">
         <NeedsConnection>
           <Button
-            variant="ghost"
+            variant="primary"
             size="sm"
             onClick={() =>
               void beginEveLogin({

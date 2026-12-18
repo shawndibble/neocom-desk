@@ -44,6 +44,7 @@ import { DAY_MS } from '@/lib/age';
 import type { VettingSharedFire } from './vettingAlert';
 import type { FleetOpStartingFire } from './fleets/fleetAlert';
 import type { CorpTaxBookSyncStoppedFire } from './corpTaxBook/syncStoppedAlert';
+import { claimFiledKey, type ClaimFiledFire } from './claimFiledAlert';
 
 export type OccurrenceFire =
   | NotificationFire
@@ -83,6 +84,7 @@ export type OccurrenceFire =
   | SkyhookRaidableNearbyFire
   | VettingSharedFire
   | CorpTaxBookSyncStoppedFire
+  | ClaimFiledFire
   | FleetOpStartingFire
   | SharedMoonPopFire;
 
@@ -170,6 +172,8 @@ export function occurrenceKey(fire: OccurrenceFire, nowMs: number): string {
       return [characterId, fire.eventId, fire.corporationId, fire.reviewId].join(':');
     case 'corpTaxBookSyncStopped':
       return [characterId, fire.eventId, fire.corporationId, fire.stoppedAt].join(':');
+    case 'claimFiled':
+      return claimFiledKey(fire);
     case 'communityRequestPledged':
       return [characterId, fire.eventId, fire.communityId, fire.requestId, fire.uid, fire.at].join(
         ':'
@@ -209,6 +213,8 @@ export function occurrenceFiredAt(fire: OccurrenceFire, nowMs: number): number {
       return fire.sinceMs;
     case 'corpTaxBookSyncStopped':
       return pastOrNow(fire.stoppedAt);
+    case 'claimFiled':
+      return pastOrNow(fire.filedAt);
     case 'skillLevelComplete':
       return fire.finishMs ?? nowMs;
     case 'cloneJumpReady':

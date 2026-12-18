@@ -43,7 +43,7 @@ for (const [suffix, size] of [
     await signOut(page);
     await page.goto('./login');
     await page
-      .getByRole('link', { name: 'Look around first' })
+      .getByRole('link', { name: /^Market search/ })
       .first()
       .waitFor({ timeout: 60_000 });
     await shot('login');

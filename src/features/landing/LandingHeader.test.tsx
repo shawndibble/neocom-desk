@@ -5,7 +5,6 @@ import { createRef } from 'react';
 import '@/i18n';
 import { DISCORD_URL, REPO_URL } from '@/lib/links';
 import { LandingHeader } from './LandingHeader';
-import { LANDING_ANCHORS } from './landingAnchors';
 
 type Callback = (entries: { target: Element; isIntersecting: boolean }[]) => void;
 
@@ -43,13 +42,10 @@ function setup(onLogin = vi.fn()) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('LandingHeader', () => {
-  it('is a banner with section anchors and external Discord and GitHub links', () => {
+  it('is a banner with no jump links and external Discord and GitHub links', () => {
     setup();
     expect(screen.getByRole('banner')).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Page sections' });
-    for (const { id } of LANDING_ANCHORS) {
-      expect(nav.querySelector(`a[href="#${id}"]`)).not.toBeNull();
-    }
+    expect(screen.queryByRole('navigation')).toBeNull();
     const discord = screen.getByRole('link', { name: 'Join the Discord' });
     expect(discord).toHaveAttribute('href', DISCORD_URL);
     expect(discord).toHaveAttribute('target', '_blank');

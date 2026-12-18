@@ -1,12 +1,9 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { hudLabelClassName } from './hudLabel';
 import { useTranslation } from 'react-i18next';
 import { EveSsoButton, LogoMark, Tooltip, iconButtonClassName } from '@/components/ui';
 import { ExternalLink } from '@/components/ui/ExternalLink';
-import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
 import { Discord, Github } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
-import { LANDING_ANCHORS } from './landingAnchors';
 import { DISCORD_URL, REPO_URL } from '@/lib/links';
 
 function useAllOutOfView(targets: RefObject<HTMLElement | null>[]): boolean {
@@ -28,13 +25,6 @@ function useAllOutOfView(targets: RefObject<HTMLElement | null>[]): boolean {
   return out;
 }
 
-const ANCHOR_CLASS = cx(
-  hudLabelClassName,
-  'rounded-xs px-2 py-1 text-xs text-text-dim hover:text-text',
-  interactiveClassName,
-  focusRingClassName
-);
-
 export function LandingHeader({
   ctaRefs,
   pending,
@@ -55,17 +45,6 @@ export function LandingHeader({
             {t('app.name')}
           </span>
         </div>
-        <nav aria-label={t('login.header.nav')} className="ml-6 hidden lg:flex">
-          <ul className="flex gap-1">
-            {LANDING_ANCHORS.map(({ id, key }) => (
-              <li key={id}>
-                <a href={`#${id}`} className={ANCHOR_CLASS}>
-                  {t(`login.header.${key}`)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
         <div className="ml-auto flex items-center gap-1">
           <HeaderIconLink href={DISCORD_URL} label={t('login.header.discord')}>
             <Discord aria-hidden="true" />

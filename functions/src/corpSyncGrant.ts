@@ -55,6 +55,7 @@ import {
 import type { EveTokenClaims } from './verifyEveToken.js';
 import type { PushSender } from './projectionStore.js';
 import { deliverServerEvent } from './serverEventStore.js';
+import { finishedWithin } from './officerNotify.js';
 import {
   SYNC_STOPPED_NOTIFY_BUDGET_MS,
   isAlertedStop,
@@ -1000,16 +1001,11 @@ async function notifyStopped(
   stoppedAt: number
 ): Promise<void> {
   if (!deps.push) return;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<true>((resolve) => {
-    timer = setTimeout(() => resolve(true), deps.notifyBudgetMs ?? SYNC_STOPPED_NOTIFY_BUDGET_MS);
-  });
-  const late = await Promise.race([
+  const done = await finishedWithin(
     pushStopped(deps, deps.push, grant, reason, stoppedAt),
-    timedOut,
-  ]);
-  clearTimeout(timer);
-  if (late) {
+    deps.notifyBudgetMs ?? SYNC_STOPPED_NOTIFY_BUDGET_MS
+  );
+  if (!done) {
     deps.log('corpTaxBookSyncStopped push timed out', { corporationId: grant.corporationId });
   }
 }

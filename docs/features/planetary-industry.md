@@ -36,7 +36,7 @@ Sources read: `GLOSSARY.md` (Goal Plan, Baseline, Lift, Quick win, Bigger chain,
 - Map-only params (`MAP_ONLY_PARAMS`: `product`, `planet`, …) are stripped by a `replace` navigate when leaving Map (`:101-106`).
 - URL params (`PI_URL_PARAMS`): `type` (seeds a goal once, Plan tab only, only for a plannable type, then cleared; from Industry/Market "PI Plan" action), `goals`, `off` (switched-off colony ids), `colony` (opens a colony row on Colonies). Plan adds `q`, `fb.filter`, `fb.mode`, `#customs`, `#plan-<slug>`; Map adds `product`, `planet`. Unknown tab segment goes to default (Plan).
 - Data source: ESI `getCharacterPlanets` (list), `getCharacterPlanet` (per-colony pins; `char-industry` rate-limit bucket shared with Industry Jobs, fan-out capped at 3: `src/features/pi/data.ts:34`), public `getUniversePlanet` and `getUniverseSchematic` for names (global static cache, `src/features/pi/names.ts`), SDE `pi.json` (infrastructure block, planet-type map, schematics; ADR 0011), Fuzzwork hub prices through `loadMarketSnapshot` (`src/features/pi/planPrices.ts`), jump graph for routes (`src/sde/jumpGraph`). Warm-up: `src/app/prefetch.ts:186` prefetches planets list + detail fan-out in the background lane.
-- Scope: `esi-planets.manage_planets.v1` for both planet endpoints (`src/esi/registry.ts:418-425`). ESI grants GET only. Consent wording is stated at login (ADR 0005, `login.permissionsHint`).
+- Scope: `esi-planets.manage_planets.v1` for both planet endpoints (`src/esi/registry.ts:418-425`). ESI grants GET only. Consent wording is stated on the Planets permission's caption in the custom-permissions dialog (ADR 0005, decision `20261218-125901`).
 
 ### Data freshness rule (ADR 0005, kept by 0011/0012)
 
@@ -294,7 +294,7 @@ Mobile vs desktop: Map phone view (`MapPhone.tsx`) replaces the board under `(ma
 
 ## 13. Why (decisions to link)
 
-- ADR 0005 (`docs/adr/0005-planetary-scope-consent-wording-and-pi-v1-scope.md`): state the scary consent wording plainly at login; v1 trusts only install-fixed fields; superseded in part by 0011 for the payload.
+- ADR 0005 (`docs/adr/0005-planetary-scope-consent-wording-and-pi-v1-scope.md`): state the scary consent wording plainly where the scope is chosen (the Planets caption in the custom-permissions dialog); v1 trusts only install-fixed fields; superseded in part by 0011 for the payload.
 - ADR 0011 (`docs/adr/0011-pi-advisor-cpu-powergrid-budget-and-throughput.md`): CPU/PG not pin count; per-colony `upgrade_level`; infrastructure block in `pi.json`; throughput as a second budget, shipped without `contents[].amount`.
 - ADR 0012 (`docs/adr/0012-pi-advisor-advises-across-colonies.md`): `network.ts`, material is shared supply, greedy and says so.
 - Research: `docs/research/pi-cpu-power-mechanics.md` (base CC 1,675 tf / 6,000 MW identical on all 8 planet types; per-level table from EVE Uni; ECU 400/2,600; head 110/550).

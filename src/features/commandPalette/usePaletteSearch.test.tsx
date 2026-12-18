@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { describe, it, expect } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PaletteProvider, PaletteResult } from './types';
@@ -100,5 +101,17 @@ describe('usePaletteSearch', () => {
       ])
     );
     expect(hook.current[0].results).toEqual([]);
+  });
+
+  it('aborts a search still in flight once the palette unmounts, but not on a StrictMode remount', async () => {
+    const { provider, pending } = deferredProvider(0);
+    const { unmount } = renderHook(() => usePaletteSearch([provider], 'abc'), {
+      wrapper: StrictMode,
+    });
+    const signals = pending.map((search) => search.signal);
+    expect(signals.length).toBeGreaterThan(0);
+    expect(signals.every((signal) => !signal.aborted)).toBe(true);
+    unmount();
+    await waitFor(() => expect(pending.at(-1)?.signal.aborted).toBe(true));
   });
 });

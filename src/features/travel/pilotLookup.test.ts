@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   resolveAffiliations: vi.fn(),
   affiliationFetchedAt: vi.fn(),
   resolveNames: vi.fn(),
+  searchMailRecipients: vi.fn(),
 }));
 
 vi.mock('@/esi/endpoints', () => ({
@@ -21,9 +22,18 @@ vi.mock('@/features/character/affiliations', () => ({
   affiliationFetchedAt: mocks.affiliationFetchedAt,
 }));
 vi.mock('@/features/character/names', () => ({ resolveNames: mocks.resolveNames }));
+vi.mock('@/features/character/mailRecipientSearch', () => ({
+  searchMailRecipients: mocks.searchMailRecipients,
+}));
 
 import { EsiError } from '@/esi/errors';
-import { loadPilotProfile, pilotAge, resolvePilotByName, searchBoxSeed } from './pilotLookup';
+import {
+  loadPilotProfile,
+  pilotAge,
+  resolvePilotByName,
+  searchBoxSeed,
+  searchPilots,
+} from './pilotLookup';
 
 describe('pilotAge', () => {
   it('counts whole years to the last anniversary, then the days since', () => {
@@ -249,5 +259,48 @@ describe('searchBoxSeed', () => {
 
   it('never overwrites a user who is typing', () => {
     expect(searchBoxSeed({ resolved, seededId: null, typing: true })).toBeNull();
+  });
+});
+
+describe('searchPilots', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  const MERO = { characterId: 42, name: 'Mero Otichoda' };
+  const signal = new AbortController().signal;
+
+  it('finds an exact name without a logged-in character', async () => {
+    mocks.postUniverseIds.mockResolvedValue({ characters: [{ id: 42, name: 'Mero Otichoda' }] });
+    expect(await searchPilots('Mero Otichoda', signal, null)).toEqual([MERO]);
+    expect(mocks.searchMailRecipients).not.toHaveBeenCalled();
+  });
+
+  it('adds partial-name matches from the active character, exact match first and no repeats', async () => {
+    mocks.postUniverseIds.mockResolvedValue({ characters: [{ id: 42, name: 'Mero Otichoda' }] });
+    mocks.searchMailRecipients.mockResolvedValue([
+      { characterId: 7, name: 'Mero Otichoda Jr' },
+      MERO,
+    ]);
+    expect(await searchPilots('Mero Otichoda', signal, 9)).toEqual([
+      MERO,
+      { characterId: 7, name: 'Mero Otichoda Jr' },
+    ]);
+    expect(mocks.searchMailRecipients).toHaveBeenCalledWith(9, 'Mero Otichoda', signal);
+  });
+
+  it('finds a partial name when no pilot has exactly that name', async () => {
+    mocks.postUniverseIds.mockResolvedValue({});
+    mocks.searchMailRecipients.mockResolvedValue([MERO]);
+    expect(await searchPilots('Mero Oti', signal, 9)).toEqual([MERO]);
+  });
+
+  it('still answers with the exact match when the partial search fails', async () => {
+    mocks.postUniverseIds.mockResolvedValue({ characters: [{ id: 42, name: 'Mero Otichoda' }] });
+    mocks.searchMailRecipients.mockRejectedValue(new Error('403'));
+    expect(await searchPilots('Mero Otichoda', signal, 9)).toEqual([MERO]);
+  });
+
+  it('rejects when the exact lookup fails, so a failure is never read as no pilot', async () => {
+    mocks.postUniverseIds.mockRejectedValue(new Error('offline'));
+    await expect(searchPilots('Mero Otichoda', signal, null)).rejects.toThrow('offline');
   });
 });

@@ -526,6 +526,25 @@ describe('beginAlertsLogin', () => {
     expect(requestedScopes().sort()).toEqual([LOCATION, NOTIFICATIONS].sort());
   });
 
+  it('asks for the fleet permission alone when the Character has no Alerts, and keeps the others when it does', async () => {
+    await beginAlertsLogin(CHAR_ID, { nearby: false, notifications: false, fleet: true });
+    expect(requestedScopes()).toEqual(['esi-fleets.read_fleet.v1']);
+    await known([], [CHAR_ID]);
+    await beginAlertsLogin(CHAR_ID, { nearby: false, fleet: true });
+    expect(requestedScopes().sort()).toEqual(
+      [MAIL, NOTIFICATIONS, 'esi-fleets.read_fleet.v1'].sort()
+    );
+  });
+
+  it('keeps a Character’s fleet permission when Alerts is turned on or re-authorized later', async () => {
+    await db.settings.put({
+      key: 'alertsFleet',
+      value: { supported: true, characterIds: [CHAR_ID] },
+    });
+    await beginAlertsLogin(CHAR_ID, { nearby: false });
+    expect(requestedScopes().sort()).toEqual([NOTIFICATIONS, 'esi-fleets.read_fleet.v1'].sort());
+  });
+
   it('does not ask for mail another Character has, nor before the server takes it', async () => {
     await known(null, [OTHER_CHAR_ID]);
     await beginAlertsLogin(CHAR_ID);

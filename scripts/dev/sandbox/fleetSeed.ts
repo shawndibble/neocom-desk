@@ -584,7 +584,93 @@ async function installFleetClaimFiling(page: Page, claims: LossClaim[]): Promise
   });
 }
 
-export async function installFleetEsi(page: Page): Promise<void> {
+export async function installFleetServerTracking(
+  page: Page,
+  state: { until: number | null } = { until: null }
+): Promise<void> {
+  await page.route('**/fleetCall', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': 'POST, OPTIONS',
+        },
+      });
+    }
+    if (request.method() !== 'POST') return route.fallback();
+    const action = (request.postDataJSON() as { data?: { action?: string } }).data?.action;
+    if (
+      action !== 'startFleetTrackingCallable' &&
+      action !== 'stopFleetTrackingCallable' &&
+      action !== 'getFleetTrackingCallable'
+    ) {
+      return route.fallback();
+    }
+    if (action === 'startFleetTrackingCallable')
+      state.until = Date.now() + 12 * HOUR_MS - MINUTE_MS;
+    if (action === 'stopFleetTrackingCallable') state.until = null;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ result: { until: state.until } }),
+    });
+  });
+}
+
+export async function installRecentLosses(page: Page): Promise<void> {
+  const now = Date.now();
+  const losses = [
+    { id: 130_000_901, at: now - 12 * MINUTE_MS, ship: SHIP.ferox },
+    { id: 130_000_902, at: now - 31 * MINUTE_MS, ship: SHIP.scimitar },
+    { id: 130_000_903, at: now - 20 * HOUR_MS, ship: SHIP.ferox },
+  ];
+  await page.route(
+    /esi\.evetech\.net\/(latest\/)?characters\/\d+\/killmails\/recent/,
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(
+          losses.map((l) => ({ killmail_id: l.id, killmail_hash: 'c'.repeat(40) }))
+        ),
+      });
+    }
+  );
+  await page.route(/esi\.evetech\.net\/(latest\/)?killmails\/13000090\d\//, async (route) => {
+    const id = Number(/killmails\/(\d+)\//.exec(route.request().url())![1]);
+    const loss = losses.find((l) => l.id === id)!;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        killmail_id: id,
+        killmail_time: new Date(loss.at).toISOString(),
+        solar_system_id: SYSTEM.tama,
+        victim: {
+          character_id: CHARACTER_ID,
+          corporation_id: CORPORATION_ID,
+          ship_type_id: loss.ship,
+          damage_taken: 9000,
+          items: [],
+        },
+        attackers: [
+          { final_blow: true, damage_done: 9000, security_status: -5, ship_type_id: 587 },
+        ],
+      }),
+    });
+  });
+}
+
+export async function installFleetEsi(
+  page: Page,
+  shipMap: Record<number, number> = {}
+): Promise<void> {
   const claims = fleetOps(Date.now()).flatMap((op) => op.claims ?? []);
   await installFleetClaimFiling(page, claims);
   await installFleetKillmails(page, claims);
@@ -616,7 +702,7 @@ export async function installFleetEsi(page: Page): Promise<void> {
             ...crew(1 + (minute % 3), FEROX_DOCTRINE, 34),
           ].map(({ characterId, picked }) => ({
             character_id: characterId,
-            ship_type_id: picked.shipTypeId,
+            ship_type_id: shipMap[picked.shipTypeId] ?? picked.shipTypeId,
             solar_system_id: SYSTEM.home,
             join_time: new Date(started).toISOString(),
             role: characterId === CHARACTER_ID ? 'fleet_commander' : 'squad_member',

@@ -3,10 +3,12 @@ import type { CharacterBlueprint } from '@/esi/endpoints';
 import {
   fitToBuildPlans,
   type FitBlueprintLookup,
+  type FitBlueprintResolution,
   type FitBuildCandidate,
   type FitToBuildPlansResult,
 } from '@/engine/import/fitToBuildPlans';
-import { parseEftFit } from '@/engine/import/eftFit';
+import { looksLikeEftFit, parseEftFit, type EftFit } from '@/engine/import/eftFit';
+import { parseAppraisalPaste } from '@/engine/market/appraisalPaste';
 import type { ActivityFacilityDefaults } from './facilityDefaults';
 import { findOwnedBlueprint } from './data';
 import type { BlueprintCatalog, BlueprintCatalogEntry } from './blueprintCatalog';
@@ -28,20 +30,62 @@ function nameIndexFor(catalog: BlueprintCatalog): Map<string, number> {
   return index;
 }
 
+const blueprintIndexes = new WeakMap<BlueprintCatalog, Map<string, BlueprintCatalogEntry>>();
+
+function blueprintIndexFor(catalog: BlueprintCatalog): Map<string, BlueprintCatalogEntry> {
+  const cached = blueprintIndexes.get(catalog);
+  if (cached) return cached;
+  const index = new Map<string, BlueprintCatalogEntry>();
+  for (const entry of catalog.entries) {
+    const key = entry.blueprint.name.toLowerCase();
+    if (!index.has(key)) index.set(key, entry);
+  }
+  blueprintIndexes.set(catalog, index);
+  return index;
+}
+
+function resolutionOf(entry: BlueprintCatalogEntry): FitBlueprintResolution | null {
+  if (entry.productTypeID === null) return null;
+  return {
+    blueprintTypeID: entry.blueprintTypeID,
+    productTypeID: entry.productTypeID,
+    productName: entry.productName,
+    unitsPerRun: entry.blueprint.products[0]?.quantity ?? 1,
+  };
+}
+
 export function fitBlueprintLookup(catalog: BlueprintCatalog): FitBlueprintLookup {
   const index = nameIndexFor(catalog);
   return (itemName) => {
     const typeID = index.get(itemName.trim().toLowerCase());
     if (typeID === undefined) return null;
     const entry = catalog.byProductTypeID.get(typeID);
-    if (!entry) return null;
-    const unitsPerRun = entry.blueprint.products[0]?.quantity ?? 1;
-    return {
-      blueprintTypeID: entry.blueprintTypeID,
-      productTypeID: typeID,
-      productName: entry.productName,
-      unitsPerRun,
-    };
+    return entry ? resolutionOf(entry) : null;
+  };
+}
+
+function listLookup(catalog: BlueprintCatalog): FitBlueprintLookup {
+  const byProduct = fitBlueprintLookup(catalog);
+  const blueprints = blueprintIndexFor(catalog);
+  return (itemName) => {
+    const blueprint = blueprints.get(itemName.trim().toLowerCase());
+    return blueprint ? resolutionOf(blueprint) : byProduct(itemName);
+  };
+}
+
+function itemListAsFit(text: string, catalog: BlueprintCatalog): EftFit {
+  const blueprints = blueprintIndexFor(catalog);
+  return {
+    shipName: '',
+    fitName: '',
+    headerLine: 0,
+    items: parseAppraisalPaste(text).map((entry) => ({
+      name: entry.name,
+      quantity: blueprints.has(entry.name.trim().toLowerCase()) ? 1 : entry.quantity,
+      line: entry.lines[0],
+    })),
+    mutations: [],
+    errors: [],
   };
 }
 
@@ -50,7 +94,13 @@ export function previewFitImport(
   catalog: BlueprintCatalog,
   options: { includeCharges?: boolean } = {}
 ): FitToBuildPlansResult {
-  return fitToBuildPlans(parseEftFit(text), fitBlueprintLookup(catalog), options);
+  if (looksLikeEftFit(text)) {
+    return fitToBuildPlans(parseEftFit(text), fitBlueprintLookup(catalog), options);
+  }
+  return fitToBuildPlans(itemListAsFit(text, catalog), listLookup(catalog), {
+    ...options,
+    asList: true,
+  });
 }
 
 export function fitImportGroupName(

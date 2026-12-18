@@ -6,6 +6,9 @@ import type { LossClaim } from '@/engine/fleets/reimbursement';
 import type { FleetOp } from '@/engine/fleets/types';
 import { callableErrorReason } from '@/lib/callableError';
 import { changeOp } from '../fleetStore';
+import { useFleetCatalog } from '../fleetFits';
+import { useFleetClock } from '../op/useFleetClock';
+import { useLossChoices } from './useLossChoices';
 import { addLossClaim, fileLossClaim } from './claimStore';
 import { ReimbursementField } from './ReimbursementField';
 import { useReimbursementChoice } from './useReimbursementChoice';
@@ -33,11 +36,13 @@ function KillmailForm({
   action,
   send,
   children,
+  choices = [],
 }: {
   note: string;
   action: string;
   send: (link: string) => Promise<LossClaim>;
   children?: React.ReactNode;
+  choices?: { value: string; label: string }[];
 }) {
   const { t } = useTranslation();
   const [link, setLink] = useState('');
@@ -66,6 +71,22 @@ function KillmailForm({
     >
       <Fields variant="stacked">
         {children}
+        {choices.length > 0 && (
+          <Field label={t('fleets.reimbursement.claim.recent')} htmlFor="loss-recent">
+            <NativeSelect
+              id="loss-recent"
+              value={choices.some((c) => c.value === link) ? link : ''}
+              onChange={(event) => setLink(event.target.value)}
+            >
+              <option value="">{t('fleets.reimbursement.claim.recentNone')}</option>
+              {choices.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
         <Field label={t('fleets.reimbursement.claim.link')} htmlFor="loss-link" note={note}>
           <TextInput
             id="loss-link"
@@ -86,8 +107,18 @@ export function FileForm({ op, filers }: { op: FleetOp; filers: { id: number; na
   const { t } = useTranslation();
   const [picked, setPicked] = useState<number | null>(null);
   const filer = filers.find((f) => f.id === picked) ?? filers[0]!;
+  const catalog = useFleetCatalog();
+  const clock = useFleetClock();
+  const { choices } = useLossChoices(op, filer.id);
   return (
     <KillmailForm
+      choices={choices.map((c) => ({
+        value: c.link,
+        label: t('fleets.reimbursement.claim.recentRow', {
+          ship: catalog?.typeName(c.hullTypeId) ?? '',
+          when: clock.when(c.killedAt),
+        }),
+      }))}
       note={t('fleets.reimbursement.claim.linkNote', { count: op.reimbursement?.windowDays ?? 0 })}
       action={t('fleets.reimbursement.claim.file')}
       send={(link) => fileLossClaim(op.id, filer.id, link)}

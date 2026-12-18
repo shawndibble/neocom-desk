@@ -12,7 +12,7 @@ import {
   SHORT_LINK_LIMITS,
   checkNewLink,
   type CallerState,
-  SURVEY_START_SHARE_TYPE,
+  shareTypeOf,
   callerKey,
   PROXY_CLIENT_HEADER,
   PROXY_SECRET_HEADER,
@@ -52,6 +52,15 @@ import {
 } from './alertGrant.js';
 import { parseAlertsKey } from './alertGrantCrypto.js';
 import { firestoreAlertGrantStore, firestorePollerStore } from './alertGrantStore.js';
+import { runFleetTracking } from './fleetTracking.js';
+import { esiFleetReader } from './fleetTrackingEsi.js';
+import {
+  firestoreFleetTracking,
+  getFleetTracking,
+  releaseFleetOnlyGrant,
+  startFleetTracking,
+  stopFleetTracking,
+} from './fleetTrackingStore.js';
 import { firestoreNearbyStore, forgetNearbyCharacter } from './nearbyStore.js';
 import { fetchCharacterLocation, fetchIncursions, fetchRaidableSkyhooks } from './esiNearby.js';
 import type { PushMessage } from './eveNotificationPush.js';
@@ -310,7 +319,12 @@ import {
   parseSetEntryInput,
 } from './fleetOps.js';
 import { parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
-import { addFleetClaim, decideFleetClaim, fileFleetClaim } from './fleetClaimsStore.js';
+import {
+  addFleetClaim,
+  decideFleetClaim,
+  fileFleetClaim,
+  type FleetClaimDeps,
+} from './fleetClaimsStore.js';
 import { esiCharacterNames, liveOfficerCheck } from './fleetOpsEsi.js';
 import {
   closeFleetOp,
@@ -1211,7 +1225,12 @@ const srpDeps = (): SrpDeps => ({
   lookupCorporation: esiCorporationLookup(),
 });
 
-const srpFileDeps = (): SrpFileDeps => ({ ...srpDeps(), killmails: srpKillmailSource() });
+const srpFileDeps = (): SrpFileDeps => ({
+  ...srpDeps(),
+  killmails: srpKillmailSource(),
+  push: getMessaging(),
+  log: logWarn,
+});
 
 corpTaxBookAction('verifySrpOfficerCallable', (request) =>
   verifySrpOfficer(srpDeps(), callerOf(request), parseBookCall(request.data))
@@ -1472,11 +1491,17 @@ const fleetActions = createActionGroup('fleet');
 const fleetAction = (name: CallableAction<'fleet'>, handler: CallableHandler): void => {
   fleetActions.register(name, handler);
 };
-export const fleetCall = onCall<unknown>({ maxInstances: 10 }, (request) =>
-  fleetActions.route(request)
+export const fleetCall = onCall<unknown>(
+  { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
+  (request) => fleetActions.route(request)
 );
 
-const fleetClaimDeps = () => ({ ...fleetDeps(), killmails: srpKillmailSource() });
+const fleetClaimDeps = (): FleetClaimDeps => ({
+  ...fleetDeps(),
+  killmails: srpKillmailSource(),
+  push: getMessaging(),
+  log: logWarn,
+});
 
 fleetAction('fileFleetClaimCallable', (request) =>
   fileFleetClaim(fleetClaimDeps(), callerOf(request), parseFileFleetClaimInput(request.data))
@@ -1522,6 +1547,49 @@ fleetAction('readLinkFleetOpCallable', (request) =>
     request.auth ? callerOf(request) : null,
     parseReadInput(request.data).opId
   )
+);
+
+const releaseFleetGrant = (characterId: number) =>
+  releaseFleetOnlyGrant(firestore(), firestoreAlertGrantStore(firestore()), characterId, (id) =>
+    deleteAlertGrantFor(alertGrantDeps(), id)
+  );
+
+fleetAction('startFleetTrackingCallable', (request) =>
+  startFleetTracking(
+    { db: firestore(), now: () => Date.now(), grants: firestoreAlertGrantStore(firestore()) },
+    callerOf(request),
+    parseReadInput(request.data)
+  )
+);
+
+fleetAction('stopFleetTrackingCallable', (request) =>
+  stopFleetTracking(firestore(), callerOf(request), parseReadInput(request.data), releaseFleetGrant)
+);
+
+fleetAction('getFleetTrackingCallable', (request) =>
+  getFleetTracking(firestore(), callerOf(request), parseReadInput(request.data))
+);
+
+export const trackFleetOps = onSchedule(
+  { schedule: 'every 1 minutes', secrets: [ALERTS_TOKEN_KEY], timeoutSeconds: 55, maxInstances: 1 },
+  async () => {
+    const summary = await runFleetTracking(
+      firestoreFleetTracking({
+        db: firestore(),
+        now: () => Date.now(),
+        grants: firestoreAlertGrantStore(firestore()),
+        refresh: (characterId) =>
+          firestorePollerStore(firestore(), {
+            key: () => parseAlertsKey(ALERTS_TOKEN_KEY.value()),
+            refresh: (clientId, refreshToken) => refreshAtSso(clientId, refreshToken),
+          }).refresh(characterId),
+        readFleet: esiFleetReader(),
+        release: releaseFleetGrant,
+        log: (message, data) => logWarn(message, data),
+      })
+    );
+    if (summary.read > 0 || summary.stopped > 0) logInfo('trackFleetOps finished', { ...summary });
+  }
 );
 
 fleetAction('purgeMyFleetOpsCallable', async (request) => {
@@ -1792,7 +1860,7 @@ const shortLinkStore: ShortLinkStore = {
         });
       }
       tx.set(ref, {
-        type: SURVEY_START_SHARE_TYPE,
+        type: shareTypeOf(search),
         payload: { v: 1, search },
         createdAt: Timestamp.fromMillis(now),
         expiresAt: Timestamp.fromMillis(expiresAt),

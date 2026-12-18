@@ -1,10 +1,9 @@
-import { useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { BuildPlanRecord } from '@/db';
 import { DataGate } from '@/components/DataGate';
-import { Spinner, TabPanel, Toast } from '@/components/ui';
+import { Spinner, TabPanel } from '@/components/ui';
 import { useIndustryWorkspace } from '@/features/industry/useIndustryWorkspace';
 import { useAccountSkillLevels } from '@/features/skills/useAccountSkillLevels';
 import { IndustryHeader } from '@/features/industry/IndustryHeader';
@@ -29,14 +28,12 @@ import type { OwnedStockScope } from '@/engine/industry/types';
 import { ItemActionsProvider } from '@/features/market/ItemActionsProvider';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
 import { useDocumentTitleName } from '@/app/documentTitleName';
-import type { BlueprintPasteNoticeState } from '@/lib/shortcuts';
 
 const NO_PLANS: BuildPlanRecord[] = [];
 
 export function IndustryGroupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
   const { groupId } = useParams<{ groupId: string }>();
   const workspace = useIndustryWorkspace();
   const {
@@ -55,18 +52,6 @@ export function IndustryGroupPage() {
   } = workspace;
 
   const itemActions = usePageItemActions({ activeCharacterId: visitor ? null : activeCharacterId });
-
-  const [pasteNote, setPasteNote] = useState<string | null>(() => {
-    const notice = (location.state as Partial<BlueprintPasteNoticeState> | null)
-      ?.blueprintPasteNotice;
-    if (!notice) return null;
-    const parts = [
-      t(notice.reused ? 'industry.blueprintPasteReused' : 'industry.blueprintPasteCreated'),
-    ];
-    if (notice.skipped > 0)
-      parts.push(t('industry.blueprintPasteSkipped', { count: notice.skipped }));
-    return parts.join(' ');
-  });
 
   const plansQuery = useLiveQuery(async () => {
     if (groupId === undefined) return undefined;
@@ -197,9 +182,6 @@ export function IndustryGroupPage() {
           </DataGate>
         </TabPanel>
       </div>
-      {pasteNote && (
-        <Toast message={pasteNote} durationMs={12000} onClose={() => setPasteNote(null)} />
-      )}
     </ItemActionsProvider>
   );
 }

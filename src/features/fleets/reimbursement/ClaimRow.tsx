@@ -105,7 +105,6 @@ export function ClaimRow({
               characterId={claim.characterId}
               pilotName={claim.name}
               isk={claim.amountIsk ?? 0}
-              collapse="all"
             />
           )}
         </div>

@@ -59,6 +59,8 @@ export interface AppraisalItem {
   sellIsOwn?: boolean;
   priceState?: PriceState;
   buyWalk?: AppraisalBuyWalk;
+  contractEach?: number;
+  contractOnly?: true;
 }
 
 export interface AppraisalBuyWalk {
@@ -93,6 +95,8 @@ export interface AppraisalRow {
   volume: number | null;
   priceState?: PriceState;
   buyWalk?: AppraisalBuyWalk;
+  contractEach?: number;
+  contractOnly?: true;
 }
 
 export function iskPerM3(row: Pick<AppraisalRow, 'sellTotal' | 'volume'>): number | null {
@@ -150,7 +154,7 @@ export function buildAppraisal(items: readonly AppraisalItem[], pricePercent: nu
 
     if (buyTotal !== null) buy += buyTotal;
     if (sellTotal !== null) sell += sellTotal;
-    if (buyTotal === null || sellTotal === null) unpricedRows += 1;
+    if (!item.contractOnly && (buyTotal === null || sellTotal === null)) unpricedRows += 1;
 
     let refineTotal: number | undefined;
     let refinePricedAll: boolean | undefined;
@@ -199,6 +203,8 @@ export function buildAppraisal(items: readonly AppraisalItem[], pricePercent: nu
       lpAffordable: item.lpOption?.affordableLp,
       volume: rowVolume,
       priceState: item.priceState,
+      contractEach: item.contractEach,
+      contractOnly: item.contractOnly,
     };
 
     const useLp = lpBeatsMarket(row);
