@@ -15,8 +15,7 @@ import { shownAddedM3, shownFreeM3, shownUsedM3 } from './format';
 import type { HaulingEnd } from './haulingHubs';
 import type { HaulingFillItem, HaulingFillListProps } from './HaulingTripRail';
 import {
-  filterHaulingRows,
-  toViewRows,
+  filterScanRows,
   type HaulingFeesAt,
   type HaulingFilters,
   type HaulingViewRow,
@@ -76,7 +75,7 @@ export function useHaulingFill({
 
   const viewOf = useCallback(
     (scanRows: readonly HaulingScanRow[]) =>
-      filterHaulingRows(toViewRows(scanRows, feesAt, listings), filters).shown,
+      filterScanRows(scanRows, feesAt, listings, filters).shown,
     [feesAt, filters, listings]
   );
   const sizeRef = useRef<SizeFill | null>(null);

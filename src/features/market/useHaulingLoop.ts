@@ -26,8 +26,7 @@ import { typeIdsInHaulingCategory } from './haulingCategories';
 import { clearHaulingScanCache, type HaulMode, type HaulingScan } from './haulingData';
 import { scanHaulingLane } from './haulingScanRun';
 import {
-  filterHaulingRows,
-  toViewRows,
+  filterScanRows,
   withCandidateDemand,
   type HaulingFilters,
   type HaulingViewRow,
@@ -225,7 +224,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     const shown = (scans: Map<string, HaulingScan>, suffix: string) =>
       [...scans].map(([lane, scan]): [string, HaulingViewRow[]] => [
         `${lane}${suffix}`,
-        filterHaulingRows(toViewRows(scan.rows, fees.at, listings), filters).shown,
+        filterScanRows(scan.rows, fees.at, listings, filters).shown,
       ]);
     return new Map([
       ...shown(data.scans, ''),
