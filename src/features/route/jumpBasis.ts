@@ -1,22 +1,14 @@
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 import type { JumpsAwayResult } from '@/engine/clone/jumpsAway';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
-import { routeSafetyNetwork } from '@/engine/route/routeSafetyTrip';
-import type { TheraConnection } from '@/engine/route/theraConnections';
 import { routeHoles } from '@/engine/route/routeHoles';
-import { gatesOf, useAnsiblexGates } from '@/features/route/ansiblexGates';
-import {
-  bridgeEndsFromKey,
-  bridgeKey,
-  holeEndsFromKey,
-  holeNetworkKey,
-} from '@/features/route/routeSafetyKeys';
-import { useRouteHoles } from '@/features/route/useRouteHoles';
-import { findLocalJumps, type RouteGraphExtras } from './localRoute';
+import { gatesOf } from '@/features/route/ansiblexGates';
 import { loadTheraConnections } from '@/lib/eveScout';
-import { useRouteBridgeQuery, useRouteBridgesEnabled } from './routeBridgeSettings';
-import { loadRouteHoleQuery, NO_HOLE_OVERRIDES, useRouteHoleQuery } from './routeHoleSettings';
-import { loadRouteRules, useRouteQuery, type RouteRules } from './routeRules';
+import { findLocalJumps, type RouteGraphExtras } from './localRoute';
+import { networkFromKeys, networkKeys, useJumpBasisParts } from './jumpBasisParts';
+import { useRouteBridgesEnabled } from './routeBridgeSettings';
+import { loadRouteHoleQuery } from './routeHoleSettings';
+import { loadRouteRules, type RouteRules } from './routeRules';
 
 export interface JumpBasis {
   rules: RouteRules;
@@ -26,29 +18,23 @@ export interface JumpBasis {
   podKillsUnavailable: boolean;
 }
 
-const NO_HOLES: readonly TheraConnection[] = [];
-
 export function useJumpBasis(preferenceOverride?: RoutePreferenceKind | null): JumpBasis {
-  const route = useRouteQuery(preferenceOverride);
-  const holeQuery = useRouteHoleQuery(NO_HOLE_OVERRIDES);
-  const holesState = useRouteHoles(holeQuery);
-  const bridgeQuery = useRouteBridgeQuery(null);
-  const gateRecords = useAnsiblexGates();
-
-  const holes = holesState.kind === 'ready' ? holesState.holes : NO_HOLES;
-  const bridges =
-    bridgeQuery.enabled && bridgeQuery.hydrated && gateRecords !== undefined ? gateRecords : null;
-  const holesKey = holeNetworkKey(holes);
-  const bridgesKey = bridges === null ? '' : bridgeKey(bridges);
-  const network = useMemo(() => networkFromKeys(holesKey, bridgesKey), [holesKey, bridgesKey]);
+  const { routeQuery, holeQuery, holesState, holes, bridgeQuery, gateRecords, bridges } =
+    useJumpBasisParts({ preference: preferenceOverride });
+  const { holesKey, bridgesKey } = networkKeys(holes, bridges);
+  const network = useMemo(() => networkFromKeys({ holesKey, bridgesKey }), [holesKey, bridgesKey]);
 
   const holesSettled = !holeQuery.enabled || holesState.kind !== 'loading';
   const bridgesSettled = !bridgeQuery.enabled || gateRecords !== undefined;
   const hydrated =
-    route.hydrated && holeQuery.hydrated && bridgeQuery.hydrated && holesSettled && bridgesSettled;
+    routeQuery.hydrated &&
+    holeQuery.hydrated &&
+    bridgeQuery.hydrated &&
+    holesSettled &&
+    bridgesSettled;
 
-  const key = `${route.key}|${holesKey}|${bridgesKey}`;
-  const { rules, podKillsUnavailable } = route;
+  const key = `${routeQuery.key}|${holesKey}|${bridgesKey}`;
+  const { rules, podKillsUnavailable } = routeQuery;
   return useMemo(
     () => ({ rules, network, key, hydrated, podKillsUnavailable }),
     [rules, network, key, hydrated, podKillsUnavailable]
@@ -68,10 +54,6 @@ export function useSharedJumpBasis(): JumpBasis {
   return shared ?? useJumpBasis();
 }
 
-function networkFromKeys(holesKey: string, bridgesKey: string): RouteGraphExtras {
-  return routeSafetyNetwork(holeEndsFromKey(holesKey), bridgeEndsFromKey(bridgesKey));
-}
-
 export async function loadJumpBasis(): Promise<Pick<JumpBasis, 'rules' | 'network'>> {
   const [rules, holeQuery] = await Promise.all([
     loadRouteRules(),
@@ -81,16 +63,11 @@ export async function loadJumpBasis(): Promise<Pick<JumpBasis, 'rules' | 'networ
   const now = Date.now();
   const holesResult = holeQuery.enabled ? await loadTheraConnections(now) : null;
   const holes =
-    holesResult?.kind === 'ok'
-      ? routeHoles(holesResult.connections, holeQuery.settings, now)
-      : NO_HOLES;
+    holesResult?.kind === 'ok' ? routeHoles(holesResult.connections, holeQuery.settings, now) : [];
   const bridges = useRouteBridgesEnabled.getState().value
     ? await gatesOf().catch(() => null)
     : null;
-  return {
-    rules,
-    network: networkFromKeys(holeNetworkKey(holes), bridges === null ? '' : bridgeKey(bridges)),
-  };
+  return { rules, network: networkFromKeys(networkKeys(holes, bridges)) };
 }
 
 export async function jumpsBetween(
