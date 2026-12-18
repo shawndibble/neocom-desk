@@ -1,5 +1,4 @@
 import type { PayeeRecord } from '@/db';
-import type { PersonalOverlay } from '@/engine/corpTaxBook/personal';
 import i18n from '@/i18n';
 import {
   computePayeeBalances,
@@ -20,28 +19,6 @@ import { loadMadePaymentsWithStatus } from './madePayments';
 import { groupPayees, payeeDuplicateAliases } from './payeeGroups';
 import type { MoonMiningTaxSnapshot } from './snapshot';
 import { bookPriceScope } from '@/engine/corpTaxBook/bookPriceScope';
-
-export function billedElsewhereOf(
-  overlay:
-    | (Pick<PersonalOverlay, 'alsoBilled' | 'trimmed' | 'absorbed'> &
-        Partial<Pick<PersonalOverlay, 'conflicted'>>)
-    | undefined
-): Map<string, number> {
-  const kept = new Map<string, number>();
-  for (const ids of overlay?.absorbed.values() ?? []) for (const id of ids) kept.set(id, 0);
-  for (const byId of overlay?.trimmed.values() ?? [])
-    for (const [id, { valueShare }] of byId) kept.set(id, Math.min(1, Math.max(0, valueShare)));
-  const also = new Map<string, number>();
-  for (const byId of overlay?.alsoBilled.values() ?? [])
-    for (const [id, share] of byId) also.set(id, share);
-  const waiting = new Map<string, number>();
-  for (const byId of overlay?.conflicted?.values() ?? [])
-    for (const [id, share] of byId) waiting.set(id, share);
-  const out = new Map<string, number>();
-  for (const id of new Set([...kept.keys(), ...also.keys(), ...waiting.keys()]))
-    out.set(id, 1 - (kept.get(id) ?? 1) * (1 - (also.get(id) ?? 0)) * (1 - (waiting.get(id) ?? 0)));
-  return out;
-}
 
 export function bookOwnersOf(
   payees: readonly PayeeRecord[],

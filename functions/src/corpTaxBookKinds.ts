@@ -121,19 +121,4 @@ export const AUDIT_ACTIONS = [
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-export const LIVE_CHECK_ACTION_NAMES = [
-  'dismiss',
-  'dismissRecords',
-  'dismissDispute',
-  'reverseDismissal',
-  'reverseAdjustment',
-  'editAdjustment',
-  'reverseWriteOff',
-  'setToleranceExemption',
-  'writeOff',
-  'rebill',
-  'markNotTax',
-  'reassignPayment',
-] as const;
-
 export const PAYMENT_NOTE_MAX = 500;

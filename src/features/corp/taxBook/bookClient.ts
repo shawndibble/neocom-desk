@@ -1,5 +1,5 @@
 import type { MoonDoc } from '../../../../functions/src/corpTaxBookMoonDocs';
-import { LIVE_CHECK_ACTION_NAMES } from '../../../../functions/src/corpTaxBookKinds';
+import { needsLiveCheck } from '../../../../functions/src/corpTaxBookEditProtocol';
 import {
   LATE_NOTICES,
   LATE_NOTICE_LINKS,
@@ -239,15 +239,6 @@ export function uploadSync(characterId: number, upload: SyncUpload): Promise<Syn
   return callSignedIn(characterId, 'syncCorpTaxBookCallable', upload);
 }
 
-export const LIVE_CHECK_ACTIONS: ReadonlySet<string> = new Set(LIVE_CHECK_ACTION_NAMES);
-
-function needsLiveToken(action: { action: string } & Record<string, unknown>): boolean {
-  return (
-    LIVE_CHECK_ACTIONS.has(action.action) ||
-    (action.action === 'closeAccount' && (action.credit as { kind?: string })?.kind === 'forfeit')
-  );
-}
-
 export async function editBook<Out = Record<string, unknown>>(
   characterId: number,
   corporationId: number,
@@ -255,7 +246,7 @@ export async function editBook<Out = Record<string, unknown>>(
   options: { freshToken?: boolean } = {}
 ): Promise<Out> {
   const accessToken =
-    options.freshToken || needsLiveToken(action)
+    options.freshToken || needsLiveCheck(action)
       ? await getValidAccessToken(characterId)
       : undefined;
   return callSignedIn(characterId, 'editCorpTaxBookCallable', {

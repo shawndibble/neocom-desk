@@ -137,6 +137,15 @@ export function filterHaulingRows(
   return { shown, hidden };
 }
 
+export function filterScanRows(
+  rows: readonly HaulingScanRow[],
+  feesAt: HaulingFeesAt,
+  listings: OwnListings | undefined,
+  filters: HaulingFilters
+): FilteredHaulingRows {
+  return filterHaulingRows(toViewRows(rows, feesAt, listings), filters);
+}
+
 export function formatDaysToSell(days: number): string {
   return days > 99 ? '99+' : String(Math.max(1, Math.round(days)));
 }

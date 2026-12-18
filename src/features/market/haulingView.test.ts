@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterHaulingRows,
+  filterScanRows,
   formatDaysToSell,
   toViewRows,
   withCandidateDemand,
@@ -321,5 +322,39 @@ describe('filterHaulingRows with hidden items', () => {
     });
     expect(result.shown.map((r) => r.typeId)).toEqual([2]);
     expect(result.hidden).toEqual({ tooDear: 0, thin: 0, slow: 0, lowMargin: 0 });
+  });
+});
+
+describe('filterScanRows', () => {
+  const scanRows = [
+    scanRow({ typeId: 1 }, { daysToSell: 3 }),
+    scanRow({ typeId: 2 }, { daysToSell: 30 }),
+    scanRow({ typeId: 3 }, { price: 102, daysToSell: 2 }),
+  ];
+  const filters = { maxDays: 14, minMarginPct: 3, steadyOnly: false, maxUnitPrice: null };
+
+  it('is the view rows of a scan, filtered and ranked', () => {
+    const result = filterScanRows(scanRows, FEES_AT, undefined, filters);
+    expect(result).toEqual(filterHaulingRows(toViewRows(scanRows, FEES_AT), filters));
+    expect(result.shown.map((r) => r.typeId)).toEqual([1]);
+    expect(result.hidden).toEqual({ tooDear: 0, thin: 0, slow: 1, lowMargin: 1 });
+  });
+
+  it('ranks the shown rows best margin first', () => {
+    const { shown } = filterScanRows(scanRows, FEES_AT, undefined, {
+      ...filters,
+      maxDays: null,
+      minMarginPct: -100,
+    });
+    expect(shown).toHaveLength(3);
+    const margins = shown.map((r) => r.marginPct);
+    expect(margins).toEqual([...margins].sort((a, b) => b - a));
+  });
+
+  it("prices a row against the pilot's own listing at its destination", () => {
+    const own = [{ price: 190, units: 5, orders: 1 }];
+    const listings = new Map([[`${AMARR.stationId}:1`, own]]);
+    const [row] = filterScanRows(scanRows, FEES_AT, listings, filters).shown;
+    expect(row!.mode === 'list' && row!.listed).toEqual({ units: 5, price: 190, mixed: false });
   });
 });
