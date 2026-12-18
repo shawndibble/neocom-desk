@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CallableRequest } from 'firebase-functions/v2/https';
-import { createActionGroup } from './callableRouter.js';
+import { createActionGroup, defineActionGroup, type ActionSpec } from './callableRouter.js';
 
 const trackServer = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('./serverAnalytics.js', () => ({ trackServer }));
@@ -91,5 +91,120 @@ describe('createActionGroup analytics', () => {
   it('records nothing for an unknown action', () => {
     expect(() => createActionGroup('vetting').route(req({ action: 'x' }))).toThrow();
     expect(trackServer).not.toHaveBeenCalled();
+  });
+});
+
+const OWNER = { uid: 'char:7', token: { ownerHash: 'hash-7' } };
+const NO_OWNER_HASH = { uid: 'char:7', token: {} };
+const NOT_SIGNED_IN = expect.objectContaining({
+  code: 'unauthenticated',
+  details: { reason: 'not-signed-in' },
+});
+
+const call = (action: string, auth?: unknown, data?: unknown) =>
+  ({ data: { action, data }, auth }) as CallableRequest<unknown>;
+
+function alertsGroup(overrides: Partial<Record<string, ActionSpec>> = {}, versioned = false) {
+  const run = vi.fn<(call: unknown) => string>(() => 'ran');
+  const spec = (auth: ActionSpec['auth']) => ({ auth, run }) as ActionSpec;
+  return {
+    run,
+    group: defineActionGroup('alerts', {
+      versioned,
+      actions: {
+        registerDevice: spec('public'),
+        saveAlertGrant: spec('optional'),
+        deleteAlertGrant: spec('signedIn'),
+        ...overrides,
+      },
+    }),
+  };
+}
+
+describe('defineActionGroup', () => {
+  it('names the group, its actions and whether its calls stamp book versions', () => {
+    const { group } = alertsGroup({}, true);
+    expect(group.group).toBe('alerts');
+    expect(group.versioned).toBe(true);
+    expect(group.actionNames).toEqual(['registerDevice', 'saveAlertGrant', 'deleteAlertGrant']);
+    expect(alertsGroup().group.versioned).toBe(false);
+  });
+
+  it('hands a signed-in action the caller and the inner data', async () => {
+    const { group, run } = alertsGroup();
+    expect(await group.route(call('deleteAlertGrant', OWNER, { x: 1 }))).toBe('ran');
+    expect(run).toHaveBeenCalledWith({
+      caller: { uid: 'char:7', ownerHash: 'hash-7' },
+      data: { x: 1 },
+    });
+  });
+
+  it.each([undefined, NO_OWNER_HASH, { uid: 'anon', token: { ownerHash: 'h' } }])(
+    'rejects a signed-in action for the sign-in %j without running it',
+    (auth) => {
+      const { group, run } = alertsGroup();
+      expect(() => group.route(call('deleteAlertGrant', auth))).toThrow(NOT_SIGNED_IN);
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
+  it('runs a public action with no caller, whatever sign-in came with it', () => {
+    const { group, run } = alertsGroup();
+    group.route(call('registerDevice', undefined, 1));
+    group.route(call('registerDevice', NO_OWNER_HASH, 2));
+    expect(run).toHaveBeenNthCalledWith(1, { data: 1 });
+    expect(run).toHaveBeenNthCalledWith(2, { data: 2 });
+  });
+
+  it('hands an optional action the caller when signed in and null when not', () => {
+    const { group, run } = alertsGroup();
+    group.route(call('saveAlertGrant', OWNER, 'a'));
+    group.route(call('saveAlertGrant', undefined, 'b'));
+    expect(run).toHaveBeenNthCalledWith(1, {
+      caller: { uid: 'char:7', ownerHash: 'hash-7' },
+      data: 'a',
+    });
+    expect(run).toHaveBeenNthCalledWith(2, { caller: null, data: 'b' });
+  });
+
+  it('rejects an optional action whose sign-in is malformed', () => {
+    const { group, run } = alertsGroup();
+    expect(() => group.route(call('saveAlertGrant', NO_OWNER_HASH))).toThrow(NOT_SIGNED_IN);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('answers an unknown action like any other router', () => {
+    expect(() => alertsGroup().group.route(call('nope', OWNER))).toThrow(
+      expect.objectContaining({ code: 'invalid-argument', message: 'Unknown action' })
+    );
+  });
+
+  it('records an auth rejection as an error outcome of that action', () => {
+    expect(() => alertsGroup().group.route(call('deleteAlertGrant'))).toThrow();
+    expect(trackServer).toHaveBeenCalledWith('callable_action', {
+      group: 'alerts',
+      action: 'deleteAlertGrant',
+      outcome: 'error',
+      code: 'unauthenticated',
+    });
+  });
+
+  it('does not compile a group that misses an action or names one the manifest lacks', () => {
+    const open: ActionSpec = { auth: 'public', run: () => 1 };
+    defineActionGroup('alerts', {
+      versioned: false,
+      // @ts-expect-error deleteAlertGrant is missing
+      actions: { registerDevice: open, saveAlertGrant: open },
+    });
+    defineActionGroup('alerts', {
+      versioned: false,
+      actions: {
+        registerDevice: open,
+        saveAlertGrant: open,
+        deleteAlertGrant: open,
+        // @ts-expect-error neverDeclared is not in the manifest
+        neverDeclared: open,
+      },
+    });
   });
 });

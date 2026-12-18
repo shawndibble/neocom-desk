@@ -1,6 +1,12 @@
-import { callerFromAuth, signedInCharacter, verifyAccessToken, type Caller } from './actorAuth.js';
+import { callerFromAuth, verifyAccessToken, type Caller } from './actorAuth.js';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
-import { createActionGroup, type CallableHandler } from './callableRouter.js';
+import {
+  createActionGroup,
+  type ActionGroupDefinition,
+  type CallableHandler,
+} from './callableRouter.js';
+import { alertsActions } from './alertsActions.js';
+import { fleetActions } from './fleetActions.js';
 import { trackServer } from './serverAnalytics.js';
 import { claimPlayerCharactersHandler, unlinkPlayerCharacterHandler } from './playerLayer.js';
 import { firestorePlayerLayerStore } from './playerLayerStore.js';
@@ -40,27 +46,16 @@ import { readOpenPricesFromR2 } from './r2DailySnapshots.js';
 import { createR2Get } from './r2Publisher.js';
 import { verifyEveAccessToken, verifyOptionsFromEnv, uidForCharacter } from './verifyEveToken.js';
 import {
-  AlertGrantError,
   deleteAlertGrant as deleteAlertGrantFor,
-  grantCoversMail,
-  grantCoversNearby,
-  parseSaveAlertGrantInput,
   refreshAtSso,
   revokeAtSso,
-  saveAlertGrant as saveAlertGrantFor,
   type AlertGrantDeps,
 } from './alertGrant.js';
 import { parseAlertsKey } from './alertGrantCrypto.js';
 import { firestoreAlertGrantStore, firestorePollerStore } from './alertGrantStore.js';
 import { runFleetTracking } from './fleetTracking.js';
 import { esiFleetReader } from './fleetTrackingEsi.js';
-import {
-  firestoreFleetTracking,
-  getFleetTracking,
-  releaseFleetOnlyGrant,
-  startFleetTracking,
-  stopFleetTracking,
-} from './fleetTrackingStore.js';
+import { firestoreFleetTracking, releaseFleetOnlyGrant } from './fleetTrackingStore.js';
 import { firestoreNearbyStore, forgetNearbyCharacter } from './nearbyStore.js';
 import { fetchCharacterLocation, fetchIncursions, fetchRaidableSkyhooks } from './esiNearby.js';
 import type { PushMessage } from './eveNotificationPush.js';
@@ -68,12 +63,7 @@ import { runNearbyPhase } from './pollNearby.js';
 import { fetchMailHeaders } from './esiMail.js';
 import { fetchNotifications as fetchEsiNotifications } from './esiNotifications.js';
 import { pollEveNotifications as pollEveNotificationsRun } from './pollEveNotifications.js';
-import { buildDeviceRegistration, parseRegisterDeviceInput } from './registerDevice.js';
-import {
-  dispatchDueProjections,
-  purgeFiredProjections,
-  writeDeviceRegistration,
-} from './projectionStore.js';
+import { dispatchDueProjections, purgeFiredProjections } from './projectionStore.js';
 import { isHourlyTick } from './dispatchProjections.js';
 import { pollServerEvents } from './serverEventPoll.js';
 import { createRegistrationReader } from './registrationReader.js';
@@ -309,35 +299,6 @@ import {
 } from './communityFleetPayoutsStore.js';
 import { sweepFleetPayouts } from './communityFleetPayoutsCleanup.js';
 import { sweepSrpClaims } from './srpCleanup.js';
-import {
-  parseAttendanceUpload,
-  parseCloseInput,
-  parseListInput,
-  parseManageEntryInput,
-  parsePublishInput,
-  parseReadInput,
-  parseSetEntryInput,
-} from './fleetOps.js';
-import { parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
-import {
-  addFleetClaim,
-  decideFleetClaim,
-  fileFleetClaim,
-  type FleetClaimDeps,
-} from './fleetClaimsStore.js';
-import { esiCharacterNames, liveOfficerCheck } from './fleetOpsEsi.js';
-import {
-  closeFleetOp,
-  listFleetOps,
-  manageFleetEntry,
-  publishFleetOp,
-  purgeOwnFleetOps,
-  readLinkFleetOp,
-  setFleetEntry,
-  uploadFleetAttendance,
-  type FleetDeps,
-  type FleetViewer,
-} from './fleetOpsStore.js';
 import { sweepFleetOps } from './fleetOpsDocs.js';
 import { sweepVetting } from './vettingCleanup.js';
 import { esiVettingReader } from './vettingEsi.js';
@@ -407,6 +368,10 @@ initializeApp();
 installBookWriteTracking();
 const bookVersioned = <T>(handler: () => T | Promise<T>): Promise<T> =>
   withBookVersions((id, touched) => stampBook(firestore(), id, touched), handler, logError);
+const routed =
+  (group: ActionGroupDefinition): CallableHandler =>
+  (request) =>
+    group.versioned ? bookVersioned(() => group.route(request)) : group.route(request);
 
 const verifyOptions = verifyOptionsFromEnv({
   allowMissingClientId: process.env.FUNCTIONS_EMULATOR === 'true',
@@ -442,76 +407,6 @@ export const mintFirebaseToken = onCall<{ accessToken?: unknown }>(
   }
 );
 
-const alertsActions = createActionGroup('alerts');
-const alertsAction = (name: CallableAction<'alerts'>, handler: CallableHandler): void => {
-  alertsActions.register(name, handler);
-};
-
-alertsAction('registerDevice', async (request) => {
-  let input;
-  try {
-    input = parseRegisterDeviceInput(request.data);
-  } catch (err) {
-    throw new HttpsError(
-      'invalid-argument',
-      err instanceof Error ? err.message : 'Invalid request body'
-    );
-  }
-
-  const {
-    registration,
-    rejected,
-    projections,
-    eveTypesByCharacter,
-    serverEventsByCharacter,
-    serverInputsByCharacter,
-  } = await buildDeviceRegistration(input, verifyOptions, logError);
-
-  if (registration.characterIds.length === 0) {
-    throw new HttpsError('unauthenticated', 'No character access token could be verified');
-  }
-
-  await writeDeviceRegistration(firestore(), {
-    deviceId: input.deviceId,
-    fcmToken: registration.fcmToken,
-    characterIds: registration.characterIds,
-    projections,
-    eveTypesByCharacter,
-    serverEventsByCharacter,
-    serverInputsByCharacter,
-    routeRules: input.routeRules,
-    quietHours: input.quietHours,
-  });
-
-  const { store } = alertGrantDeps();
-  const seenTypes: Record<string, string[]> = {};
-  let nearbyGrants: number[] | undefined = [];
-  const mailGrants: number[] = [];
-  try {
-    const grants = await store.getMany(registration.characterIds);
-    for (const characterId of registration.characterIds) {
-      const grant = grants.get(characterId);
-      seenTypes[String(characterId)] = grant?.seenTypes ?? [];
-      if (grant?.status === 'active' && grantCoversNearby(grant)) nearbyGrants?.push(characterId);
-      if (grant?.status === 'active' && grantCoversMail(grant)) mailGrants.push(characterId);
-    }
-  } catch (err) {
-    nearbyGrants = undefined;
-    logError('Device registration: seenTypes read failed', {
-      characterIds: registration.characterIds,
-      error: String(err),
-    });
-  }
-
-  return {
-    deviceId: input.deviceId,
-    registered: registration.characterIds,
-    rejected,
-    seenTypes,
-    ...(nearbyGrants ? { nearbyGrants, mailGrants } : {}),
-  };
-});
-
 const ALERTS_TOKEN_KEY = defineSecret('ALERTS_TOKEN_KEY');
 const FEEDER_VIEW_SECRETS = [ALERTS_TOKEN_KEY, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY];
 
@@ -528,32 +423,10 @@ function alertGrantDeps(): AlertGrantDeps {
   };
 }
 
-function alertGrantHttpsError(err: unknown): never {
-  if (err instanceof AlertGrantError) throw new HttpsError(err.code, err.message);
-  logError('Alerts Grant call failed', { error: err instanceof Error ? err.name : 'unknown' });
-  throw new HttpsError('internal', 'Alerts Grant call failed');
-}
-
-alertsAction('saveAlertGrant', async (request) => {
-  try {
-    return await saveAlertGrantFor(alertGrantDeps(), parseSaveAlertGrantInput(request.data));
-  } catch (err) {
-    return alertGrantHttpsError(err);
-  }
-});
-
-alertsAction('deleteAlertGrant', async (request) => {
-  const characterId = signedInCharacter(callerOf(request));
-  try {
-    return await deleteAlertGrantFor(alertGrantDeps(), characterId);
-  } catch (err) {
-    return alertGrantHttpsError(err);
-  }
-});
-
+const alerts = alertsActions({ alertGrantDeps, verifyOptions });
 export const alertsCall = onCall<unknown>(
   { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
-  (request) => bookVersioned(() => alertsActions.route(request))
+  routed(alerts)
 );
 
 export const dispatchProjections = onSchedule(
@@ -1449,125 +1322,19 @@ const vettingActions = createActionGroup('vetting');
 const vettingAction = (name: CallableAction<'vetting'>, handler: CallableHandler): void => {
   vettingActions.register(name, handler);
 };
-const fleetAffiliations = esiAffiliations();
-const fleetNames = esiCharacterNames();
-const fleetOfficer = liveOfficerCheck(esiIdentityReader());
-const fleetDeps = (): FleetDeps => ({
-  db: firestore(),
-  now: () => Date.now(),
-  affiliations: fleetAffiliations,
-  characterNames: fleetNames,
-  isOfficer: fleetOfficer,
-});
-
-async function fleetViewers(
-  caller: Caller,
-  accessTokens: readonly string[]
-): Promise<FleetViewer[]> {
-  const own = { ...caller, characterId: signedInCharacter(caller) };
-  const viewers = new Map<number, FleetViewer>([[own.characterId, own]]);
-  const verified = await Promise.allSettled(
-    accessTokens.map(async (accessToken) => ({
-      accessToken,
-      claims: await verifyEveAccessToken(accessToken, verifyOptions),
-    }))
-  );
-  for (const result of verified) {
-    if (result.status !== 'fulfilled') continue;
-    const { claims, accessToken } = result.value;
-    if (claims.characterId === own.characterId && claims.ownerHash !== caller.ownerHash) continue;
-    viewers.set(claims.characterId, {
-      uid: uidForCharacter(claims.characterId),
-      characterId: claims.characterId,
-      ownerHash: claims.ownerHash,
-      accessToken,
-      claims,
-    });
-  }
-  return [...viewers.values()];
-}
-
-const fleetActions = createActionGroup('fleet');
-const fleetAction = (name: CallableAction<'fleet'>, handler: CallableHandler): void => {
-  fleetActions.register(name, handler);
-};
-export const fleetCall = onCall<unknown>(
-  { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
-  (request) => fleetActions.route(request)
-);
-
-const fleetClaimDeps = (): FleetClaimDeps => ({
-  ...fleetDeps(),
-  killmails: srpKillmailSource(),
-  push: getMessaging(),
-  log: logWarn,
-});
-
-fleetAction('fileFleetClaimCallable', (request) =>
-  fileFleetClaim(fleetClaimDeps(), callerOf(request), parseFileFleetClaimInput(request.data))
-);
-
-fleetAction('addFleetClaimCallable', (request) =>
-  addFleetClaim(fleetClaimDeps(), callerOf(request), parseFileFleetClaimInput(request.data))
-);
-
-fleetAction('decideFleetClaimCallable', (request) =>
-  decideFleetClaim(fleetClaimDeps(), callerOf(request), parseDecideClaimInput(request.data))
-);
-
-fleetAction('publishFleetOpCallable', (request) =>
-  publishFleetOp(fleetDeps(), callerOf(request), parsePublishInput(request.data))
-);
-
-fleetAction('closeFleetOpCallable', (request) =>
-  closeFleetOp(fleetDeps(), callerOf(request), parseCloseInput(request.data))
-);
-
-fleetAction('setFleetEntryCallable', (request) =>
-  setFleetEntry(fleetDeps(), callerOf(request), parseSetEntryInput(request.data))
-);
-
-fleetAction('manageFleetEntryCallable', (request) =>
-  manageFleetEntry(fleetDeps(), callerOf(request), parseManageEntryInput(request.data))
-);
-
-fleetAction('uploadFleetAttendanceCallable', (request) =>
-  uploadFleetAttendance(fleetDeps(), callerOf(request), parseAttendanceUpload(request.data))
-);
-
-fleetAction('listFleetOpsCallable', async (request) => {
-  const caller = callerOf(request);
-  const { accessTokens, have } = parseListInput(request.data);
-  return listFleetOps(fleetDeps(), await fleetViewers(caller, accessTokens), have);
-});
-
-fleetAction('readLinkFleetOpCallable', (request) =>
-  readLinkFleetOp(
-    fleetDeps(),
-    request.auth ? callerOf(request) : null,
-    parseReadInput(request.data).opId
-  )
-);
 
 const releaseFleetGrant = (characterId: number) =>
   releaseFleetOnlyGrant(firestore(), firestoreAlertGrantStore(firestore()), characterId, (id) =>
     deleteAlertGrantFor(alertGrantDeps(), id)
   );
 
-fleetAction('startFleetTrackingCallable', (request) =>
-  startFleetTracking(
-    { db: firestore(), now: () => Date.now(), grants: firestoreAlertGrantStore(firestore()) },
-    callerOf(request),
-    parseReadInput(request.data)
-  )
-);
-
-fleetAction('stopFleetTrackingCallable', (request) =>
-  stopFleetTracking(firestore(), callerOf(request), parseReadInput(request.data), releaseFleetGrant)
-);
-
-fleetAction('getFleetTrackingCallable', (request) =>
-  getFleetTracking(firestore(), callerOf(request), parseReadInput(request.data))
+const fleet = fleetActions({
+  verifyToken: (accessToken) => verifyEveAccessToken(accessToken, verifyOptions),
+  releaseGrant: releaseFleetGrant,
+});
+export const fleetCall = onCall<unknown>(
+  { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
+  routed(fleet)
 );
 
 export const trackFleetOps = onSchedule(
@@ -1591,11 +1358,6 @@ export const trackFleetOps = onSchedule(
     if (summary.read > 0 || summary.stopped > 0) logInfo('trackFleetOps finished', { ...summary });
   }
 );
-
-fleetAction('purgeMyFleetOpsCallable', async (request) => {
-  const { uid, ownerHash } = callerOf(request);
-  return { removed: await purgeOwnFleetOps(firestore(), uid, Date.now(), ownerHash) };
-});
 
 export const vettingCall = onCall<unknown>({ maxInstances: 10, timeoutSeconds: 120 }, (request) =>
   vettingActions.route(request)

@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { alertsActions } from './alertsActions.js';
 import {
   CALLABLE_ACTIONS,
   ROUTER_FUNCTIONS,
   groupOf,
   type CallableGroup,
 } from './callableManifest.js';
+import { fleetActions } from './fleetActions.js';
+import { verifyOptionsFromEnv } from './verifyEveToken.js';
 
 const WIRE_NAMES = [
   'alerts:registerDevice',
@@ -144,17 +147,26 @@ const WIRE_NAMES = [
 
 const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');
 const HELPER_GROUP: Record<string, CallableGroup> = {
-  alertsAction: 'alerts',
   communityAction: 'community',
   corpTaxBookAction: 'corpTaxBook',
   vettingAction: 'vetting',
-  fleetAction: 'fleet',
 };
+const unused = () => {
+  throw new Error('not called by this test');
+};
+const GROUP_MODULES = [
+  alertsActions({
+    alertGrantDeps: unused,
+    verifyOptions: verifyOptionsFromEnv({ allowMissingClientId: true }),
+  }),
+  fleetActions({ verifyToken: unused, releaseGrant: unused }),
+];
 const registered = [
-  ...index.matchAll(
-    /^(communityAction|corpTaxBookAction|alertsAction|vettingAction|fleetAction)\(\s*'(\w+)'/gm
+  ...[...index.matchAll(/^(communityAction|corpTaxBookAction|vettingAction)\(\s*'(\w+)'/gm)].map(
+    (m) => `${HELPER_GROUP[m[1]]}:${m[2]}`
   ),
-].map((m) => `${HELPER_GROUP[m[1]]}:${m[2]}`);
+  ...GROUP_MODULES.flatMap((module) => module.actionNames.map((n) => `${module.group}:${n}`)),
+];
 
 describe('callable manifest', () => {
   it('keeps every wire name and its group', () => {
@@ -171,12 +183,16 @@ describe('callable manifest', () => {
     expect(groupOf('mintFirebaseToken')).toBeUndefined();
   });
 
-  it('registers every manifest action once, through its own group helper', () => {
+  it('registers every manifest action once, through its own group helper or group module', () => {
     const declared = (Object.keys(CALLABLE_ACTIONS) as CallableGroup[]).flatMap((g) =>
       CALLABLE_ACTIONS[g].map((n) => `${g}:${n}`)
     );
     expect(new Set(registered).size).toBe(registered.length);
     expect([...registered].sort()).toEqual([...declared].sort());
+  });
+
+  it('keeps the actions of a group module out of index.ts', () => {
+    expect(index).not.toMatch(/\b(alertsAction|fleetAction)\(/);
   });
 
   it('deploys no per-name community, Corp Tax Book, SRP, vetting or alerts callable', () => {

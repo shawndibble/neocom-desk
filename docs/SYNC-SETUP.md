@@ -79,7 +79,9 @@ the scheduled jobs and the triggers. Every other "callable" (`editCorpTaxBookCal
 `registerDevice`, and so on) is an **action** registered on a router and called from
 the client with `callRouted` (`src/sync/routedCallable.ts`). A deploy has a per-minute
 mutation quota, so a new callable is a `communityAction` / `corpTaxBookAction` /
-`alertsAction` / `vettingAction` / `fleetAction` registration, never a new `export const`.
+`vettingAction` registration in `index.ts`, or an entry of the alerts or fleet action table
+(`alertsActions.ts`, `fleetActions.ts`: each entry names its `auth` posture, and the group says whether
+its calls stamp book versions), never a new `export const`.
 `functions/src/deployedFunctions.test.ts` fails if one is added without review.
 
 When a deploy finds functions on the project that the source no longer exports (the old
