@@ -40,6 +40,10 @@ function ChecksButton({ waiter }: { waiter: FleetWaiter }) {
         collisionPadding={8}
         aria-label={t('fleets.signups.dialog.checks', { name: waiter.name })}
         className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] p-3"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
       >
         <PublicCheckCard pilotId={waiter.characterId} name={waiter.name} />
       </PopoverContent>

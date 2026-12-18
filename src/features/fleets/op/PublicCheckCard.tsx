@@ -7,6 +7,7 @@ import {
   buttonClassName,
   LoadFailedState,
   RowCaret,
+  SeverityIcon,
   Spinner,
   StatChip,
   StatChips,
@@ -55,12 +56,7 @@ export function PublicCheckCard({ pilotId, name }: { pilotId: number; name: stri
   return <PublicCheckView pilotId={pilotId} name={name} checks={load.data} canVet={canVet} />;
 }
 
-type Flag = { key: string; tone: 'danger' | 'warning'; text: string };
-
-const FLAG_ICON_CLASS: Record<Flag['tone'], string> = {
-  danger: 'text-danger',
-  warning: 'text-warning',
-};
+type Flag = { key: string; severity: 'critical' | 'warning'; text: string };
 
 function flagsOf(checks: PublicChecks, t: Translate): Flag[] {
   const flags: Flag[] = [];
@@ -68,19 +64,19 @@ function flagsOf(checks: PublicChecks, t: Translate): Flag[] {
   if (lost > 0)
     flags.push({
       key: 'killedOurs',
-      tone: 'danger',
+      severity: 'critical',
       text: t('fleets.signups.checks.flag.killedOurs', { count: lost }),
     });
   if (checks.watchlisted.length > 0)
     flags.push({
       key: 'watchlist',
-      tone: 'danger',
+      severity: 'critical',
       text: t('fleets.signups.checks.flag.watchlist', { names: checks.watchlisted.join(', ') }),
     });
   if (checks.standing && checks.standing.standing < 0)
     flags.push({
       key: 'standing',
-      tone: 'danger',
+      severity: 'critical',
       text: t(`fleets.signups.checks.flag.standing.${checks.standing.owner}`, {
         value: checks.standing.standing,
       }),
@@ -88,7 +84,7 @@ function flagsOf(checks: PublicChecks, t: Translate): Flag[] {
   if (checks.inCorpMs !== null && checks.inCorpMs < NEW_CORP_MS)
     flags.push({
       key: 'newCorp',
-      tone: 'warning',
+      severity: 'warning',
       text: t('fleets.signups.checks.flag.newCorp', {
         tenure: formatTenure(checks.inCorpMs / 1000),
       }),
@@ -105,16 +101,13 @@ function Verdict({ flags }: { flags: Flag[] }) {
         <span>{t('fleets.signups.checks.clear')}</span>
       </Well>
     );
-  const tone = flags.some((flag) => flag.tone === 'danger') ? 'danger' : 'warning';
+  const tone = flags.some((flag) => flag.severity === 'critical') ? 'danger' : 'warning';
   return (
     <Well size="flat" tone={tone}>
       <ul className="space-y-1">
         {flags.map((flag) => (
           <li key={flag.key} className="flex items-start gap-2">
-            <Icon.Warn
-              aria-hidden="true"
-              className={cx('mt-0.5 shrink-0', FLAG_ICON_CLASS[flag.tone])}
-            />
+            <SeverityIcon severity={flag.severity} className="mt-0.5" />
             <span>{flag.text}</span>
           </li>
         ))}
@@ -144,7 +137,7 @@ function LossRow({ loss, now }: { loss: OurLoss; now: number }) {
           <span className="block text-xs text-text-dim">{formatAge(now - loss.at, t)}</span>
         </span>
         {loss.value !== null && (
-          <span className="text-xs tabular-nums text-isk-neg">
+          <span className="shrink-0 text-xs tabular-nums text-isk-neg">
             {t('fleets.signups.checks.lossValue', { value: formatIskCompact(loss.value) })}
           </span>
         )}
@@ -192,7 +185,7 @@ export function PublicCheckView({
               unknown
             )}
           </p>
-          {checks.inCorpMs !== null && (
+          {checks.inCorpMs !== null && checks.inCorpMs >= NEW_CORP_MS && (
             <p className="text-xs text-text-dim">
               {t('fleets.signups.checks.tenure', { tenure: formatTenure(checks.inCorpMs / 1000) })}
             </p>
