@@ -1,3 +1,4 @@
+import { abortableSleep } from '@/lib/abortableSleep';
 import {
   classifyMailFailure,
   holdQueue,
@@ -108,21 +109,6 @@ export async function stepQueue(
   }
 }
 
-function sleep(ms: number, signal: AbortSignal): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (signal.aborted) return resolve(false);
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve(true);
-    }, ms);
-    function onAbort() {
-      clearTimeout(timer);
-      resolve(false);
-    }
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
-}
-
 interface LocksLike {
   request(
     name: string,
@@ -142,7 +128,7 @@ export async function runMailQueue(
     wait?: (ms: number, signal: AbortSignal) => Promise<boolean>;
   } = {}
 ): Promise<boolean> {
-  const wait = options.wait ?? sleep;
+  const wait = options.wait ?? abortableSleep;
   const loop = async () => {
     while (!signal.aborted) {
       const { delayMs } = await stepQueue(deps, options.isOffline);

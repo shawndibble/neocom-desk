@@ -1,0 +1,6 @@
+# Scope decisions — Planetary consent wording moves from the login page to the Planets permission caption
+
+_Recorded 2026-12-18._
+
+- **The consent wording for `esi-planets.manage_planets.v1` now sits on the Planets permission's caption, not on the login page.** ADR 0005 asked for EVE's literal consent-screen phrase ("manage your planetary installations") and the no-writes claim to be stated "at the point of login". The login page is now the search hero and a footer, with no permissions disclosure under it, and `login.permissionsHint` was already gone. The Planets scope is an opt-in group, never part of the default login, so the place a person chooses it is the custom-permissions dialog; its Planets row (`permissions.planets.caption`, shown wherever that group is listed) now carries the phrase and the read-only claim. The honesty rule in ADR 0005 stands; only where it is stated changes.
+- **The trust cards and the scope accordion on the login page are gone.** The default login asks for the core grant only, and the custom-permissions dialog lists every group with its caption, so the page no longer repeats the list. The `loginPermissionsDisclosure` e2e spec went with the section it covered.

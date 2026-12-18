@@ -5106,17 +5106,7 @@
   },
   "login": {
     "button": "Log in with EVE Online",
-    "permissionsBar": "Every permission, by area, with the reason it is needed.",
-    "permissionsOpen": "Open the full list",
-    "permissionsClose": "Hide the full list",
     "header": {
-      "nav": "Page sections",
-      "areas": "Areas",
-      "away": "Away",
-      "tour": "Tour",
-      "trust": "Trust",
-      "community": "Community",
-      "faq": "FAQ",
       "discord": "Join the Discord",
       "github": "View the source on GitHub"
     },
@@ -5129,11 +5119,26 @@
       "pasteHint": "Or press {{key}} anywhere with a fit, cargo, scan, D-Scan or Local list copied.",
       "pasteHintTouch": "Or paste a fit, cargo, scan, D-Scan or Local list into search.",
       "links": {
-        "market": { "name": "Market search", "hint": "Any item, live orders in your hub" },
-        "appraisal": { "name": "Appraisal", "hint": "Price a cargo scan, fit or list" },
-        "plans": { "name": "Build Plans", "hint": "Is it worth building today?" },
-        "route": { "name": "Route", "hint": "Plan a safe route" },
-        "pilot": { "name": "Pilot Lookup", "hint": "A name or a Local paste" }
+        "market": {
+          "name": "Market search",
+          "hint": "Any item, live orders in your hub"
+        },
+        "appraisal": {
+          "name": "Appraisal",
+          "hint": "Price a cargo scan, fit or list"
+        },
+        "plans": {
+          "name": "Build Plans",
+          "hint": "Is it worth building today?"
+        },
+        "route": {
+          "name": "Route",
+          "hint": "Plan a safe route"
+        },
+        "pilot": {
+          "name": "Pilot Lookup",
+          "hint": "A name or a Local paste"
+        }
       }
     },
     "trustLine": {
@@ -5142,12 +5147,7 @@
       "revoke": "Revoke anytime"
     },
     "video": {
-      "heading": "Watch it work",
-      "lead": "Start with the {{duration}} overview, then pick the walkthrough for what you do in EVE. Each one follows a real job from start to finish.",
-      "play": "Play the {{duration}} tour video",
-      "playerTitle": "Neocom Desk tour video",
-      "moreLink": "More walkthroughs on YouTube",
-      "listLabel": "Walkthrough videos"
+      "playerTitle": "Neocom Desk tour video"
     },
     "tourVideos": {
       "evening": {
@@ -5203,328 +5203,13 @@
         "link": "Find an agent"
       }
     },
-    "screenshotEnlarge": "Enlarge: {{alt}}",
-    "screenshots": {
-      "fitting": {
-        "alt": "A ship fitting on the ring: modules, rigs and drones around a Caracal, with its missile and drone DPS, shield, armor and hull resists and EHP, local tank, calibration, powergrid and CPU.",
-        "caption": "Fittings with damage and tank"
-      },
-      "phoneMarketJumps": {
-        "alt": "The market order book on a phone, limited to stations within 15 jumps of Jita, with the jump count and security of each order.",
-        "caption": "Market within 15 jumps"
-      },
-      "phoneRouteSafety": {
-        "alt": "Route Safety on a phone: every system on a route with its security, ship kills and jumps in the last hour, and gank chokepoints flagged.",
-        "caption": "Route safety"
-      },
-      "phonePilotLookup": {
-        "alt": "Pilot Lookup on a phone: a pilot’s corporation, threat reading, danger and fleet-size ratios and kills per month by kind of space.",
-        "caption": "Pilot lookup"
-      },
-      "corporation": {
-        "alt": "The Corp Board as widgets: deadlines due soon, structure fuel, moon extractions, raidable skyhooks, the corp wallet by division, 30-day cash flow, corp industry jobs and open SRP claims.",
-        "caption": "A corp board of the widgets you choose"
-      },
-      "industryJobs": {
-        "alt": "The Industry page: a table of running and finished jobs with progress and time left, above a list of Build Plans ranked by profit, margin and a build or buy verdict.",
-        "caption": "Jobs and Build Plans on one page"
-      },
-      "market": {
-        "alt": "The Market page with Tritanium open: the best sell and buy prices, the spread and the sell order book with each station, quantity, jumps and expiry.",
-        "caption": "A live order book with jumps from you"
-      },
-      "mail": {
-        "alt": "Mail in two panes: the inbox on the left with unread mail in bold, the open mail on the right with reply and forward buttons.",
-        "caption": "A two-pane mail client"
-      }
-    },
-    "showcase": {
-      "label": "Areas of the app",
-      "covers": "Pages",
-      "trade": {
-        "tab": "Trade",
-        "cheapest": {
-          "question": "Where's the cheapest one without crossing lowsec?",
-          "answer": "Market searches every region and counts each order's jumps on your own route rules."
-        },
-        "orders": {
-          "question": "Which order is quietly losing ISK?",
-          "answer": "Open Orders ranks every order, across every character, by its worst problem first."
-        },
-        "courier": {
-          "question": "Which haul pays best per jump?",
-          "answer": "The Courier board ranks public courier contracts by ISK per jump."
-        }
-      },
-      "build": {
-        "tab": "Build",
-        "blueprint": {
-          "question": "Is this blueprint worth building?",
-          "answer": "A Build Plan adds up materials, job cost and taxes at live hub prices, then says whether building beats buying."
-        },
-        "jobs": {
-          "question": "What is running, and when does it finish?",
-          "answer": "Industry lists your jobs across every character with the time each one is ready."
-        },
-        "colony": {
-          "question": "Which colony runs dry first?",
-          "answer": "Planetary Industry shows every colony and when it needs you, and plans a build for planets you have not set up."
-        }
-      },
-      "fly": {
-        "tab": "Fly",
-        "fit": {
-          "question": "How do I make this fit better?",
-          "answer": "Build a fit and see its damage, resists, EHP and local tank. Improve Fit suggests swaps, and What to train lists the skills you still need."
-        },
-        "route": {
-          "question": "Is this route safe right now?",
-          "answer": "Route Safety checks the route between two systems and flags the chokepoints on the way."
-        },
-        "pilot": {
-          "question": "Who is this pilot?",
-          "answer": "Pilot Lookup reads killboard history: a threat rating, kill and loss ratios, and kills per month."
-        }
-      },
-      "corp": {
-        "tab": "Run a corp",
-        "board": {
-          "question": "What does the corporation need from me?",
-          "answer": "Corporation pages gather the work in one board, read only as far as your in-game roles allow."
-        },
-        "tax": {
-          "question": "Who owes moon tax?",
-          "answer": "The Corp Tax Book tracks moon mining and what each miner owes, and SRP keeps ship replacement requests in the same place."
-        },
-        "share": {
-          "question": "How do I share without handing over my account?",
-          "answer": "A Community is a named group under one admin. Members share only what they pick: blueprints, Fittings and Skill Plans."
-        }
-      },
-      "social": {
-        "tab": "Stay in touch",
-        "mail": {
-          "question": "Read and write mail without logging in to the game",
-          "answer": "Write with formatting in the editor. Opening a mail marks it read in EVE."
-        },
-        "calendar": {
-          "question": "Answer an invite",
-          "answer": "Calendar replies go straight to EVE."
-        },
-        "contacts": {
-          "question": "See who likes you, and who does not",
-          "answer": "Contacts and Standings sit beside mail, so a name in a message is never a mystery."
-        }
-      },
-      "watch": "Watch"
-    },
-    "features": {
-      "corp": {
-        "name": "Corporation"
-      },
-      "skills": {
-        "name": "Skills"
-      },
-      "clones": {
-        "name": "Clones"
-      },
-      "industry": {
-        "name": "Industry"
-      },
-      "ships": {
-        "name": "Ships"
-      },
-      "miningTax": {
-        "name": "Mining"
-      },
-      "planetary": {
-        "name": "Planetary Industry"
-      },
-      "travel": {
-        "name": "Travel"
-      },
-      "market": {
-        "name": "Market"
-      },
-      "orders": {
-        "name": "Open Orders"
-      },
-      "walletOrders": {
-        "name": "Wallet"
-      },
-      "assets": {
-        "name": "Assets"
-      },
-      "contracts": {
-        "name": "Contracts"
-      },
-      "social": {
-        "name": "Mail & Calendar"
-      },
-      "contacts": {
-        "name": "Contacts & Standings"
-      },
-      "corpTaxBook": {
-        "name": "Corp Tax Book"
-      },
-      "srp": {
-        "name": "SRP"
-      },
-      "communities": {
-        "name": "Communities"
-      }
-    },
-    "trustHeading": "What it can touch, and what it can't",
-    "trust": {
-      "reads": {
-        "eyebrow": "Reads",
-        "name": "Your characters, as far as you allow",
-        "desc": "Skills, wallet, assets, orders, contracts, industry, planets, mail and location. Corporation data only as far as your in-game roles allow."
-      },
-      "writes": {
-        "eyebrow": "Writes",
-        "name": "Only when you act",
-        "items": {
-          "mail": "Mark a mail read",
-          "calendar": "Answer a calendar invite",
-          "send": "Send a mail you wrote",
-          "fitting": "Save a Fitting",
-          "waypoints": "Set waypoints",
-          "window": "Open a window in the client"
-        },
-        "note": "It cannot move ISK."
-      },
-      "stays": {
-        "eyebrow": "Stays",
-        "name": "Your login stays on this device",
-        "desc": "The refresh token lives in this device's storage, never on our server or in a log. A few opt-in features keep their own narrow token on our server while on: Alerts when closed, server fleet tracking, a Corp Tax Book's Automatic sync, and joining a Corp Tax Book as a moon owner."
-      },
-      "costs": {
-        "eyebrow": "Costs",
-        "name": "Free and open source",
-        "desc": "No account to create, no ads, no subscription, no paid tier. Read the source before you decide to trust it."
-      }
-    },
-    "trustRepoLink": "View the source on GitHub",
-    "scopes": {
-      "count_one": "{{count}} permission",
-      "count_other": "{{count}} permissions",
-      "groups": {
-        "skills": "Skills & clones",
-        "money": "Money & market",
-        "industry": "Industry & planets",
-        "social": "Social & calendar",
-        "location": "Location & ships",
-        "structures": "Structures",
-        "write": "Write to EVE"
-      },
-      "planetsNote": "EVE's consent screen lists the planetary scope as \"manage your planetary installations\". Neocom Desk only reads that data and never writes to it.",
-      "oneLoginNote": "Logging in asks for every read above at once, so no page sends you back to EVE's login later. Corporation data is read only as far as your in-game corporation roles allow. Want less? Log in with custom permissions and untick it.",
-      "revoke": "You can take access back at any time:",
-      "revokeLink": "EVE's authorized apps page"
-    },
-    "communityHeading": "Bugs, ideas and chat",
-    "communityLead": "Built in the open by a player who uses it. Tell us what is missing.",
-    "community": {
-      "discord": "Join the Discord",
-      "discordHint": "Chat, report a bug, suggest a feature",
-      "github": "View the source on GitHub",
-      "githubHint": "Free and open source"
-    },
-    "faqHeading": "Quick answers",
-    "faq": {
-      "readMore": "Read more in the privacy policy",
-      "writes": {
-        "q": "Can it move ISK or change anything in EVE?",
-        "a": "It cannot move ISK. It writes to EVE only on the short list under Trust (marking mail read, calendar replies, mail you send, saving a Fitting, setting waypoints, Open in EVE), and only when you act. Nothing else is ever written."
-      },
-      "free": {
-        "q": "Is it free?",
-        "a": "Yes. There is no account to create, no ads and no subscription. Donations are welcome, never expected, and the app stays free."
-      },
-      "stores": {
-        "q": "What does it store, and where?",
-        "a": "What it reads from EVE stays on this device. What you make in the app, such as Skill Plans and Build Plans, syncs between your devices filed under your character's EVE ID, never a name or an email address. On our server, only if you use them: alerts you have seen, push, anything you share with a Community, fleet ops you share (with their sign-ups and attendance), Share Links you create (readable by anyone with the link, for 7 days), and your corporation's SRP Claims and Corp Tax Book, which its officers can read. A few opt-in features also keep a separate, encrypted token there while they are on: Alerts when closed, which can read only that character's notifications and, if you add them, its location and mail headers; server fleet tracking, which can read only the fleet you boss and shares that token's storage with Alerts (a character that has neither Alerts nor a tracked op holds none); a Corp Tax Book's Automatic sync, limited to the book's reads, for the officer who turned it on; and joining a Corp Tax Book as a moon owner, limited to that corporation's mining ledger and structure locations and the connecting character's notifications. Turn one off, leave the book, or remove the character, and its token is deleted."
-      },
-      "delete": {
-        "q": "Can I leave and delete my data?",
-        "a": "Yes. Settings › Log out & delete › Delete all data deletes every character's synced data, and the record of which characters are yours, from our server, then erases everything on this device. Anything you shared with a Community is removed by leaving that Community. SRP Claims and Corp Tax Book lines belong to the corporation's records and stay with it, as do fleet ops made for a corporation or a Community, until 30 days after they end."
-      },
-      "phone": {
-        "q": "Does it work on a phone?",
-        "a": "Yes. In a phone browser, or installed to the home screen, the same pages use a narrower layout with a bottom navigation. It is designed first for a desktop beside the game, so dense tables and editors are easier on a larger screen."
-      },
-      "community": {
-        "q": "What is a Community?",
-        "a": "A named group of Characters under one admin. You create one or join with an invite link, and share only what you pick: blueprints, Fittings and Skill Plans. Every Member can read what is shared, and it is stored on our server. Members can also post Requests for items and Pledge to fill each other's, and split fleet loot with a Fleet Payout."
-      }
-    },
-    "bottomCtaHeading": "Ready to undock?",
-    "bottomCtaBody": "Log in once with EVE Online, then add every character you fly. Free and open source.",
     "footerOpenSource": "Free & open source",
     "footerPrivacy": "Privacy policy",
     "footerDataCredit": "Data credit",
+    "footerFaq": "FAQ",
+    "footerYoutube": "YouTube",
     "footerDiscord": "Discord",
-    "permissionsPrivacy": "How your data is stored and deleted:",
-    "failed": "Couldn’t start the login. Check your connection and try again.",
-    "proofStrip": {
-      "label": "At a glance",
-      "characters": "Every character on one desk",
-      "alerts": "Alerts when the game is closed",
-      "offline": "Installs and opens offline",
-      "free": "No account, ads or subscription",
-      "openSource": "Open source"
-    },
-    "areasHeading": "One desk for every job you do in EVE",
-    "areasLead": "Pick what you are doing tonight. Each area is a full set of pages, filled with sample data here and tied together by the same characters, route rules and prices.",
-    "awayHeading": "It keeps watching while EVE is closed",
-    "awayLead": "Turn alerts on once. The desk tells you when an order is undercut, a job finishes, a skill completes or a colony is about to run dry. It is opt-in, and it keeps a small token on our server while it is on.",
-    "away": {
-      "feedTitle": "Alerts, 6 new",
-      "markAll": "Mark all read",
-      "filtersLabel": "Alert types",
-      "feedLabel": "Example alerts",
-      "filters": {
-        "all": "All",
-        "market": "Market",
-        "industry": "Industry",
-        "mail": "Mail",
-        "skills": "Skills"
-      },
-      "alerts": {
-        "undercut": {
-          "title": "Market Order Undercut",
-          "detail": "Hammerhead II at Jita IV - Moon 4 is undercut",
-          "ago": "5m ago"
-        },
-        "extractor": {
-          "title": "Planetary Extractor Expiring",
-          "detail": "Efa IV runs out in 2d 21h",
-          "ago": "2h ago"
-        },
-        "job": {
-          "title": "Industry Job Complete",
-          "detail": "Medium Capacitor Booster II x6 is ready to deliver",
-          "ago": "22m ago"
-        },
-        "skill": {
-          "title": "Skill Level Complete",
-          "detail": "Mining Exploitation IV is done, the next skill starts",
-          "ago": "1h ago"
-        },
-        "mail": {
-          "title": "New Mail",
-          "detail": "From Mara Venn: Welcome aboard, pilot",
-          "ago": "3h ago"
-        },
-        "filled": {
-          "title": "Sell Order Filled",
-          "detail": "Scourge Fury Heavy Missile sold 600 of 1,500",
-          "ago": "40m ago"
-        }
-      },
-      "phoneCaption": "On your phone it is the same app with a bottom bar: every order with its jumps from you, route safety and pilot lookup, for the moments you are away from the desk."
-    }
+    "failed": "Couldn’t start the login. Check your connection and try again."
   },
   "callback": {
     "completing": "Completing login…",
@@ -16760,7 +16445,7 @@
     },
     "planets": {
       "label": "Planets",
-      "caption": "Your planetary colonies."
+      "caption": "Your planetary colonies. EVE's consent screen calls this permission \"manage your planetary installations\"; Neocom Desk only reads it and never writes."
     },
     "mail": {
       "label": "Mail",
@@ -17836,18 +17521,21 @@
     "emptyHint": "Or paste a fit, item list, Local list or D-Scan",
     "title": "Command palette",
     "placeholder": "Search pages, items, pilots…",
-    "inputLabel": "Search pages, commands, characters, assets and items",
+    "inputLabel": "Search pages, commands, characters, assets, items and pilots",
     "resultsLabel": "Results",
     "keyHint": "↑ ↓ move · ↵ open · Esc close",
     "noResults": "Nothing matches.",
+    "noResultsVisitor": "No results found. Log in with EVE Online to also search partial pilot names, your assets and your contacts.",
     "loadingGroup": "Searching…",
     "groupError": "Couldn't load these results.",
+    "unavailable": "Search didn't load. Reload the page to try again.",
     "itemSearchNeedsDownload": "Item search needs a one-time download. Connect once to get it.",
     "resultsCount_one": "{{count}} result",
     "resultsCount_other": "{{count}} results",
     "activeCharacter": "Active",
     "contactStanding": "{{standing}} {{character}}",
     "lpBalance": "{{lp}} LP",
+    "pilotLookupHint": "Pilot Lookup",
     "assetHolder": "{{character}} ×{{quantity}}",
     "assetQuantity": "×{{quantity}}",
     "groups": {
@@ -17859,6 +17547,7 @@
       "lpStores": "LP Stores",
       "ships": "Ships",
       "places": "Places",
+      "pilots": "Pilots",
       "marketItems": "Market items"
     },
     "commands": {

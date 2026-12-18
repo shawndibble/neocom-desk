@@ -36,6 +36,7 @@ vi.mock('@/features/industry/blueprintNames', () => ({
 }));
 vi.mock('@/app/useGrantedScopes', () => ({
   useCharacterLacksEndpoints: () => false,
+  useEndpointsGranted: () => false,
   useGrantedScopes: () => undefined,
   useLockedRoutes: () => new Set<string>(),
 }));

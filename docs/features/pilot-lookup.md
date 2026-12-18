@@ -117,7 +117,7 @@ Shared with `PublicInfoModal`'s Character tab (`src/components/PublicInfoModal.t
 
 ## Other entry points
 
-- Command palette Pages group lists "Pilot Lookup" (`createPagesProvider`, `src/features/commandPalette/providers.ts:25`). No pilot-name search or "look up <pilot>" command; no way to deep-link a lookup from the palette.
+- Command palette Pages group lists "Pilot Lookup" (`createPagesProvider`, `src/features/commandPalette/providers.ts:25`). A Pilots group (`createPilotsProvider`, `src/features/commandPalette/pilotsProvider.ts`) answers a typed name of 3+ characters after a pause: an exact name through `POST /universe/ids` for everyone, plus partial-name matches from the character search when the active character holds the search permission (`searchPilots`). Picking one opens `/travel/pilot?pilot=<id>`.
 - No other page links to `/pilot-lookup`; `CharacterLink`s elsewhere open the Show Info modal's Character tab, which renders the same profile view.
 - Share: copy the URL (`?pilot=<id>`).
 

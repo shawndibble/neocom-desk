@@ -22,7 +22,6 @@ import {
   Tooltip,
 } from '@/components/ui';
 import { activeOptionClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
-import { useEndpointsGranted } from '@/app/useGrantedScopes';
 import {
   MIN_RECIPIENT_SEARCH_LENGTH,
   searchMailRecipients,
@@ -47,13 +46,13 @@ import {
   type PilotSummary,
 } from './pilotLookup';
 import { DscanShareControl, PilotListView } from './PilotListView';
+import { usePilotSuggestCharacterId } from './usePilotSuggestCharacterId';
 import { PilotProfileView } from './PilotProfileView';
 import { useSharedDscanSeed } from './sharedDscanSeed';
 import type { TravelTabProps } from './travelTab';
 import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const PILOT_PARAMS = { pilot: optionalIdParam() };
-const SEARCH_ENDPOINTS = ['getCharacterSearch'] as const;
 export function PilotLookupPanel({ tabBar, tabsId }: TravelTabProps) {
   const { t } = useTranslation();
   const [params, setParams] = useUrlParams(PILOT_PARAMS);
@@ -143,7 +142,8 @@ function PilotSearch({
   const { t } = useTranslation();
   const touchCtx = useTouchContext();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
-  const canSuggest = useEndpointsGranted(SEARCH_ENDPOINTS) === true && activeCharacterId !== null;
+  const suggestAs = usePilotSuggestCharacterId();
+  const canSuggest = suggestAs !== null;
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<PilotSummary[]>([]);
   const [open, setOpen] = useState(false);
@@ -178,13 +178,13 @@ function PilotSearch({
   const combo = useCombobox({ count: shown.length, open: listOpen });
 
   useEffect(() => {
-    if (!canSuggest || activeCharacterId === null) return;
+    if (suggestAs === null) return;
     if (trimmed.length < MIN_RECIPIENT_SEARCH_LENGTH) return;
     if (!typing.current) return;
     const ticket = ++latestSearch.current;
     const controller = new AbortController();
     const id = setTimeout(() => {
-      void searchMailRecipients(activeCharacterId, trimmed, controller.signal)
+      void searchMailRecipients(suggestAs, trimmed, controller.signal)
         .then((hits) => {
           if (ticket !== latestSearch.current) return;
           setSuggestions(hits);
@@ -198,7 +198,7 @@ function PilotSearch({
       clearTimeout(id);
       controller.abort();
     };
-  }, [canSuggest, activeCharacterId, trimmed]);
+  }, [suggestAs, trimmed]);
 
   useLayoutEffect(() => {
     if (pendingCaret.current === null) return;

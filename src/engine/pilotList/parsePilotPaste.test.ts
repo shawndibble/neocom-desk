@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { classifyPilotPaste, MAX_LOCAL_NAMES, parseDscanDistance } from './parsePilotPaste';
+import {
+  classifyPilotPaste,
+  isPilotName,
+  MAX_LOCAL_NAMES,
+  parseDscanDistance,
+} from './parsePilotPaste';
 
 describe('classifyPilotPaste', () => {
   it('reads two or more plain name lines as a Local list', () => {
@@ -88,4 +93,20 @@ describe('parseDscanDistance', () => {
     expect(parseDscanDistance(undefined)).toBeNull();
     expect(parseDscanDistance('far away')).toBeNull();
   });
+});
+
+describe('isPilotName', () => {
+  it.each(['Mero Otichoda', "O'Brien", 'Mary-Jane', '1st Pilot', 'a'.repeat(37)])(
+    'accepts %j',
+    (name) => {
+      expect(isPilotName(name)).toBe(true);
+    }
+  );
+
+  it.each(['', ' leading', '-leading', 'two\nlines', 'bad!name', '<script>', 'a'.repeat(38)])(
+    'rejects %j',
+    (name) => {
+      expect(isPilotName(name)).toBe(false);
+    }
+  );
 });
