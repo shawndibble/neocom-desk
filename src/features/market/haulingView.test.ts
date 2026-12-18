@@ -340,6 +340,17 @@ describe('filterScanRows', () => {
     expect(result.hidden).toEqual({ tooDear: 0, thin: 0, slow: 1, lowMargin: 1 });
   });
 
+  it('ranks the shown rows best margin first', () => {
+    const { shown } = filterScanRows(scanRows, FEES_AT, undefined, {
+      ...filters,
+      maxDays: null,
+      minMarginPct: -100,
+    });
+    expect(shown).toHaveLength(3);
+    const margins = shown.map((r) => r.marginPct);
+    expect(margins).toEqual([...margins].sort((a, b) => b - a));
+  });
+
   it("prices a row against the pilot's own listing at its destination", () => {
     const own = [{ price: 190, units: 5, orders: 1 }];
     const listings = new Map([[`${AMARR.stationId}:1`, own]]);

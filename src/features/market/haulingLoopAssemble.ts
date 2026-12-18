@@ -28,7 +28,7 @@ import {
 
 export const laneKey = (from: string, to: string) => `${from}>${to}`;
 
-const NOW_LANE = '|now';
+const nowLane = (lane: string) => `${lane}|now`;
 
 export interface LoopScan {
   scans: Map<string, HaulingScan>;
@@ -67,7 +67,8 @@ export interface LoopAssembly {
   holds: readonly CargoHold[] | null;
 }
 
-export interface AssembledLoop extends HaulingLoopResult {
+export interface AssembledLoop {
+  result: HaulingLoopResult;
   replanAlong: (
     path: readonly string[],
     kept: readonly (CarryLegPlan | null)[],
@@ -82,12 +83,15 @@ export function shownRowsByLane(
   listings: OwnListings | undefined,
   filters: HaulingFilters
 ): Map<string, HaulingViewRow[]> {
-  const shown = (lanes: ReadonlyMap<string, HaulingScan>, suffix: string) =>
+  const shown = (lanes: ReadonlyMap<string, HaulingScan>, keyOf: (lane: string) => string) =>
     [...lanes].map(([lane, scan]): [string, HaulingViewRow[]] => [
-      `${lane}${suffix}`,
+      keyOf(lane),
       filterScanRows(scan.rows, feesAt, listings, filters).shown,
     ]);
-  return new Map([...shown(scans, ''), ...(sellNowScans ? shown(sellNowScans, NOW_LANE) : [])]);
+  return new Map([
+    ...shown(scans, (lane) => lane),
+    ...(sellNowScans ? shown(sellNowScans, nowLane) : []),
+  ]);
 }
 
 export function assembleHaulingLoop({
@@ -105,7 +109,6 @@ export function assembleHaulingLoop({
   const rowByLaneType = new Map(
     [...shownByLane].flatMap(([lane, rows]) => rows.map((row) => [`${lane}:${row.typeId}`, row]))
   );
-  const nowSuffix = (line: CarryLine) => (line.topUp ? NOW_LANE : '');
   const startHub =
     data.startSystemId === null
       ? hubs[0]!
@@ -116,7 +119,7 @@ export function assembleHaulingLoop({
     hubs: new Set(hubIds),
     lane: (from, to) => shownByLane.get(laneKey(from, to)) ?? [],
     ...(topUpReady && {
-      topUp: (from, to) => shownByLane.get(`${laneKey(from, to)}${NOW_LANE}`) ?? [],
+      topUp: (from, to) => shownByLane.get(nowLane(laneKey(from, to))) ?? [],
     }),
     jumps,
     holds,
@@ -135,38 +138,42 @@ export function assembleHaulingLoop({
   });
   const replanAlong: AssembledLoop['replanAlong'] = (path, kept, edits) =>
     loopOf(path, jumps, planCarry({ ...carry, path, budget: maxSpend, orderSlots, edits, kept }));
+  const rowOf = (line: CarryLine) => {
+    const lane = laneKey(line.buyAt, line.sellAt);
+    return withCandidateDemand(
+      rowByLaneType.get(`${line.topUp ? nowLane(lane) : lane}:${line.typeId}`),
+      line.candidate
+    );
+  };
   return {
     replanAlong,
-    loop,
-    hubOf,
-    startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
-    startHub,
-    located: data.startSystemId !== null,
-    rowOf: (line) =>
-      withCandidateDemand(
-        rowByLaneType.get(`${laneKey(line.buyAt, line.sellAt)}${nowSuffix(line)}:${line.typeId}`),
-        line.candidate
-      ),
-    fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
-    preference: data.preference,
+    result: {
+      loop,
+      hubOf,
+      startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
+      startHub,
+      located: data.startSystemId !== null,
+      rowOf,
+      fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
+      preference: data.preference,
+    },
   };
 }
 
 export function lockHaulingLoop(
-  assembled: AssembledLoop,
+  { result, replanAlong }: AssembledLoop,
   locked: LockedLoop | null
 ): HaulingLoopResult {
-  const { replanAlong, ...shown } = assembled;
-  if (!locked || !shown.loop) return shown;
+  if (!locked || !result.loop) return result;
   const firstEdited = locked.legs.findIndex(Boolean);
-  const samePath = loopPath(shown.loop).join('>') === locked.path.join('>');
+  const samePath = loopPath(result.loop).join('>') === locked.path.join('>');
   const kept = samePath
-    ? shown.loop.legs
-        .slice(0, firstEdited < 0 ? shown.loop.legs.length : firstEdited)
+    ? result.loop.legs
+        .slice(0, firstEdited < 0 ? result.loop.legs.length : firstEdited)
         .map((leg) => leg.plan)
     : [];
   return {
-    ...shown,
+    ...result,
     loop: { ...replanAlong(locked.path, kept, locked.legs), skipped: locked.skipped },
   };
 }

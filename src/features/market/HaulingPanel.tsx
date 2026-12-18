@@ -82,7 +82,12 @@ import {
   DEFAULT_HAULING_CATEGORY_ID,
   isHaulingCategoryId,
 } from './haulingCategories';
-import { filterScanRows, type HaulingFilters, type HaulingViewRow } from './haulingView';
+import {
+  filterHaulingRows,
+  toViewRows,
+  type HaulingFilters,
+  type HaulingViewRow,
+} from './haulingView';
 import { useMarketHub } from './hub';
 import {
   ANY_HUB,
@@ -106,7 +111,6 @@ import {
   MAX_BOOK_CANDIDATES,
   MAX_HISTORY_READS,
   type HaulingProgress,
-  type HaulingScanRow,
   type HaulMode,
 } from './haulingData';
 import { useHydratedStore } from '@/lib/useHydratedStore';
@@ -114,7 +118,6 @@ import { RAIL_GRID, TABLE_WIDTHS } from './haulingTableWidths';
 import { VIRTUALIZE_THRESHOLD } from '@/components/ui/DataTable';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { TableScroll } from '@/components/ui/TableScroll';
-const NO_SCAN_ROWS: readonly HaulingScanRow[] = [];
 const DAY_CHOICES = [7, 14, 30, 0] as const;
 
 const RAIL_REM = 21;
@@ -370,16 +373,19 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       : null;
   const refreshDisabled = fetchedAt === null;
 
-  const scanRows = state.status === 'ready' ? state.scan.rows : NO_SCAN_ROWS;
+  const viewRows = useMemo(
+    () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at, listings) : []),
+    [state, fees, listings]
+  );
   const { shown, hidden } = useMemo(
-    () => filterScanRows(scanRows, fees.at, listings, rowFilters),
-    [scanRows, fees, listings, rowFilters]
+    () => filterHaulingRows(viewRows, rowFilters),
+    [viewRows, rowFilters]
   );
 
   const scanFetchedAt = state.status === 'ready' ? state.scan.fetchedAt : null;
   useEffect(() => {
     if (scanFetchedAt === null || sameHub || bothAny) return;
-    const { shown: usual } = filterScanRows(scanRows, fees.at, listings, {
+    const { shown: usual } = filterHaulingRows(viewRows, {
       maxDays: DEFAULT_HAULING_FILTER.days,
       minMarginPct: DEFAULT_HAULING_FILTER.margin,
       steadyOnly: DEFAULT_HAULING_FILTER.demand === 'steady',
@@ -388,7 +394,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     });
     const summary = summarizeHaulingRows(usual, scanFetchedAt);
     if (summary) rememberHaulingSummary(summary);
-  }, [scanRows, fees, listings, scanFetchedAt, sameHub, bothAny, hiddenIds]);
+  }, [viewRows, scanFetchedAt, sameHub, bothAny, hiddenIds]);
 
   const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
   const [howOpen, setHowOpen] = useState(false);
