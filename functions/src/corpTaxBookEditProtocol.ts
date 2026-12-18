@@ -237,9 +237,11 @@ const LIVE_CHECK_ACTION_NAMES = [
 
 export const LIVE_CHECK_ACTIONS: ReadonlySet<string> = new Set(LIVE_CHECK_ACTION_NAMES);
 
+const FORFEIT: CloseCredit['kind'] = 'forfeit';
+
 function forfeits(credit: unknown): boolean {
   return (
-    typeof credit === 'object' && credit !== null && 'kind' in credit && credit.kind === 'forfeit'
+    typeof credit === 'object' && credit !== null && 'kind' in credit && credit.kind === FORFEIT
   );
 }
 

@@ -244,8 +244,7 @@ export type SettingsPatch = EditOf<'updateSettings'>['patch'];
 export type TaxContact = NonNullable<SettingsPatch['taxContact']>;
 export type SurveyScanSnapshot = NonNullable<EditOf<'linkSurvey'>['surveyScan']>;
 export type CloseCredit = EditOf<'closeAccount'>['credit'];
-export type LateNoticeMailKind = EditOf<'recordLateNoticeMail'>['kind'];
-export type RecordedRunningAccount = EditOf<'recordAccounts'>['accounts'][number];
+type RecordedRunningAccount = EditOf<'recordAccounts'>['accounts'][number];
 export type RecordedCheckpoint = NonNullable<RecordedRunningAccount['snapshot']>;
 
 const MAX_BATCH_RATES = 50;

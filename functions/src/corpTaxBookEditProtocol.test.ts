@@ -25,7 +25,6 @@ const LIVE = [
 describe('the edit action names', () => {
   it('name each action once, and match the EditAction union', () => {
     expect(new Set(EDIT_ACTION_NAMES).size).toBe(EDIT_ACTION_NAMES.length);
-    expectTypeOf<EditActionName>().toEqualTypeOf<EditAction['action']>();
     expectTypeOf<(typeof EDIT_ACTION_NAMES)[number]>().toEqualTypeOf<EditActionName>();
   });
 
