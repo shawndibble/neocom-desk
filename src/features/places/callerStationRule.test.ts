@@ -405,6 +405,24 @@ describe('the station-versus-structure rule of the contract and blueprint locati
     });
   });
 
+  describe('what a reader keeps and who it asks as', () => {
+    it('keeps each result in the ESI cache under its own key and shape', async () => {
+      await fresh(() => loadContractLocationName(ASKING, 60003760));
+      expect((await db.esiCache.get([ASKING, 'contract-location:60003760']))?.value).toBe(
+        'Jita IV - Moon 4'
+      );
+      await fresh(() => loadBlueprintLocation(ASKING, 60003760));
+      expect(
+        (await db.esiCache.get([ASKING, 'bpc-blueprint-location:v2:60003760']))?.value
+      ).toEqual({ name: 'Jita IV - Moon 4', ...JITA_BLUEPRINT });
+    });
+
+    it('asks as Character 0 when a contract carries no Character', async () => {
+      const read = await fresh(() => loadContractSystemName(0, 0));
+      expect(read).toEqual({ out: null, requests: ['GET /universe/structures/0 as 0'] });
+    });
+  });
+
   describe('with the NPC station snapshot unreadable', () => {
     beforeEach(() => {
       loadNpcStations.mockRejectedValue(new Error('offline'));

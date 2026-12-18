@@ -112,6 +112,15 @@ describe('resolvePlace', () => {
     expect(s.calls).toEqual(['stationSystemId:60003760']);
   });
 
+  it('systemId: false reads only the name', async () => {
+    const s = source();
+    const place = await resolvePlace({ locationId: 60003760, characterId: 7 }, s, {
+      systemId: false,
+    });
+    expect(place).toEqual({ name: 'Jita IV - Moon 4', systemId: null });
+    expect(s.calls).toEqual(['stationName:60003760']);
+  });
+
   it('settle: a failed name read keeps the system, and a failed system read keeps the name', async () => {
     const failing = { ...source() };
     failing.stationName = () => Promise.reject(new Error('boom'));
@@ -134,5 +143,118 @@ describe('resolvePlace', () => {
     await expect(resolvePlace({ locationId: 60003760, characterId: 7 }, failing)).rejects.toThrow(
       'boom'
     );
+  });
+});
+
+describe('resolvePlace by the station snapshot', () => {
+  const SNAPSHOT_STATION = { name: 'Past The Block', systemId: 30000142 };
+  const snapshotSource = (snapshot: Parameters<typeof memoryPlaceSource>[0]['snapshot']) =>
+    memoryPlaceSource({
+      snapshot,
+      stations: { 60099999: { name: 'Somewhere New', systemId: 30000001 } },
+      structures: {
+        '7:60099998': { name: 'Predates The Snapshot', systemId: 30000002 },
+        [`7:${STRUCTURE}`]: { name: 'Fort', systemId: 30002187 },
+        '0:70000001': { name: 'Odd', systemId: 30000003 },
+      },
+    });
+  const bySnapshot = { stationRule: 'snapshot' } as const;
+
+  it('a listed station is read from the snapshot alone, whatever its id', async () => {
+    const s = snapshotSource({ 70_000_000: SNAPSHOT_STATION });
+    expect(await resolvePlace({ locationId: 70_000_000, characterId: 7 }, s, bySnapshot)).toEqual({
+      name: 'Past The Block',
+      systemId: 30000142,
+    });
+    expect(s.calls).toEqual(['snapshotStation:70000000']);
+  });
+
+  it('an id the readable snapshot lacks is a structure, even inside the NPC block', async () => {
+    const s = snapshotSource({});
+    expect(await resolvePlace({ locationId: 60_099_998, characterId: 7 }, s, bySnapshot)).toEqual({
+      name: 'Predates The Snapshot',
+      systemId: 30000002,
+    });
+    expect(s.calls).toEqual([
+      'snapshotStation:60099998',
+      'structureName:7:60099998',
+      'structureSystemId:7:60099998',
+    ]);
+  });
+
+  it('a solar system id is not told apart: it is read as a structure', async () => {
+    const s = snapshotSource({});
+    expect(await resolvePlace({ locationId: 30000142, characterId: 7 }, s, bySnapshot)).toEqual({
+      name: null,
+      systemId: null,
+    });
+    expect(s.calls).toContain('structureName:7:30000142');
+  });
+
+  it('an unreadable snapshot probes the station first, and falls back to the structure', async () => {
+    const s = snapshotSource('unreadable');
+    expect(await resolvePlace({ locationId: 60_099_999, characterId: 7 }, s, bySnapshot)).toEqual({
+      name: 'Somewhere New',
+      systemId: 30000001,
+    });
+    expect(s.calls.some((call) => call.startsWith('structure'))).toBe(false);
+    expect(await resolvePlace({ locationId: 60_099_998, characterId: 7 }, s, bySnapshot)).toEqual({
+      name: 'Predates The Snapshot',
+      systemId: 30000002,
+    });
+  });
+
+  it('an unreadable snapshot probes the field asked for: the system id when the name is off', async () => {
+    const s = snapshotSource('unreadable');
+    await resolvePlace({ locationId: 60_099_998, characterId: 7 }, s, {
+      ...bySnapshot,
+      name: false,
+    });
+    expect(s.calls).toEqual([
+      'snapshotStation:60099998',
+      'stationSystemId:60099998',
+      'structureSystemId:7:60099998',
+    ]);
+  });
+
+  it('name: false and systemId: false each skip their read on every branch', async () => {
+    const listed = snapshotSource({ 70_000_000: SNAPSHOT_STATION });
+    const ref = { locationId: 70_000_000, characterId: 7 };
+    expect(await resolvePlace(ref, listed, { ...bySnapshot, name: false })).toEqual({
+      name: null,
+      systemId: 30000142,
+    });
+    expect(await resolvePlace(ref, listed, { ...bySnapshot, systemId: false })).toEqual({
+      name: 'Past The Block',
+      systemId: null,
+    });
+    const missing = snapshotSource({});
+    await resolvePlace({ locationId: 60_099_998, characterId: 7 }, missing, {
+      ...bySnapshot,
+      systemId: false,
+    });
+    expect(missing.calls).toEqual(['snapshotStation:60099998', 'structureName:7:60099998']);
+  });
+
+  it('a Character id of 0 still asks, and a missing Character resolves to nothing', async () => {
+    const s = snapshotSource({});
+    expect(await resolvePlace({ locationId: 70_000_001, characterId: 0 }, s, bySnapshot)).toEqual({
+      name: 'Odd',
+      systemId: 30000003,
+    });
+    expect(
+      await resolvePlace({ locationId: 70_000_001, characterId: null }, s, bySnapshot)
+    ).toEqual({ name: null, systemId: null });
+  });
+
+  it('the caller kind is ignored: the snapshot alone decides', async () => {
+    const s = snapshotSource({ 70_000_000: SNAPSHOT_STATION });
+    expect(
+      await resolvePlace(
+        { locationId: 70_000_000, characterId: 7, kind: 'structure' },
+        s,
+        bySnapshot
+      )
+    ).toEqual({ name: 'Past The Block', systemId: 30000142 });
   });
 });
