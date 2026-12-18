@@ -25327,8 +25327,10 @@
       "corpNote": "Corporation ops use corp SRP.",
       "corpLink": "Open corp SRP",
       "noClaims": "No loss claims.",
-      "digest": "{{count}} claims, {{pending}} pending.",
+      "digest_one": "{{count}} claim, {{pending}} pending.",
+      "digest_other": "{{count}} claims, {{pending}} pending.",
       "digestNone": "No loss claims.",
+      "digestMine": "You have no loss claims.",
       "digestOpen": "Review claims",
       "claims": "Loss claims",
       "terms": {

@@ -162,7 +162,7 @@ describe('makeShortStartLink', () => {
     const res = await makeShortStartLink({ fleetOp: OP }, store, A, NOW, 'https://x.test');
     expect(res.status).toBe(200);
     expect(res.body.expiresAt).toBe(new Date(NOW + FLEET_LINK_TTL_MS).toISOString());
-    expect(FLEET_LINK_TTL_MS).toBe(365 * 24 * 60 * 60 * 1000);
+    expect(FLEET_LINK_TTL_MS).toBe(90 * 24 * 60 * 60 * 1000);
     expect(rows.get(res.body.id as string)?.search).toBe(`fleetOp=${OP}`);
   });
 

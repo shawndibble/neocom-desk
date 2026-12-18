@@ -19,7 +19,11 @@ export function ReimbursementDigest({ op, onOpen }: { op: FleetOp; onOpen: () =>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-text-dim">
             {claims.length === 0
-              ? t('fleets.reimbursement.digestNone')
+              ? t(
+                  creator || (op.claims ?? []).length === 0
+                    ? 'fleets.reimbursement.digestNone'
+                    : 'fleets.reimbursement.digestMine'
+                )
               : t('fleets.reimbursement.digest', { count: claims.length, pending })}
           </p>
           <Button variant="ghost" onClick={onOpen}>

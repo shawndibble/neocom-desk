@@ -4,7 +4,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 export const SURVEY_START_SHARE_TYPE = 'survey-start';
 export const FLEET_OP_SHARE_TYPE = 'fleet-op';
 export const START_LINK_TTL_MS = 60 * DAY_MS;
-export const FLEET_LINK_TTL_MS = 365 * DAY_MS;
+export const FLEET_LINK_TTL_MS = 90 * DAY_MS;
 export const NEW_LINK_GAP_MS = 30_000;
 export const SHORT_LINK_LIMITS = 'shortLinkLimits';
 export const NEW_LINKS_PER_WINDOW = 30;
