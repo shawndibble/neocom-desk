@@ -1,62 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CargoHold } from '@/engine/market/cargoHolds';
-import {
-  editLines,
-  planCarry,
-  type CarryInput,
-  type CarryLegPlan,
-  type CarryLine,
-  type LegEdits,
-} from '@/engine/market/haulingCarry';
-import {
-  HOME,
-  loopOf,
-  loopPath,
-  planLoop,
-  type LoopPlan,
-  type SkippedHub,
-} from '@/engine/market/haulingLoop';
+import { editLines, type CarryLine } from '@/engine/market/haulingCarry';
+import { HOME, loopPath } from '@/engine/market/haulingLoop';
 import type { TripOverride } from '@/engine/market/haulingPlan';
-import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { jumpsBetween, loadJumpBasis } from '@/features/route/jumpBasis';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { DAILY_JOB_HUBS, TRADE_HUBS, type TradeHub } from '@/market/hubs';
+import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { typeIdsInHaulingCategory } from './haulingCategories';
 import { clearHaulingScanCache, type HaulMode, type HaulingScan } from './haulingData';
 import { scanHaulingLane } from './haulingScanRun';
 import {
-  filterScanRows,
-  withCandidateDemand,
-  type HaulingFilters,
-  type HaulingViewRow,
-} from './haulingView';
+  assembleHaulingLoop,
+  laneKey,
+  lockHaulingLoop,
+  shownRowsByLane,
+  type HaulingLoopResult,
+  type LockedLoop,
+  type LoopScan,
+} from './haulingLoopAssemble';
+import type { HaulingFilters } from './haulingView';
 import type { OwnListings } from './haulingOwnListings';
 import type { HaulingFees } from './useHaulingScan';
-
-export interface HaulingLoopResult {
-  loop: LoopPlan<CarryLegPlan> | null;
-  hubOf: (id: string) => TradeHub | undefined;
-  startSystemId: number | null;
-  startHub: TradeHub | null;
-  located: boolean;
-  rowOf: (line: CarryLine) => HaulingViewRow | undefined;
-  fetchedAt: number;
-  preference: RoutePreferenceKind;
-}
 
 export type HaulingLoopState =
   | { status: 'idle' }
   | { status: 'loading'; done: number; total: number }
   | { status: 'error' }
   | ({ status: 'ready' } & HaulingLoopResult);
-
-interface LoopScan {
-  scans: Map<string, HaulingScan>;
-  jumps: Map<string, number | null>;
-  startSystemId: number | null;
-  preference: RoutePreferenceKind;
-}
 
 interface HaulingLoopInput {
   listings?: OwnListings;
@@ -81,15 +52,6 @@ export interface LoopEditing {
   edit: (leg: number, lines: readonly CarryLine[], override: TripOverride | null) => void;
   replan: () => void;
 }
-
-interface LockedLoop {
-  key: string;
-  path: readonly string[];
-  skipped: SkippedHub[];
-  legs: readonly (LegEdits | undefined)[];
-}
-
-const laneKey = (from: string, to: string) => `${from}>${to}`;
 
 interface LaneScanQuery {
   lanes: readonly { from: TradeHub; to: TradeHub }[];
@@ -219,95 +181,38 @@ export function useHaulingLoop(input: HaulingLoopInput): {
   const sellNowLoaded = useKeyedLoad(fillWanted && data ? `${key}|now` : null, loadSellNow);
   const sellNowScans = sellNowLoaded.status === 'ready' ? sellNowLoaded.data : null;
 
-  const shownByLane = useMemo(() => {
-    if (!data) return null;
-    const shown = (scans: Map<string, HaulingScan>, suffix: string) =>
-      [...scans].map(([lane, scan]): [string, HaulingViewRow[]] => [
-        `${lane}${suffix}`,
-        filterScanRows(scan.rows, fees.at, listings, filters).shown,
-      ]);
-    return new Map([
-      ...shown(data.scans, ''),
-      ...(sellNowScans ? shown(sellNowScans, '|now') : []),
-    ]);
-  }, [data, sellNowScans, fees, filters, listings]);
+  const shownByLane = useMemo(
+    () => (data ? shownRowsByLane(data.scans, sellNowScans, fees.at, listings, filters) : null),
+    [data, sellNowScans, fees, filters, listings]
+  );
   const topUpReady = fillWanted && sellNowScans !== null;
   const lockKey = `${key}|${visitAll}`;
   const [lockedLoop, setLockedLoop] = useState<LockedLoop | null>(null);
   if (lockedLoop !== null && lockedLoop.key !== lockKey) setLockedLoop(null);
   const locked = lockedLoop?.key === lockKey ? lockedLoop : null;
 
-  const planned = useMemo(() => {
-    if (!data || !shownByLane) return null;
-    const hubOf = (id: string) => hubs.find((h) => h.id === id);
-    const rowByLaneType = new Map(
-      [...shownByLane].flatMap(([lane, rows]) => rows.map((row) => [`${lane}:${row.typeId}`, row]))
-    );
-    const nowSuffix = (line: CarryLine) => (line.topUp ? '|now' : '');
-    const startHub =
-      data.startSystemId === null
-        ? hubs[0]!
-        : (hubs.find((h) => h.systemId === data.startSystemId) ?? null);
-    const hubIds = hubs.map((h) => h.id);
-    const jumps = (from: string, to: string) => data.jumps.get(laneKey(from, to)) ?? null;
-    const carry: Omit<CarryInput, 'path' | 'budget' | 'orderSlots'> = {
-      hubs: new Set(hubIds),
-      lane: (from, to) => shownByLane.get(laneKey(from, to)) ?? [],
-      ...(topUpReady && { topUp: (from, to) => shownByLane.get(`${laneKey(from, to)}|now`) ?? [] }),
-      jumps,
-      holds,
-      fees: fees.at(TRADE_HUBS[0]!),
-    };
-    const loop = planLoop<CarryLegPlan>({
-      hubs: hubIds,
-      start: startHub?.id ?? HOME,
-      budget: maxSpend,
-      orderSlots,
-      visitAll,
-      jumps,
-      planLeg: (from, to, budget, orderSlots) =>
-        planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
-      refine: (path) => planCarry({ ...carry, path, budget: maxSpend, orderSlots }),
-    });
-    const replanAlong = (
-      path: readonly string[],
-      kept: readonly (CarryLegPlan | null)[],
-      edits: LockedLoop['legs']
-    ) =>
-      loopOf(path, jumps, planCarry({ ...carry, path, budget: maxSpend, orderSlots, edits, kept }));
-    return {
-      replanAlong,
-      loop,
-      hubOf,
-      startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
-      startHub,
-      located: data.startSystemId !== null,
-      rowOf: (line: CarryLine) =>
-        withCandidateDemand(
-          rowByLaneType.get(`${laneKey(line.buyAt, line.sellAt)}${nowSuffix(line)}:${line.typeId}`),
-          line.candidate
-        ),
-      fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
-      preference: data.preference,
-    };
-  }, [data, shownByLane, topUpReady, visitAll, hubs, fees, maxSpend, orderSlots, holds]);
+  const planned = useMemo(
+    () =>
+      data && shownByLane
+        ? assembleHaulingLoop({
+            data,
+            hubs,
+            shownByLane,
+            topUpReady,
+            visitAll,
+            feesAt: fees.at,
+            maxSpend,
+            orderSlots,
+            holds,
+          })
+        : null,
+    [data, shownByLane, topUpReady, visitAll, hubs, fees, maxSpend, orderSlots, holds]
+  );
 
-  const result = useMemo((): HaulingLoopResult | null => {
-    if (!planned) return null;
-    const { replanAlong, ...shown } = planned;
-    if (!locked || !shown.loop) return shown;
-    const firstEdited = locked.legs.findIndex(Boolean);
-    const samePath = loopPath(shown.loop).join('>') === locked.path.join('>');
-    const kept = samePath
-      ? shown.loop.legs
-          .slice(0, firstEdited < 0 ? shown.loop.legs.length : firstEdited)
-          .map((leg) => leg.plan)
-      : [];
-    return {
-      ...shown,
-      loop: { ...replanAlong(locked.path, kept, locked.legs), skipped: locked.skipped },
-    };
-  }, [planned, locked]);
+  const result = useMemo(
+    (): HaulingLoopResult | null => (planned ? lockHaulingLoop(planned, locked) : null),
+    [planned, locked]
+  );
 
   const shownLoop = result?.loop ?? null;
   const edit = useCallback(
