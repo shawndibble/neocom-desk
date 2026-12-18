@@ -10,6 +10,7 @@ import { AUTHORIZED_APPS_URL, DISCORD_URL, REPO_URL, YOUTUBE_CHANNEL_URL } from 
 import { PLAY_STORE_PACKAGE } from '@/lib/playStoreApp';
 import { LANDING_SHELL_ATTR, LANDING_SHELL_ID } from '@/app/landingShell';
 import { takeLoginReturnTo } from '@/auth/loginReturnTo';
+import { useCommandPalette } from '@/features/commandPalette/store';
 import { Login } from './Login';
 
 vi.mock('@/app/navigation', () => ({ assignLocation: vi.fn() }));
@@ -102,7 +103,7 @@ beforeEach(async () => {
 describe('Login', () => {
   it('stashes the page the auth gate sent the visitor from', async () => {
     renderLogin({ pathname: '/login', state: { from: '/market/browser?info=123#x' } });
-    await screen.findByRole('heading', { name: /everything you do outside the client/i });
+    await screen.findByRole('heading', { name: /search it\. or paste it\./i });
     expect(takeLoginReturnTo()).toBe('/market/browser?info=123#x');
   });
 
@@ -110,14 +111,14 @@ describe('Login', () => {
     'ignores an unusable from %j',
     async (from) => {
       renderLogin({ pathname: '/login', state: { from } });
-      await screen.findByRole('heading', { name: /everything you do outside the client/i });
+      await screen.findByRole('heading', { name: /search it\. or paste it\./i });
       expect(takeLoginReturnTo()).toBeNull();
     }
   );
 
   it('stashes nothing on a plain visit', async () => {
     renderLogin();
-    await screen.findByRole('heading', { name: /everything you do outside the client/i });
+    await screen.findByRole('heading', { name: /search it\. or paste it\./i });
     expect(takeLoginReturnTo()).toBeNull();
   });
 
@@ -127,9 +128,7 @@ describe('Login', () => {
     expect(await screen.findAllByRole('button', { name: /log in with eve online/i })).toHaveLength(
       1
     );
-    expect(
-      screen.queryByRole('heading', { name: /everything you do outside the client/i })
-    ).toBeNull();
+    expect(screen.queryByRole('heading', { name: /search it\. or paste it\./i })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Neocom Desk' })).toBeInTheDocument();
     expect(screen.queryByText(/every permission, by area/i)).toBeNull();
     expect(
@@ -145,7 +144,7 @@ describe('Login', () => {
     try {
       renderLogin();
       expect(document.getElementById(LANDING_SHELL_ID)).not.toBeNull();
-      await screen.findByRole('heading', { name: /everything you do outside the client/i });
+      await screen.findByRole('heading', { name: /search it\. or paste it\./i });
       expect(document.getElementById(LANDING_SHELL_ID)).toBeNull();
       expect(document.documentElement.hasAttribute(LANDING_SHELL_ATTR)).toBe(false);
     } finally {
@@ -158,7 +157,7 @@ describe('Login', () => {
     renderLogin();
     expect(
       await screen.findByRole('heading', {
-        name: /everything you do outside the client/i,
+        name: /search it\. or paste it\./i,
       })
     ).toBeInTheDocument();
     expect(screen.getByText('Neocom Desk')).toBeInTheDocument();
@@ -269,13 +268,61 @@ describe('Login', () => {
     expect(screen.getByText('06 · FAQ')).toBeInTheDocument();
   });
 
-  it('sells the whole app in the hero and under it', async () => {
+  it('leads with a search and quick links, with the at-a-glance strip under the hero', async () => {
     renderLogin();
     await screen.findByRole('contentinfo');
-    expect(screen.getByText(/one desk beside the game for every character you fly/i)).toBeVisible();
+    expect(screen.getByText(/find any page, item or pilot/i)).toBeVisible();
     expect(screen.getByRole('list', { name: 'At a glance' })).toBeInTheDocument();
-    expect(screen.getByText('Industry · PI · Corp')).toBeInTheDocument();
-    expect(screen.getByText('Alerts · game closed')).toBeInTheDocument();
+  });
+
+  it('links each quick link to its open page, with Market search apart from Appraisal', async () => {
+    renderLogin();
+    await screen.findByRole('contentinfo');
+    const hrefs = {
+      'Market search': '/market/browser',
+      Appraisal: '/market/appraisal',
+      'Build Plans': '/industry/plans',
+      Route: '/travel/route',
+      'Pilot Lookup': '/travel/pilot',
+    };
+    for (const [name, href] of Object.entries(hrefs)) {
+      expect(screen.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute(
+        'href',
+        href
+      );
+    }
+  });
+
+  it('opens the command palette from the hero search and from Ctrl+K', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    await screen.findByRole('contentinfo');
+    await user.click(screen.getByRole('button', { name: /search a page, item or pilot/i }));
+    expect(useCommandPalette.getState().open).toBe(true);
+    useCommandPalette.getState().hide();
+    await user.keyboard('{Control>}k{/Control}');
+    expect(useCommandPalette.getState().open).toBe(true);
+  });
+
+  it('teaches paste anywhere and keeps the privacy, Discord and source links in the footer', async () => {
+    renderLogin();
+    await screen.findByRole('contentinfo');
+    expect(
+      screen.getByText(/anywhere with a fit, cargo, scan, d-scan or local list/i)
+    ).toBeVisible();
+    expect(
+      screen.getByText(/or paste a fit, cargo, scan, d-scan or local list into search/i)
+    ).toBeInTheDocument();
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('link', { name: /privacy policy/i })).toHaveAttribute(
+      'href',
+      '/privacy.html'
+    );
+    expect(footer.getByRole('link', { name: /discord/i })).toHaveAttribute('href', DISCORD_URL);
+    expect(footer.getByRole('link', { name: /free & open source/i })).toHaveAttribute(
+      'href',
+      REPO_URL
+    );
   });
 
   it('shows the alerts section and the tour with its more-videos link', async () => {

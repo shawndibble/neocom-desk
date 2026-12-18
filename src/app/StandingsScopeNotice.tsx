@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, LiveStatus } from '@/components/ui';
+import { LiveStatus } from '@/components/ui';
 import { readLocal, writeLocal } from '@/lib/safeLocalStorage';
 import type { EsiEndpointId } from '@/esi/registry';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -38,19 +38,11 @@ export function StandingsScopeNotice() {
         characterId={characterId}
         endpoints={STANDINGS_ENDPOINTS}
         title={t('reauth.standingsTitle')}
-        variant="ghost"
+        onDismiss={() => {
+          writeDismissed(characterId);
+          setDismissedNow(characterId);
+        }}
       />
-      <div className="pb-2">
-        <Button
-          size="sm"
-          onClick={() => {
-            writeDismissed(characterId);
-            setDismissedNow(characterId);
-          }}
-        >
-          {t('reauth.dismiss')}
-        </Button>
-      </div>
     </div>
   );
 }

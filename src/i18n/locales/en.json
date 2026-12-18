@@ -5106,7 +5106,6 @@
   },
   "login": {
     "button": "Log in with EVE Online",
-    "lookAround": "Look around first",
     "permissionsBar": "Every permission, by area, with the reason it is needed.",
     "permissionsOpen": "Open the full list",
     "permissionsClose": "Hide the full list",
@@ -5121,44 +5120,32 @@
       "discord": "Join the Discord",
       "github": "View the source on GitHub"
     },
-    "eyebrow": "Free · Open source · Runs in your browser",
-    "heading": "Everything you do outside the client.",
-    "headingAccent": "In one place.",
-    "tagline": "One desk beside the game for every character you fly. Skills and fits, industry and PI, orders and contracts, corp tax and mail, with alerts when EVE is closed.",
+    "hero": {
+      "eyebrow": "Free · Open source",
+      "heading": "Search it.",
+      "headingAccent": "Or paste it.",
+      "tagline": "Find any page, item or pilot, or paste from the client and get the answer.",
+      "search": "Search a page, item or pilot",
+      "pasteHint": "Or press {{key}} anywhere with a fit, cargo, scan, D-Scan or Local list copied.",
+      "pasteHintTouch": "Or paste a fit, cargo, scan, D-Scan or Local list into search.",
+      "links": {
+        "market": { "name": "Market search", "hint": "Any item, live orders in your hub" },
+        "appraisal": { "name": "Appraisal", "hint": "Price a cargo scan, fit or list" },
+        "plans": { "name": "Build Plans", "hint": "Is it worth building today?" },
+        "route": { "name": "Route", "hint": "Plan a safe route" },
+        "pilot": { "name": "Pilot Lookup", "hint": "A name or a Local paste" }
+      }
+    },
     "trustLine": {
       "device": "Login stays on this device",
       "writes": "Writes to EVE only when you act",
       "revoke": "Revoke anytime"
-    },
-    "reticle": {
-      "locked": "Target locked",
-      "market": {
-        "title": "Market · all regions",
-        "line1": "Sorted by jumps from you",
-        "line2": "Using your route rules"
-      },
-      "fit": {
-        "title": "Improve fit",
-        "line1": "Swaps that fix your fit",
-        "line2": "What to train next"
-      },
-      "industry": {
-        "title": "Industry · PI · Corp",
-        "line1": "Jobs, colonies, moon tax",
-        "line2": "Across every character"
-      },
-      "alerts": {
-        "title": "Alerts · game closed",
-        "line1": "Undercut, job done,",
-        "line2": "colony about to run dry"
-      }
     },
     "video": {
       "heading": "Watch it work",
       "lead": "Start with the {{duration}} overview, then pick the walkthrough for what you do in EVE. Each one follows a real job from start to finish.",
       "play": "Play the {{duration}} tour video",
       "playerTitle": "Neocom Desk tour video",
-      "heroLink": "Watch the tour ({{duration}})",
       "moreLink": "More walkthroughs on YouTube",
       "listLabel": "Walkthrough videos"
     },

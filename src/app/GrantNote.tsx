@@ -19,6 +19,7 @@ interface GrantBannerProps {
   soleAction?: boolean;
   compact?: boolean;
   standalone?: boolean;
+  onDismiss?: () => void;
 }
 
 function useGrantGap(characterId: number, endpoints: readonly EsiEndpointId[]) {
@@ -60,6 +61,7 @@ function GrantBannerView({
   variant,
   soleAction,
   compact,
+  onDismiss,
   slot,
 }: GrantBannerProps & { slot: SlotView }) {
   const { t } = useTranslation();
@@ -85,6 +87,7 @@ function GrantBannerView({
       {...(variant ? { variant } : {})}
       {...(soleAction ? { soleAction } : {})}
       {...(compact ? { compact } : {})}
+      {...(onDismiss ? { onDismiss } : {})}
     />
   );
 }
