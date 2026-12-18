@@ -42,6 +42,8 @@ import {
 import { takeFetchSlot } from './srpThrottle.js';
 import { requireLiveRoles, verifyCallerToken, fail, type Caller } from './actorAuth.js';
 import { HOUR_MS } from './timeConstants.js';
+import { srpClaimFiledFires } from './claimFiledAlert.js';
+import { notifyClaimFiled, type ClaimPushDeps } from './claimFiledPush.js';
 
 export const SRP_OFFICER_TTL_MS = HOUR_MS;
 
@@ -316,7 +318,7 @@ export async function reclaimSrp(deps: SrpDeps, caller: Caller, call: BookCall) 
   return { officersRevoked: revoked };
 }
 
-export interface SrpFileDeps extends SrpDeps {
+export interface SrpFileDeps extends SrpDeps, Omit<ClaimPushDeps, 'db' | 'now'> {
   killmails: SrpKillmailSource;
 }
 
@@ -543,5 +545,24 @@ export async function fileSrpClaim(
       }
     );
   });
+  const filed = {
+    killmailId,
+    characterId: member.characterId,
+    pilotName: member.characterName,
+    filedAt: now,
+  };
+  await notifyClaimFiled(
+    deps,
+    async (at) => {
+      const officers = await officersOf(deps.db, corporationId).get();
+      return srpClaimFiledFires(
+        officers.docs.map((doc) => doc.data()),
+        corporationId,
+        filed,
+        at
+      );
+    },
+    { corporationId, killmailId }
+  );
   return { killmailId, state: 'pending', amount, basis, doctrineCheck };
 }

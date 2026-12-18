@@ -5,6 +5,7 @@ import {
   sharedPopIdOfOccurrenceKey,
 } from '@/engine/notificationDiffs/sharedMoonPop';
 import { piColonyHref } from '@/features/pi/piPlanLink';
+import { claimFiledPathOfKey } from '@/engine/claimFiledAlert';
 import type { NotificationEventId } from './events';
 
 const ICON_URL = '/icons/icon-192.png';
@@ -56,6 +57,7 @@ export const NOTIFICATION_ROUTES: Record<NotificationEventId, string> = {
   fleetOpStarting: '/fleets',
   vettingShared: '/corp/vetting/open',
   corpTaxBookSyncStopped: '/corp/moons/overview',
+  claimFiled: '/corp/srp',
 };
 
 export const NOTIFICATION_FALLBACK_ROUTE = '/alerts';
@@ -79,6 +81,7 @@ export function occurrencePath(eventId: string, occurrenceKey: string): string |
   if (eventId === 'fleetOpStarting') {
     return `/fleets/${occurrenceKey.split(':').slice(2, -1).join(':')}`;
   }
+  if (eventId === 'claimFiled') return claimFiledPathOfKey(occurrenceKey);
   if (eventId !== 'sharedMoonPop') return undefined;
   const popId = sharedPopIdOfOccurrenceKey(occurrenceKey);
   return popId === undefined ? undefined : sharedMoonPopPath(popId);

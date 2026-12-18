@@ -47,6 +47,7 @@ import {
   isValidRate as functionsIsValidRate,
 } from '../functions/src/buybackTerms';
 import {
+  CLAIM_EVENT_IDS,
   COMMUNITY_EVENT_IDS,
   CORP_TAX_BOOK_EVENT_IDS,
   POLLED_EVENT_IDS,
@@ -224,6 +225,7 @@ describe('server-pushed events (issue #5121)', () => {
         ...NEARBY_EVENT_IDS,
         ...VETTING_EVENT_IDS,
         ...CORP_TAX_BOOK_EVENT_IDS,
+        ...CLAIM_EVENT_IDS,
         'newMail',
       ].sort()
     ).toEqual([...SERVER_PUSHED_EVENT_IDS].sort());
@@ -290,6 +292,25 @@ describe('server-pushed events (issue #5121)', () => {
       reason: 'esi-refused',
       characterName: 'Holder',
       stoppedAt: 4000,
+    },
+    {
+      eventId: 'claimFiled',
+      characterId: 7,
+      kind: 'srp',
+      killmailId: 1001,
+      pilotName: 'Pilot 5',
+      filedAt: 5000,
+      corporationId: 98000001,
+    },
+    {
+      eventId: 'claimFiled',
+      characterId: 7,
+      kind: 'loss',
+      killmailId: 42,
+      pilotName: 'Pilot 2',
+      filedAt: 6000,
+      opId: '0f8fad5b-d9cb-469f-a165-70867728950e',
+      opName: 'Open roam',
     },
   ];
 

@@ -233,6 +233,7 @@ describe('server-pushed events upload (issue #5121)', () => {
     await rebuildProjection(d);
     expect(uploadProjection.mock.calls[0][2]?.get(CHAR.characterId)).toEqual({
       serverEvents: [
+        'claimFiled',
         'communityJoinRequest',
         'corpTaxBookSyncStopped',
         'priceAlertTriggered',
@@ -241,6 +242,7 @@ describe('server-pushed events upload (issue #5121)', () => {
       serverInputs: { priceStationId: 60003760 },
     });
     expect(serverInputsFor).toHaveBeenCalledWith(CHAR.characterId, [
+      'claimFiled',
       'communityJoinRequest',
       'corpTaxBookSyncStopped',
       'priceAlertTriggered',

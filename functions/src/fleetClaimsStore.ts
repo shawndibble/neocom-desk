@@ -26,8 +26,10 @@ import {
 import { appraisalItems, type KillmailRef, type SrpKillmailSource } from './srpKillmail.js';
 import { softJita, softZkill } from './srpStore.js';
 import { nextThrottle, type ThrottleState } from './srpThrottle.js';
+import { lossClaimFiledFire } from './claimFiledAlert.js';
+import { notifyClaimFiled, type ClaimPushDeps } from './claimFiledPush.js';
 
-export interface FleetClaimDeps extends FleetDeps {
+export interface FleetClaimDeps extends FleetDeps, Omit<ClaimPushDeps, 'db' | 'now'> {
   killmails: SrpKillmailSource;
 }
 
@@ -192,7 +194,30 @@ export async function fileFleetClaim(
   if (refusal) throw refuse(refusal);
   const name = await claimantName(deps, characterId);
   const claim = pendingClaim(deps, characterId, name, input.ref.killmailId, loss);
-  return writeClaim(deps, input.opId, claim, blocks, REIMBURSEMENT_LIMITS.claimsPerPilot);
+  const written = await writeClaim(
+    deps,
+    input.opId,
+    claim,
+    blocks,
+    REIMBURSEMENT_LIMITS.claimsPerPilot
+  );
+  const filed = {
+    killmailId: written.killmailId,
+    characterId,
+    pilotName: written.name,
+    filedAt: written.filedAt,
+  };
+  const fire = lossClaimFiledFire(
+    { id: input.opId, name: before.name, creatorId: before.creatorId },
+    filed
+  );
+  if (fire) {
+    await notifyClaimFiled(deps, async () => [fire], {
+      opId: input.opId,
+      killmailId: written.killmailId,
+    });
+  }
+  return written;
 }
 
 export async function addFleetClaim(

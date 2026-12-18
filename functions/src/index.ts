@@ -319,7 +319,12 @@ import {
   parseSetEntryInput,
 } from './fleetOps.js';
 import { parseDecideClaimInput, parseFileFleetClaimInput } from './fleetClaims.js';
-import { addFleetClaim, decideFleetClaim, fileFleetClaim } from './fleetClaimsStore.js';
+import {
+  addFleetClaim,
+  decideFleetClaim,
+  fileFleetClaim,
+  type FleetClaimDeps,
+} from './fleetClaimsStore.js';
 import { esiCharacterNames, liveOfficerCheck } from './fleetOpsEsi.js';
 import {
   closeFleetOp,
@@ -1220,7 +1225,12 @@ const srpDeps = (): SrpDeps => ({
   lookupCorporation: esiCorporationLookup(),
 });
 
-const srpFileDeps = (): SrpFileDeps => ({ ...srpDeps(), killmails: srpKillmailSource() });
+const srpFileDeps = (): SrpFileDeps => ({
+  ...srpDeps(),
+  killmails: srpKillmailSource(),
+  push: getMessaging(),
+  log: logWarn,
+});
 
 corpTaxBookAction('verifySrpOfficerCallable', (request) =>
   verifySrpOfficer(srpDeps(), callerOf(request), parseBookCall(request.data))
@@ -1486,7 +1496,12 @@ export const fleetCall = onCall<unknown>(
   (request) => fleetActions.route(request)
 );
 
-const fleetClaimDeps = () => ({ ...fleetDeps(), killmails: srpKillmailSource() });
+const fleetClaimDeps = (): FleetClaimDeps => ({
+  ...fleetDeps(),
+  killmails: srpKillmailSource(),
+  push: getMessaging(),
+  log: logWarn,
+});
 
 fleetAction('fileFleetClaimCallable', (request) =>
   fileFleetClaim(fleetClaimDeps(), callerOf(request), parseFileFleetClaimInput(request.data))

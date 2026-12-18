@@ -10,6 +10,7 @@ export const SERVER_PUSHED_EVENT_IDS = [
   'priceAlertTriggered',
   'vettingShared',
   'corpTaxBookSyncStopped',
+  'claimFiled',
   'newMail',
   'incursionNearby',
   'skyhookRaidableNearby',
