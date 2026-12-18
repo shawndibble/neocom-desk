@@ -16,13 +16,9 @@ import { fetchKillmailHistory } from '@/lib/zkillboard';
 const WINDOW_MS = 90 * DAY_MS;
 const HISTORY_MS = 180 * DAY_MS;
 
-export interface OurLoss {
-  killmailId: number;
-  at: number;
-  value: number | null;
-  victimId: number | null;
+export type OurLoss = Pick<CorpKill, 'killmailId' | 'at' | 'value' | 'victimId'> & {
   victimName: string | null;
-}
+};
 
 export interface PublicChecks {
   corporationId: number | null;

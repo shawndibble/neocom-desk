@@ -4,15 +4,15 @@ import { Link } from 'react-router-dom';
 import {
   CharacterAvatar,
   Eyebrow,
+  buttonClassName,
   LoadFailedState,
+  RowCaret,
   Spinner,
   StatChip,
   StatChips,
 } from '@/components/ui';
-import { buttonClassName } from '@/components/ui/buttonClassName';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { DividedList } from '@/components/ui/DividedList';
-import { RowCaret } from '@/components/ui/RowCaret';
 import * as Icon from '@/components/ui/icons';
 import { Well } from '@/components/ui/Well';
 import { useCharacters } from '@/features/character/useCharacters';
@@ -25,6 +25,7 @@ import { formatTenure } from '@/lib/duration';
 import { formatIskCompact } from '@/lib/isk';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
+import type { Translate } from '@/lib/translate';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { openKillmail } from '@/stores/entityInfoNavigator';
 import { loadPublicChecks, type OurLoss, type PublicChecks } from './publicChecks';
@@ -56,8 +57,12 @@ export function PublicCheckCard({ pilotId, name }: { pilotId: number; name: stri
 
 type Flag = { key: string; tone: 'danger' | 'warning'; text: string };
 
-function useFlags(checks: PublicChecks): Flag[] {
-  const { t } = useTranslation();
+const FLAG_ICON_CLASS: Record<Flag['tone'], string> = {
+  danger: 'text-danger',
+  warning: 'text-warning',
+};
+
+function flagsOf(checks: PublicChecks, t: Translate): Flag[] {
   const flags: Flag[] = [];
   const lost = checks.killedOurs?.length ?? 0;
   if (lost > 0)
@@ -108,10 +113,7 @@ function Verdict({ flags }: { flags: Flag[] }) {
           <li key={flag.key} className="flex items-start gap-2">
             <Icon.Warn
               aria-hidden="true"
-              className={cx(
-                'mt-0.5 shrink-0',
-                flag.tone === 'danger' ? 'text-danger' : 'text-warning'
-              )}
+              className={cx('mt-0.5 shrink-0', FLAG_ICON_CLASS[flag.tone])}
             />
             <span>{flag.text}</span>
           </li>
@@ -121,9 +123,8 @@ function Verdict({ flags }: { flags: Flag[] }) {
   );
 }
 
-function LossRow({ loss }: { loss: OurLoss }) {
+function LossRow({ loss, now }: { loss: OurLoss; now: number }) {
   const { t } = useTranslation();
-  const now = useNow();
   const victim = loss.victimName ?? t('fleets.signups.checks.unknown');
   return (
     <li>
@@ -165,7 +166,8 @@ export function PublicCheckView({
   canVet: boolean;
 }) {
   const { t } = useTranslation();
-  const flags = useFlags(checks);
+  const now = useNow();
+  const flags = flagsOf(checks, t);
   const unknown = t('fleets.signups.checks.unknown');
   const count = (value: number | null) => value ?? unknown;
   const losses = checks.killedOurs ?? [];
@@ -216,7 +218,7 @@ export function PublicCheckView({
           </Eyebrow>
           <DividedList as="ul">
             {losses.map((loss) => (
-              <LossRow key={loss.killmailId} loss={loss} />
+              <LossRow key={loss.killmailId} loss={loss} now={now} />
             ))}
           </DividedList>
         </section>

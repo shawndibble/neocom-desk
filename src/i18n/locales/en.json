@@ -25912,11 +25912,6 @@
         "ourLossesHeading": "Our pilots they killed",
         "openLoss": "Open the killmail for {{name}}",
         "lossValue": "{{value}} ISK",
-        "standing": {
-          "personal": "Your standing",
-          "corporation": "Corp standing",
-          "alliance": "Alliance standing"
-        },
         "note": "Public data, your own contacts and what your corp keeps. The pilot is not asked for anything.",
         "requestReview": "Request review"
       }
