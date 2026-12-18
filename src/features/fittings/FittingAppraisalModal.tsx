@@ -189,7 +189,10 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
   function openInAppraisal() {
     if (counting) void setOwnedPref(withOwnedMode(ownedPref, mode));
     navigate(tabPath(MARKET_TABS, 'appraisal'), {
-      state: { appraiseText: multibuyText(price.rows) } satisfies MarketAppraiseState,
+      state: {
+        appraiseText: multibuyText(price.rows),
+        showOwnedControls: true,
+      } satisfies MarketAppraiseState,
     });
   }
 

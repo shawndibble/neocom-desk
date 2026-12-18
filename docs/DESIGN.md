@@ -1632,6 +1632,9 @@ Browser Back is unchanged; the crumb is a labelled way up, not a second Back.
   `CharacterHeader` open Show Info but stay in text colour (underline on hover
   and focus, a "Show info" tooltip). A blue page title beside a plain portrait
   reads as an error state (decision `20261207-104238`).
+- **Contract price:** the Appraisal's Contract figure is the same accent
+  link, to the Contracts item search for that type (decision
+  `20261217-224659`); a row without a contract shows a plain "—".
 - **Real links:** the name is a real `<a href>` with its own URL, even when
   it opens a modal. Middle-click and Ctrl+click open a new tab, and Back
   closes the modal.

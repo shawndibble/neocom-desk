@@ -117,11 +117,11 @@ describe('GlobalPasteRouter', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('"skillPlanImportText"');
   });
 
-  it('turns a pasted blueprint list into a Build Group on Industry', async () => {
+  it('opens a pasted blueprint list in the Appraisal', async () => {
     renderRouter();
     paste(document.body, ['Rifter Blueprint', 'Merlin Blueprint'].join(String.fromCharCode(10)));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/industry'));
-    expect(screen.getByTestId('where')).toHaveTextContent('"blueprintListText"');
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/market/appraisal'));
+    expect(screen.getByTestId('where')).toHaveTextContent('"appraiseText"');
   });
 
   it('stays put for text that is neither', async () => {

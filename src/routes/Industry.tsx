@@ -14,7 +14,6 @@ import {
   IconButton,
   Spinner,
   TabPanel,
-  Toast,
   ToastStack,
   useDeferredCommits,
 } from '@/components/ui';
@@ -79,13 +78,7 @@ import type { FitToBuildPlansResult } from '@/engine/import/fitToBuildPlans';
 import { useComparedBuildResults } from '@/features/industry/useComparedBuildResults';
 import { computeGroupIndexStats } from '@/features/industry/groupIndexStats';
 import { INDUSTRY_TABS, INDUSTRY_TABS_ID } from '@/features/industry/industryTabs';
-import { applyBlueprintPaste, previewBlueprintPaste } from '@/features/industry/blueprintPaste';
-import { loadBlueprintNames } from '@/features/industry/blueprintNames';
-import type {
-  BlueprintPasteNoticeState,
-  IndustryBlueprintListState,
-  IndustryFitImportState,
-} from '@/lib/shortcuts';
+import type { IndustryFitImportState } from '@/lib/shortcuts';
 import { usePageTab } from '@/lib/usePageTab';
 import { useUrlParam } from '@/lib/useUrlState';
 import { boolParam } from '@/lib/urlState';
@@ -223,69 +216,6 @@ export function Industry() {
     setFitImportSeedText(text);
     setFitImportOpen(true);
   }, [location.key, location.state]);
-  const [blueprintPasteNote, setBlueprintPasteNote] = useState<string | null>(null);
-  const handledBlueprintPasteKey = useRef<string | null>(null);
-  useEffect(() => {
-    const text = (location.state as Partial<IndustryBlueprintListState> | null)?.blueprintListText;
-    if (!text || handledBlueprintPasteKey.current === location.key) return;
-    if (!plans || !catalog || !buildGroupsHydrated) return;
-    handledBlueprintPasteKey.current = location.key;
-    void (async () => {
-      try {
-        const preview = previewBlueprintPaste(text, catalog, await loadBlueprintNames());
-        void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-        const result = await applyBlueprintPaste(preview, {
-          characterId: activeCharacterId,
-          plans,
-          ownedBlueprints,
-          defaultsFrom: mostRecentlyUpdatedPlan(plans),
-          facilityDefaults: await loadActivityFacilityDefaults(),
-          assumedMe,
-          assumedTe,
-          buildGroups,
-          setBuildGroups,
-          groupName: t('industry.blueprintPasteGroupName'),
-        });
-        if (!result) {
-          setBlueprintPasteNote(
-            [
-              t('industry.blueprintPasteNone'),
-              t('industry.blueprintPasteSkipped', { count: preview.skipped }),
-            ].join(' ')
-          );
-          return;
-        }
-        await setExpandedGroups(
-          withGroupExpanded(expandedGroups, activeCharacterId, result.groupId, true)
-        );
-        void navigate(`/industry/groups/${result.groupId}`, {
-          state: {
-            blueprintPasteNotice: { skipped: preview.skipped, reused: result.reused },
-          } satisfies BlueprintPasteNoticeState,
-        });
-      } catch {
-        setBlueprintPasteNote(t('industry.blueprintPasteFailed'));
-      }
-    })();
-  }, [
-    location.key,
-    location.state,
-    location.pathname,
-    location.search,
-    activeCharacterId,
-    plans,
-    catalog,
-    buildGroupsHydrated,
-    ownedBlueprints,
-    assumedMe,
-    assumedTe,
-    buildGroups,
-    setBuildGroups,
-    expandedGroups,
-    setExpandedGroups,
-    navigate,
-    t,
-  ]);
   const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null);
 
   const [compareMode, setCompareMode] = useUrlParam('plans.compare', COMPARE_MODE);
@@ -603,7 +533,7 @@ export function Industry() {
       setBuildGroups,
       groupName: fitImportGroupName(preview, {
         withHull: (fit, ship) => t('industry.fitImportGroupName', { fit, ship }),
-        untitled: t('industry.newGroupName'),
+        untitled: t('industry.pastedItemsGroupName'),
       }),
     });
     if (!result) return;
@@ -921,10 +851,6 @@ export function Industry() {
             if (deletingGroupId) await handleDeleteGroup(deletingGroupId);
           }}
         />
-
-        {blueprintPasteNote && (
-          <Toast message={blueprintPasteNote} onClose={() => setBlueprintPasteNote(null)} />
-        )}
 
         <ToastStack
           items={pendingDeletes.items}

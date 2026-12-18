@@ -1,5 +1,5 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -39,6 +39,7 @@ interface AppraisalPasteCardProps {
   percentText: string;
   onPercentChange: (next: string) => void;
   minusOwned: boolean;
+  ownedControlsRequested: boolean;
   ownedFailed: boolean;
   lacksAssets: boolean;
   ownedPref: AppraisalOwnedPref;
@@ -60,6 +61,7 @@ export function AppraisalPasteCard({
   percentText,
   onPercentChange,
   minusOwned,
+  ownedControlsRequested,
   ownedFailed,
   lacksAssets,
   ownedPref,
@@ -75,6 +77,12 @@ export function AppraisalPasteCard({
   const { t } = useTranslation();
   const { text, setText, loading } = controller;
   const ownedReasonId = useId();
+  const [ownedControlsLatched, setOwnedControlsLatched] = useState(false);
+  const ownedChecked = ownedPref.enabled === true;
+  if ((ownedControlsRequested || ownedChecked) && !ownedControlsLatched) {
+    setOwnedControlsLatched(true);
+  }
+  const ownedControlsShown = ownedControlsLatched || ownedControlsRequested || ownedChecked;
   const checkboxBlocked = lacksAssets || characterId === null;
   const needsCharacter = characterId === null && !lacksAssets;
   const isDesktop = useMediaQuery(MD_UP_QUERY);
@@ -171,87 +179,89 @@ export function AppraisalPasteCard({
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-2">
-            <label className={`flex items-center gap-2 text-xs ${tappableRowClassName}`}>
-              <Checkbox
-                checked={minusOwned}
-                aria-disabled={checkboxBlocked || undefined}
-                aria-describedby={needsCharacter ? ownedReasonId : undefined}
-                onChange={(event) => {
-                  if (checkboxBlocked) return;
-                  void setOwnedPref({ ...ownedPref, enabled: event.target.checked });
-                }}
-              />
-              {t('market.appraisal.minusOwned')}
-            </label>
-            <Select
-              disabled={!minusOwned}
-              value={ownedPref.everywhere ? OWNED_EVERYWHERE : String(ownedStationId)}
-              onValueChange={(value) =>
-                void setOwnedPref(
-                  value === OWNED_EVERYWHERE
-                    ? { ...ownedPref, everywhere: true }
-                    : { ...ownedPref, everywhere: false, stationId: Number(value) }
-                )
-              }
-            >
-              <SelectTrigger
-                size="sm"
-                className="w-auto"
-                aria-label={t('market.appraisal.minusOwnedStation')}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={OWNED_EVERYWHERE}>
-                  {t('market.appraisal.minusOwnedEverywhere')}
-                </SelectItem>
-                <SelectSeparator />
-                {TRADE_HUBS.map((h) => (
-                  <SelectItem key={h.id} value={String(h.stationId)}>
-                    {h.systemName}
-                  </SelectItem>
-                ))}
-                {otherPlaces.length > 0 && <SelectSeparator />}
-                {otherPlaces.map((place) => (
-                  <SelectItem key={place.id} value={String(place.id)}>
-                    {place.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <label
-              className={`flex w-full items-center gap-2 pl-6 text-xs ${tappableRowClassName}`}
-            >
-              <Checkbox
-                checked={ownedPref.includeShips}
+        {ownedControlsShown && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-2">
+              <label className={`flex items-center gap-2 text-xs ${tappableRowClassName}`}>
+                <Checkbox
+                  checked={minusOwned}
+                  aria-disabled={checkboxBlocked || undefined}
+                  aria-describedby={needsCharacter ? ownedReasonId : undefined}
+                  onChange={(event) => {
+                    if (checkboxBlocked) return;
+                    void setOwnedPref({ ...ownedPref, enabled: event.target.checked });
+                  }}
+                />
+                {t('market.appraisal.minusOwned')}
+              </label>
+              <Select
                 disabled={!minusOwned}
-                onChange={(event) =>
-                  void setOwnedPref({ ...ownedPref, includeShips: event.target.checked })
+                value={ownedPref.everywhere ? OWNED_EVERYWHERE : String(ownedStationId)}
+                onValueChange={(value) =>
+                  void setOwnedPref(
+                    value === OWNED_EVERYWHERE
+                      ? { ...ownedPref, everywhere: true }
+                      : { ...ownedPref, everywhere: false, stationId: Number(value) }
+                  )
                 }
-              />
-              {t('market.appraisal.minusOwnedIncludeShips')}
-            </label>
-            {ownedFailed && (
-              <p role="status" className="w-full text-xs text-warning">
-                {t('market.appraisal.minusOwnedFailed')}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-auto"
+                  aria-label={t('market.appraisal.minusOwnedStation')}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={OWNED_EVERYWHERE}>
+                    {t('market.appraisal.minusOwnedEverywhere')}
+                  </SelectItem>
+                  <SelectSeparator />
+                  {TRADE_HUBS.map((h) => (
+                    <SelectItem key={h.id} value={String(h.stationId)}>
+                      {h.systemName}
+                    </SelectItem>
+                  ))}
+                  {otherPlaces.length > 0 && <SelectSeparator />}
+                  {otherPlaces.map((place) => (
+                    <SelectItem key={place.id} value={String(place.id)}>
+                      {place.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <label
+                className={`flex w-full items-center gap-2 pl-6 text-xs ${tappableRowClassName}`}
+              >
+                <Checkbox
+                  checked={ownedPref.includeShips}
+                  disabled={!minusOwned}
+                  onChange={(event) =>
+                    void setOwnedPref({ ...ownedPref, includeShips: event.target.checked })
+                  }
+                />
+                {t('market.appraisal.minusOwnedIncludeShips')}
+              </label>
+              {ownedFailed && (
+                <p role="status" className="w-full text-xs text-warning">
+                  {t('market.appraisal.minusOwnedFailed')}
+                </p>
+              )}
+            </div>
+            {needsCharacter && (
+              <p id={ownedReasonId} className="text-[0.6875rem] text-text-dim">
+                {t('market.appraisal.minusOwnedNeedsCharacter')}
               </p>
             )}
+            {lacksAssets && (
+              <GrantNote
+                {...(characterId !== null ? { characterId } : {})}
+                endpoints={ASSETS_ENDPOINTS}
+                title={t('market.appraisal.minusOwnedGrantTitle')}
+              />
+            )}
           </div>
-          {needsCharacter && (
-            <p id={ownedReasonId} className="text-[0.6875rem] text-text-dim">
-              {t('market.appraisal.minusOwnedNeedsCharacter')}
-            </p>
-          )}
-          {lacksAssets && (
-            <GrantNote
-              {...(characterId !== null ? { characterId } : {})}
-              endpoints={ASSETS_ENDPOINTS}
-              title={t('market.appraisal.minusOwnedGrantTitle')}
-            />
-          )}
-        </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <Button

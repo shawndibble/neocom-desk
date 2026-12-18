@@ -19,7 +19,6 @@ Prior docs this expands: ADR 0006 (`docs/adr/0006-build-plan-dual-verdict-and-pr
 | Create group                                         | toolbar icon                                                                  | "New group" (`industry.newGroupName`), expanded, empty group persists                                  |
 | Delete group                                         | menu + confirm modal                                                          | Confirm only when non-empty; deletes member plans too                                                  |
 | Fit Import                                           | toolbar icon, `FitImportDialog.tsx`, `fitImport.ts`                           | Paste EFT, preview, create group + plans; also opened by Fittings "Manufacture Plan"                   |
-| Blueprint paste                                      | paste anywhere, `blueprintPaste.ts`                                           | Pasted blueprint list -> Build Group, one plan per buildable blueprint; repeat paste reuses the group  |
 | Compare mode                                         | toolbar icon, `BuildPlanCompare.tsx`                                          | Check 2+ plans (or whole groups); table, CSV                                                           |
 | Plan page: verdict hero                              | `PlanVerdictHero.tsx`                                                         | Net profit big number, qualifiers, Acquisition Verdict pill, Log Production                            |
 | Setup strip + panel                                  | `PlanSetupStrip.tsx`, `PlanSetupPanel.tsx`                                    | Read-only fact summary; "Edit setup" opens the side panel                                              |
@@ -164,9 +163,9 @@ Not a route: replaces the list in `Industry.tsx:626` while `comparing`. Panel "C
 
 ## 4. Fit Import (`FitImportDialog.tsx`, `fitImport.ts`, `engine/import/fitToBuildPlans.ts`)
 
-Modal "Import a fit" (`industry.fitImportTitle`) opened from toolbar icon or router state `fitImportText`.
+Modal "Import a list of items" (`industry.fitImportTitle`; an EFT fit, or any item, inventory or blueprint list: no header needed, a blueprint line is one run) opened from toolbar icon or router state `fitImportText`.
 
-- Controls: textarea (mono, 10 rows, Ctrl/Cmd+Enter chord parses via `onSubmitChord`), "Paste from clipboard" (error alert `fitImportPasteFailed`), "Read fit" (`fitImportParse`, disabled when blank), preview, "Include loaded ammo, one run each" checkbox (re-parses in place), Apply "Create N plans" / "Create 1 plan" (disabled at 0).
+- Controls: textarea (mono, 10 rows, Ctrl/Cmd+Enter chord parses via `onSubmitChord`), "Paste from clipboard" (error alert `fitImportPasteFailed`), "Read list" (`fitImportParse`, disabled when blank), preview, "Include loaded ammo, one run each" checkbox (re-parses in place), Apply "Create N plans" / "Create 1 plan" (disabled at 0).
 - Preview sections: Will create (hull first, "Product xQty", "N runs", optional "spare M"), "No blueprint - not imported" (faction/named/meta items + quantities), "Loaded ammo - not imported" (when charges excluded), header-failed alert when no `[Ship, Fit]` header.
 - Aggregation: one pass keyed by resolved blueprint (one-line-per-copy and `xN` suffix both count); runs = ceil(quantity / unitsPerRun), clamped to `MAX_JOB_RUNS`; hull gets its own plan.
 - Apply (`Industry.tsx:482`, `applyFitImport`): group name "<fit> — <ship>" (`industry.fitImportGroupName`) / header / hull / "New group"; group record written first, then all plans in one `createBuildPlans`; plans take ME/TE from owned copy else assumed ME/TE, hub/price basis from the most recent plan, location from Remembered Location; `updatedAt` stepped newest-first so the hull defines the batch's "most recent" hub. Group expanded and the page navigates to the group page.
