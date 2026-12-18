@@ -20,6 +20,8 @@ const SWAPS: [string, string][] = [
   ['"shipTypeId":11978', '"shipTypeId":11993'],
   ['"shipTypeId":22456', '"shipTypeId":583'],
   ['1DQ1-A', 'Nourvukaiken'],
+  ['Kade’s Friday roam', 'Sunday Tama roam'],
+  ['Aria Vance', 'Arden Kessil'],
 ];
 
 export function v22Ops() {
