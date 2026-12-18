@@ -423,10 +423,10 @@ function alertGrantDeps(): AlertGrantDeps {
   };
 }
 
-const alerts = alertsActions({ alertGrantDeps, verifyOptions });
+const alertsGroup = alertsActions({ alertGrantDeps, verifyOptions });
 export const alertsCall = onCall<unknown>(
   { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
-  routed(alerts)
+  routed(alertsGroup)
 );
 
 export const dispatchProjections = onSchedule(
@@ -1328,13 +1328,13 @@ const releaseFleetGrant = (characterId: number) =>
     deleteAlertGrantFor(alertGrantDeps(), id)
   );
 
-const fleet = fleetActions({
+const fleetGroup = fleetActions({
   verifyToken: (accessToken) => verifyEveAccessToken(accessToken, verifyOptions),
   releaseGrant: releaseFleetGrant,
 });
 export const fleetCall = onCall<unknown>(
   { maxInstances: 10, secrets: [ALERTS_TOKEN_KEY] },
-  routed(fleet)
+  routed(fleetGroup)
 );
 
 export const trackFleetOps = onSchedule(

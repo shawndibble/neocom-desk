@@ -104,29 +104,24 @@ const NOT_SIGNED_IN = expect.objectContaining({
 const call = (action: string, auth?: unknown, data?: unknown) =>
   ({ data: { action, data }, auth }) as CallableRequest<unknown>;
 
-function alertsGroup(overrides: Partial<Record<string, ActionSpec>> = {}, versioned = false) {
+function alertsGroup(versioned = false) {
   const run = vi.fn<(call: unknown) => string>(() => 'ran');
-  const spec = (auth: ActionSpec['auth']) => ({ auth, run }) as ActionSpec;
   return {
     run,
     group: defineActionGroup('alerts', {
       versioned,
       actions: {
-        registerDevice: spec('public'),
-        saveAlertGrant: spec('optional'),
-        deleteAlertGrant: spec('signedIn'),
-        ...overrides,
+        registerDevice: { auth: 'public', run },
+        saveAlertGrant: { auth: 'optional', run },
+        deleteAlertGrant: { auth: 'signedIn', run },
       },
     }),
   };
 }
 
 describe('defineActionGroup', () => {
-  it('names the group, its actions and whether its calls stamp book versions', () => {
-    const { group } = alertsGroup({}, true);
-    expect(group.group).toBe('alerts');
-    expect(group.versioned).toBe(true);
-    expect(group.actionNames).toEqual(['registerDevice', 'saveAlertGrant', 'deleteAlertGrant']);
+  it('says whether its calls stamp book versions', () => {
+    expect(alertsGroup(true).group.versioned).toBe(true);
     expect(alertsGroup().group.versioned).toBe(false);
   });
 
@@ -141,9 +136,11 @@ describe('defineActionGroup', () => {
 
   it.each([undefined, NO_OWNER_HASH, { uid: 'anon', token: { ownerHash: 'h' } }])(
     'rejects a signed-in action for the sign-in %j without running it',
-    (auth) => {
+    async (auth) => {
       const { group, run } = alertsGroup();
-      expect(() => group.route(call('deleteAlertGrant', auth))).toThrow(NOT_SIGNED_IN);
+      await expect(async () => group.route(call('deleteAlertGrant', auth))).rejects.toThrow(
+        NOT_SIGNED_IN
+      );
       expect(run).not.toHaveBeenCalled();
     }
   );
@@ -167,9 +164,11 @@ describe('defineActionGroup', () => {
     expect(run).toHaveBeenNthCalledWith(2, { caller: null, data: 'b' });
   });
 
-  it('rejects an optional action whose sign-in is malformed', () => {
+  it('rejects an optional action whose sign-in is malformed', async () => {
     const { group, run } = alertsGroup();
-    expect(() => group.route(call('saveAlertGrant', NO_OWNER_HASH))).toThrow(NOT_SIGNED_IN);
+    await expect(async () => group.route(call('saveAlertGrant', NO_OWNER_HASH))).rejects.toThrow(
+      NOT_SIGNED_IN
+    );
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -179,8 +178,8 @@ describe('defineActionGroup', () => {
     );
   });
 
-  it('records an auth rejection as an error outcome of that action', () => {
-    expect(() => alertsGroup().group.route(call('deleteAlertGrant'))).toThrow();
+  it('records an auth rejection as an error outcome of that action', async () => {
+    await expect(async () => alertsGroup().group.route(call('deleteAlertGrant'))).rejects.toThrow();
     expect(trackServer).toHaveBeenCalledWith('callable_action', {
       group: 'alerts',
       action: 'deleteAlertGrant',
@@ -189,7 +188,7 @@ describe('defineActionGroup', () => {
     });
   });
 
-  it('does not compile a group that misses an action or names one the manifest lacks', () => {
+  it('does not compile a group that misses, repeats or invents an action', () => {
     const open: ActionSpec = { auth: 'public', run: () => 1 };
     defineActionGroup('alerts', {
       versioned: false,
@@ -204,6 +203,16 @@ describe('defineActionGroup', () => {
         deleteAlertGrant: open,
         // @ts-expect-error neverDeclared is not in the manifest
         neverDeclared: open,
+      },
+    });
+    defineActionGroup('alerts', {
+      versioned: false,
+      actions: {
+        registerDevice: open,
+        saveAlertGrant: open,
+        deleteAlertGrant: open,
+        // @ts-expect-error registerDevice is declared twice
+        registerDevice: open,
       },
     });
   });

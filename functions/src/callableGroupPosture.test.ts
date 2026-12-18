@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CallableRequest } from 'firebase-functions/v2/https';
 import type { CallableAction } from './callableManifest.js';
+import type { ActionSpec } from './callableRouter.js';
 
 vi.hoisted(() => {
   process.env.EVE_CLIENT_ID = 'test-client';
@@ -14,7 +15,7 @@ vi.mock('./corpTaxBookVersionTracking.js', async (importOriginal) => {
 import { withBookVersions } from './corpTaxBookVersionTracking.js';
 import { alertsCall, fleetCall } from './index.js';
 
-type Posture = 'signedIn' | 'public' | 'optional';
+type Posture = ActionSpec['auth'];
 
 const ALERTS: Record<CallableAction<'alerts'>, Posture> = {
   registerDevice: 'public',
@@ -58,54 +59,45 @@ async function outcome(router: Router, action: string, auth: unknown, data: unkn
 const UNAUTHENTICATED = { code: 'unauthenticated', reason: 'not-signed-in' };
 const BAD_INPUT = { code: 'invalid-argument', reason: undefined };
 
-const rows = (table: Record<string, Posture>, postures: Posture[]) =>
-  Object.entries(table).filter(([, posture]) => postures.includes(posture));
+const CASES: [group: string, router: Router, action: string, posture: Posture][] = [
+  ...Object.entries(ALERTS).map(([action, posture]): [string, Router, string, Posture] => [
+    'alerts',
+    alertsCall as Router,
+    action,
+    posture,
+  ]),
+  ...Object.entries(FLEET).map(([action, posture]): [string, Router, string, Posture] => [
+    'fleet',
+    fleetCall as Router,
+    action,
+    posture,
+  ]),
+];
 
-describe.each([
-  ['alerts', alertsCall as Router, ALERTS],
-  ['fleet', fleetCall as Router, FLEET],
-])('%s callable posture', (_group, router, table) => {
-  it('rejects a call with no sign-in for every signed-in action', async () => {
-    for (const [action] of rows(table, ['signedIn'])) {
-      expect([action, await outcome(router, action, NO_AUTH)]).toEqual([action, UNAUTHENTICATED]);
-    }
+describe('callable posture', () => {
+  it.each(CASES)('%s %s (%s) with no sign-in', async (_group, router, action, posture) => {
+    expect(await outcome(router, action, NO_AUTH)).toEqual(
+      posture === 'signedIn' ? UNAUTHENTICATED : BAD_INPUT
+    );
   });
 
-  it('rejects a sign-in with no owner hash for every signed-in action', async () => {
-    for (const [action] of rows(table, ['signedIn'])) {
-      expect([action, await outcome(router, action, NO_OWNER_HASH)]).toEqual([
-        action,
-        UNAUTHENTICATED,
-      ]);
+  it.each(CASES)(
+    '%s %s (%s) with a sign-in that has no owner hash',
+    async (_group, router, action, posture) => {
+      expect(await outcome(router, action, NO_OWNER_HASH)).toEqual(
+        posture === 'public' ? BAD_INPUT : UNAUTHENTICATED
+      );
     }
-  });
-
-  it('lets a call with no sign-in through to input parsing for every public or optional action', async () => {
-    for (const [action] of rows(table, ['public', 'optional'])) {
-      expect([action, await outcome(router, action, NO_AUTH)]).toEqual([action, BAD_INPUT]);
-    }
-  });
-
-  it('never looks at the sign-in of a public action', async () => {
-    for (const [action] of rows(table, ['public'])) {
-      expect([action, await outcome(router, action, NO_OWNER_HASH)]).toEqual([action, BAD_INPUT]);
-    }
-  });
-
-  it('checks the sign-in of an optional action when one is sent', async () => {
-    for (const [action] of rows(table, ['optional'])) {
-      expect([action, await outcome(router, action, NO_OWNER_HASH)]).toEqual([
-        action,
-        UNAUTHENTICATED,
-      ]);
-    }
-  });
+  );
 });
 
 describe('signed-in fleet actions', () => {
   it('pass the sign-in check and fail on their input', async () => {
-    const reachesInput = rows(FLEET, ['signedIn']).filter(
-      ([action]) => action !== 'listFleetOpsCallable' && action !== 'purgeMyFleetOpsCallable'
+    const reachesInput = Object.entries(FLEET).filter(
+      ([action, posture]) =>
+        posture === 'signedIn' &&
+        action !== 'listFleetOpsCallable' &&
+        action !== 'purgeMyFleetOpsCallable'
     );
     for (const [action] of reachesInput) {
       expect([action, await outcome(fleetCall as Router, action, SIGNED_IN, 'x')]).toEqual([
@@ -113,12 +105,6 @@ describe('signed-in fleet actions', () => {
         BAD_INPUT,
       ]);
     }
-  });
-
-  it('read the public link of an op with no sign-in', async () => {
-    expect(await outcome(fleetCall as Router, 'readLinkFleetOpCallable', NO_AUTH, 'x')).toEqual(
-      BAD_INPUT
-    );
   });
 });
 

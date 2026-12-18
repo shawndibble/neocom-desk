@@ -61,10 +61,8 @@ export type ActionSpec =
   | { auth: 'optional'; run: (call: { caller: Caller | null; data: unknown }) => unknown }
   | { auth: 'public'; run: (call: { data: unknown }) => unknown };
 
-export interface ActionGroupDefinition<G extends CallableGroup = CallableGroup> {
-  group: G;
+export interface ActionGroupDefinition {
   versioned: boolean;
-  actionNames: readonly CallableAction<G>[];
   route: CallableHandler;
 }
 
@@ -86,9 +84,10 @@ function handlerFor(spec: ActionSpec): CallableHandler {
 export function defineActionGroup<G extends CallableGroup>(
   group: G,
   definition: { versioned: boolean; actions: Record<CallableAction<G>, ActionSpec> }
-): ActionGroupDefinition<G> {
+): ActionGroupDefinition {
   const router = createActionGroup(group);
-  const actionNames = Object.keys(definition.actions) as CallableAction<G>[];
-  for (const name of actionNames) router.register(name, handlerFor(definition.actions[name]));
-  return { group, versioned: definition.versioned, actionNames, route: router.route };
+  for (const [name, spec] of Object.entries<ActionSpec>(definition.actions)) {
+    router.register(name, handlerFor(spec));
+  }
+  return { versioned: definition.versioned, route: router.route };
 }
