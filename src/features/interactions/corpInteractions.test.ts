@@ -158,15 +158,15 @@ describe('corp killmails', () => {
       (id) => ours.has(id),
       new Set([1])
     );
-    expect(out.map((k) => [k.killmailId, k.side, k.srpPaid])).toEqual([
-      [1, 'weLost', true],
-      [3, 'weKilled', false],
+    expect(out.map((k) => [k.killmailId, k.side, k.srpPaid, k.victimId])).toEqual([
+      [1, 'weLost', true, 1],
+      [3, 'weKilled', false, 7],
     ]);
   });
 
   it('links to zKillboard and shows SRP paid', () => {
     const [row] = corpKillInteractions(
-      [{ killmailId: 9, at: 1, side: 'weLost', value: 5, srpPaid: true }],
+      [{ killmailId: 9, at: 1, side: 'weLost', value: 5, srpPaid: true, victimId: 1 }],
       t
     );
     expect(row.to).toBe('https://zkillboard.com/kill/9/');
@@ -184,6 +184,7 @@ describe('summarizeCorpInteractions', () => {
     side,
     value,
     srpPaid: false,
+    victimId: null,
   });
 
   it('gives a member their book chips and no outsider chips', () => {

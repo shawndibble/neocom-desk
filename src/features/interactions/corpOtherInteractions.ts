@@ -115,6 +115,7 @@ export interface CorpKill {
   side: 'weLost' | 'weKilled';
   value: number | null;
   srpPaid: boolean;
+  victimId: number | null;
 }
 
 export function classifyCorpKills(
@@ -131,6 +132,7 @@ export function classifyCorpKills(
       side: 'weLost',
       value: k.value,
       srpPaid: srpPaidIds.has(k.killmailId),
+      victimId: k.victimCharacterId,
     });
   }
   for (const k of lists.losses) {
@@ -141,6 +143,7 @@ export function classifyCorpKills(
       side: 'weKilled',
       value: k.value,
       srpPaid: false,
+      victimId: k.victimCharacterId,
     });
   }
   return [...out.values()];
