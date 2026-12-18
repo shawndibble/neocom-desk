@@ -248,6 +248,12 @@ service cloud.firestore {
     // encrypted notifications-only refresh token. Written and read only by
     // saveAlertGrant / deleteAlertGrant / the poller (admin). No client path,
     // not even the owner's: the token must never reach a device.
+    // Server fleet tracking (ADR 0036): which Fleet Ops the server reads for
+    // their boss. Admin SDK only; it points at the Alerts Grant and holds no token.
+    match /fleetTracking/{opId} {
+      allow read, write: if false;
+    }
+
     match /alertGrants/{characterId} {
       allow read, write: if false;
     }
@@ -1195,12 +1201,6 @@ service cloud.firestore {
     }
 
     match /fleetOps/{document=**} {
-      allow read, write: if false;
-    }
-
-    // Server fleet tracking (ADR 0036): which Fleet Ops the server reads for
-    // their boss. Admin SDK only; it points at the Alerts Grant and holds no token.
-    match /fleetTracking/{opId} {
       allow read, write: if false;
     }
 

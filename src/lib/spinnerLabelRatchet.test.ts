@@ -50,6 +50,7 @@ const ALLOWED = new Set<string>([
   'src/features/corp/srp/MemberSrpView.tsx',
   'src/features/corp/srp/OfficerQueue.tsx',
   'src/features/corp/srp/SrpClaimDetail.tsx',
+  'src/features/corp/srp/SrpCostPreviewPanel.tsx',
   'src/features/corp/srp/SrpOfficerView.tsx',
   'src/features/corp/srp/SrpSettingsView.tsx',
   'src/features/corp/srp/srpKillmailParts.tsx',
