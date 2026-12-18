@@ -68,9 +68,7 @@ export function claimFiledText(t: Translate, fire: ClaimFiledFire): Notification
   return fire.kind === 'loss'
     ? {
         title: fired(t, 'claimFiled', 'lossTitle'),
-        body: fire.opName
-          ? fired(t, 'claimFiled', 'lossBody', { name, op: fire.opName })
-          : fired(t, 'claimFiled', 'lossBodyNoOp', { name }),
+        body: fired(t, 'claimFiled', 'lossBody', { name, op: fire.opName }),
       }
     : {
         title: fired(t, 'claimFiled', 'srpTitle'),

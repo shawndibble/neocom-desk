@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SYNC_STOPPED_EDITOR_DAYS,
-  SYNC_STOPPED_NOTIFY_MAX,
-  isAlertedStop,
-  syncStoppedFires,
-  syncStoppedRecipients,
-} from './corpSyncStoppedAlert.js';
+import { OFFICER_NOTIFY_MAX, OFFICER_NOTIFY_RECENT_DAYS } from './officerNotify.js';
+import { isAlertedStop, syncStoppedFires, syncStoppedRecipients } from './corpSyncStoppedAlert.js';
 import { SCHEDULED_STOP_REASONS } from './corpTaxBookSyncEngine.js';
 
 const NOW = 1_800_000_000_000;
@@ -32,8 +27,8 @@ describe('syncStoppedRecipients', () => {
     officer(2, true, 3),
     officer(3, false, 1),
     officer(4, true, 1),
-    officer(5, true, SYNC_STOPPED_EDITOR_DAYS),
-    officer(6, true, SYNC_STOPPED_EDITOR_DAYS - 1),
+    officer(5, true, OFFICER_NOTIFY_RECENT_DAYS),
+    officer(6, true, OFFICER_NOTIFY_RECENT_DAYS - 1),
   ];
 
   it('tells the holder and the editors checked in the last 30 days, the latest first', () => {
@@ -64,7 +59,7 @@ describe('syncStoppedRecipients', () => {
   });
 
   it('skips docs it cannot read and caps the list', () => {
-    const many = Array.from({ length: SYNC_STOPPED_NOTIFY_MAX + 5 }, (_, i) =>
+    const many = Array.from({ length: OFFICER_NOTIFY_MAX + 5 }, (_, i) =>
       officer(100 + i, true, 1)
     );
     const told = syncStoppedRecipients(
@@ -73,7 +68,7 @@ describe('syncStoppedRecipients', () => {
       'grant-unreadable',
       NOW
     );
-    expect(told).toHaveLength(SYNC_STOPPED_NOTIFY_MAX);
+    expect(told).toHaveLength(OFFICER_NOTIFY_MAX);
     expect(told[0]).toBe(HOLDER);
     expect(told).not.toContain(7);
   });

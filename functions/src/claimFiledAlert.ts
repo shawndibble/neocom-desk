@@ -1,9 +1,7 @@
 import { OFFICER_NOTIFY_MAX, recentEditorIds } from './officerNotify.js';
-import type { ClaimFiledFire } from './serverEvents.js';
+import type { LossClaimFiledFire, SrpClaimFiledFire } from './serverEvents.js';
 
-export const CLAIM_NOTIFY_BUDGET_MS = 3000;
-
-interface FiledClaim {
+export interface FiledClaim {
   killmailId: number;
   characterId: number;
   pilotName: string;
@@ -15,7 +13,7 @@ export function srpClaimFiledFires(
   corporationId: number,
   claim: FiledClaim,
   now: number
-): ClaimFiledFire[] {
+): SrpClaimFiledFire[] {
   return recentEditorIds(officers, now)
     .filter((id) => id !== claim.characterId)
     .slice(0, OFFICER_NOTIFY_MAX)
@@ -33,7 +31,7 @@ export function srpClaimFiledFires(
 export function lossClaimFiledFire(
   op: { id: string; name: string; creatorId: number },
   claim: FiledClaim
-): ClaimFiledFire | null {
+): LossClaimFiledFire | null {
   if (op.creatorId === claim.characterId) return null;
   return {
     eventId: 'claimFiled',

@@ -168,17 +168,26 @@ export interface CorpTaxBookSyncStoppedFire {
   stoppedAt: number;
 }
 
-export interface ClaimFiledFire {
+interface ClaimFiledBase {
   eventId: 'claimFiled';
   characterId: number;
-  kind: 'srp' | 'loss';
   killmailId: number;
   pilotName: string;
   filedAt: number;
-  corporationId?: number;
-  opId?: string;
-  opName?: string;
 }
+
+export interface SrpClaimFiledFire extends ClaimFiledBase {
+  kind: 'srp';
+  corporationId: number;
+}
+
+export interface LossClaimFiledFire extends ClaimFiledBase {
+  kind: 'loss';
+  opId: string;
+  opName: string;
+}
+
+export type ClaimFiledFire = SrpClaimFiledFire | LossClaimFiledFire;
 
 export type ServerEventFire =
   | CommunityJoinRequestFire
@@ -256,7 +265,7 @@ export function serverEventOccurrenceKey(fire: ServerEventFire): string {
         fire.characterId,
         fire.eventId,
         fire.kind,
-        fire.opId ?? fire.corporationId ?? '',
+        fire.kind === 'srp' ? fire.corporationId : fire.opId,
         fire.killmailId,
         fire.filedAt,
       ].join(':');
@@ -310,7 +319,7 @@ function claimFiledFloorCopy(fire: ClaimFiledFire): { title: string; body: strin
   return fire.kind === 'loss'
     ? {
         title: 'New Loss Claim',
-        body: `${pilot} filed a Loss Claim on ${fire.opName || 'your Fleet Op'}.`,
+        body: `${pilot} filed a Loss Claim on ${fire.opName}.`,
       }
     : { title: 'New SRP Claim', body: `${pilot} filed an SRP Claim for review.` };
 }

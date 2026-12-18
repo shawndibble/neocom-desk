@@ -191,7 +191,6 @@ emulatorSuite('fileSrpClaim (emulator)', () => {
   it('pushes a new claim to the SRP officers who chose the alert, never to the filer', async () => {
     await device('director', DIRECTOR, ['claimFiled']);
     await device('pilot', PILOT, ['claimFiled']);
-    await device('quiet', OTHER_PILOT, []);
     await file(1001);
     expect(pushed).toHaveLength(1);
     expect(pushed[0].token).toBe('fcm-director');

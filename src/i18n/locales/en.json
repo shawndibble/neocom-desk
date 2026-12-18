@@ -14480,7 +14480,6 @@
         "srpBody": "{{name}} filed an SRP Claim. Open it to review.",
         "lossTitle": "New Loss Claim",
         "lossBody": "{{name}} filed a Loss Claim on {{op}}. Open it to review.",
-        "lossBodyNoOp": "{{name}} filed a Loss Claim on your Fleet Op. Open it to review.",
         "someone": "A pilot"
       },
       "corpTaxBookSyncStopped": {

@@ -1,36 +1,45 @@
-export interface ClaimFiledFire {
+interface ClaimFiledBase {
   eventId: 'claimFiled';
   characterId: number;
-  kind: 'srp' | 'loss';
   killmailId: number;
   pilotName: string;
   filedAt: number;
-  corporationId?: number;
-  opId?: string;
-  opName?: string;
 }
+
+export interface SrpClaimFiledFire extends ClaimFiledBase {
+  kind: 'srp';
+  corporationId: number;
+}
+
+export interface LossClaimFiledFire extends ClaimFiledBase {
+  kind: 'loss';
+  opId: string;
+  opName: string;
+}
+
+export type ClaimFiledFire = SrpClaimFiledFire | LossClaimFiledFire;
 
 export function claimFiledKey(fire: ClaimFiledFire): string {
   return [
     fire.characterId,
     fire.eventId,
     fire.kind,
-    fire.opId ?? fire.corporationId ?? '',
+    fire.kind === 'srp' ? fire.corporationId : fire.opId,
     fire.killmailId,
     fire.filedAt,
   ].join(':');
 }
 
-export function claimFiledPath(
-  fire: Pick<ClaimFiledFire, 'kind' | 'killmailId' | 'opId'>
-): string | undefined {
-  if (!Number.isSafeInteger(fire.killmailId) || fire.killmailId <= 0) return undefined;
-  if (fire.kind === 'srp') return `/corp/srp?claim=${fire.killmailId}`;
-  return fire.opId ? `/fleets/${encodeURIComponent(fire.opId)}?tab=summary` : undefined;
+export function claimFiledPath(fire: ClaimFiledFire): string {
+  return fire.kind === 'srp'
+    ? `/corp/srp?claim=${fire.killmailId}`
+    : `/fleets/${encodeURIComponent(fire.opId)}?tab=summary`;
 }
 
 export function claimFiledPathOfKey(key: string): string | undefined {
   const [, , kind, scope, killmail] = key.split(':');
-  if (kind !== 'srp' && kind !== 'loss') return undefined;
-  return claimFiledPath({ kind, killmailId: Number(killmail), opId: scope });
+  const killmailId = Number(killmail);
+  if (!Number.isSafeInteger(killmailId) || killmailId <= 0) return undefined;
+  if (kind === 'srp') return `/corp/srp?claim=${killmailId}`;
+  return kind === 'loss' && scope ? `/fleets/${encodeURIComponent(scope)}?tab=summary` : undefined;
 }

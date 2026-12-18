@@ -24,7 +24,9 @@ export async function finishedWithin(task: Promise<void>, budgetMs: number): Pro
   const timedOut = new Promise<false>((resolve) => {
     timer = setTimeout(() => resolve(false), budgetMs);
   });
-  const done = await Promise.race([task.then(() => true as const), timedOut]);
-  clearTimeout(timer);
-  return done;
+  try {
+    return await Promise.race([task.then(() => true as const), timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

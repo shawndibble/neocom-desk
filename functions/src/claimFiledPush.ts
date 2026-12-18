@@ -1,9 +1,10 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { CLAIM_NOTIFY_BUDGET_MS } from './claimFiledAlert.js';
 import { finishedWithin } from './officerNotify.js';
 import type { PushSender } from './projectionStore.js';
 import { deliverServerEvent } from './serverEventStore.js';
 import type { ClaimFiledFire } from './serverEvents.js';
+
+const CLAIM_NOTIFY_BUDGET_MS = 3000;
 
 export interface ClaimPushDeps {
   db: Firestore;
