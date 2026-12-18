@@ -73,7 +73,7 @@ export function Login() {
 
       <main>
         <section className="relative isolate overflow-hidden">
-          <LandingBackdrop tone="space" ship={{ ship: 'megathron', side: 'right' }} eager />
+          <LandingBackdrop />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 opacity-[0.12] [background-image:linear-gradient(var(--color-line)_1px,transparent_1px),linear-gradient(90deg,var(--color-line)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_35%,#000,transparent)]"
@@ -146,15 +146,10 @@ const FOOTER_LINK = cx(
   focusRingClassName
 );
 
-function TrustLine({ className }: { className?: string }) {
+function TrustLine() {
   const { t } = useTranslation();
   return (
-    <ul
-      className={cx(
-        'flex flex-wrap justify-center gap-x-5 gap-y-1.5 font-mono text-xs text-text-dim',
-        className
-      )}
-    >
+    <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 font-mono text-xs text-text-dim">
       {(['device', 'writes', 'revoke'] as const).map((key) => (
         <li key={key} className="flex items-center gap-2">
           <span aria-hidden="true" className="text-accent">

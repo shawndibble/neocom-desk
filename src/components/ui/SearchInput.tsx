@@ -11,11 +11,12 @@ interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
   className?: string;
   inputClassName?: string;
   pageSearch?: boolean;
+  bare?: boolean;
 }
 
 /** @summary The one search box: a magnifier and a fixed `md` height; use it for every filter-as-you-type field. */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { className = '', inputClassName, pageSearch = false, onChange, onBlur, ...rest },
+  { className = '', inputClassName, pageSearch = false, bare = false, onChange, onBlur, ...rest },
   ref
 ) {
   const reported = useRef(false);
@@ -39,6 +40,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           controlHeightClassName.md,
           'w-full pl-10 text-sm',
           hint ? 'peer pr-9 touch:pr-3' : 'pr-3',
+          bare && 'border-transparent! bg-transparent! focus-visible:outline-none!',
           inputClassName
         )}
         onChange={(event) => {

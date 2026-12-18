@@ -299,8 +299,8 @@ describe('searchPilots', () => {
     expect(await searchPilots('Mero Otichoda', signal, 9)).toEqual([MERO]);
   });
 
-  it('answers with nothing when the exact lookup fails and there is no partial search', async () => {
+  it('rejects when the exact lookup fails, so a failure is never read as no pilot', async () => {
     mocks.postUniverseIds.mockRejectedValue(new Error('offline'));
-    expect(await searchPilots('Mero Otichoda', signal, null)).toEqual([]);
+    await expect(searchPilots('Mero Otichoda', signal, null)).rejects.toThrow('offline');
   });
 });

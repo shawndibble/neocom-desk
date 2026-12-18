@@ -1,26 +1,24 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { guarded } from '@/app/routeChunks';
 import { SearchInput } from '@/components/ui';
 import { cx } from '@/lib/cx';
-import {
-  commandPaletteDisplayKey,
-  isApplePlatform,
-  isCommandPaletteShortcut,
-} from '@/lib/shortcuts';
+import { scheduleIdle } from '@/lib/scheduleIdle';
+import { commandPaletteDisplayKey, isApplePlatform } from '@/lib/shortcuts';
+import { useChord } from '@/lib/useChord';
+import { loadCommandPalette } from './paletteChunk';
 
 const APPLE = isApplePlatform();
+const PRELOAD_IDLE_MS = 2000;
 
-const loadPalette = () => guarded(() => import('./CommandPalette'));
 const PaletteBody = lazy(() =>
-  loadPalette().then((module) => ({ default: module.CommandPaletteBody }))
+  loadCommandPalette().then((module) => ({ default: module.CommandPaletteBody }))
 );
 
 interface InlineCommandSearchProps {
-  name: string;
+  query: string;
+  onQueryChange: (query: string) => void;
   placeholder: string;
-  onSearchingChange?: (searching: boolean) => void;
   captureShortcut?: boolean;
   bare?: boolean;
   showShortcutHint?: boolean;
@@ -28,7 +26,7 @@ interface InlineCommandSearchProps {
 }
 
 function StaticSearch({
-  name,
+  inputRef,
   value,
   placeholder,
   onType,
@@ -36,7 +34,7 @@ function StaticSearch({
   bare,
   restoreFocus,
 }: {
-  name: string;
+  inputRef: RefObject<HTMLInputElement | null>;
   value: string;
   placeholder: string;
   onType: (value: string) => void;
@@ -47,22 +45,20 @@ function StaticSearch({
   const { t } = useTranslation();
   const take = useCallback(
     (input: HTMLInputElement | null) => {
+      inputRef.current = input;
       if (!input || !restoreFocus) return;
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
     },
-    [restoreFocus]
+    [inputRef, restoreFocus]
   );
   return (
     <SearchInput
       ref={take}
-      data-inline-search={name}
       value={value}
       onChange={(event) => onType(event.target.value)}
       onFocus={onActivate}
-      inputClassName={
-        bare ? 'border-transparent! bg-transparent! focus-visible:outline-none!' : undefined
-      }
+      bare={bare}
       placeholder={placeholder}
       aria-label={t('commandPalette.inputLabel')}
       autoComplete="off"
@@ -71,56 +67,43 @@ function StaticSearch({
   );
 }
 
+function SearchUnavailable() {
+  const { t } = useTranslation();
+  return (
+    <p role="alert" className="px-3 pb-2 text-xs text-text-dim">
+      {t('commandPalette.unavailable')}
+    </p>
+  );
+}
+
 export function InlineCommandSearch({
-  name,
+  query,
+  onQueryChange,
   placeholder,
-  onSearchingChange,
   captureShortcut = false,
   bare = false,
   showShortcutHint = false,
   className,
 }: InlineCommandSearchProps) {
   const [active, setActive] = useState(false);
-  const [typed, setTyped] = useState('');
-  const [round, setRound] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  function change(value: string) {
-    setTyped(value);
-    onSearchingChange?.(value.trim() !== '');
-  }
+  useEffect(
+    () => scheduleIdle(() => void loadCommandPalette().catch(() => {}), PRELOAD_IDLE_MS),
+    []
+  );
 
-  useEffect(() => {
-    if (typeof requestIdleCallback !== 'function') return;
-    const handle = requestIdleCallback(() => void loadPalette().catch(() => {}));
-    return () => cancelIdleCallback(handle);
-  }, []);
-
-  useEffect(() => {
-    if (!captureShortcut) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (!isCommandPaletteShortcut(event, APPLE)) return;
-      if (document.querySelector('dialog[open]')) return;
-      event.preventDefault();
-      setActive(true);
-      [...document.querySelectorAll<HTMLElement>(`[data-inline-search="${name}"]`)]
-        .find((input) => input.closest('[inert]') === null)
-        ?.focus();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [captureShortcut, name]);
-
-  function type(value: string) {
-    change(value);
-    setActive(true);
-  }
+  useChord('k', () => inputRef.current?.focus(), { enabled: captureShortcut });
 
   const staticSearch = (restoreFocus: boolean) => (
     <StaticSearch
-      name={name}
-      value={typed}
+      inputRef={inputRef}
+      value={query}
       placeholder={placeholder}
-      onType={type}
+      onType={(value) => {
+        onQueryChange(value);
+        setActive(true);
+      }}
       onActivate={() => setActive(true)}
       bare={bare}
       restoreFocus={restoreFocus}
@@ -130,20 +113,19 @@ export function InlineCommandSearch({
   return (
     <div className={cx('group/search relative', className)}>
       {active ? (
-        <ErrorBoundary fallback={staticSearch(false)}>
+        <ErrorBoundary
+          fallback={
+            <>
+              {staticSearch(true)}
+              <SearchUnavailable />
+            </>
+          }
+        >
           <Suspense fallback={staticSearch(true)}>
             <PaletteBody
-              key={round}
-              inline
-              searchName={name}
-              placeholder={placeholder}
-              bare={bare}
-              initialQuery={typed}
-              onQueryChange={change}
-              onClose={() => {
-                change('');
-                setRound((current) => current + 1);
-              }}
+              inputRef={inputRef}
+              inline={{ query, onQueryChange, placeholder, bare }}
+              onClose={() => onQueryChange('')}
             />
           </Suspense>
         </ErrorBoundary>

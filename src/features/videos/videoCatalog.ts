@@ -104,15 +104,6 @@ export const VIDEO_GROUPS = [
   { id: 'social', videos: ['alerts', 'communities'] },
 ] as const satisfies readonly { id: string; videos: readonly LibraryVideoId[] }[];
 
-export const LOGIN_VIDEOS: readonly LibraryVideoId[] = [
-  'promo',
-  'evening',
-  'undock',
-  'skills',
-  'industry',
-  'corp',
-];
-
 export type PageVideoChapter =
   'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;
 

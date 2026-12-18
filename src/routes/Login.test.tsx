@@ -13,6 +13,11 @@ import { takeLoginReturnTo } from '@/auth/loginReturnTo';
 import { Login } from './Login';
 
 vi.mock('@/app/navigation', () => ({ assignLocation: vi.fn() }));
+const searchPilots = vi.hoisted(() => vi.fn());
+vi.mock('@/features/travel/pilotLookup', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/travel/pilotLookup')>()),
+  searchPilots,
+}));
 
 const READ_ONLY_PHRASES: Record<string, string> = {
   'esi-skills.read_skills.v1': 'skills and training queue',
@@ -92,6 +97,8 @@ function renderLogin(url: string | { pathname: string; state?: unknown } = '/log
 afterEach(() => vi.restoreAllMocks());
 
 beforeEach(async () => {
+  searchPilots.mockReset();
+  searchPilots.mockResolvedValue([]);
   vi.mocked(assignLocation).mockClear();
   vi.stubEnv('VITE_EVE_CLIENT_ID', 'test-client-id');
   sessionStorage.clear();
@@ -237,11 +244,25 @@ describe('Login', () => {
     renderLogin();
     await screen.findByRole('contentinfo');
     await user.click(screen.getByRole('searchbox'));
-    await user.keyboard('jita');
+    await user.keyboard('market');
     const box = await screen.findByRole('combobox', { name: /search/i });
-    await screen.findByRole('listbox');
+    expect((await screen.findAllByRole('option')).length).toBeGreaterThan(1);
     await user.tab();
     expect(box).not.toHaveFocus();
+  });
+
+  it('clears the search and brings the quick links back on Escape', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    await screen.findByRole('contentinfo');
+    await user.click(screen.getByRole('searchbox'));
+    await user.keyboard('market');
+    const box = await screen.findByRole('combobox', { name: /search/i });
+    await screen.findAllByRole('option');
+    expect(screen.queryByRole('link', { name: /^Market search/ })).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(box).toHaveValue('');
+    expect(screen.getByRole('link', { name: /^Market search/ })).toBeInTheDocument();
   });
 
   it('teaches paste anywhere and lists the FAQ, privacy, Discord, YouTube and source links in the footer', async () => {

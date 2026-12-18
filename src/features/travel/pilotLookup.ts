@@ -63,16 +63,20 @@ export async function resolvePilotByName(
 
 export const PILOT_SEARCH_ENDPOINTS = ['getCharacterSearch'] as const;
 
+export function pilotLookupHref(characterId: number): string {
+  return `/travel/pilot?pilot=${characterId}`;
+}
+
 export async function searchPilots(
   query: string,
   signal: AbortSignal,
-  suggestFor: number | null
+  searchAs: number | null
 ): Promise<PilotSummary[]> {
   const [exact, partial] = await Promise.all([
-    resolvePilotByName(query, signal).catch(() => null),
-    suggestFor === null
+    resolvePilotByName(query, signal),
+    searchAs === null
       ? []
-      : searchMailRecipients(suggestFor, query, signal).catch((): PilotSummary[] => []),
+      : searchMailRecipients(searchAs, query, signal).catch((): PilotSummary[] => []),
   ]);
   const byId = new Map<number, PilotSummary>();
   if (exact !== null) byId.set(exact.characterId, exact);

@@ -20,7 +20,7 @@ export function PaletteLoginPrompt() {
 
   return (
     <div className="flex flex-col items-start gap-2 px-2 py-1.5">
-      <p className="text-sm text-text-dim">{t('commandPalette.noResultsLoggedOut')}</p>
+      <p className="text-sm text-text-dim">{t('commandPalette.noResultsVisitor')}</p>
       <EveSsoButton size="small" pending={pending} onClick={onLogin} label={t('login.button')} />
       {failed && <InlineError>{t('login.failed')}</InlineError>}
     </div>

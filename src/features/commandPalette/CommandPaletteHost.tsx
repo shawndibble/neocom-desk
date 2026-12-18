@@ -1,11 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { guarded } from '@/app/routeChunks';
 import { isApplePlatform, isCommandPaletteShortcut } from '@/lib/shortcuts';
+import { loadCommandPalette } from './paletteChunk';
 import { useCommandPalette } from './store';
 
 const APPLE = isApplePlatform();
 
-const loadCommandPalette = () => guarded(() => import('./CommandPalette'));
 const CommandPalette = lazy(() =>
   loadCommandPalette().then((module) => ({ default: module.CommandPalette }))
 );

@@ -66,7 +66,7 @@ export function classifyPilotPaste(text: string): PilotPaste | null {
     };
   }
 
-  if (!lines.every((line) => line.length <= MAX_NAME_LENGTH && NAME_PATTERN.test(line))) {
+  if (!lines.every(isPilotName)) {
     return null;
   }
   const seen = new Set<string>();

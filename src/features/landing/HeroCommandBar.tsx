@@ -1,7 +1,7 @@
 import { useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
+import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import {
   Combat,
   ICON_SIZE,
@@ -33,27 +33,28 @@ const QUICK_LINKS: readonly QuickLink[] = [
 ];
 
 const ROW_CLASS = cx(
-  'flex items-center gap-3 px-4 py-2.5 text-left hover:bg-panel-2',
-  interactiveClassName,
-  focusRingClassName
+  'flex items-center gap-3 px-4 py-2.5 text-left',
+  rowInteractiveClassName,
+  focusRingInsetClassName
 );
 
 export function HeroCommandBar({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
 
   return (
     <div
       className={cx(
-        'overflow-hidden rounded-xs border border-accent bg-panel text-left shadow-[0_0_40px_-12px_var(--color-accent)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
+        'overflow-hidden rounded-xs border border-accent bg-panel text-left shadow-[0_0_40px_-12px_var(--color-accent)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent',
         className
       )}
     >
       <div className="border-b border-line p-1">
         <InlineCommandSearch
-          name="hero"
+          query={query}
+          onQueryChange={setQuery}
           placeholder={t('login.hero.search')}
-          onSearchingChange={setSearching}
           captureShortcut
           bare
           showShortcutHint

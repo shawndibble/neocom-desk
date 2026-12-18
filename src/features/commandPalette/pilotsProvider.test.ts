@@ -20,6 +20,12 @@ describe('pilots provider', () => {
     expect(open).toHaveBeenCalledWith(43);
   });
 
+  it('answers a query that is not shaped like a name at once, without a pending lookup or a request', () => {
+    const { provider, search } = setup();
+    expect(provider.search('a;b?', new AbortController().signal)).toEqual([]);
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it('waits for three characters before the palette runs it', () => {
     expect(setup().provider.minQueryLength).toBe(3);
   });
@@ -53,8 +59,10 @@ describe('pilots provider', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it('answers a failed lookup with no result rather than an error row', async () => {
+  it('lets a failed lookup reject, so the palette shows its group error rather than no results', async () => {
     const { provider } = setup(vi.fn().mockRejectedValue(new Error('offline')));
-    expect(await provider.search('Mero Otichoda', new AbortController().signal)).toEqual([]);
+    await expect(provider.search('Mero Otichoda', new AbortController().signal)).rejects.toThrow(
+      'offline'
+    );
   });
 });

@@ -1815,33 +1815,11 @@
 }
 
 /*
- * Landing page: the sticky header's anchor links scroll smoothly (motion only
- * for people who have not asked for less), and the small login button slides
- * in when the hero's large one scrolls out of view.
+ * Landing page motion (hero entry and CTA glow). Everything that moves is
+ * inside `no-preference`; without it, or without JS, the page is simply static
+ * and fully visible.
  */
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.landing-root) {
-    scroll-behavior: smooth;
-  }
-}
-
-/*
- * Landing page motion (scroll reveal, hero entry, CTA glow, demo float and
- * alert pulse). Everything that moves is inside `no-preference`; without it,
- * or without JS, the page is simply static and fully visible. `Reveal` only
- * sets data-reveal="hidden" on below-the-fold elements when motion is allowed.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .lp-reveal {
-    transition:
-      opacity 500ms ease-out var(--lp-delay, 0ms),
-      transform 500ms ease-out var(--lp-delay, 0ms);
-  }
-  .lp-reveal[data-reveal='hidden'] {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-
   @keyframes lp-hero-in {
     from {
       opacity: 0;
@@ -1891,8 +1869,7 @@
 }
 
 /*
- * Landing page HUD: the display face, the targeting reticle around the hero
- * ship and the corner brackets on framed panels. Chakra Petch (SIL OFL 1.1,
+ * Landing page HUD: the display face. Chakra Petch (SIL OFL 1.1,
  * public/fonts/chakra-petch-OFL.txt) is self-hosted and only the landing page's
  * headings use it; `swap` keeps the heading readable while it loads.
  */
@@ -1903,33 +1880,9 @@
   font-style: normal;
   font-display: swap;
 }
-.lp-hud {
-  position: relative;
-}
-.lp-hud::before,
-.lp-hud::after {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  width: 1.375rem;
-  height: 1.375rem;
-  border-color: var(--color-accent);
-  border-style: solid;
-  pointer-events: none;
-}
-.lp-hud::before {
-  top: -1px;
-  left: -1px;
-  border-width: 2px 0 0 2px;
-}
-.lp-hud::after {
-  right: -1px;
-  bottom: -1px;
-  border-width: 0 2px 2px 0;
-}
 
 /*
- * Landing page backdrops (LandingSection / LandingBackdrop). Every band keeps
+ * Landing page backdrop (LandingBackdrop). Every band keeps
  * the page background; a tone layer sits behind the content and fades out at
  * its top and bottom edge, so bands blend into one another instead of being
  * cut by a rule. Stars are tiled radial-gradients and the nebula is a few
@@ -1949,13 +1902,6 @@
     #000 5rem,
     #000 calc(100% - 5rem),
     transparent
-  );
-}
-.lp-layer-panel {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--color-panel) 70%, var(--color-bg)),
-    color-mix(in oklab, var(--color-panel) 80%, var(--color-panel-2))
   );
 }
 .lp-layer-space {
@@ -2013,10 +1959,6 @@
 .lp-ship-right {
   right: -7rem;
 }
-.lp-ship-left {
-  left: -7rem;
-  transform: scaleX(-1);
-}
 @media (min-width: 64rem) {
   .lp-ship {
     width: 30rem;
@@ -2025,8 +1967,5 @@
   }
   .lp-ship-right {
     right: -4rem;
-  }
-  .lp-ship-left {
-    left: -4rem;
   }
 }

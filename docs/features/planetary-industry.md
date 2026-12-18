@@ -294,7 +294,7 @@ Mobile vs desktop: Map phone view (`MapPhone.tsx`) replaces the board under `(ma
 
 ## 13. Why (decisions to link)
 
-- ADR 0005 (`docs/adr/0005-planetary-scope-consent-wording-and-pi-v1-scope.md`): state the scary consent wording plainly at login; v1 trusts only install-fixed fields; superseded in part by 0011 for the payload.
+- ADR 0005 (`docs/adr/0005-planetary-scope-consent-wording-and-pi-v1-scope.md`): state the scary consent wording plainly where the scope is chosen (the Planets caption in the custom-permissions dialog); v1 trusts only install-fixed fields; superseded in part by 0011 for the payload.
 - ADR 0011 (`docs/adr/0011-pi-advisor-cpu-powergrid-budget-and-throughput.md`): CPU/PG not pin count; per-colony `upgrade_level`; infrastructure block in `pi.json`; throughput as a second budget, shipped without `contents[].amount`.
 - ADR 0012 (`docs/adr/0012-pi-advisor-advises-across-colonies.md`): `network.ts`, material is shared supply, greedy and says so.
 - Research: `docs/research/pi-cpu-power-mechanics.md` (base CC 1,675 tf / 6,000 MW identical on all 8 planet types; per-level table from EVE Uni; ECU 400/2,600; head 110/550).

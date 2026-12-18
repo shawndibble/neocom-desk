@@ -14,7 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCharacters, useCharactersOrLoading } from '@/features/character/useCharacters';
+import { useCharacters } from '@/features/character/useCharacters';
 import { EmptyState, LiveStatus, Modal, SearchInput, Spinner } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import {
@@ -26,7 +26,6 @@ import {
 import { COARSE_POINTER_QUERY, MD_UP_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { cx } from '@/lib/cx';
 import { moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
-import { useEndpointsGranted } from '@/app/useGrantedScopes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { beginAddCharacterLogin } from '@/app/loginFlow';
 import { routePaste } from '@/app/pasteRouting';
@@ -55,9 +54,11 @@ import { createShipsProvider } from './shipsProvider';
 import { createPlacesProvider } from './placesProvider';
 import { createPilotsProvider } from './pilotsProvider';
 import { PaletteLoginPrompt } from './PaletteLoginPrompt';
-import { PILOT_SEARCH_ENDPOINTS, searchPilots } from '@/features/travel/pilotLookup';
+import { pilotLookupHref, searchPilots } from '@/features/travel/pilotLookup';
+import { usePilotSuggestCharacterId } from '@/features/travel/usePilotSuggestCharacterId';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
+import { useVisitorMode } from '@/app/visitorMode';
 import { useOnline } from '@/stores/network';
 import { setWaypointsInGame } from '@/features/travel/sendWaypoints';
 import {
@@ -216,16 +217,15 @@ function useShippedProviders(): {
   );
   const activeName = characters.find((c) => c.characterId === activeCharacterId)?.name;
 
-  const canSuggestPilots = useEndpointsGranted(PILOT_SEARCH_ENDPOINTS) === true;
-  const suggestFor = canSuggestPilots ? activeCharacterId : null;
+  const searchAs = usePilotSuggestCharacterId();
   const pilots = useMemo(
     () =>
       createPilotsProvider({
-        search: (query, signal) => searchPilots(query, signal, suggestFor),
-        open: (characterId) => void navigate(`/travel/pilot?pilot=${characterId}`),
+        search: (query, signal) => searchPilots(query, signal, searchAs),
+        open: (characterId) => void navigate(pilotLookupHref(characterId)),
         hint: t('commandPalette.pilotLookupHint'),
       }),
-    [navigate, suggestFor, t]
+    [navigate, searchAs, t]
   );
 
   const providers = useMemo(
@@ -308,47 +308,64 @@ function useShippedProviders(): {
   return { providers, destinations };
 }
 
+export interface InlineSearchConfig {
+  readonly query: string;
+  readonly onQueryChange: (query: string) => void;
+  readonly placeholder: string;
+  readonly bare: boolean;
+}
+
 interface CommandPaletteBodyProps {
   onClose: () => void;
-  inline?: boolean;
-  autoFocus?: boolean;
-  initialQuery?: string;
-  searchName?: string;
-  placeholder?: string;
-  bare?: boolean;
-  inputRef?: RefObject<HTMLInputElement | null>;
-  onQueryChange?: (query: string) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
+  inline?: InlineSearchConfig;
 }
+
+interface PaletteChrome {
+  readonly tabCycles: boolean;
+  readonly showRecent: boolean;
+  readonly showEmptyHint: boolean;
+  readonly showKeyHint: boolean;
+  readonly listMaxHeight: string;
+}
+
+const MODAL_CHROME: PaletteChrome = {
+  tabCycles: true,
+  showRecent: true,
+  showEmptyHint: true,
+  showKeyHint: true,
+  listMaxHeight: 'max-h-[min(30rem,calc(70dvh-9rem))]',
+};
+
+const INLINE_CHROME: PaletteChrome = {
+  tabCycles: false,
+  showRecent: false,
+  showEmptyHint: false,
+  showKeyHint: false,
+  listMaxHeight: 'max-h-[min(24rem,60dvh)]',
+};
 
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
   return (
-    <Modal open onClose={onClose} title={t('commandPalette.title')} placement="top">
-      <CommandPaletteBody onClose={onClose} inputRef={inputRef} autoFocus={false} />
+    <Modal
+      open
+      onClose={onClose}
+      title={t('commandPalette.title')}
+      placement="top"
+      initialFocusRef={inputRef}
+    >
+      <CommandPaletteBody onClose={onClose} inputRef={inputRef} />
     </Modal>
   );
 }
 
-export function CommandPaletteBody({
-  onClose,
-  inline = false,
-  autoFocus = true,
-  initialQuery = '',
-  searchName,
-  placeholder,
-  bare = false,
-  inputRef: forwardedInputRef,
-  onQueryChange,
-}: CommandPaletteBodyProps) {
+export function CommandPaletteBody({ onClose, inputRef, inline }: CommandPaletteBodyProps) {
   const { t } = useTranslation();
   const baseId = useId();
   const listboxId = `${baseId}-listbox`;
-  const ownInputRef = useRef<HTMLInputElement>(null);
-  const inputRef = forwardedInputRef ?? ownInputRef;
+  const chrome = inline ? INLINE_CHROME : MODAL_CHROME;
   const { providers, destinations } = useShippedProviders();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -356,8 +373,10 @@ export function CommandPaletteBody({
   const isDesktop = useMediaQuery(MD_UP_QUERY);
   const touch = useMediaQuery(COARSE_POINTER_QUERY);
   const recent = useRecentNav((state) => state.value);
-  const [query, setQuery] = useState(initialQuery);
-  const loggedOut = useCharactersOrLoading()?.length === 0;
+  const [ownQuery, setOwnQuery] = useState('');
+  const query = inline ? inline.query : ownQuery;
+  const setQuery = inline ? inline.onQueryChange : setOwnQuery;
+  const visitor = useVisitorMode();
   const found = usePaletteSearch(providers, query);
   const groups = useMemo(() => rankGroups(found, query), [found, query]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -391,12 +410,13 @@ export function CommandPaletteBody({
   const optionDomId = (index: number) => `${baseId}-option-${index}`;
   const activeDescendant = highlightedIndex === null ? undefined : optionDomId(highlightedIndex);
 
+  const isInline = inline !== undefined;
   useEffect(() => {
     const input = inputRef.current;
-    if (!autoFocus || !input) return;
+    if (!isInline || !input) return;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
-  }, [autoFocus, inputRef]);
+  }, [isInline, inputRef]);
 
   useEffect(
     () => () => {
@@ -446,7 +466,7 @@ export function CommandPaletteBody({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (inline && event.key === 'Tab') return;
+    if (!chrome.tabCycles && event.key === 'Tab') return;
     switch (event.key) {
       case 'Tab':
       case 'ArrowDown':
@@ -496,7 +516,7 @@ export function CommandPaletteBody({
   let optionIndex = 0;
   const trimmed = query.trim();
   const recentViews =
-    trimmed === '' && isDesktop && !inline
+    trimmed === '' && isDesktop && chrome.showRecent
       ? recentNavFor(recent, viewPathFor(pathname)).flatMap((path) => {
           const destination = destinations.find((candidate) => candidate.path === path);
           return destination ? [destination] : [];
@@ -519,18 +539,12 @@ export function CommandPaletteBody({
       <div className="flex flex-col gap-2">
         <SearchInput
           ref={inputRef}
-          data-inline-search={searchName}
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            onQueryChange?.(event.target.value);
-          }}
+          onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder={placeholder ?? t('commandPalette.placeholder')}
-          inputClassName={
-            bare ? 'border-transparent! bg-transparent! focus-visible:outline-none!' : undefined
-          }
+          placeholder={inline?.placeholder ?? t('commandPalette.placeholder')}
+          bare={inline?.bare}
           aria-label={t('commandPalette.inputLabel')}
           role="combobox"
           aria-autocomplete="list"
@@ -547,7 +561,7 @@ export function CommandPaletteBody({
             aria-label={t('commandPalette.resultsLabel')}
             className={cx(
               'flex scroll-py-2 flex-col gap-2 overflow-y-auto overscroll-contain',
-              inline ? 'max-h-[min(24rem,60dvh)]' : 'max-h-[min(30rem,calc(70dvh-9rem))]'
+              chrome.listMaxHeight
             )}
           >
             {groups.map((group) => {
@@ -655,13 +669,13 @@ export function CommandPaletteBody({
           </div>
         ) : (
           trimmed !== '' &&
-          (loggedOut ? (
+          (visitor ? (
             <PaletteLoginPrompt />
           ) : (
             <p className="px-2 py-1.5 text-sm text-text-dim">{t('commandPalette.noResults')}</p>
           ))
         )}
-        {trimmed === '' && !inline && (
+        {trimmed === '' && chrome.showEmptyHint && (
           <EmptyState title={t('commandPalette.emptyTitle')} hint={t('commandPalette.emptyHint')} />
         )}
         {recentViews.length > 0 && (
@@ -697,7 +711,7 @@ export function CommandPaletteBody({
             {altOutcome.text}
           </p>
         )}
-        {groups.length > 0 && !touch && !inline && (
+        {groups.length > 0 && !touch && chrome.showKeyHint && (
           <p className="hidden px-2 text-xs text-text-dim md:block">
             {t('commandPalette.keyHint')}
           </p>

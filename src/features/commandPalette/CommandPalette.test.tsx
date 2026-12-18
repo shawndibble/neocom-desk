@@ -44,11 +44,12 @@ function lateCatalogue() {
 }
 
 const LOCKED = new Set(['/assets']);
+const pilotSearchGranted = vi.hoisted(() => ({ value: false }));
 vi.mock('@/app/useGrantedScopes', () => ({
   useGrantedScopes: () => undefined,
   useLockedRoutes: () => LOCKED,
   useCharacterLacksEndpoints: () => false,
-  useEndpointsGranted: () => false,
+  useEndpointsGranted: () => pilotSearchGranted.value,
 }));
 vi.mock('@/features/corp/useCorpNavVisible', () => ({ useCorpNavVisible: () => false }));
 vi.mock('@/features/corp/useCorpAccess', () => ({
@@ -131,7 +132,7 @@ describe('CommandPalette', () => {
 
     await user.keyboard('{Control>}k{/Control}');
     const input = await screen.findByRole('combobox', {
-      name: 'Search pages, commands, characters, assets and items',
+      name: 'Search pages, commands, characters, assets, items and pilots',
     });
     expect(input).toHaveFocus();
 
@@ -609,6 +610,21 @@ describe('CommandPalette pilots and the empty state', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent('/travel/pilot');
     expect(screen.getByTestId('search')).toHaveTextContent('?pilot=42');
+  });
+
+  it('searches partial names as the active character once its grant covers the pilot search', async () => {
+    pilotSearchGranted.value = true;
+    try {
+      const user = userEvent.setup();
+      renderShell();
+      await user.keyboard('{Control>}k{/Control}');
+      await user.type(await screen.findByRole('combobox'), 'mero oti');
+      await waitFor(() =>
+        expect(searchPilots).toHaveBeenLastCalledWith('mero oti', expect.any(AbortSignal), 1)
+      );
+    } finally {
+      pilotSearchGranted.value = false;
+    }
   });
 
   it('asks a visitor with no results to log in with EVE Online', async () => {
