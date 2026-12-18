@@ -352,8 +352,22 @@ export const KILN_SCENE: Scene = {
   install: installKilnCorp,
 };
 
-export const openKiln = (page: Page, path: string, options: SceneOptions = {}) =>
-  openScene(page, path, KILN_SCENE, options);
+export async function openKiln(
+  page: Page,
+  path: string,
+  options: SceneOptions & { players?: boolean } = {}
+): Promise<void> {
+  const { players, ...rest } = options;
+  if (!players) return openScene(page, path, KILN_SCENE, rest);
+  const { installEmulatorPorts, installMint } = await import('../../world/firebaseRoutes');
+  const { emulatorPorts } = await import('../../world/firebase');
+  const { installTaxBookCall, seedKilnBook } = await import('./seed');
+  await seedKilnBook();
+  await installEmulatorPorts(page, emulatorPorts(process.env));
+  await installMint(page, { [ARDEN.id]: ARDEN.ownerHash });
+  await installTaxBookCall(page);
+  return openScene(page, path, KILN_SCENE, rest);
+}
 
 export const takeResearchOffline = () => {
   state.researchOffline = true;

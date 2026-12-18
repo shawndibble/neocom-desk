@@ -45,3 +45,26 @@ test('wallet by source', async ({ page }) => {
   await page.waitForTimeout(3000);
   await page.screenshot({ path: `${OUT}/13-by-source.png`, scale: 'css' });
 });
+
+test('players view', async ({ page }) => {
+  await hideSandboxNoise(page);
+  page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning')
+      console.log('CONSOLE', m.text().slice(0, 200));
+  });
+  page.on('requestfailed', (r) => console.log('REQFAIL', r.url().slice(0, 120)));
+  page.on('request', (r) => {
+    if (!/localhost:5173|esi.evetech|images.evetech/.test(r.url()))
+      console.log('REQ', r.method(), r.url().slice(0, 120));
+  });
+  await openKiln(page, './corp/members', { players: true });
+  await page.waitForTimeout(8000);
+  await page.screenshot({ path: `${OUT}/14-members-players-0.png`, scale: 'css' });
+  const view = page.getByRole('button', { name: 'Players' });
+  if (await view.count()) {
+    await view.first().click();
+    await page.waitForTimeout(3000);
+  }
+  await page.screenshot({ path: `${OUT}/14-members-players.png`, scale: 'css' });
+});
