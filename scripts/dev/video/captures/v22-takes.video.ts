@@ -82,6 +82,7 @@ const go = async (page: Page, url: string) => {
 
 const renameViewer = async (page: Page, name: string) => {
   await page.addInitScript((to) => {
+    const boss = new WeakSet<Node>();
     const fix = () => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -90,8 +91,11 @@ const renameViewer = async (page: Page, name: string) => {
         if (n.nodeValue?.includes('Test Alliance'))
           n.nodeValue = n.nodeValue.split('Test Alliance').join('Halcyon Alliance');
         if (n.nodeValue?.trim() === '1DQ1-A') n.nodeValue = 'Tama';
-        if (n.nodeValue?.trim() === 'Aria Vance') n.nodeValue = 'Arden Kessil';
-        if (n.nodeValue?.trim() !== 'Arden Kessil') continue;
+        if (n.nodeValue?.trim() === 'Aria Vance') {
+          n.nodeValue = 'Arden Kessil';
+          boss.add(n);
+        }
+        if (boss.has(n) || n.nodeValue?.trim() !== 'Arden Kessil') continue;
         const el = n.parentElement;
         if (!el) continue;
         const r = el.getBoundingClientRect();
@@ -137,7 +141,7 @@ test('V22 takes', async ({ page }) => {
     });
     await beat('02-04', () => a.click('formup', page.getByLabel('Form up'), 700));
     await beat('02-05', async () => {
-      const dialog = page.getByRole('dialog');
+      const dialog = page.getByRole('dialog').last();
       for (const name of ['Caracal Missiles', 'Osprey Logi', 'Condor Tackle']) {
         await a.click('addfit', dialog.getByRole('button', { name: 'Add my fitting' }), 700);
         await a.click('fitpick', dialog.getByRole('combobox', { name: /Fitting/i }), 500);
@@ -215,21 +219,47 @@ test('V22 takes', async ({ page }) => {
       await a.click('caracal', page.getByRole('radio', { name: /Caracal/ }).first(), 800);
     });
     await beat('03-04', () => a.glide('share', page.getByText(/Share my skill check/)));
-    await beat('03-05', async () => {
+    await beat('03-05', () =>
+      a.glide('canfly', page.getByRole('dialog').getByText('CAN FLY', { exact: false }).first())
+    );
+    await beat('03-06', async () => {
+      const dialog = page.getByRole('dialog');
+      await a.click('short', dialog.getByRole('radio', { name: /Cerberus/ }).first(), 800);
+      await t.hold(900, 'short-shown');
       await a.click(
-        'confirm',
-        page.getByRole('dialog').getByRole('button', { name: 'Sign up' }),
+        'plan',
+        dialog.getByRole('button', { name: /Create Skill Plan and add/i }),
         800
       );
-      await page.waitForTimeout(1500);
+      await t.hold(900, 'planned');
     });
-    await beat('03-06', () =>
-      a.glide('canfly', page.getByText('CAN FLY', { exact: false }).first())
-    );
-    await beat('03-08', () => a.glide('fit', page.getByText('View fit').first()));
-    await beat('03-10', () =>
-      a.glide('calendar', page.getByText('CALENDAR', { exact: false }).first())
-    );
+    await beat('03-07', async () => {
+      const dialog = page.getByRole('dialog');
+      await a.click('back', dialog.getByRole('radio', { name: /Caracal/ }).first(), 700);
+      await a.click('confirm', dialog.getByRole('button', { name: 'Sign up' }), 700);
+      await page.waitForTimeout(1200);
+    });
+    await beat('03-08', async () => {
+      await a.click('fit', page.getByText('View fit').first(), 400);
+      await page.waitForTimeout(1000);
+      await a.click('export', page.getByRole('button', { name: 'Export' }), 350);
+      await a.click(
+        'multibuy',
+        page.getByRole('menuitem', { name: 'Copy multibuy list' }).first(),
+        350
+      );
+    });
+    await beat('03-09', async () => {
+      await a.click('export2', page.getByRole('button', { name: 'Export' }), 350);
+      await a.click('appraise', page.getByRole('menuitem', { name: 'Appraise in Market' }), 350);
+      await page.waitForTimeout(1400);
+      await a.click('more', page.getByRole('button', { name: 'More actions for Caracal' }), 350);
+      await a.click('market', page.getByRole('menuitem', { name: 'View in Market' }), 350);
+      await page.waitForTimeout(3200);
+    });
+    await beat('03-10', async () => {
+      await t.hold(5000, 'market');
+    });
   });
 
   await go(page, `./fleets/${SEEDED_OP.live}`);
@@ -268,9 +298,6 @@ test('V22 takes', async ({ page }) => {
   await chapter(page, 'ch06-op', '06-01', '06-10', async (t, beat) => {
     const a = attempt(t);
     await beat('06-01', () => a.click('summary', page.getByRole('tab', { name: /Summary/ }), 900));
-    await beat('06-03', () =>
-      a.click('overview', page.getByRole('tab', { name: /Overview/ }), 900)
-    );
     await beat('06-04', async () => {
       await a.click(
         'approve',
@@ -279,10 +306,16 @@ test('V22 takes', async ({ page }) => {
       );
       await t.hold(1200, 'approved');
     });
-    await beat('06-05', () => a.glide('flag', page.getByText('Flew a different hull')));
+    await beat('06-05', () =>
+      a.glide('flag', page.getByRole('button', { name: /different hull/ }))
+    );
     await beat('06-06', async () => {
-      const copy = page.getByRole('button', { name: /copy/i }).first();
-      await a.click('copy', copy, 800).catch(() => undefined);
+      await a.click(
+        'copy-menu',
+        page.getByRole('button', { name: /More actions for Juno Castellan/ }).first(),
+        800
+      );
+      await a.click('copy', page.getByRole('menuitem', { name: 'Copy amount' }), 700);
       await a.click(
         'paid',
         page.getByRole('button', { name: /Mark the claim of Juno Castellan paid/ }),
@@ -291,31 +324,18 @@ test('V22 takes', async ({ page }) => {
       await t.hold(1000, 'paid');
     });
     await beat('06-07', async () => {
-      await a.click('summary2', page.getByRole('tab', { name: /Summary/ }), 900);
       await a.click('split', page.getByRole('button', { name: /Split payout/ }).first(), 900);
       await t.hold(700, 'split-open');
-      const dialog = page.getByRole('dialog');
-      await a.click(
-        'items',
-        dialog.getByRole('radio', { name: /Item list/ }).or(dialog.getByText('Item list')),
-        700
-      );
+      const dialog = page.getByRole('dialog').last();
+      await a.click('items', dialog.getByRole('button', { name: 'Item list' }), 700);
       await a.click('pile', dialog.locator('#split-items'), 600);
-      await t.paste(LOOT, 'paste-loot');
+      await dialog.locator('#split-items').fill(LOOT);
       await t.hold(1500, 'priced');
     });
     await beat('06-08', async () => {
       await a.click(
         'change',
         page.getByRole('dialog').getByRole('button', { name: /Change split or pilots/ }),
-        800
-      );
-      await a.click(
-        'minutes',
-        page
-          .getByRole('dialog')
-          .getByRole('radio', { name: /By minutes/ })
-          .or(page.getByRole('dialog').getByText('By minutes')),
         800
       );
       await t.hold(1500, 'minutes-held');
@@ -332,6 +352,16 @@ test('V22 takes', async ({ page }) => {
 
   await go(page, './fleets/stats');
   await chapter(page, 'ch07-stats', '07-01', '07-02', async (t, beat) => {
-    await beat('07-02', () => t.scrollBy(400, 'scroll'));
+    const a = attempt(t);
+    await beat('07-02', async () => {
+      await a.click(
+        'pilot',
+        page.getByRole('row').getByRole('link', { name: 'Juno Castellan' }).first(),
+        900
+      );
+      await t.hold(900, 'modal');
+      await a.click('interactions', page.getByRole('tab', { name: /Interactions/ }), 900);
+      await t.hold(1500, 'list');
+    });
   });
 });

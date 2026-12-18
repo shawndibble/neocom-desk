@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { ARDEN } from '../../world/cast';
 import { putRows } from '../../world/seed';
+import { SKILLS, characterSkills } from '../../world/skills';
 import { openScene, type Scene, type SceneOptions } from '../../world/scene';
 import { CHARACTER_NAME } from '../../../../../e2e/support/fixtureData';
 import {
@@ -91,6 +92,11 @@ export function v22Ops() {
       claim(130_000_202, idOf('Kess Hollis'), 'Kess Hollis', 627, 26, 14_900_000, 52),
     ],
   };
+  for (const op of ops) {
+    const pilots = (op.attendance as { pilots: { characterId: number }[] } | undefined)?.pilots;
+    if (op.id !== live.id && pilots?.some((pilot) => pilot.characterId === idOf('Juno Castellan')))
+      op.audience = { kind: 'corp', id: '98000000', name: 'Halcyon Forge Industries' };
+  }
   return [...ops, ended];
 }
 
@@ -122,7 +128,55 @@ const killEntry = (id: number, daysAgo: number, ship: number) => ({
   attackers: [{ final_blow: true, damage_done: 5000, ship_type_id: 22456 }],
 });
 
+const SHORT_SKILLS = new Set(['Shield Emission Systems', 'Remote Shield Booster']);
+
+async function installShortSkills(page: Page): Promise<void> {
+  await page.route(
+    new RegExp(`esi\\.evetech\\.net/(latest/)?characters/${ARDEN.id}/skills/?(\\?.*)?$`),
+    async (route) => {
+      const shortIds = new Set(SKILLS.filter((s) => SHORT_SKILLS.has(s.name)).map((s) => s.typeID));
+      const base = characterSkills(ARDEN.id);
+      const skills = base.skills.map((entry) =>
+        shortIds.has(entry.skill_id)
+          ? { ...entry, trained_skill_level: 2, active_skill_level: 2 }
+          : entry
+      );
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify({ ...base, skills }),
+      });
+    }
+  );
+}
+
 async function installStranger(page: Page): Promise<void> {
+  await page.route(/esi\.evetech\.net\/(latest\/)?characters\/\d+\/?(\?.*)?$/, async (route) => {
+    const id = Number(/characters\/(\d+)/.exec(route.request().url())![1]);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: CORS_HEADERS,
+      body: JSON.stringify({
+        name: id === 91_000_009 ? 'Juno Castellan' : `Pilot ${id}`,
+        corporation_id: 98_000_000,
+        birthday: new Date(SCENE_AT - 400 * 86_400_000).toISOString(),
+        security_status: 1.2,
+        gender: 'female',
+        race_id: 1,
+        bloodline_id: 1,
+      }),
+    });
+  });
+  await page.route(/esi\.evetech\.net\/(latest\/)?corporations\/\d+\/?(\?.*)?$/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: CORS_HEADERS,
+      body: JSON.stringify({ name: 'Halcyon Forge Industries', ticker: 'HFI', member_count: 40 }),
+    });
+  });
   await page.route(/zkillboard\.com\/api\/(kills|losses)\/characterID\//, async (route) => {
     const kills = route.request().url().includes('/kills/');
     const rows = kills
@@ -182,10 +236,41 @@ export const scene: Scene = {
     await installFleetEsi(page, { 16227: 621, 11978: 11993, 22456: 583 });
     await installRecentLosses(page);
     await installStranger(page);
+    await installShortSkills(page);
   },
   afterOpen: async (page: Page) => {
     await putOps(page, v22Ops());
-    await putRows(page, 'fittings', SAVED_FITS);
+    const rows = await page.evaluate(async (fits) => {
+      type Mod = Record<string, (...args: unknown[]) => unknown>;
+      const load = (path: string) => import(path) as Promise<Mod>;
+      const [eft, share, mapper, names, sde, muta] = await Promise.all([
+        load('/src/engine/srpDoctrineFit.ts'),
+        load('/src/engine/fittings/fittingShare.ts'),
+        load('/src/engine/fittings/shareMapper.ts'),
+        load('/src/features/skills/typeCatalog.ts'),
+        load('/src/sde/loadSde.ts'),
+        load('/src/features/abyssal/mutaplasmidData.ts'),
+      ]);
+      const typeByName = await names.loadItemNameMap();
+      const slots = await sde.loadFittingSlots();
+      const mutaplasmids = await (muta.loadMutaplasmidLookup() as Promise<unknown>).catch(
+        () => undefined
+      );
+      const out = [];
+      for (const fit of fits) {
+        const loaded = eft.doctrineFitFromEft(fit.code, typeByName, slots, mutaplasmids) as {
+          ok: boolean;
+          fitting: unknown;
+        };
+        if (!loaded.ok) continue;
+        const encoded = (await share.encodeFittingShare(
+          mapper.fittingToShareInput(loaded.fitting)
+        )) as { ok: boolean; payload: string };
+        if (encoded.ok) out.push({ ...fit, code: encoded.payload });
+      }
+      return out;
+    }, SAVED_FITS);
+    await putRows(page, 'fittings', rows);
   },
 };
 

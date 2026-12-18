@@ -25375,6 +25375,7 @@
         "noPilots": "No pilots were seen in this op."
       },
       "actionsFor": "More actions for {{name}}",
+      "copyOrOpen": "Copy or open in EVE",
       "copied": "Copied"
     },
     "list": {
