@@ -22,6 +22,11 @@ const SWAPS: [string, string][] = [
   ['1DQ1-A', 'Nourvukaiken'],
   ['Kade’s Friday roam', 'Sunday Tama roam'],
   ['Aria Vance', 'Arden Kessil'],
+  ['250mm Railgun II', 'Heavy Missile Launcher II'],
+  ['Large Shield Extender II', 'Medium Shield Extender II'],
+  ['10MN Afterburner II', '1MN Afterburner II'],
+  ['Magnetic Field Stabilizer II', 'Ballistic Control System II'],
+  ['Ferox', 'Caracal'],
 ];
 
 export function v22Ops() {
