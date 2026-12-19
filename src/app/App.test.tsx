@@ -66,6 +66,28 @@ describe('routing guard', () => {
     expect(window.location.hash).toBe('#login-faq');
   });
 
+  it('keeps a Show Info deep link when it redirects / to /login', async () => {
+    window.history.pushState({}, '', '/?info=killmail-123-abc');
+    render(<App />);
+    await screen.findAllByRole('button', { name: /log in with eve online/i });
+    expect(window.location.pathname).toBe('/login');
+    expect(window.location.search).toBe('?info=killmail-123-abc');
+  });
+
+  it('keeps a Show Info deep link when it redirects / to /overview', async () => {
+    await db.characters.put({
+      characterId: 91,
+      name: 'Pilot One',
+      ownerHash: 'oh-1',
+      addedAt: Date.now(),
+    });
+    await db.settings.put({ key: ACTIVE_CHARACTER_KEY, value: 91 });
+    window.history.pushState({}, '', '/?info=type-587');
+    render(<App />);
+    await waitFor(() => expect(window.location.pathname).toBe('/overview'));
+    expect(window.location.search).toBe('?info=type-587');
+  });
+
   it('redirects / to /overview when a character is already active', async () => {
     await db.characters.put({
       characterId: 91,

@@ -6,6 +6,7 @@ User goal: send someone a short URL to an appraisal, a fitting, a D-Scan or a Su
 | ----------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
 | `/s/:shareId` (+ legacy `/share/:shareId`)                        | Stored Share Link, 6-char key, 7 days                  | `src/routes/SharedLink.tsx`                               |
 | `/share/fitting?f=<code>`                                         | Permanent Fitting Share Code URL, no storage or expiry | `src/routes/FittingShared.tsx`                            |
+| `/share/fitting?fit=<fit text>`                                   | EFT, ship DNA or killmail URL, redirected to `?f=`     | `FittingTextRedirect`; templates in `deep-links.md`       |
 | Create: Appraisal "Copy Share Link"                               | `createShareLink`                                      | `src/features/market/AppraisalPanel.tsx:191`              |
 | Create: Fittings Export "Copy Share Link" / "Copy permanent link" |                                                        | `src/features/fittings/useFittingExport.ts:64`            |
 | Create: D-Scan share button (`dscan`)                             | raw scan text, max 50,000 chars                        | `src/features/travel/PilotListView.tsx:508`               |

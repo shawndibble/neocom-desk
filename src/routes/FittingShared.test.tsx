@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import '@/i18n';
 import { db } from '@/db';
 import { configureClipboard } from '@/lib/clipboard';
@@ -25,6 +25,10 @@ vi.mock('@/sde/loadSde', () => ({
   loadSkills: sde.loadSkills,
   loadShipTree: async () => ({ ships: [] }),
 }));
+const fromText = vi.hoisted(() => ({
+  fittingShareCodeFromText: vi.fn<(text: string) => Promise<string | null>>(async () => null),
+}));
+vi.mock('@/features/fittings/fittingShareCodeFromText', () => fromText);
 vi.mock('@/features/fittings/fittingPrice', () => ({ loadFittingPrice: async () => null }));
 const computeFittingStats = vi.fn(async (): Promise<FittingStats> => {
   throw new Error('no dogma engine in tests');
@@ -64,9 +68,15 @@ afterEach(() => {
   configureClipboard(null);
 });
 
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
+}
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
+      <LocationProbe />
       <Routes>
         <Route path="/share/fitting" element={<FittingShared />} />
         <Route path="/ships/fittings/edit" element={<div>fittings editor</div>} />
@@ -196,5 +206,52 @@ describe('FittingShared', () => {
     expect((await screen.findByText('Tritanium')).closest('li')).toHaveTextContent(
       'Tritanium x500'
     );
+  });
+
+  it('opens a fit given as text (?fit=, e.g. ship DNA) on its Fitting Share Code', async () => {
+    const encoded = await encodeFittingShare(fittingToShareInput(RIFTER));
+    if (!encoded.ok) throw new Error('encode failed');
+    fromText.fittingShareCodeFromText.mockResolvedValueOnce(encoded.payload);
+
+    renderAt(`/share/fitting?fit=${encodeURIComponent('587:484;1::')}`);
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Rifter' })).toBeInTheDocument();
+    expect(fromText.fittingShareCodeFromText).toHaveBeenCalledWith('587:484;1::');
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      `/share/fitting?${new URLSearchParams({ f: encoded.payload }).toString()}`
+    );
+  });
+
+  it('shows an invalid-link message when ?fit= is not a fit', async () => {
+    fromText.fittingShareCodeFromText.mockResolvedValueOnce(null);
+    renderAt('/share/fitting?fit=hello');
+    expect(await screen.findByText("This link isn't valid")).toBeInTheDocument();
+  });
+
+  it('offers Retry when ?fit= could not be read', async () => {
+    const encoded = await encodeFittingShare(fittingToShareInput(RIFTER));
+    if (!encoded.ok) throw new Error('encode failed');
+    fromText.fittingShareCodeFromText
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(encoded.payload);
+    renderAt('/share/fitting?fit=587%3A484%3B1%3A%3A');
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Rifter' })).toBeInTheDocument();
+  });
+
+  it('takes a visitor with a Character from ?fit= into the editor', async () => {
+    await db.characters.put({
+      characterId: 1,
+      name: 'Existing Pilot',
+      ownerHash: 'owner-hash-0',
+      addedAt: 1,
+    });
+    const encoded = await encodeFittingShare(fittingToShareInput(RIFTER));
+    if (!encoded.ok) throw new Error('encode failed');
+    fromText.fittingShareCodeFromText.mockResolvedValueOnce(encoded.payload);
+
+    renderAt('/share/fitting?fit=587%3A484%3B1%3A%3A');
+
+    expect(await screen.findByText('fittings editor')).toBeInTheDocument();
   });
 });
