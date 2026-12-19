@@ -7,28 +7,18 @@ import { formatCount } from '@/lib/formatCount';
 const PARTS = [
   { key: 'own', color: 'bg-success', label: 'industry.minerals.fromOwn' },
   { key: 'bought', color: 'bg-accent', label: 'industry.minerals.fromOre' },
-  { key: 'asMineral', color: 'bg-warning', label: 'industry.minerals.fromMineral' },
+  { key: 'asMineral', color: 'bg-text-dim', label: 'industry.minerals.fromMineral' },
 ] as const;
 
 export function CoverageTable({
   coverage,
-  asMinerals,
   name,
 }: {
   coverage: readonly MineralSource[];
-  asMinerals: boolean;
   name: (typeId: number) => string;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  const rows = asMinerals
-    ? coverage.map((c) => ({
-        ...c,
-        asMineral: c.asMineral + c.bought,
-        bought: 0,
-        spare: c.ownSpare,
-      }))
-    : coverage;
   const columns: DataTableColumn<MineralSource>[] = [
     {
       id: 'mineral',
@@ -49,7 +39,7 @@ export function CoverageTable({
       render: (r) => {
         const used = PARTS.filter((part) => r[part.key] > 0);
         return (
-          <span className="block min-w-64 space-y-0.5">
+          <span className="block w-full min-w-64 space-y-0.5">
             <span className="flex h-3 overflow-hidden rounded-xs bg-line" aria-hidden="true">
               {used.map((part) => (
                 <span
@@ -102,7 +92,7 @@ export function CoverageTable({
   return (
     <DataTable
       columns={isPhone ? phoneColumns : columns}
-      rows={rows}
+      rows={coverage}
       stackLayout="dense"
       rowKey={(r) => r.typeId}
       label={t('industry.minerals.coverageTitle')}

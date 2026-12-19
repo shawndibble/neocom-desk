@@ -1,32 +1,24 @@
 import { useTranslation } from 'react-i18next';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
-import type { OrePurchase } from '@/engine/industry/oreBuyPlan';
+import type { BuyLine } from '@/engine/industry/mineralSourcing';
 import { formatCount } from '@/lib/formatCount';
 import { formatVolume } from '../format';
 import { OreName } from './OreName';
 import { OreOutputs } from './OreOutputs';
-
-export interface BuyRow {
-  typeId: number;
-  units: number;
-  volume: number;
-  cost: number | null;
-  outputs?: OrePurchase['outputs'];
-}
 
 export function BuyTable({
   rows,
   name,
   showGives,
 }: {
-  rows: readonly BuyRow[];
+  rows: readonly BuyLine[];
   name: (typeId: number) => string;
   showGives: boolean;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  const columns: DataTableColumn<BuyRow>[] = [
+  const columns: DataTableColumn<BuyLine>[] = [
     {
       id: 'item',
       header: t(showGives ? 'industry.minerals.oreColumn' : 'industry.minerals.mineralColumn'),
@@ -62,13 +54,13 @@ export function BuyTable({
           {
             id: 'gives',
             header: t('industry.minerals.givesColumn'),
-            render: (r: BuyRow) => <OreOutputs outputs={r.outputs ?? {}} name={name} />,
+            render: (r: BuyLine) => <OreOutputs outputs={r.outputs ?? {}} name={name} />,
           },
         ]
       : []),
   ];
   const [item, units, volume, cost, gives] = columns;
-  const phoneColumns: DataTableColumn<BuyRow>[] = [
+  const phoneColumns: DataTableColumn<BuyLine>[] = [
     item!,
     {
       id: 'details',
@@ -80,7 +72,9 @@ export function BuyTable({
               {units!.header} {units!.render(r)}
             </span>
             <span>{volume!.render(r)}</span>
-            <span className="text-text">{cost!.render(r)}</span>
+            <span className="text-text">
+              {cost!.render(r)} {cost!.header}
+            </span>
           </span>
           {gives?.render(r)}
         </span>

@@ -9,6 +9,7 @@ import { loadCompressedOreTypeIds, loadReprocessing, loadTypes } from '@/sde/loa
 import { getHubPrices } from '@/market/prices';
 import type { TradeHub } from '@/market/hubs';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { idSetKey } from '@/lib/idSetKey';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { loadCharacterModifiers } from '@/features/character/characterModifiers';
 import { loadTypeNames } from '@/features/character/typeNames';
@@ -16,6 +17,7 @@ import { useRefiningSetup } from '@/features/refining/useRefiningSetup';
 import { loadDepthPrices } from '../depthPriceLoader';
 import type { CorpOwnedStockState } from '../corpOwnedStock';
 import { useOwnedStockSnapshot } from '../useDetectedOwnedStock';
+import { EMPTY_OWNED_STOCK_SNAPSHOT } from '../ownedStockDetection';
 import { usePlanStockDetection } from '../usePlanOwnedStock';
 
 interface OreRecipe {
@@ -91,13 +93,14 @@ export function useMineralSourcing({
   const { setup } = useRefiningSetup();
   const { stationRate, taxRate } = setup;
   const needsKey = JSON.stringify(Object.entries(needs).sort());
+  const mineralKey = idSetKey(Object.keys(needs).map(Number));
 
   const oreLoader = useCallback(
     () => loadOreData(new Set(Object.keys(needs).map(Number)), characterId),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [needsKey, characterId]
+    [mineralKey, characterId]
   );
-  const ore = useKeyedLoad(`${needsKey}|${characterId}`, oreLoader);
+  const ore = useKeyedLoad(`${mineralKey}|${characterId}`, oreLoader);
   const data = ore.data;
 
   const priceLoader = useCallback(() => getHubPrices(hub, data?.ids ?? []), [hub, data?.ids]);
@@ -182,7 +185,7 @@ export function useMineralSourcing({
   const unitCost = useCallback(
     (p: OrePurchase) => {
       const walk = depth?.get(p.typeId);
-      return walk && walk.need === p.units ? walk.avg : p.cost / p.units;
+      return walk ? walk.avg : p.cost / p.units;
     },
     [depth]
   );
@@ -241,12 +244,9 @@ export function useMineralSourcing({
     sourcing,
     summary,
     ownedOres,
-    mineralCost,
-    mineralVolume: data?.mineralVolume ?? {},
-    unitCost,
     pricing,
-    underfilled:
-      !!sourcing && sourcing.route.purchases.some((p) => depth?.get(p.typeId)?.covered === false),
+    readingStock: snapshot === EMPTY_OWNED_STOCK_SNAPSHOT,
+    shortListed: (typeId: number) => depth?.get(typeId)?.covered === false,
     incompleteCharacters: detection.incompleteCharacters,
     name: (id: number) => data?.names.get(id) ?? `#${id}`,
   };

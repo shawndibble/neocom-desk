@@ -52,7 +52,14 @@ export function OwnOreTable({
     {
       id: 'gives',
       header: t('industry.minerals.givesColumn'),
-      render: (o) => <OreOutputs outputs={o.outputs} name={name} />,
+      render: (o) =>
+        o.unitsUsed > 0 ? (
+          <OreOutputs outputs={o.outputs} name={name} />
+        ) : (
+          <span className="text-text-dim">
+            {t(o.included ? 'industry.minerals.notNeeded' : 'industry.minerals.notUsed')}
+          </span>
+        ),
     },
     {
       id: 'sells',

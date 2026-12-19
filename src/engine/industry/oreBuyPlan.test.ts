@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reprocessingYield } from './reprocessing';
-import { mineralShortfall, oreBuyListText, planOreBuy, type BuyableOre } from './oreBuyPlan';
+import { mineralShortfall, buyListText, planOreBuy, type BuyableOre } from './oreBuyPlan';
 
 const TRIT = 34;
 const PYER = 35;
@@ -142,10 +142,10 @@ describe('volume ordering', () => {
   });
 });
 
-describe('oreBuyListText', () => {
+describe('buyListText', () => {
   it('writes name, tab, units per line', () => {
     expect(
-      oreBuyListText(
+      buyListText(
         [
           { typeId: 1, units: 500 },
           { typeId: 3, units: 1000 },

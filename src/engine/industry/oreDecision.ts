@@ -1,5 +1,6 @@
 import { reprocessingValue, reprocessingYield, type ReprocessingMaterial } from './reprocessing';
 import { netOfReprocessingTax } from './refiningSetup';
+import { shrinkBatches } from './oreBatches';
 
 export interface OreStack {
   typeId: number;
@@ -30,23 +31,6 @@ export function allocateOreToNeeds(
   const remaining: Record<number, number> = {};
   for (const [id, qty] of Object.entries(needs)) if (qty > 0) remaining[Number(id)] = qty;
 
-  const perBatch = (stack: OreStack) =>
-    reprocessingYield({
-      portionSize: stack.portionSize,
-      materials: stack.materials,
-      units: stack.portionSize,
-      efficiency: stack.efficiency,
-    }).outputs.filter((o) => (needs[o.typeId] ?? 0) > 0);
-
-  const cost = (stack: OreStack) => {
-    const mineral = perBatch(stack).reduce((sum, o) => sum + o.quantity, 0);
-    return mineral > 0 ? (stack.rawUnitPrice * stack.portionSize) / mineral : Infinity;
-  };
-
-  const order = stacks
-    .map((stack, index) => ({ stack, index, cost: cost(stack) }))
-    .sort((a, b) => a.cost - b.cost || a.index - b.index);
-
   const yieldOf = (stack: OreStack, batches: number) =>
     reprocessingYield({
       portionSize: stack.portionSize,
@@ -55,25 +39,35 @@ export function allocateOreToNeeds(
       efficiency: stack.efficiency,
     }).outputs.filter((o) => (needs[o.typeId] ?? 0) > 0);
 
-  const batchesOf = stacks.map(() => 0);
+  const cost = (stack: OreStack) => {
+    const mineral = yieldOf(stack, 1).reduce((sum, o) => sum + o.quantity, 0);
+    return mineral > 0 ? (stack.rawUnitPrice * stack.portionSize) / mineral : Infinity;
+  };
+
+  const order = stacks
+    .map((stack, index) => ({ stack, index, cost: cost(stack) }))
+    .sort((a, b) => a.cost - b.cost || a.index - b.index);
+
+  const batchesOf = new Map<number, number>();
   for (const { stack, index } of order) {
     const available = stack.portionSize > 0 ? Math.floor(stack.units / stack.portionSize) : 0;
     let wanted = 0;
-    for (const o of perBatch(stack)) {
+    for (const o of yieldOf(stack, 1)) {
       const left = remaining[o.typeId] ?? 0;
       if (left > 0) wanted = Math.max(wanted, Math.ceil(left / o.quantity));
     }
-    batchesOf[index] = Math.min(available, wanted);
-    for (const o of yieldOf(stack, batchesOf[index])) {
+    batchesOf.set(index, Math.min(available, wanted));
+    for (const o of yieldOf(stack, batchesOf.get(index)!)) {
       const left = remaining[o.typeId] ?? 0;
       remaining[o.typeId] = Math.max(0, left - o.quantity);
     }
   }
 
-  const totals = (counts: readonly number[]) => {
+  const totals = (counts: ReadonlyMap<number, number>) => {
     const got: Record<number, number> = {};
     stacks.forEach((stack, i) => {
-      for (const o of yieldOf(stack, counts[i]!)) got[o.typeId] = (got[o.typeId] ?? 0) + o.quantity;
+      for (const o of yieldOf(stack, counts.get(i) ?? 0))
+        got[o.typeId] = (got[o.typeId] ?? 0) + o.quantity;
     });
     return got;
   };
@@ -81,26 +75,16 @@ export function allocateOreToNeeds(
   for (const [id, need] of Object.entries(needs)) {
     reach[Number(id)] = Math.min(need, reach[Number(id)] ?? 0);
   }
-  const stillReaches = (counts: readonly number[]) => {
-    const got = totals(counts);
+  shrinkBatches(batchesOf, order.map((entry) => entry.index).reverse(), (trial) => {
+    const got = totals(trial);
     return Object.entries(reach).every(([id, qty]) => (got[Number(id)] ?? 0) >= qty);
-  };
-  for (const { index } of [...order].reverse()) {
-    let lo = 0;
-    let hi = batchesOf[index]!;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (stillReaches(batchesOf.with(index, mid))) hi = mid;
-      else lo = mid + 1;
-    }
-    batchesOf[index] = lo;
-  }
+  });
 
   const uncredited: Record<number, number> = { ...reach };
   const covered: Record<number, number> = {};
   const byIndex = new Map<number, OreAllocation>();
   for (const { stack, index } of order) {
-    const batches = batchesOf[index]!;
+    const batches = batchesOf.get(index)!;
     const unitsUsed = batches * Math.max(0, stack.portionSize);
     const credited: Record<number, number> = {};
     for (const o of yieldOf(stack, batches)) {

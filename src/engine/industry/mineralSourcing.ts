@@ -82,14 +82,24 @@ export function sourceMinerals(input: {
   return { owned, remaining, route, coverage };
 }
 
-export interface SourcingOption {
-  spend: number;
+export interface BuyLine {
+  typeId: number;
+  units: number;
   volume: number;
+  cost: number | null;
+  outputs?: Record<number, number>;
+}
+
+export interface SourcingOption {
+  lines: BuyLine[];
+  spend: number | null;
+  volume: number;
+  coverage: MineralSource[];
 }
 
 export interface SourcingSummary {
   ore: SourcingOption;
-  minerals: SourcingOption | null;
+  minerals: SourcingOption;
   spareValue: number;
   saving: number | null;
   ownValue: number;
@@ -108,43 +118,62 @@ export function summarizeSourcing(input: {
   const tax = (outputs: Readonly<Record<number, number>>) =>
     reprocessingTaxOn(outputs, mineralSellNow, reprocessingTaxRate);
   const ownTax = owned.reduce((sum, use) => sum + tax(use.outputs), 0);
-  const priceOf = (quantities: Readonly<Record<number, number>>) => {
-    let total = 0;
-    for (const [id, qty] of Object.entries(quantities)) {
-      const price = mineralCost[Number(id)];
-      if (!price) return null;
-      total += qty * price;
-    }
-    return total;
+
+  const mineralLine = (typeId: number): BuyLine => {
+    const units = remaining[typeId]!;
+    const price = mineralCost[typeId];
+    return {
+      typeId,
+      units,
+      volume: units * (mineralVolume[typeId] ?? 0),
+      cost: price ? units * price : null,
+    };
   };
-  const volumeOf = (quantities: Readonly<Record<number, number>>) =>
-    Object.entries(quantities).reduce(
-      (sum, [id, qty]) => sum + qty * (mineralVolume[Number(id)] ?? 0),
-      0
-    );
+  const option = (
+    lines: BuyLine[],
+    extraTax: number,
+    optionCoverage: MineralSource[]
+  ): SourcingOption => ({
+    lines,
+    spend: lines.reduce<number | null>(
+      (sum, line) => (sum === null || line.cost === null ? null : sum + line.cost),
+      ownTax + extraTax
+    ),
+    volume: lines.reduce((sum, line) => sum + line.volume, 0),
+    coverage: optionCoverage,
+  });
 
-  const uncovered: Record<number, number> = {};
-  for (const id of route.uncovered) uncovered[id] = remaining[id]!;
-  const oreSpend =
-    ownTax +
-    route.purchases.reduce((sum, p) => sum + input.oreCost(p), 0) +
-    tax(route.refined) +
-    (priceOf(uncovered) ?? 0);
-
-  const remainingCost = priceOf(remaining);
+  const ore = option(
+    [
+      ...route.purchases.map((p) => ({ ...p, cost: input.oreCost(p) })),
+      ...route.uncovered.map(mineralLine),
+    ],
+    tax(route.refined),
+    coverage
+  );
+  const minerals = option(
+    Object.keys(remaining).map((id) => mineralLine(Number(id))),
+    0,
+    coverage.map((c) => ({
+      ...c,
+      bought: 0,
+      asMineral: c.asMineral + c.bought,
+      spare: c.ownSpare,
+    }))
+  );
   const spareValue = Object.entries(route.leftovers).reduce(
     (sum, [id, qty]) => sum + qty * (mineralSellNow[Number(id)] ?? 0),
     0
   );
-  const minerals =
-    remainingCost === null ? null : { spend: ownTax + remainingCost, volume: volumeOf(remaining) };
 
   return {
-    ore: { spend: oreSpend, volume: route.volume + volumeOf(uncovered) },
+    ore,
     minerals,
     spareValue,
     saving:
-      minerals && route.purchases.length > 0 ? minerals.spend - (oreSpend - spareValue) : null,
+      ore.spend !== null && minerals.spend !== null && route.purchases.length > 0
+        ? minerals.spend - (ore.spend - spareValue)
+        : null,
     ownValue: coverage.reduce((sum, c) => sum + c.own * (mineralCost[c.typeId] ?? 0), 0),
   };
 }

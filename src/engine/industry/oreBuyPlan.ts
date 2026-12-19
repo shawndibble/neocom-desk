@@ -1,3 +1,4 @@
+import { shrinkBatches } from './oreBatches';
 import { reprocessingYield, type ReprocessingMaterial } from './reprocessing';
 
 export type OreOrdering = 'cost' | 'volume';
@@ -117,17 +118,7 @@ export function planOreBuy(input: {
   const byMetric = [...batchesOf.keys()].sort(
     (a, b) => metricPerBatch(oreById.get(b)!) - metricPerBatch(oreById.get(a)!)
   );
-  for (const typeId of byMetric) {
-    let lo = 0;
-    let hi = batchesOf.get(typeId)!;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const trial = new Map(batchesOf).set(typeId, mid);
-      if (covers(coveredBy(trial))) hi = mid;
-      else lo = mid + 1;
-    }
-    batchesOf.set(typeId, lo);
-  }
+  shrinkBatches(batchesOf, byMetric, (trial) => covers(coveredBy(trial)));
 
   const purchases: OrePurchase[] = [];
   for (const ore of ores) {
@@ -159,7 +150,7 @@ export function planOreBuy(input: {
   };
 }
 
-export function oreBuyListText(
+export function buyListText(
   purchases: readonly Pick<OrePurchase, 'typeId' | 'units'>[],
   nameFor: (typeId: number) => string
 ): string {

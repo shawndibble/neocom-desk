@@ -113,7 +113,8 @@ describe('summarizeSourcing', () => {
 
   it('prices both ways of buying only what owned ore leaves short', () => {
     const r = summarizeSourcing({ ...base, sourcing: source([veld]) });
-    expect(r.minerals).toEqual({ spend: 3600 + 1000 + 4000, volume: 7.04 });
+    expect(r.minerals.spend).toBe(3600 + 1000 + 4000);
+    expect(r.minerals.volume).toBeCloseTo(7.04);
     expect(r.ore.spend).toBe(1800 + 4000);
     expect(r.ore.volume).toBeCloseTo(60.04);
     expect(r.spareValue).toBe(1600);
@@ -121,19 +122,39 @@ describe('summarizeSourcing', () => {
     expect(r.ownValue).toBe(2400);
   });
 
+  it('lists what each way buys, uncovered minerals included', () => {
+    const r = summarizeSourcing({ ...base, sourcing: source([veld]) });
+    expect(r.ore.lines.map((l) => [l.typeId, l.units, l.cost])).toEqual([
+      [2, 600, 1800],
+      [MORPH, 4, 4000],
+    ]);
+    expect(r.minerals.lines.map((l) => [l.typeId, l.units])).toEqual([
+      [TRIT, 600],
+      [PYER, 100],
+      [MORPH, 4],
+    ]);
+  });
+
+  it('covers from bought minerals instead of bought ore', () => {
+    const [trit, pyer] = summarizeSourcing({ ...base, sourcing: source([veld]) }).minerals.coverage;
+    expect(trit).toMatchObject({ own: 400, bought: 0, asMineral: 600, spare: 0 });
+    expect(pyer).toMatchObject({ own: 0, bought: 0, asMineral: 100, spare: 0 });
+  });
+
   it('adds the reprocessing tax on owned and bought ore', () => {
     const r = summarizeSourcing({ ...base, sourcing: source([veld]), reprocessingTaxRate: 0.1 });
-    expect(r.minerals?.spend).toBe(8600 + 200);
+    expect(r.minerals.spend).toBe(8600 + 200);
     expect(r.ore.spend).toBe(5800 + 200 + 540);
   });
 
-  it('has no mineral figures when a mineral still short is unpriced', () => {
+  it('has no total for a way of buying that includes an unpriced mineral', () => {
     const r = summarizeSourcing({
       ...base,
       mineralCost: { [TRIT]: 6, [PYER]: 10 },
       sourcing: source([]),
     });
-    expect(r.minerals).toBeNull();
+    expect(r.minerals.spend).toBeNull();
+    expect(r.ore.spend).toBeNull();
     expect(r.saving).toBeNull();
   });
 });
