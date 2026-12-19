@@ -165,7 +165,7 @@ export function MineralSourcingDialog({
   const optionLabel = (value: BuyAs) => {
     const spend = summary?.[value].spend;
     const base = t(value === 'ore' ? 'industry.minerals.asOre' : 'industry.minerals.asMinerals');
-    return isPhone || spend == null || (value === 'ore' && purchases.length === 0)
+    return spend == null || (value === 'ore' && purchases.length === 0)
       ? base
       : `${base} · ${formatIsk(spend)}`;
   };
@@ -225,6 +225,7 @@ export function MineralSourcingDialog({
                   haul={option.volume}
                   mineralHaul={buyAs === 'ore' ? summary.minerals.volume : null}
                   ownValue={summary.ownValue}
+                  spareValue={summary.spareValue}
                 />
               ) : (
                 <StatChips>

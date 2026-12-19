@@ -9,12 +9,14 @@ export function PhoneSummary({
   haul,
   mineralHaul,
   ownValue,
+  spareValue,
 }: {
   spend: number | null;
   saving: number | null;
   haul: number;
   mineralHaul: number | null;
   ownValue: number;
+  spareValue: number;
 }) {
   const { t } = useTranslation();
   return (
@@ -29,6 +31,11 @@ export function PhoneSummary({
             {t(saving > 0 ? 'industry.minerals.savesLine' : 'industry.minerals.costsLine', {
               amount: formatIsk(Math.abs(saving)),
             })}
+          </p>
+        )}
+        {saving !== null && spareValue > 0 && (
+          <p className="text-xs text-text-dim">
+            {t('industry.minerals.spareCredit', { amount: formatIsk(spareValue) })}
           </p>
         )}
       </div>

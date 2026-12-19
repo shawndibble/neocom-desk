@@ -4822,6 +4822,8 @@
       "groupMixed": "From more than one",
       "inHangar": "{{owned}} in hangar",
       "usedAll": "all",
+      "morePlaces_one": "Also in {{count}} other place",
+      "morePlaces_other": "Also in {{count}} other places",
       "usedOf": "of {{owned}}",
       "unitsVolume": "{{units}} units · {{volume}}",
       "hubField": "Hub",

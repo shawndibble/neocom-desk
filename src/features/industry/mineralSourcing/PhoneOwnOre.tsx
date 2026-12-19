@@ -17,10 +17,10 @@ export function PhoneOwnOre({
   onToggle: (typeId: number) => void;
 }) {
   const { t } = useTranslation();
-  const place = (o: OwnedOre) =>
-    o.morePlaces > 0
-      ? t('industry.minerals.wherePlus', { place: shortPlace(o.where), count: o.morePlaces })
-      : shortPlace(o.where);
+  const placeHeader = (where: string) => {
+    const short = shortPlace(where);
+    return ores.some((o) => o.where !== where && shortPlace(o.where) === short) ? where : short;
+  };
   const gives = (o: OwnedOre) =>
     o.unitsUsed > 0
       ? Object.entries(o.outputs)
@@ -36,6 +36,11 @@ export function PhoneOwnOre({
           <Checkbox checked={o.included} onChange={() => onToggle(o.typeId)} />
           <span className="min-w-0">
             <span className="block font-semibold">{name(o.typeId)}</span>
+            {o.morePlaces > 0 && (
+              <span className="block text-xs text-text-dim">
+                {t('industry.minerals.morePlaces', { count: o.morePlaces })}
+              </span>
+            )}
             <span className="block text-xs text-text-dim">{gives(o)}</span>
           </span>
         </label>
@@ -76,9 +81,11 @@ export function PhoneOwnOre({
         allWidths: true,
         minSize: 1,
         defaultExpanded: () => true,
-        key: place,
+        key: (o) => o.where,
         renderHeader: (rows) => (
-          <span className="text-xs font-semibold text-text-dim uppercase">{place(rows[0]!)}</span>
+          <span className="text-xs font-semibold text-text-dim uppercase">
+            {placeHeader(rows[0]!.where)}
+          </span>
         ),
       }}
     />
