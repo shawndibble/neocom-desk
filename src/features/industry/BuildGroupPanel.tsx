@@ -1,17 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
   EmptyState,
-  IconButton,
   LiveStatus,
+  Modal,
   Panel,
   Spinner,
   Toast,
   Tooltip,
 } from '@/components/ui';
-import * as Icon from '@/components/ui/icons';
 import type { BuildPlanRecord } from '@/db';
 import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import type { DepthPrice } from '@/engine/industry/depthPrice';
@@ -21,6 +20,11 @@ import type { MaterialCostLine } from '@/engine/industry/types';
 import { hasShoppingList, shoppingListText } from '@/engine/industry/shoppingList';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { writeToClipboard } from '@/lib/clipboard';
+import { iskToneClass } from '@/features/character/format';
+import { cx } from '@/lib/cx';
+import { formatIsk } from '@/lib/isk';
+import { useIsNarrow } from '@/lib/useIsNarrow';
+import { useStickyClearance } from '@/lib/useStickyClearance';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import type { PiData } from '@/sde/types';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
@@ -29,8 +33,12 @@ import type { BuildPlanPricingInputs } from './buildPlanPricingInputs';
 import { AutoBuildControl } from './AutoBuildControl';
 import { GroupCraftedPanel } from './GroupCraftedPanel';
 import { GroupMaterialsPanel } from './GroupMaterialsPanel';
-import { GroupMembersPanel } from './GroupMembersPanel';
-import { GroupVerdictBand } from './GroupVerdictBand';
+import { GroupBiggestLoss } from './GroupBiggestLoss';
+import { GroupCostPanel } from './GroupCostPanel';
+import { GroupPlansPanel } from './GroupPlansPanel';
+import { GroupSetupPanel } from './GroupSetupPanel';
+import { GroupSummaryCard } from './GroupSummaryCard';
+import { groupPlanFigures, groupStrategy } from './groupPlanFigures';
 import { hubLabel } from './groupHubLabel';
 import { computeGroupRollup } from './groupRollupView';
 import type { OwnedStockSnapshot } from './ownedStockDetection';
@@ -57,6 +65,7 @@ interface BuildGroupPanelProps {
   onAutoBuild: (options: { strategy: BuildStrategy; depth: number }) => Promise<number | void>;
   onOwnedStockChange: (ownedStock: Record<number, number>) => void;
   onOwnedStockScopeChange: (scope: OwnedStockScope | undefined) => void;
+  onBoughtChange: (planId: string, bought: boolean) => void;
 }
 
 export function BuildGroupPanel({
@@ -73,6 +82,7 @@ export function BuildGroupPanel({
   onAutoBuild,
   onOwnedStockChange,
   onOwnedStockScopeChange,
+  onBoughtChange,
 }: BuildGroupPanelProps) {
   const { t } = useTranslation();
   const { copied: copyState, flash: flashCopy } = useCopyFeedback<{
@@ -82,6 +92,8 @@ export function BuildGroupPanel({
   const [retargeting, setRetargeting] = useState(false);
   const [applyingAutoBuild, setApplyingAutoBuild] = useState(false);
   const [autoBuildToast, setAutoBuildToast] = useState<string | null>(null);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const narrow = useIsNarrow();
   const rows = useComparedBuildResults({
     plans,
     catalog,
@@ -119,6 +131,12 @@ export function BuildGroupPanel({
     return byType;
   }, [rows]);
 
+  const figures = useMemo(
+    () => groupPlanFigures(group, plans, rowByPlanId),
+    [group, plans, rowByPlanId]
+  );
+  const strategy = groupStrategy(group, plans);
+
   const loading = rows.some((row) => row.loading);
   const failed = rows.filter((row) => row.error !== null);
 
@@ -131,6 +149,9 @@ export function BuildGroupPanel({
 
   const canCopy =
     rollup.singleHub && incompleteHubs.size === 0 && hasShoppingList(rollup.shoppingMaterials);
+
+  const barRef = useRef<HTMLDivElement>(null);
+  useStickyClearance(barRef, 'group-bar', { enabled: narrow });
 
   async function handleCopy(key: string, materials: readonly MaterialCostLine[]) {
     try {
@@ -157,97 +178,27 @@ export function BuildGroupPanel({
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <h1
-            tabIndex={-1}
-            className="truncate text-sm font-semibold tracking-widest text-text uppercase focus:outline-none"
-          >
-            {group.name}
-          </h1>
-          <span className="shrink-0 text-xs text-text-dim">
-            {t('industry.groupMemberCount', { count: plans.length })}
-          </span>
-        </div>
-      </div>
-
-      {loading && (
-        <div className="flex justify-center py-4">
-          <Spinner label={t('common.loading')} />
-        </div>
-      )}
-
-      {!loading && (
-        <GroupVerdictBand view={view} plans={plans} catalog={catalog} groupVolume={groupVolume} />
-      )}
-
-      <AutoBuildControl
-        trailing={
-          <>
-            <IconButton
-              size="sm"
-              icon={<Icon.RetargetGroup />}
-              label={t('industry.retargetGroupAction')}
-              onClick={() => setRetargeting(true)}
-            />
-            <LiveStatus>
-              {copyStatusFor(GROUP_COPY) === 'copied' ? t('industry.copyShoppingListDone') : null}
-            </LiveStatus>
-            <IconButton
-              size="sm"
-              icon={
-                copyStatusFor(GROUP_COPY) === 'copied' ? (
-                  <Icon.Done />
-                ) : copyStatusFor(GROUP_COPY) === 'failed' ? (
-                  <Icon.Warn />
-                ) : (
-                  <Icon.CopyToClipboard />
-                )
-              }
-              tone={copyStatusFor(GROUP_COPY) === 'failed' ? 'danger' : 'default'}
-              label={
-                copyStatusFor(GROUP_COPY) === 'copied'
-                  ? t('industry.copyShoppingListDone')
-                  : copyStatusFor(GROUP_COPY) === 'failed'
-                    ? t('industry.copyShoppingListFailed')
-                    : t('industry.copyShoppingList')
-              }
-              onClick={() => void handleCopy(GROUP_COPY, rollup.shoppingMaterials)}
-              aria-disabled={!canCopy || undefined}
-              tooltip={!canCopy ? t('industry.copyShoppingListNothing') : undefined}
-            />
-          </>
-        }
-        maxDepth={autoBuild.maxDepth}
-        scope={autoBuild.scope}
-        disabled={applyingAutoBuild}
-        initialStrategy={group.autoBuildDefault?.strategy}
-        confirmMessage={t('industry.autoBuildConfirmGroup', {
-          count: autoBuild.affectedCount,
-        })}
-        onApply={(options) => {
-          setApplyingAutoBuild(true);
-          void onAutoBuild({ ...options, depth: autoBuild.maxDepth })
-            .then((changed) => {
-              if (changed === undefined) return;
-              setAutoBuildToast(
-                changed === 0
-                  ? t('industry.autoBuildGroupNothing')
-                  : t('industry.autoBuildGroupApplied', { count: changed })
-              );
-            })
-            .finally(() => setApplyingAutoBuild(false));
-        }}
-      />
-
-      {autoBuildToast && <Toast message={autoBuildToast} onClose={() => setAutoBuildToast(null)} />}
-
+  const copyActions = (
+    <div className="space-y-2">
+      <LiveStatus>
+        {copyStatusFor(GROUP_COPY) === 'copied' ? t('industry.copyShoppingListDone') : null}
+      </LiveStatus>
+      <Tooltip content={!canCopy ? t('industry.copyShoppingListNothing') : null}>
+        <Button
+          variant="primary"
+          className="w-full"
+          onClick={() => void handleCopy(GROUP_COPY, rollup.shoppingMaterials)}
+          aria-disabled={!canCopy || undefined}
+          aria-label={t('industry.copyShoppingList')}
+        >
+          {copyStatusFor(GROUP_COPY) === 'copied'
+            ? t('industry.copyShoppingListDone')
+            : t('industry.copyShoppingListShort')}
+        </Button>
+      </Tooltip>
       {copyState?.status === 'failed' && (
         <InlineError>{t('industry.copyShoppingListFailed')}</InlineError>
       )}
-
       {!rollup.singleHub && (
         <div className="space-y-2">
           <p role="alert" className="text-xs text-warning">
@@ -285,6 +236,67 @@ export function BuildGroupPanel({
           </div>
         </div>
       )}
+    </div>
+  );
+
+  const breakdown = (
+    <>
+      <GroupBiggestLoss figures={figures} />
+      {!loading && (
+        <GroupCostPanel
+          view={view}
+          plans={plans}
+          catalog={catalog}
+          pi={pi}
+          groupVolume={groupVolume}
+        />
+      )}
+      <GroupSetupPanel plans={plans} onRetarget={() => setRetargeting(true)}>
+        <AutoBuildControl
+          key={strategy}
+          maxDepth={autoBuild.maxDepth}
+          scope={autoBuild.scope}
+          disabled={applyingAutoBuild}
+          initialStrategy={strategy}
+          confirmMessage={t('industry.autoBuildConfirmGroup', {
+            count: autoBuild.affectedCount,
+          })}
+          onApply={(options) => {
+            setApplyingAutoBuild(true);
+            void onAutoBuild({ ...options, depth: autoBuild.maxDepth })
+              .then((changed) => {
+                if (changed === undefined) return;
+                setAutoBuildToast(
+                  changed === 0
+                    ? t('industry.autoBuildGroupNothing')
+                    : t('industry.autoBuildGroupApplied', { count: changed })
+                );
+              })
+              .finally(() => setApplyingAutoBuild(false));
+          }}
+        />
+      </GroupSetupPanel>
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1
+            tabIndex={-1}
+            className="truncate text-sm font-semibold tracking-widest text-text uppercase focus:outline-none"
+          >
+            {group.name}
+          </h1>
+          <span className="shrink-0 text-xs text-text-dim">
+            {t('industry.groupMemberCount', { count: plans.length })}
+          </span>
+        </div>
+      </div>
+
+      {autoBuildToast && <Toast message={autoBuildToast} onClose={() => setAutoBuildToast(null)} />}
+
       {failed.length > 0 && (
         <ul className="text-xs text-danger">
           {failed.map((row) => (
@@ -292,32 +304,87 @@ export function BuildGroupPanel({
           ))}
         </ul>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <div
-          className={`grid grid-cols-[minmax(0,1fr)] items-start gap-4 ${craftedTypeIds.length > 0 ? 'md:grid-cols-2' : ''}`}
-        >
-          <GroupMembersPanel plans={plans} rowByPlanId={rowByPlanId} onOpenPlan={onOpenPlan} />
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+        <aside className="space-y-4 xl:col-start-2 xl:row-start-1">
+          {!narrow && copyActions}
+          {loading ? (
+            <div className="flex justify-center py-4">
+              <Spinner label={t('common.loading')} />
+            </div>
+          ) : (
+            <GroupSummaryCard view={view} />
+          )}
+          {!narrow && breakdown}
+        </aside>
+
+        <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1">
+          <GroupPlansPanel
+            figures={figures}
+            onOpenPlan={onOpenPlan}
+            onBoughtChange={onBoughtChange}
+          />
           {craftedTypeIds.length > 0 && (
             <GroupCraftedPanel craftedTypeIds={craftedTypeIds} catalog={catalog} />
           )}
+          <GroupMaterialsPanel
+            group={group}
+            plans={plans}
+            catalog={catalog}
+            pi={pi}
+            ownedStockSnapshot={ownedStockSnapshot}
+            rollup={rollup}
+            members={members}
+            onOpenPlan={onOpenPlan}
+            buyRows={buyRows}
+            nothingToBuy={buyRows.length === 0 && craftedTypeIds.length === 0}
+            depthByType={depthByType}
+            onOwnedStockChange={onOwnedStockChange}
+            onOwnedStockScopeChange={onOwnedStockScopeChange}
+          />
         </div>
-
-        <GroupMaterialsPanel
-          group={group}
-          plans={plans}
-          catalog={catalog}
-          pi={pi}
-          ownedStockSnapshot={ownedStockSnapshot}
-          rollup={rollup}
-          members={members}
-          onOpenPlan={onOpenPlan}
-          buyRows={buyRows}
-          nothingToBuy={buyRows.length === 0 && craftedTypeIds.length === 0}
-          depthByType={depthByType}
-          onOwnedStockChange={onOwnedStockChange}
-          onOwnedStockScopeChange={onOwnedStockScopeChange}
-        />
       </div>
+
+      {narrow && (
+        <>
+          <div
+            ref={barRef}
+            className="sticky bottom-[var(--bottom-action-clearance)] z-30 flex items-center gap-2 rounded-xs border border-line-bright bg-panel p-2 shadow-lg"
+          >
+            <p className="min-w-0 flex-1 text-xs text-text-dim">
+              {t('industry.groupAsPickedShort')}
+              <span
+                className={cx(
+                  'block text-sm font-semibold tabular-nums',
+                  view.savings !== null && iskToneClass(view.savings)
+                )}
+              >
+                {view.savings === null ? '—' : formatIsk(view.savings)}
+              </span>
+            </p>
+            <Button onClick={() => setBreakdownOpen(true)}>{t('industry.groupBreakdown')}</Button>
+            {rollup.singleHub ? (
+              <Button
+                variant="primary"
+                onClick={() => void handleCopy(GROUP_COPY, rollup.shoppingMaterials)}
+                aria-disabled={!canCopy || undefined}
+              >
+                {copyStatusFor(GROUP_COPY) === 'copied'
+                  ? t('industry.copyShoppingListDone')
+                  : t('industry.groupCopyList')}
+              </Button>
+            ) : null}
+          </div>
+          <Modal
+            open={breakdownOpen}
+            onClose={() => setBreakdownOpen(false)}
+            title={t('industry.groupBreakdown')}
+            placement="sheet"
+            footer={copyActions}
+          >
+            <div className="space-y-4">{breakdown}</div>
+          </Modal>
+        </>
+      )}
 
       {retargeting && (
         <RetargetGroupDialog

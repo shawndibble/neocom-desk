@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Modal, Tooltip } from '@/components/ui';
+import type { PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import { CraftScopeChips, BuildStrategySelect } from './autoBuildShared';
@@ -10,7 +11,7 @@ interface AutoBuildControlProps {
   maxDepth: number;
   scope: readonly MakeMethod[];
   disabled?: boolean;
-  initialStrategy?: BuildStrategy;
+  initialStrategy?: PlanBuildStrategy;
   confirmMessage?: string;
   onApply: (options: { strategy: BuildStrategy }) => void;
   trailing?: ReactNode;
@@ -26,7 +27,7 @@ export function AutoBuildControl({
   trailing,
 }: AutoBuildControlProps) {
   const { t } = useTranslation();
-  const [strategy, setStrategy] = useState<BuildStrategy>(initialStrategy ?? 'cost-effective');
+  const [strategy, setStrategy] = useState<PlanBuildStrategy>(initialStrategy ?? 'cost-effective');
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
@@ -43,15 +44,17 @@ export function AutoBuildControl({
           content={
             disabled
               ? t('industry.autoBuildWaiting')
-              : maxDepth === 0
-                ? t('industry.autoBuildNothing')
-                : null
+              : strategy === 'custom'
+                ? t('industry.autoBuildPickStrategy')
+                : maxDepth === 0
+                  ? t('industry.autoBuildNothing')
+                  : null
           }
         >
           <Button
             size="sm"
             onClick={() => setConfirmOpen(true)}
-            aria-disabled={disabled || maxDepth === 0 || undefined}
+            aria-disabled={disabled || maxDepth === 0 || strategy === 'custom' || undefined}
           >
             {t('industry.autoBuildApply')}
           </Button>
@@ -71,7 +74,7 @@ export function AutoBuildControl({
             variant="danger"
             onClick={() => {
               setConfirmOpen(false);
-              onApply({ strategy });
+              if (strategy !== 'custom') onApply({ strategy });
             }}
           >
             {t('industry.autoBuildApply')}

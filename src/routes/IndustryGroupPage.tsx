@@ -16,6 +16,7 @@ import {
   buildGroupsFor,
   withGroupAutoBuildDefault,
   withGroupOwnedStock,
+  withGroupPlanBought,
   withGroupOwnedStockScope,
 } from '@/features/industry/buildGroups';
 import { retargetBuildGroup } from '@/features/industry/buildGroupActions';
@@ -113,6 +114,13 @@ export function IndustryGroupPage() {
     return picks.size;
   }
 
+  async function handleGroupBoughtChange(planId: string, bought: boolean) {
+    if (groupId === undefined) return;
+    await workspace.setBuildGroups(
+      withGroupPlanBought(workspace.buildGroups, activeCharacterId, groupId, planId, bought)
+    );
+  }
+
   async function handleGroupOwnedStockChange(ownedStock: Record<number, number>) {
     if (groupId === undefined) return;
     await workspace.setBuildGroups(
@@ -175,6 +183,7 @@ export function IndustryGroupPage() {
                 onOpenPlan={(planId) => navigate(`/industry/plans/${planId}`)}
                 onRetarget={(target, planIds) => void handleRetargetGroup(target, planIds)}
                 onAutoBuild={(options) => handleAutoBuildGroup(options)}
+                onBoughtChange={(planId, bought) => void handleGroupBoughtChange(planId, bought)}
                 onOwnedStockChange={(ownedStock) => void handleGroupOwnedStockChange(ownedStock)}
                 onOwnedStockScopeChange={(scope) => void handleGroupOwnedStockScopeChange(scope)}
               />

@@ -9,6 +9,7 @@ import {
   withBuildGroups,
   withGroupAutoBuildDefault,
   withGroupOwnedStock,
+  withGroupPlanBought,
   withGroupOwnedStockScope,
   withGroupSnapshot,
   type BuildGroup,
@@ -430,5 +431,21 @@ describe('parseBuildGroups — snapshot', () => {
   it('keeps a group with no snapshot at all — the pre-#632 shape', () => {
     const raw = { 1: [{ id: 'g1', name: 'G', order: 0 }] };
     expect(parseBuildGroups(raw)).toEqual({ 1: [{ id: 'g1', name: 'G', order: 0 }] });
+  });
+});
+
+describe('withGroupPlanBought', () => {
+  const value = { 1: [{ id: 'g1', name: 'Fleet', order: 0 }] };
+
+  it('adds a plan once, and drops the field when the last one is built again', () => {
+    const bought = withGroupPlanBought(
+      withGroupPlanBought(value, 1, 'g1', 'a', true),
+      1,
+      'g1',
+      'a',
+      true
+    );
+    expect(bought[1]![0]!.boughtPlanIds).toEqual(['a']);
+    expect(withGroupPlanBought(bought, 1, 'g1', 'a', false)).toEqual(value);
   });
 });

@@ -193,7 +193,12 @@ export function useComparedBuildResults({
       setRows([]);
       return;
     }
-    setRows(currentPlans.map((plan) => placeholderRow(plan, catalog)));
+    setRows((prev) => {
+      const settled = new Map(prev.map((row) => [row.planId, row]));
+      return currentPlans.map(
+        (plan) => (groupDepthPrices && settled.get(plan.id)) || placeholderRow(plan, catalog)
+      );
+    });
     if (!ready) return;
     let cancelled = false;
 

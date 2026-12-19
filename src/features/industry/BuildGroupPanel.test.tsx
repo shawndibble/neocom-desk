@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_CHARACTER_MODIFIERS } from '@/engine/industry/characterModifiers';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ItemActionsContext, type ItemActions } from '@/features/market/itemActions';
@@ -176,6 +176,7 @@ function renderPanel(
     catalog?: BlueprintCatalog;
     onAutoBuild?: (options: { strategy: BuildStrategy; depth: number }) => Promise<void>;
     onOwnedStockChange?: (ownedStock: Record<number, number>) => void;
+    onBoughtChange?: (planId: string, bought: boolean) => void;
   } = {}
 ) {
   render(
@@ -194,6 +195,7 @@ function renderPanel(
           onOpenPlan={() => {}}
           onRetarget={() => {}}
           onOwnedStockChange={overrides.onOwnedStockChange ?? (() => {})}
+          onBoughtChange={overrides.onBoughtChange ?? (() => {})}
           onOwnedStockScopeChange={() => {}}
         />
       </MemoryRouter>
@@ -580,7 +582,7 @@ describe('BuildGroupPanel — total volume (issue #874)', () => {
     ]);
     renderPanel([plan('a', 'jita')]);
 
-    expect(screen.getByText(/volume at least 1 m³/i)).toBeTruthy();
+    expect(screen.getByText(/at least 1 m³/i)).toBeTruthy();
   });
 });
 
@@ -615,6 +617,19 @@ describe('BuildGroupPanel — how much more building costs than buying', () => {
     renderPanel([plan('a', 'jita')]);
 
     expect(screen.getByText(/135\.0% more than buying/)).toBeTruthy();
+  });
+});
+
+describe('BuildGroupPanel — build or buy per plan', () => {
+  it('reports the plan the reader chose to buy', () => {
+    const onBoughtChange = vi.fn();
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')], { onBoughtChange });
+
+    const choice = within(screen.getByRole('group', { name: /^Build or buy/ }));
+    fireEvent.click(choice.getByRole('button', { name: 'Buy' }));
+
+    expect(onBoughtChange).toHaveBeenCalledWith('a', true);
   });
 });
 
