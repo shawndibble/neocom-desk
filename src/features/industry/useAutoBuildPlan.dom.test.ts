@@ -79,6 +79,11 @@ describe('useAutoBuildPlan', () => {
     expect(setup(plan({ buildStrategy: 'custom' })).result.current.strategy).toBe('custom');
   });
 
+  it('reads a plan with a build set and no saved strategy as Custom, since nothing says it follows one', () => {
+    expect(setup(plan({ buildHere: [3] })).result.current.strategy).toBe('custom');
+    expect(setup(plan({ buildHere: [] })).result.current.strategy).toBe('cost-effective');
+  });
+
   it('remembers what a strategy replaced, so one undo restores all of it', () => {
     const { result } = setup(plan({ buildHere: [1], buildStrategy: 'custom' }));
 

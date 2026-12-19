@@ -410,14 +410,14 @@ here — they go one per file in `docs/context/decisions/`.
   outside the enabled scope is priced as bought, but the pass still looks into
   that material's own inputs for further in-scope materials. See **Include
   Reactions** and **Reaction Location**.
-- **Custom**: What a **Build Plan**'s **Build Strategy** reads once the player
-  has built or bought a material by hand, because the plan no longer follows
-  one strategy. Not a strategy the player can pick; picking a real one
-  replaces every hand pick.
 - **CSPA**: CONCORD Spam Prevention Act — a per-character charge (in ISK) a
   pilot can set to require from anyone outside their contact list who mails
   them. This app does not read, display, or pay it; a rejected send surfaces
   ESI's own error text and points the pilot at the in-game client.
+- **Custom**: What a **Build Plan**'s **Build Strategy** reads once the player
+  has built or bought a material by hand, because the plan no longer follows
+  one strategy. Not a strategy the player can pick; picking a real one
+  replaces every hand pick.
 - **Damage Profile**: The mix of EM, Thermal, Kinetic and Explosive damage a **Fitting**'s tank is measured against — uniform, one pure type, a common NPC faction's average, or one the pilot defines. Changes EHP, never raw HP or resists, except that a running Reactive Armor or Shield Hardener adapts its own resists to it. Distinct from a **Target Profile**, which is about what the Fitting shoots at.
 - **Danger banner**: The red strip under the Overview's sub-nav while an
   unacknowledged danger **Alert** exists (a structure under attack, a Corp

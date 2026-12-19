@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -197,6 +197,35 @@ describe('IndustryGroupPage', () => {
     expect(await screen.findByText('Rifter fit')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Rifter run/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Parts run/ })).toBeInTheDocument();
+  });
+
+  it('replaces a member changed by hand when a Build Strategy is applied to the group', async () => {
+    const user = userEvent.setup();
+    await seedGroup('g1', 'Rifter fit');
+    await db.buildPlans.add(
+      seedPlan({
+        id: 'bp-1',
+        name: 'Rifter run',
+        buildGroupId: 'g1',
+        buildHere: [],
+        buildStrategy: 'custom',
+      })
+    );
+    await renderIndustryRoutes();
+    await screen.findByRole('link', { name: /Rifter run/ });
+
+    await user.click(screen.getByRole('combobox', { name: 'Build Strategy' }));
+    await user.click(await screen.findByRole('option', { name: 'Build' }));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Apply' })
+    );
+
+    await waitFor(async () => {
+      const stored = await db.buildPlans.get('bp-1');
+      expect(stored?.buildStrategy).toBe('build');
+      expect(stored?.buildHere).toEqual([9840]);
+    });
   });
 
   it('says the blueprint data could not load, and loads it on Retry, instead of spinning forever', async () => {

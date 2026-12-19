@@ -4960,7 +4960,7 @@
         "run": "Run order"
       },
       "reactionsOff": "Reactions are off, so it is bought",
-      "buyingSaves": "buying saves {{amount}} ISK",
+      "buyingSaves": "buying saves <amount/> ISK",
       "makes": "makes {{formatted}}",
       "leftOverHint": "Needs {{needed}} and makes {{made}}, so {{left}} are left over.",
       "leftOverHintValue": "Needs {{needed}} and makes {{made}}, so {{left}} are left over, worth {{value}} ISK.",
@@ -4969,7 +4969,7 @@
       "item": "Item",
       "priceUnit": "Price / unit",
       "treeTitle": "Build tree",
-      "treeHint": "Press a used in badge to mark every place an item appears.",
+      "treeHint": "Press a \"used in\" badge to mark every place that item appears.",
       "scrollBefore": "Scroll the stages left",
       "scrollAfter": "Scroll the stages right",
       "collapseFor": "Collapse {{material}}",

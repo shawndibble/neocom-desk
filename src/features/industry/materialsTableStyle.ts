@@ -39,6 +39,6 @@ export function linkClassName(tone: LinkTone): string {
 }
 
 export const badgeClassName = cx(
-  'inline-flex h-[1.125rem] items-center rounded-xs border px-1.5 text-[0.6875rem] font-semibold whitespace-nowrap',
-  'focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex h-[1.125rem] items-center rounded-xs border px-1.5 text-[0.6875rem] font-semibold whitespace-nowrap touch:h-6',
+  focusRingClassName
 );

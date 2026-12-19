@@ -15,7 +15,7 @@ import type { recipeForLookup } from './recipes';
 import type { useResolvedPlan } from './useResolvedPlan';
 import type { useAccountSkillLevels } from '@/features/skills/useAccountSkillLevels';
 
-export interface StrategyUndo {
+interface StrategyUndo {
   previous: PlanPatch;
   built: number;
 }
@@ -48,7 +48,8 @@ export function useAutoBuildPlan({
   update,
 }: AutoBuildPlanInput) {
   const [strategyUndo, setStrategyUndo] = useState<StrategyUndo | null>(null);
-  const strategy: PlanBuildStrategy = plan.buildStrategy ?? 'cost-effective';
+  const strategy: PlanBuildStrategy =
+    plan.buildStrategy ?? ((plan.buildHere?.length ?? 0) > 0 ? 'custom' : 'cost-effective');
 
   const autoBuildMaxDepth = useMemo(() => {
     if (!blueprint) return 0;

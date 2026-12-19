@@ -66,6 +66,21 @@ describe('usePlanEdits build choices', () => {
     });
   });
 
+  it('ignores an undo once a strategy has replaced the hand pick', () => {
+    const onChange = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ record }) => usePlanEdits(record, 'manufacturing', onChange),
+      { initialProps: { record: plan({ buildHere: [10], buildStrategy: 'build' }) } }
+    );
+
+    result.current.toggleBuildHere(20);
+    onChange.mockClear();
+    rerender({ record: plan({ buildHere: [], buildStrategy: 'buy' }) });
+    result.current.toggleBuildHere(20, true);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('marks the plan Custom when Build all adds materials', () => {
     const { edits: e, onChange } = edits(plan({ buildHere: [10] }));
 

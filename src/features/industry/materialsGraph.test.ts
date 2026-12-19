@@ -19,8 +19,6 @@ describe('buildMaterialsGraph', () => {
     const graph = buildMaterialsGraph(sample());
 
     expect([...graph.nodes.keys()].sort()).toEqual([FIBER, SEAL, UNIT, ACID].sort());
-    expect([...(graph.consumersOf.get(FIBER) ?? [])].sort()).toEqual([SEAL, UNIT].sort());
-    expect([...(graph.consumersOf.get(SEAL) ?? [])]).toEqual([ROOT]);
   });
 
   it('merges a shared build across parents: 5 + 7 fiber is one build of 12', () => {
@@ -44,13 +42,6 @@ describe('buildMaterialsGraph', () => {
 
     expect(graph.nodes.size).toBe(0);
     expect(graph.rootStage).toBe(1);
-  });
-
-  it('counts every distinct consumer of a bought item, the plan itself included', () => {
-    const graph = buildMaterialsGraph(sample());
-
-    expect(graph.consumersOf.get(ORE)?.size).toBe(3);
-    expect(graph.consumersOf.get(GAS)?.size).toBe(2);
   });
 
   it('cuts a loop instead of recursing forever', () => {
@@ -109,11 +100,14 @@ describe('treeEntries', () => {
     expect(keys).toContain(`root/${UNIT}/${FIBER}`);
   });
 
-  it('counts the parents that use an item, for the used in marker', () => {
+  it('counts the rows an item sits on, so the used in marker names every place it appears', () => {
     const entries = treeEntries(buildMaterialsGraph(sample()));
 
-    expect(entries.filter((e) => e.typeID === ORE).every((e) => e.usedIn === 3)).toBe(true);
-    expect(entries.filter((e) => e.typeID === FIBER).every((e) => e.usedIn === 2)).toBe(true);
+    for (const typeID of new Set(entries.map((e) => e.typeID))) {
+      const rows = entries.filter((e) => e.typeID === typeID);
+      expect(rows.every((e) => e.usedIn === rows.length)).toBe(true);
+    }
+    expect(entries.filter((e) => e.typeID === FIBER)).toHaveLength(2);
     expect(entries.find((e) => e.typeID === SEAL)?.usedIn).toBe(1);
   });
 

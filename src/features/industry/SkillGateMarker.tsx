@@ -55,7 +55,7 @@ export function SkillGateMarker({
         className={cx(
           'inline-flex max-w-full shrink-0 items-center gap-1 rounded-xs text-left',
           lockOnly
-            ? 'p-0.5 text-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20'
+            ? 'ml-0.5 p-0.5 align-text-bottom text-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20'
             : quiet
               ? 'p-0.5 text-text-dim enabled:hover:text-warning'
               : 'border border-warning/60 px-1.5 py-0.5 text-warning enabled:hover:border-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20',

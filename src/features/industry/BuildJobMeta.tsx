@@ -1,32 +1,22 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { IskAmount } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
 import { formatCount } from '@/lib/formatCount';
-import { formatIskCompact } from '@/lib/isk';
+import { formatIsk } from '@/lib/isk';
 import { cx } from '@/lib/cx';
-import type { MakeOrBuy } from '@/engine/industry/makeOrBuy';
 import type { BuildRecipe } from './subBuildPlan';
 import { jobsOfRuns } from './subBuildPlan';
 
 const META = 'text-[0.6875rem] tabular-nums';
 
-export function AdviceText({ advice }: { advice: MakeOrBuy | undefined }) {
-  const { t } = useTranslation();
-  if (advice?.verdict !== 'buy' || advice.savings <= 0) return null;
-  return (
-    <span className={cx(META, 'text-warning')}>
-      {t('industry.layout.buyingSaves', { amount: formatIskCompact(advice.savings) })}
-    </span>
-  );
-}
-
 export function BuildJobMeta({
   recipe,
-  advice,
+  buyingSaves,
   action,
 }: {
   recipe: BuildRecipe;
-  advice: MakeOrBuy | undefined;
+  buyingSaves: number | null;
   action?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -53,7 +43,7 @@ export function BuildJobMeta({
               needed: formatCount(recipe.unitsMade - recipe.spare),
               made: formatCount(recipe.unitsMade),
               left: formatCount(recipe.spare),
-              value: leftOverValue === null ? '' : formatIskCompact(leftOverValue),
+              value: leftOverValue === null ? '' : formatIsk(leftOverValue),
             }
           )}
         >
@@ -62,7 +52,14 @@ export function BuildJobMeta({
       ) : (
         <span className={cx(META, 'text-text-dim')}>{summary}</span>
       )}
-      <AdviceText advice={advice} />
+      {buyingSaves !== null && (
+        <span className={cx(META, 'text-warning')}>
+          <Trans
+            i18nKey="industry.layout.buyingSaves"
+            components={{ amount: <IskAmount value={buyingSaves} /> }}
+          />
+        </span>
+      )}
       {action}
     </span>
   );

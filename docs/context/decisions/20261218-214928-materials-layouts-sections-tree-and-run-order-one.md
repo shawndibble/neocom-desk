@@ -3,7 +3,9 @@
 _Recorded 2026-12-18._
 
 - **The Materials panel has three layouts of one plan: Sections, Tree and Run order.**
-  Sections is the default and is unchanged. Tree nests each material under the build
+  Sections is the default and keeps its layout and controls: its Expand all and Collapse
+  all are gone, it reads "1 run" in the singular, and it says why a reaction cannot be
+  built while Reactions is off. Tree nests each material under the build
   that uses it; Run order groups the builds into stages of jobs that can run together.
   They are views, not filters: they read the same resolved plan, the same
   `buildHere` set and the same Have and price edits, so a change made in one shows in
@@ -29,7 +31,12 @@ _Recorded 2026-12-18._
   per material, so Buy instead on one copy buys it under every parent. Run order merges
   the copies into one card per stage, with runs and left-over units summed across
   parents, and quotes the longest of its jobs as the card's time, because every job is
-  assumed a free slot.
+  assumed a free slot. The footnote that used to sit under the materials ("Building N of
+  this plan's own material(s) here...") is gone from every layout, including Sections;
+  its figure is the Costs and Revenue row "Buying the N parts built here instead", more
+  or less than building them. This supersedes the footnote wording in
+  `20260906-225359`, `20260906-205900` and `20260904-235527`. The sub-jobs' time that it
+  also quoted is no longer shown.
 - **A hand pick turns the Build Strategy select to "Custom"; picking a strategy resets it.**
   `buildStrategy` records the Build Strategy last applied, or `custom` once the player
   builds or buys a material by hand. The select reads "Custom", a placeholder that is not
@@ -47,7 +54,20 @@ _Recorded 2026-12-18._
   built part its Craft Scope does not allow: with Reactions off, reaction items are
   bought and the row says why. The stored build set is kept, not cleared, so turning
   Reactions back on restores the build. A strategy applied while Reactions is off
-  rewrites the set, like any other.
+  rewrites the set, like any other. This is a change to `computeBuildPlan`, so every
+  reader of a stored plan prices it that way, not only the Materials panel: the plan
+  list's verdicts, break-even, repricing and the Build Group rollup. A plan that kept a
+  reaction in its build set while Reactions was off now costs more (or less) than it did.
+  `develop` and `main` share one Firebase project, so until the promotion the same plan
+  reads differently on dev and production. The Opportunities scan is not affected: it
+  builds manufacturing parts only.
+- **Tree and Run order carry the skill-gate lock and a "used in N" badge.** A built item
+  the account cannot install shows an icon-only lock after its name, as Sections' chip
+  does; a bought part never shows one. In Tree an item that sits on two or more rows
+  has a badge counting those rows, and pressing it marks every one. "Buying saves X" on
+  a built row is the row's own total less buying the same quantity, so it agrees with
+  the figure beside it, and appears only when buying is cheaper and the character can
+  install the build.
 - **No Recipe link outside Sections, and no "your choice" label.** Tree shows the inputs
   in place, and Run order's cards list what each job uses, so the Recipe modal is only
   offered in Sections. A hand pick is not marked on its row: the Build Strategy select
@@ -66,7 +86,11 @@ _Recorded 2026-12-18._
   divided column.
 - **The field is additive.** `buildStrategy` is optional on the Build Plan record and its
   synced document, so dev and production, which share one Firebase project, keep
-  reading each other's plans.
+  reading each other's plans. A plan with no stored strategy reads "Cost-effective"
+  while its build set is empty and "Custom" once it has one, because nothing says what
+  chose that set. A client from before this change writes the plan without the field,
+  so its next save drops the strategy and the select falls back to that reading;
+  no choice is lost, only the label.
 - **Out of scope here: a whole-plan "saves X vs buying".** The advice on a row is still
   the existing one-level make-or-buy compare. Recomputing the whole plan per candidate
   toggle is a separate piece of work.

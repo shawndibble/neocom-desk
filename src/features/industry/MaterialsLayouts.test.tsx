@@ -148,12 +148,12 @@ describe('MaterialsTree', () => {
 
   it('prints advice inline only when it recommends the other choice, and leaves the rest to the swap tooltip', () => {
     const advise =
-      (verdict: 'build' | 'buy'): MaterialsLayoutKit['advice'] =>
+      (verdict: 'build' | 'buy', buyUnitPrice = 10): MaterialsLayoutKit['advice'] =>
       () => ({
         method: 'manufacturing',
         verdict,
         makeUnitPrice: 1,
-        buyUnitPrice: 2,
+        buyUnitPrice,
         savings: 5_000_000,
         me: 0,
         blueprintCost: 0,
@@ -165,9 +165,29 @@ describe('MaterialsTree', () => {
     expect(screen.queryByText(/buying saves/)).not.toBeInTheDocument();
     unmount();
 
-    renderWith(<MaterialsTree kit={kitFor({ advice: advise('buy') })} />);
-    expect(screen.getAllByText('buying saves 5M ISK').length).toBeGreaterThan(0);
+    const { container } = renderWith(<MaterialsTree kit={kitFor({ advice: advise('buy') })} />);
+    expect(container.textContent).toMatch(/buying saves 80\b/);
     expect(screen.queryByText(/building (saves|costs)/)).not.toBeInTheDocument();
+  });
+
+  it('works the saving out from the row it sits on, so it never contradicts the row total', () => {
+    renderWith(
+      <MaterialsTree
+        kit={kitFor({
+          advice: () => ({
+            method: 'manufacturing',
+            verdict: 'buy',
+            makeUnitPrice: 1,
+            buyUnitPrice: 60,
+            savings: 5_000_000,
+            me: 0,
+            blueprintCost: 0,
+          }),
+        })}
+      />
+    );
+
+    expect(screen.queryByText(/buying saves/)).not.toBeInTheDocument();
   });
 
   it('keeps left-over units out of the row and in a tooltip on the runs and makes text', async () => {
@@ -185,7 +205,7 @@ describe('MaterialsTree', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(/10 are left over/);
   });
 
-  it('puts a lock on a build the character cannot install, and on its Build instead line when bought', () => {
+  it('puts a lock on a build the character cannot install, and none on a part that is only bought', () => {
     renderWith(
       <MaterialsTree
         kit={kitFor({
@@ -198,6 +218,17 @@ describe('MaterialsTree', () => {
     expect(within(seal).getByRole('button', { name: LOCK })).toHaveTextContent('');
     const fiber = screen.getAllByRole('link', { name: 'Fiber' })[0]!.closest('tr') as HTMLElement;
     expect(within(fiber).queryByRole('button', { name: LOCK })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: LOCK })).toHaveLength(1);
+  });
+
+  it('marks a total that has an unpriced part in it, so a low figure is not read as complete', () => {
+    const partial = { ...built(SEAL, 2, [bought(ORE, 4)]), unpriced: true };
+    const graph = buildMaterialsGraph([partial]);
+    renderWith(<MaterialsTree kit={kitFor({ graph, rowFor: (id) => graph.rows.get(id) })} />);
+
+    const seal = screen.getAllByRole('link', { name: 'Seal' })[0]!.closest('tr') as HTMLElement;
+    expect(within(seal).getByText('No price')).toBeInTheDocument();
+    expect(seal.textContent).toMatch(/100/);
   });
 
   it('has no recipe link and no your-choice marker', () => {

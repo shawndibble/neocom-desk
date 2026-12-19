@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IskAmount } from '@/components/ui';
+import { Eyebrow, IskAmount, ProgressBar } from '@/components/ui';
+import { Pill } from '@/components/ui/Pill';
 import * as Icon from '@/components/ui/icons';
 import { focusRingClassName } from '@/components/ui/controlStyles';
 import { tabChevronClassName } from '@/components/ui/tabStyles';
@@ -10,6 +11,7 @@ import { formatCountdown } from '@/lib/duration';
 import { formatCount } from '@/lib/formatCount';
 import { ItemInfoLink } from '@/features/entities';
 import { BuildJobMeta } from './BuildJobMeta';
+import { buyingSaves } from './materialRow';
 import { ROOT, runStages, type RunJob, type RunStage } from './materialsGraph';
 import type { MaterialsLayoutKit } from './materialsLayoutKit';
 import { BUILD_GLYPH } from './makeOrBuyText';
@@ -34,14 +36,6 @@ function BuyAmount({ total, unpriced }: { total: number; unpriced: boolean }) {
   );
 }
 
-const STAGE_TONE = {
-  reaction: { text: 'text-activity-reaction', bar: 'bg-activity-reaction' },
-  manufacturing: { text: 'text-activity-manufacturing', bar: 'bg-activity-manufacturing' },
-  planetary: { text: 'text-accent', bar: 'bg-accent' },
-  mixed: { text: 'text-text-dim', bar: 'bg-line-bright' },
-  none: { text: 'text-text-dim', bar: 'bg-line-bright' },
-} as const;
-
 export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
   const { t } = useTranslation();
   const { graph, root } = kit;
@@ -59,11 +53,14 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
   const boardRef = useRef<HTMLOListElement>(null);
   const { edges, pageScroll } = useScrollEdges(scrollerRef, boardRef);
 
-  function activityLabel(stage: RunStage): string {
-    return t(`industry.layout.activity.${stage.method ?? 'none'}`);
+  function stageLabel(stage: RunStage): string {
+    return t('industry.layout.stage', {
+      stage: stage.stage,
+      activity: t(`industry.layout.activity.${stage.method ?? 'none'}`),
+    });
   }
 
-  function renderJob(job: RunJob, stage: RunStage) {
+  function renderJob(job: RunJob) {
     const rootJob = job.typeID === ROOT;
     const name = rootJob ? root.name : kit.nameFor(job.typeID);
     const typeID = rootJob ? root.typeID : job.typeID;
@@ -79,13 +76,18 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
               <Glyph
                 size={Icon.ICON_SIZE.sm}
                 aria-hidden="true"
-                className={cx('shrink-0', STAGE_TONE[stage.method ?? 'none'].text)}
+                className="shrink-0 text-text-dim"
               />
-              <ItemInfoLink typeId={typeID}>{name}</ItemInfoLink>
-              {gate && <SkillGateMarker {...gate} lockOnly />}
+              <span className="min-w-0">
+                <ItemInfoLink typeId={typeID}>{name}</ItemInfoLink>
+                {gate && <SkillGateMarker {...gate} lockOnly />}
+              </span>
             </span>
             {recipe ? (
-              <BuildJobMeta recipe={recipe} advice={kit.advice(job.typeID)} />
+              <BuildJobMeta
+                recipe={recipe}
+                buyingSaves={job.node ? buyingSaves(job.node.row, kit.advice(job.typeID)) : null}
+              />
             ) : (
               <span className="text-[0.6875rem] text-text-dim">
                 {t('industry.layout.runs', {
@@ -146,9 +148,9 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
             );
           })}
         </ul>
-        <div className="flex items-center justify-between gap-2 border-t border-line bg-panel-2 px-2 py-1 text-[0.6875rem] font-semibold tracking-widest uppercase">
-          <span>{t('industry.layout.buyForJob')}</span>
-          <span className="tabular-nums normal-case">
+        <div className="flex items-center justify-between gap-2 border-t border-line bg-panel-2 px-2 py-1 text-[0.6875rem] font-semibold">
+          <Eyebrow as="span">{t('industry.layout.buyForJob')}</Eyebrow>
+          <span className="tabular-nums">
             <BuyAmount total={job.buyTotal} unpriced={job.unpriced} />
           </span>
         </div>
@@ -196,31 +198,26 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
             {stages.map((stage) => (
               <li key={stage.stage} className="flex min-w-0 flex-col gap-1.5 @3xl:flex-[1_0_16rem]">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3
-                    className={cx(
-                      'text-[0.6875rem] font-semibold tracking-widest uppercase',
-                      STAGE_TONE[stage.method ?? 'none'].text
+                  <Eyebrow as="h3">
+                    {stage.method === 'manufacturing' || stage.method === 'reaction' ? (
+                      <Pill activity={stage.method}>{stageLabel(stage)}</Pill>
+                    ) : (
+                      stageLabel(stage)
                     )}
-                  >
-                    {t('industry.layout.stage', {
-                      stage: stage.stage,
-                      activity: activityLabel(stage),
-                    })}
-                  </h3>
+                  </Eyebrow>
                   <span className="text-[0.6875rem] text-text-dim">
                     {t('industry.layout.jobs', { count: stage.jobs.length })}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="block h-1.5 flex-1 overflow-hidden rounded-xs bg-line"
-                  >
-                    <span
-                      className={cx('block h-full', STAGE_TONE[stage.method ?? 'none'].bar)}
-                      style={{ width: `${(stage.seconds / longest) * 100}%` }}
-                    />
-                  </span>
+                  <ProgressBar
+                    decorative
+                    label={stageLabel(stage)}
+                    value={stage.seconds}
+                    max={longest}
+                    tone="neutral"
+                    className="flex-1"
+                  />
                   <span className="flex items-baseline gap-1.5 text-xs tabular-nums">
                     <span className="font-semibold">{shortTime(stage.seconds)}</span>
                     <span aria-hidden="true" className="text-text-faint">
@@ -231,9 +228,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
                     </span>
                   </span>
                 </div>
-                <ul className="mt-1 flex flex-col gap-3">
-                  {stage.jobs.map((job) => renderJob(job, stage))}
-                </ul>
+                <ul className="mt-1 flex flex-col gap-3">{stage.jobs.map(renderJob)}</ul>
               </li>
             ))}
           </ol>

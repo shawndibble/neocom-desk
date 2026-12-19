@@ -8,6 +8,7 @@ import { cx } from '@/lib/cx';
 import { formatCount } from '@/lib/formatCount';
 import { ItemInfoLink } from '@/features/entities';
 import { BuildJobMeta } from './BuildJobMeta';
+import { buyingSaves } from './materialRow';
 import { treeEntries, type TreeEntry } from './materialsGraph';
 import type { MaterialsLayoutKit } from './materialsLayoutKit';
 import { BUILD_GLYPH } from './makeOrBuyText';
@@ -129,17 +130,14 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
               />
             )}
             <span className="min-w-0">
-              <span className="inline-flex max-w-full min-w-0 items-start gap-1">
-                <ItemInfoLink typeId={typeID}>{name}</ItemInfoLink>
-                {built && gate && <SkillGateMarker {...gate} lockOnly />}
-              </span>{' '}
-              {badge(entry, name)}
+              <ItemInfoLink typeId={typeID}>{name}</ItemInfoLink>
+              {built && gate && <SkillGateMarker {...gate} lockOnly />} {badge(entry, name)}
             </span>
           </span>
           {entry.recipe && (
             <BuildJobMeta
               recipe={entry.recipe}
-              advice={kit.advice(typeID)}
+              buyingSaves={buyingSaves(entry.line, kit.advice(typeID))}
               action={kit.swap(typeID, true, () => unfold(typeID))}
             />
           )}
@@ -164,12 +162,18 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
   }
 
   const dash = <NotApplicable />;
-  const total = (entry: TreeEntry) =>
-    entry.line.unpriced && entry.line.lineCost === 0 ? (
-      <span className="text-warning">{t('industry.unpriced')}</span>
-    ) : (
-      <IskAmount value={entry.line.lineCost} decimals={0} />
-    );
+  const total = (entry: TreeEntry) => (
+    <>
+      {(entry.line.lineCost > 0 || !entry.line.unpriced) && (
+        <IskAmount value={entry.line.lineCost} decimals={0} />
+      )}
+      {entry.line.unpriced && (
+        <span className={cx('text-warning', entry.line.lineCost > 0 && 'ml-1')}>
+          {t('industry.unpriced')}
+        </span>
+      )}
+    </>
+  );
 
   const columns: DataTableColumn<TreeRow>[] = [
     {

@@ -74,6 +74,7 @@ export function usePlanEdits(
   }
 
   function toggleBuildHere(typeID: number, undoing = false) {
+    if (undoing && plan.buildStrategy !== 'custom') return;
     const current = plan.buildHere ?? [];
     const building = !current.includes(typeID);
     if (!undoing) strategyBeforeToggle.current = plan.buildStrategy;

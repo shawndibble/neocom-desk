@@ -1301,6 +1301,7 @@ describe('MaterialsTable build-here control', () => {
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(onToggle).toHaveBeenLastCalledWith(9840, true);
   });
 
   it('carries the make-or-buy price rationale into the toggle’s tooltip, keeping the accessible name to the short action', async () => {

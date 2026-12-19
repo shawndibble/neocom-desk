@@ -531,6 +531,37 @@ describe('BuildPlanDetail Auto Build (issue #695)', () => {
     expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [] });
   });
 
+  it('puts the select back on the strategy when a hand pick is undone', async () => {
+    const user = userEvent.setup();
+    render(<Harness plan={{ runs: 10, buildStrategy: 'build', buildHere: [34, 35] }} />);
+    await screen.findByText('Tritanium');
+    expect(strategySelect()).toHaveTextContent('Build');
+
+    await user.click(screen.getByRole('button', { name: 'Buy instead: Tritanium' }));
+    expect(strategySelect()).toHaveTextContent('Custom');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(strategySelect()).toHaveTextContent('Build');
+    expect(screen.getByRole('button', { name: 'Buy instead: Tritanium' })).toBeInTheDocument();
+  });
+
+  it('keeps the strategy a pick replaced when the earlier hand pick is undone', async () => {
+    const user = userEvent.setup();
+    render(<Harness plan={{ runs: 10, buildStrategy: 'build', buildHere: [34, 35] }} />);
+    await screen.findByText('Tritanium');
+    await user.click(screen.getByRole('button', { name: 'Buy instead: Tritanium' }));
+    const undoHandPick = screen.getByRole('button', { name: 'Undo' });
+
+    await applyBuildStrategy(user, 'Buy');
+    await user.click(undoHandPick);
+
+    expect(strategySelect()).toHaveTextContent('Buy');
+    expect(
+      await screen.findByRole('button', { name: 'Build instead: Tritanium' })
+    ).toBeInTheDocument();
+  });
+
   it('shows Custom once a build/buy is picked by hand, and picking a Build Strategy resets it', async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();

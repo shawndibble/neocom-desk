@@ -15,10 +15,8 @@ import {
 
 export const ROOT = 0;
 
-export type GraphLine = CostLine;
-
 export interface GraphEdge {
-  line: GraphLine;
+  line: CostLine;
   built: boolean;
 }
 
@@ -35,7 +33,6 @@ export interface MaterialsGraph {
   rootInputs: readonly GraphEdge[];
   nodes: ReadonlyMap<number, BuiltNode>;
   rootStage: number;
-  consumersOf: ReadonlyMap<number, ReadonlySet<number>>;
   rows: ReadonlyMap<number, MaterialTableRow>;
 }
 
@@ -76,18 +73,7 @@ export function buildMaterialsGraph(materials: readonly ResolvedMaterial[]): Mat
     1 + Math.max(0, ...rootInputs.filter((e) => e.built).map((e) => visit(e.line.typeID)));
   for (const typeID of recipes.keys()) visit(typeID);
 
-  const consumersOf = new Map<number, Set<number>>();
-  function note(parent: number, edges: readonly GraphEdge[]) {
-    for (const edge of edges) {
-      const set = consumersOf.get(edge.line.typeID) ?? new Set<number>();
-      set.add(parent);
-      consumersOf.set(edge.line.typeID, set);
-    }
-  }
-  note(ROOT, rootInputs);
-  for (const node of nodes.values()) note(node.typeID, node.inputs);
-
-  return { resolved: materials, rootInputs, nodes, rootStage, consumersOf, rows };
+  return { resolved: materials, rootInputs, nodes, rootStage, rows };
 }
 
 export interface TreeEntry {
@@ -95,7 +81,7 @@ export interface TreeEntry {
   depth: number;
   kind: 'built' | 'bought';
   typeID: number;
-  line: GraphLine;
+  line: CostLine;
   recipe?: BuildRecipe;
   usedIn: number;
 }
@@ -110,7 +96,6 @@ function ordered(edges: readonly GraphEdge[]): GraphEdge[] {
 }
 
 export function treeEntries(graph: MaterialsGraph): TreeEntry[] {
-  const usedIn = (typeID: number) => graph.consumersOf.get(typeID)?.size ?? 0;
   const entries: TreeEntry[] = [];
 
   function emit(materials: readonly ResolvedMaterial[], depth: number, path: string): void {
@@ -119,7 +104,7 @@ export function treeEntries(graph: MaterialsGraph): TreeEntry[] {
     for (const material of [...materials].sort((a, b) => byRank(a) - byRank(b))) {
       const { typeID } = material;
       const key = `${path}/${typeID}`;
-      const base = { key, depth, typeID, line: costLine(material), usedIn: usedIn(typeID) };
+      const base = { key, depth, typeID, line: costLine(material), usedIn: 0 };
       const recipe = material.subBuild ? buildRecipe(materialRow(material)) : null;
       if (material.subBuild && recipe) {
         entries.push({ ...base, kind: 'built', recipe });
@@ -131,7 +116,9 @@ export function treeEntries(graph: MaterialsGraph): TreeEntry[] {
   }
 
   emit(graph.resolved, 1, 'root');
-  return entries;
+  const places = new Map<number, number>();
+  for (const entry of entries) places.set(entry.typeID, (places.get(entry.typeID) ?? 0) + 1);
+  return entries.map((entry) => ({ ...entry, usedIn: places.get(entry.typeID) ?? 0 }));
 }
 
 export interface RunJob {
