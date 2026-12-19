@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { BuildPlanRecord } from '@/db';
 import type { AcquisitionTier, IndustryBlueprint } from '@/engine/industry/types';
 import { usePricePercentFor } from '@/features/market/pagePricePercents';
@@ -39,14 +39,24 @@ export function GroupPlanTierPicker({
 }: GroupPlanTierPickerProps) {
   const pricePercent = usePricePercentFor('industry');
   const { corpBlueprints } = pricingInputs;
+  const latest = useRef({ plan, blueprint });
+  useEffect(() => {
+    latest.current = { plan, blueprint };
+  });
+  const { characterId, hubId, buildSystemId, blueprintTypeID } = plan;
   const loadPrices = useCallback(async () => {
-    const [priced] = loadPlanSnapshots([{ plan, blueprint }], { catalog, pi }, pricePercent);
+    const { plan, blueprint } = latest.current;
+    const [priced] = loadPlanSnapshots(
+      [{ plan: { ...plan, characterId, hubId, buildSystemId, blueprintTypeID }, blueprint }],
+      { catalog, pi },
+      pricePercent
+    );
     const [snapshot, inventionMarket] = await Promise.all([
       priced!.snapshot,
       priced!.inventionMarket,
     ]);
     return { snapshot, inventionMarket };
-  }, [plan, blueprint, catalog, pi, pricePercent]);
+  }, [characterId, hubId, buildSystemId, blueprintTypeID, catalog, pi, pricePercent]);
   const prices = useKeyedLoad(plan.id, loadPrices);
   const loaded = prices.status === 'ready' ? prices.data : null;
   const effectiveOwnedBlueprints = useMemo(

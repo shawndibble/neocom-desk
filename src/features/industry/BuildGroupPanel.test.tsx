@@ -716,14 +716,16 @@ describe('BuildGroupPanel — one unpriced-materials warning (issue #3128)', () 
   });
 });
 
+const BLUEPRINT_LINE = { ...material(1, 1), acquisitionTier: {} } as unknown as MaterialCostLine;
+
 describe('BuildGroupPanel — Change tier on a plan row', () => {
   it('opens the picker for that plan and writes the pick to that plan alone', async () => {
     const user = userEvent.setup();
     const onSourcingChange = vi.fn();
     const onRunsChange = vi.fn();
     mockedUseComparedBuildResults.mockReturnValue([
-      row('a', [material(34, 100)]),
-      row('b', [material(35, 50)]),
+      row('a', [BLUEPRINT_LINE]),
+      row('b', [BLUEPRINT_LINE]),
     ]);
     renderPanel([plan('a', 'jita'), plan('b', 'amarr')], {
       catalog: CHAIN_CATALOG,
@@ -740,12 +742,35 @@ describe('BuildGroupPanel — Change tier on a plan row', () => {
   });
 
   it('offers no Change tier on a plan the group buys', () => {
-    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [BLUEPRINT_LINE])]);
     renderPanel([plan('a', 'jita')], {
       catalog: CHAIN_CATALOG,
       group: { ...GROUP, boughtPlanIds: ['a'] },
     });
 
     expect(screen.queryByRole('button', { name: 'Change tier: Plan a' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BuildGroupPanel — owned blueprint original', () => {
+  it('offers no Change tier, as the plan page does', () => {
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')], { catalog: CHAIN_CATALOG });
+
+    expect(screen.queryByRole('button', { name: 'Change tier: Plan a' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BuildGroupPanel — material view switch', () => {
+  it('keeps focus on the switch when the view changes', async () => {
+    const user = userEvent.setup();
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')]);
+
+    const runOrder = screen.getByRole('button', { name: 'Run order' });
+    await user.click(runOrder);
+
+    expect(runOrder).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Shopping' }));
   });
 });

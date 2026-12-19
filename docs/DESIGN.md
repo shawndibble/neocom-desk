@@ -1788,6 +1788,8 @@ Three tiers decide how a page-header or toolbar control is labelled:
 
 The cluster's order is fixed on every page: Character picker → text-labelled actions (Compose, Payees) → icon-only actions (Export → Refresh) → ⋮ or settings gear → `AlertsBell`. Words on the left, icons on the right; Export always comes before Refresh, and the ⋮ or gear is the last action, after Refresh.
 
+**A view switch in a `Panel` header** (a Build Group's materials) is the `SegmentedControl` in `actions`, after its "View" label from `lg` up; on a phone it is a `Select` showing the current view, without the label, so it fits beside the title, and the table's Export moves down to the toolbar under the header.
+
 **Where a table's Export and Refresh go** follows the table, not its sibling pages (decision `20261127-171503`): in the table's title bar when it has one (its `Panel` header, a section heading row, or the `PageHeader` of a page that is only that table); with no title bar, Export joins the `FilterBar`'s `actions` after the column picker. A Refresh that renews the whole page stays in the page's header (`PageHeader`, or `CharacterHeader` on the Overview tabs) (Corp assets, Corp wallet, Clones). Export still comes before Refresh.
 
 A header action that opens a drawer for more input takes a plain label, no "…" (`Compare with` on Skills › Trained, a tier-2 `IconButton visibleLabel`): it opens a right `SlideOver` on desktop and a full-height sheet on a phone, and is the page's only compare entry, so it needs no ⋮.

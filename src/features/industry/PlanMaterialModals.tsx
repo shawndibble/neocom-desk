@@ -3,7 +3,7 @@ import type { BuildResult } from '@/engine/industry/types';
 import type { TradeHub } from '@/market/hubs';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { BuildRecipeModal } from './BuildRecipeModal';
-import { PlanAcquisitionPicker } from './PlanAcquisitionPicker';
+import { PlanAcquisitionPicker, type PlanPickerSources } from './PlanAcquisitionPicker';
 import { MineralSourcingDialog } from './mineralSourcing/MineralSourcingDialog';
 import type { CorpOwnedStockState } from './corpOwnedStock';
 import type { buildItemMenuProps } from './buildItemMenuProps';
@@ -14,6 +14,7 @@ import type { usePlanEdits } from './usePlanEdits';
 
 interface PlanMaterialModalsProps {
   modals: ReturnType<typeof useMaterialModals>;
+  pickerSources: PlanPickerSources;
   result: BuildResult;
   plan: BuildPlanRecord;
   catalog: BlueprintCatalog;
@@ -28,6 +29,7 @@ interface PlanMaterialModalsProps {
 
 export function PlanMaterialModals({
   modals,
+  pickerSources,
   result,
   plan,
   catalog,
@@ -75,7 +77,7 @@ export function PlanMaterialModals({
       />
       {acquisitionPickerTypeId !== null && (
         <PlanAcquisitionPicker
-          {...modals.acquisitionPickerContext}
+          {...pickerSources}
           plan={plan}
           blueprintTypeID={acquisitionPickerTypeId}
           catalog={catalog}

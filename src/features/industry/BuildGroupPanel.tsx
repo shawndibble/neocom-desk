@@ -418,44 +418,47 @@ export function BuildGroupPanel({
               onBuyInstead={(typeID) => setBuildHere(typeID, false)}
             />
           )}
-          {layout === 'sections' ? (
-            <GroupMaterialsPanel
-              group={group}
-              plans={plans}
-              catalog={catalog}
-              pi={pi}
-              ownedStockSnapshot={ownedStockSnapshot}
-              rollup={rollup}
-              members={members}
-              onOpenPlan={onOpenPlan}
-              buyRows={buyRows}
-              nothingToBuy={buyRows.length === 0 && craftedTypeIds.length === 0}
-              depthByType={depthByType}
-              onOwnedStockChange={onOwnedStockChange}
-              onOwnedStockScopeChange={onOwnedStockScopeChange}
-              corpOwnedStock={corpOwnedStock}
-              canBuild={canBuild}
-              onBuildInstead={buildInstead}
-              refreshing={refreshing}
-              viewSwitch={viewSwitch}
-            />
-          ) : (
-            <Panel title={t('industry.groupMaterials')} padded={false} actions={viewSwitch}>
-              <p className="px-2.5 pt-2 text-xs text-text-dim">{t('industry.groupBeforeOwned')}</p>
-              {loading ? (
-                <Spinner label={t('common.loading')} />
-              ) : layout === 'tree' ? (
-                <GroupByProduct
-                  members={members}
-                  catalog={catalog}
-                  canBuild={canBuild}
-                  onBuildHere={setBuildHere}
-                />
-              ) : (
-                <GroupRunOrder members={members} catalog={catalog} />
-              )}
-            </Panel>
-          )}
+          <GroupMaterialsPanel
+            group={group}
+            plans={plans}
+            catalog={catalog}
+            pi={pi}
+            ownedStockSnapshot={ownedStockSnapshot}
+            rollup={rollup}
+            members={members}
+            onOpenPlan={onOpenPlan}
+            buyRows={buyRows}
+            nothingToBuy={buyRows.length === 0 && craftedTypeIds.length === 0}
+            depthByType={depthByType}
+            onOwnedStockChange={onOwnedStockChange}
+            onOwnedStockScopeChange={onOwnedStockScopeChange}
+            corpOwnedStock={corpOwnedStock}
+            canBuild={canBuild}
+            onBuildInstead={buildInstead}
+            refreshing={refreshing}
+            viewSwitch={viewSwitch}
+            otherView={
+              layout === 'sections' ? undefined : (
+                <>
+                  <p className="px-2.5 pt-2 text-xs text-text-dim">
+                    {t('industry.groupBeforeOwned')}
+                  </p>
+                  {loading ? (
+                    <Spinner label={t('common.loading')} />
+                  ) : layout === 'tree' ? (
+                    <GroupByProduct
+                      members={members}
+                      catalog={catalog}
+                      canBuild={canBuild}
+                      onBuildHere={setBuildHere}
+                    />
+                  ) : (
+                    <GroupRunOrder members={members} catalog={catalog} />
+                  )}
+                </>
+              )
+            }
+          />
         </div>
       </div>
 

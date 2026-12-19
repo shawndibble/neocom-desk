@@ -8,7 +8,7 @@ import { Pill } from '@/components/ui/Pill';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { formatIskCompact } from '@/lib/isk';
-import { linkClassName } from './materialsTableStyle';
+import { ChangeTierButton } from './ChangeTierButton';
 import { cheaperWay, type GroupPlanFigures } from './groupPlanFigures';
 import { onPlanLinkClick, planHref } from './planLinkClick';
 
@@ -52,17 +52,8 @@ export function GroupPlansPanel({
   }
 
   function changeTier(row: GroupPlanFigures) {
-    if (!row.settled || row.bought) return null;
-    return (
-      <button
-        type="button"
-        aria-label={t('industry.errands.changeTierFor', { material: row.name })}
-        className={linkClassName('blueprint')}
-        onClick={() => onChangeTier(row.planId)}
-      >
-        {t('industry.errands.changeTier')}
-      </button>
-    );
+    if (!row.blueprint || row.bought) return null;
+    return <ChangeTierButton name={row.name} onClick={() => onChangeTier(row.planId)} />;
   }
 
   function blueprint(row: GroupPlanFigures) {

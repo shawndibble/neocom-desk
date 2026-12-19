@@ -43,7 +43,9 @@ export function MaterialsLayoutSwitch({
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {!inHeader && <span className={eyebrowClassName}>{t('industry.layout.label')}</span>}
+      <span className={inHeader ? `${eyebrowClassName} max-lg:hidden` : eyebrowClassName}>
+        {t('industry.layout.label')}
+      </span>
       <SegmentedControl<MaterialsLayout>
         label={t('industry.layout.label')}
         size="sm"

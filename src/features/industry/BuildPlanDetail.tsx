@@ -211,16 +211,7 @@ export function BuildPlanDetail({
 
   const materialsTable = useRef<MaterialsTableHandle>(null);
 
-  const modals = useMaterialModals({
-    visibleMaterials,
-    effectiveOwnedBlueprints,
-    ownedBlueprints,
-    corpBlueprints,
-    inventionMarket: pricing.inventionMarket,
-    modifiers,
-    snapshot,
-    communityRows: pricingInputs.communityRows,
-  });
+  const modals = useMaterialModals(visibleMaterials);
 
   const { planSchedule, planSeconds } = usePlanJobSchedule(
     plan,
@@ -454,6 +445,15 @@ export function BuildPlanDetail({
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
         <PlanMaterialsPanel
+          pickerSources={{
+            ownedBlueprints,
+            effectiveOwnedBlueprints,
+            corpBlueprints,
+            inventionMarket: pricing.inventionMarket,
+            modifiers,
+            snapshot,
+            communityRows: pricingInputs.communityRows,
+          }}
           plan={plan}
           catalog={catalog}
           hub={hub}

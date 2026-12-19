@@ -1,33 +1,8 @@
 import { useMemo, useState } from 'react';
-import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import { mineralShortfall } from '@/engine/industry/oreBuyPlan';
-import type { BpcSearchRow } from '@/engine/contracts/bpcSearch';
-import type { CharacterBlueprint } from '@/esi/endpoints';
-import type { MarketSnapshot } from './marketData';
 import { buildRecipe, type MaterialTableRow } from './subBuildPlan';
-import type { usePlanPricing } from './usePlanPricing';
 
-interface MaterialModalsInput {
-  visibleMaterials: readonly MaterialTableRow[];
-  effectiveOwnedBlueprints: readonly CharacterBlueprint[];
-  ownedBlueprints: readonly CharacterBlueprint[];
-  corpBlueprints: ReturnType<typeof usePlanPricing>['corpBlueprints'];
-  inventionMarket: ReturnType<typeof usePlanPricing>['inventionMarket'];
-  modifiers: CharacterModifiers;
-  snapshot: MarketSnapshot | null;
-  communityRows: readonly BpcSearchRow[];
-}
-
-export function useMaterialModals({
-  visibleMaterials,
-  effectiveOwnedBlueprints,
-  ownedBlueprints,
-  corpBlueprints,
-  inventionMarket,
-  modifiers,
-  snapshot,
-  communityRows,
-}: MaterialModalsInput) {
+export function useMaterialModals(visibleMaterials: readonly MaterialTableRow[]) {
   const [recipeTypeId, setRecipeTypeId] = useState<number | null>(null);
 
   const [usedByTypeId, setUsedByTypeId] = useState<number | null>(null);
@@ -66,14 +41,5 @@ export function useMaterialModals({
     acquisitionPickerTypeId,
     setAcquisitionPickerTypeId,
     acquisitionPickerTier,
-    acquisitionPickerContext: {
-      ownedBlueprints,
-      effectiveOwnedBlueprints,
-      corpBlueprints,
-      inventionMarket,
-      modifiers,
-      snapshot,
-      communityRows,
-    },
   };
 }

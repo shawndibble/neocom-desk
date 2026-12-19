@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react';
 import { formatCount } from '@/lib/formatCount';
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useNavigate } from 'react-router-dom';
@@ -98,6 +97,7 @@ interface GroupMaterialsPanelProps {
   onBuildInstead: (typeID: number) => void;
   refreshing: boolean;
   viewSwitch: ReactNode;
+  otherView?: ReactNode;
 }
 
 export function GroupMaterialsPanel({
@@ -119,6 +119,7 @@ export function GroupMaterialsPanel({
   onBuildInstead,
   refreshing,
   viewSwitch,
+  otherView,
 }: GroupMaterialsPanelProps) {
   const phone = useIsPhone();
   const { t } = useTranslation();
@@ -366,7 +367,7 @@ export function GroupMaterialsPanel({
     columns: buyMaterialsCsv,
   });
 
-  const exportMenu = buyRows.length > 0 && !refreshing && (
+  const exportMenu = !otherView && buyRows.length > 0 && !refreshing && (
     <TableActionsMenu name={t('industry.groupMaterials')} tableExport={buyMaterialsExport} />
   );
 
@@ -383,103 +384,109 @@ export function GroupMaterialsPanel({
             </>
           }
         >
-          <div className="space-y-3 p-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {MATERIAL_FILTERS.map(([value, label]) => (
-                <FilterChip
-                  key={value}
-                  label={t(label)}
-                  count={sectioned.filter((row) => matchesMaterialFilter(row, value)).length}
-                  selected={filter === value}
-                  onToggle={() => setFilter(filter === value ? 'all' : value)}
-                />
-              ))}
-            </div>
-            <OwnedStockScopeControl
-              scope={group.ownedStockScope}
-              detectedStock={detected.stock}
-              detection={detection}
-              onChange={onOwnedStockScopeChange}
-              action={
-                <div className="flex flex-wrap gap-2">
-                  {Object.keys(mineralNeeds).length > 0 && (
-                    <Tooltip content={hub ? null : t('industry.groupMineralsMixedHubs')}>
-                      <Button
-                        size="sm"
-                        aria-disabled={!hub || refreshing}
-                        className={hub && !refreshing ? undefined : disabledClassName}
-                        onClick={() => hub && !refreshing && setMineralsOpen(true)}
-                      >
-                        {t('industry.groupGetMinerals')}
-                      </Button>
-                    </Tooltip>
-                  )}
-                  <Button size="sm" onClick={() => ownedBulk.fillAll(buyRows)}>
-                    {t('industry.useAllOwned')}
-                  </Button>
-                  <Button size="sm" onClick={() => ownedBulk.clearAll(rollup.tableMaterials)}>
-                    {t('industry.useNoneOwned')}
-                  </Button>
-                  {phone && exportMenu}
+          {otherView ?? (
+            <>
+              <div className="space-y-3 p-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {MATERIAL_FILTERS.map(([value, label]) => (
+                    <FilterChip
+                      key={value}
+                      label={t(label)}
+                      count={sectioned.filter((row) => matchesMaterialFilter(row, value)).length}
+                      selected={filter === value}
+                      onToggle={() => setFilter(filter === value ? 'all' : value)}
+                    />
+                  ))}
                 </div>
-              }
-            />
-          </div>
+                <OwnedStockScopeControl
+                  scope={group.ownedStockScope}
+                  detectedStock={detected.stock}
+                  detection={detection}
+                  onChange={onOwnedStockScopeChange}
+                  action={
+                    <div className="flex flex-wrap gap-2">
+                      {Object.keys(mineralNeeds).length > 0 && (
+                        <Tooltip content={hub ? null : t('industry.groupMineralsMixedHubs')}>
+                          <Button
+                            size="sm"
+                            aria-disabled={!hub || refreshing}
+                            className={hub && !refreshing ? undefined : disabledClassName}
+                            onClick={() => hub && !refreshing && setMineralsOpen(true)}
+                          >
+                            {t('industry.groupGetMinerals')}
+                          </Button>
+                        </Tooltip>
+                      )}
+                      <Button size="sm" onClick={() => ownedBulk.fillAll(buyRows)}>
+                        {t('industry.useAllOwned')}
+                      </Button>
+                      <Button size="sm" onClick={() => ownedBulk.clearAll(rollup.tableMaterials)}>
+                        {t('industry.useNoneOwned')}
+                      </Button>
+                      {phone && exportMenu}
+                    </div>
+                  }
+                />
+              </div>
 
-          {nothingToBuy ? (
-            <EmptyState title={t('industry.groupNothingToBuy')} className="py-6" />
-          ) : buyRows.length > 0 && shown.length === 0 ? (
-            <EmptyState
-              title={t('industry.groupFilterEmpty')}
-              className="py-6"
-              action={
-                <Button size="sm" onClick={() => setFilter('all')}>
-                  {t('common.resetFilters')}
-                </Button>
-              }
-            />
-          ) : buyRows.length > 0 ? (
-            <TableScroll>
-              <DataTable
-                {...buyMaterialsExport.tableProps}
-                rowContextMenu={rowContextMenu}
-                rowMoreActions
-                columns={buyMaterialColumns}
-                rows={shown}
-                groupBy={{
-                  allWidths: true,
-                  minSize: 1,
-                  key: (row) => row.section,
-                  defaultExpanded: () => true,
-                  groupCompare: (a, b) =>
-                    MATERIAL_SECTIONS.indexOf(a[0]!.section) -
-                    MATERIAL_SECTIONS.indexOf(b[0]!.section),
-                  renderHeader: (rows) => {
-                    const section = rows[0]!.section;
-                    return (
-                      <span className="flex flex-1 flex-wrap items-center gap-x-3">
-                        <span className="font-semibold tracking-widest uppercase">
-                          {t(SECTION_LABEL[section])}
-                        </span>
-                        <span className="ml-auto tabular-nums">
-                          {formatIskCompact(rows.reduce((sum, row) => sum + (row.cost ?? 0), 0))}
-                          {rows.some((row) => row.cost === null) && (
-                            <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
-                          )}
-                        </span>
-                      </span>
-                    );
-                  },
-                }}
-                rowKey={(material) => material.typeID}
-                label={t('industry.groupMaterials')}
-                density="compact"
-                responsive="stack"
-                stackLayout="dense"
-                mobileSort
-              />
-            </TableScroll>
-          ) : null}
+              {nothingToBuy ? (
+                <EmptyState title={t('industry.groupNothingToBuy')} className="py-6" />
+              ) : buyRows.length > 0 && shown.length === 0 ? (
+                <EmptyState
+                  title={t('industry.groupFilterEmpty')}
+                  className="py-6"
+                  action={
+                    <Button size="sm" onClick={() => setFilter('all')}>
+                      {t('common.resetFilters')}
+                    </Button>
+                  }
+                />
+              ) : buyRows.length > 0 ? (
+                <TableScroll>
+                  <DataTable
+                    {...buyMaterialsExport.tableProps}
+                    rowContextMenu={rowContextMenu}
+                    rowMoreActions
+                    columns={buyMaterialColumns}
+                    rows={shown}
+                    groupBy={{
+                      allWidths: true,
+                      minSize: 1,
+                      key: (row) => row.section,
+                      defaultExpanded: () => true,
+                      groupCompare: (a, b) =>
+                        MATERIAL_SECTIONS.indexOf(a[0]!.section) -
+                        MATERIAL_SECTIONS.indexOf(b[0]!.section),
+                      renderHeader: (rows) => {
+                        const section = rows[0]!.section;
+                        return (
+                          <span className="flex flex-1 flex-wrap items-center gap-x-3">
+                            <span className="font-semibold tracking-widest uppercase">
+                              {t(SECTION_LABEL[section])}
+                            </span>
+                            <span className="ml-auto tabular-nums">
+                              {formatIskCompact(
+                                rows.reduce((sum, row) => sum + (row.cost ?? 0), 0)
+                              )}
+                              {rows.some((row) => row.cost === null) && (
+                                <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
+                              )}
+                            </span>
+                          </span>
+                        );
+                      },
+                    }}
+                    rowKey={(material) => material.typeID}
+                    label={t('industry.groupMaterials')}
+                    density="compact"
+                    responsive="stack"
+                    stackLayout="dense"
+                    mobileSort
+                  />
+                </TableScroll>
+              ) : null}
+            </>
+          )}
         </Panel>
         <p className="text-xs text-text-dim">{t('industry.groupEstimateNote')}</p>
       </div>

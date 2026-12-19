@@ -41,6 +41,17 @@ function WithInventionPlanRow({
   return children(model ? inventionPlanTierRow(plan, model) : null);
 }
 
+export type PlanPickerSources = Pick<
+  PlanAcquisitionPickerProps,
+  | 'ownedBlueprints'
+  | 'effectiveOwnedBlueprints'
+  | 'corpBlueprints'
+  | 'inventionMarket'
+  | 'modifiers'
+  | 'snapshot'
+  | 'communityRows'
+>;
+
 export interface PlanAcquisitionPickerProps {
   plan: BuildPlanRecord;
   blueprintTypeID: number;

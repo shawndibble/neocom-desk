@@ -74,6 +74,7 @@ import { ownedStockBulkText } from './ownedStockBulkText';
 import { MaterialsPhoneRow } from './MaterialsPhoneRow';
 import { MakeOrBuyMarker } from './MakeOrBuyMarker';
 import { SwapButton } from './SwapButton';
+import { ChangeTierButton } from './ChangeTierButton';
 import { ERRAND_GLYPH, ERRAND_LABEL_KEY, ERRAND_TONE, linkClassName } from './materialsTableStyle';
 import { formatCount } from '@/lib/formatCount';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -351,14 +352,7 @@ export function MaterialsTable({
     const name = nameFor(material.typeID);
     if (material.acquisitionTier) {
       return onOpenAcquisitionPicker ? (
-        <button
-          type="button"
-          aria-label={t('industry.errands.changeTierFor', { material: name })}
-          className={linkClassName('blueprint')}
-          onClick={() => onOpenAcquisitionPicker(material.typeID)}
-        >
-          {t('industry.errands.changeTier')}
-        </button>
+        <ChangeTierButton name={name} onClick={() => onOpenAcquisitionPicker(material.typeID)} />
       ) : null;
     }
     if (isBuilt(material)) {
