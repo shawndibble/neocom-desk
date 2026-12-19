@@ -298,7 +298,7 @@ export function BuildGroupPanel({
         </ul>
       )}
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
-        <aside className="space-y-4 md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:items-start md:max-xl:gap-4 md:max-xl:space-y-0 xl:col-start-2 xl:row-start-1">
+        <aside className="space-y-4 md:max-xl:columns-2 md:max-xl:gap-4 md:max-xl:space-y-0 md:max-xl:*:mb-4 md:max-xl:*:break-inside-avoid xl:col-start-2 xl:row-start-1">
           {!narrow && copyButton(t('industry.copyShoppingListShort'), 'w-full')}
           <LiveStatus>
             {groupCopyStatus === 'copied' ? t('industry.copyShoppingListDone') : null}
