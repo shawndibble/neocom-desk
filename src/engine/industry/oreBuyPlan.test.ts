@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reprocessingYield } from './reprocessing';
-import {
-  compareOreRoute,
-  mineralShortfall,
-  oreBuyListText,
-  planOreBuy,
-  type BuyableOre,
-} from './oreBuyPlan';
+import { mineralShortfall, oreBuyListText, planOreBuy, type BuyableOre } from './oreBuyPlan';
 
 const TRIT = 34;
 const PYER = 35;
@@ -148,61 +142,6 @@ describe('volume ordering', () => {
   });
 });
 
-describe('compareOreRoute', () => {
-  const route = planOreBuy({
-    needs: { [TRIT]: 600, [PYER]: 450 },
-    ores: [multi],
-    ordering: 'cost',
-  });
-
-  it('values leftovers at the buy price and recommends ore when it beats minerals', () => {
-    const c = compareOreRoute({
-      route,
-      mineralsTotal: 10_000,
-      mineralBuyPrices: { [TRIT]: 4 },
-    });
-    expect(c.oreCost).toBe(6000);
-    expect(c.leftoverValue).toBe(600);
-    expect(c.oreNet).toBe(5400);
-    expect(c.saving).toBe(4600);
-    expect(c.recommendOre).toBe(true);
-  });
-
-  it('says buy minerals when the ore route costs more', () => {
-    const c = compareOreRoute({
-      route,
-      mineralsTotal: 5_000,
-      mineralBuyPrices: { [TRIT]: 4 },
-    });
-    expect(c.saving).toBe(-400);
-    expect(c.recommendOre).toBe(false);
-  });
-
-  it('flags an unpriced leftover rather than counting it free', () => {
-    const c = compareOreRoute({
-      route,
-      mineralsTotal: 10_000,
-      mineralBuyPrices: {},
-    });
-    expect(c.leftoverValue).toBe(0);
-    expect(c.leftoverUnpriced).toEqual([TRIT]);
-  });
-
-  it('never recommends ore when a mineral is uncovered', () => {
-    const partial = planOreBuy({
-      needs: { [TRIT]: 200, [MEX]: 10 },
-      ores: [heavyCheap],
-      ordering: 'cost',
-    });
-    const c = compareOreRoute({
-      route: partial,
-      mineralsTotal: 1e9,
-      mineralBuyPrices: {},
-    });
-    expect(c.recommendOre).toBe(false);
-  });
-});
-
 describe('oreBuyListText', () => {
   it('writes name, tab, units per line', () => {
     expect(
@@ -218,25 +157,17 @@ describe('oreBuyListText', () => {
 });
 
 describe('mineralShortfall', () => {
-  it('keeps bought mineral rows with units left, summed with their cost', () => {
+  it('keeps bought mineral rows with units left', () => {
     const r = mineralShortfall([
-      { typeID: TRIT, remainingQuantity: 100, lineCost: 500 },
-      { typeID: PYER, remainingQuantity: 0, lineCost: 0 },
-      { typeID: MEX, remainingQuantity: 5, lineCost: 50, subBuilds: [{}] },
-      { typeID: 999, remainingQuantity: 5, lineCost: 50 },
+      { typeID: TRIT, remainingQuantity: 100 },
+      { typeID: PYER, remainingQuantity: 0 },
+      { typeID: MEX, remainingQuantity: 5, subBuilds: [{}] },
+      { typeID: 999, remainingQuantity: 5 },
     ]);
-    expect(r).toEqual({ needs: { [TRIT]: 100 }, total: 500 });
-  });
-
-  it('has no total when a mineral is unpriced', () => {
-    expect(
-      mineralShortfall([{ typeID: TRIT, remainingQuantity: 1, lineCost: null }]).total
-    ).toBeNull();
+    expect(r).toEqual({ [TRIT]: 100 });
   });
 
   it('is empty without a shortfall', () => {
-    expect(mineralShortfall([{ typeID: 999, remainingQuantity: 5, lineCost: 1 }]).needs).toEqual(
-      {}
-    );
+    expect(mineralShortfall([{ typeID: 999, remainingQuantity: 5 }])).toEqual({});
   });
 });

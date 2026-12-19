@@ -159,44 +159,6 @@ export function planOreBuy(input: {
   };
 }
 
-export interface OreRouteComparison {
-  oreCost: number;
-  leftoverValue: number;
-  leftoverUnpriced: number[];
-  oreNet: number;
-  mineralsTotal: number;
-  saving: number;
-  recommendOre: boolean;
-}
-
-export function compareOreRoute(input: {
-  route: OreRoute;
-  mineralsTotal: number;
-  mineralBuyPrices: Readonly<Record<number, number>>;
-  oreCost?: number;
-}): OreRouteComparison {
-  const { route, mineralsTotal, mineralBuyPrices } = input;
-  let leftoverValue = 0;
-  const leftoverUnpriced: number[] = [];
-  for (const [idStr, qty] of Object.entries(route.leftovers)) {
-    const price = mineralBuyPrices[Number(idStr)];
-    if (price && price > 0) leftoverValue += qty * price;
-    else leftoverUnpriced.push(Number(idStr));
-  }
-  const oreCost = input.oreCost ?? route.cost;
-  const oreNet = oreCost - leftoverValue;
-  const saving = mineralsTotal - oreNet;
-  return {
-    oreCost,
-    leftoverValue,
-    leftoverUnpriced,
-    oreNet,
-    mineralsTotal,
-    saving,
-    recommendOre: route.uncovered.length === 0 && route.purchases.length > 0 && saving > 0,
-  };
-}
-
 export function oreBuyListText(
   purchases: readonly Pick<OrePurchase, 'typeId' | 'units'>[],
   nameFor: (typeId: number) => string
@@ -206,26 +168,18 @@ export function oreBuyListText(
 
 export const MINERAL_TYPE_IDS: ReadonlySet<number> = new Set([34, 35, 36, 37, 38, 39, 40, 11399]);
 
-export interface MineralShortfall {
-  needs: Record<number, number>;
-  total: number | null;
-}
-
 export function mineralShortfall(
   rows: readonly {
     typeID: number;
     remainingQuantity: number;
-    lineCost: number | null;
     subBuilds?: readonly unknown[];
   }[]
-): MineralShortfall {
+): Record<number, number> {
   const needs: Record<number, number> = {};
-  let total: number | null = 0;
   for (const row of rows) {
     if (!MINERAL_TYPE_IDS.has(row.typeID) || row.remainingQuantity <= 0) continue;
     if (row.subBuilds && row.subBuilds.length > 0) continue;
     needs[row.typeID] = (needs[row.typeID] ?? 0) + row.remainingQuantity;
-    total = total === null || row.lineCost === null ? null : total + row.lineCost;
   }
-  return { needs, total };
+  return needs;
 }

@@ -44,9 +44,9 @@ export function useMaterialModals({
 
   const [usedByTypeId, setUsedByTypeId] = useState<number | null>(null);
 
-  const [buyOreOpen, setBuyOreOpen] = useState(false);
+  const [mineralsOpen, setMineralsOpen] = useState(false);
   const shortfall = useMemo(() => mineralShortfall(visibleMaterials), [visibleMaterials]);
-  const hasShortfall = Object.keys(shortfall.needs).length > 0;
+  const hasShortfall = Object.keys(shortfall).length > 0;
 
   const [acquisitionPickerTypeId, setAcquisitionPickerTypeId] = useState<number | null>(null);
   const acquisitionPickerOwnedCopies = useMemo(
@@ -132,8 +132,8 @@ export function useMaterialModals({
     usedByTypeId,
     setUsedByTypeId,
     openRecipe,
-    buyOreOpen,
-    setBuyOreOpen,
+    mineralsOpen,
+    setMineralsOpen,
     shortfall,
     hasShortfall,
     acquisitionPickerTypeId,
