@@ -125,6 +125,57 @@ describe('computeBuildPlan', () => {
     expect(result?.jobFee.facilityTax).toBe(withoutTax?.jobFee.facilityTax);
   });
 
+  describe('Craft Scope', () => {
+    const REACTION: IndustryBlueprint = {
+      name: 'Tritanium Reaction Formula',
+      time: 3600,
+      materials: [{ typeID: 35, quantity: 100 }],
+      products: [{ typeID: 34, quantity: 100 }],
+      activity: 'reaction',
+    };
+    const recipeFor = (typeID: number) =>
+      typeID === 34 ? ({ method: 'reaction', blueprint: REACTION } as const) : null;
+    const scoped = {
+      blueprint: BLUEPRINT,
+      ...MARKET,
+      hubPrices: { ...MARKET.hubPrices, 35: 3 },
+      adjustedPrices: { ...MARKET.adjustedPrices, 35: 3 },
+      recipeFor,
+    };
+
+    it('builds a reaction material the plan lists when reactions are included', () => {
+      const { result } = computeBuildPlan({
+        plan: { ...BASE_PLAN, buildHere: [34], includeReactions: true },
+        ...scoped,
+      });
+      expect(result?.materials[0].subBuild).toBeDefined();
+    });
+
+    it('buys it instead while reactions are off, and builds it again when they return', () => {
+      const off = computeBuildPlan({
+        plan: { ...BASE_PLAN, buildHere: [34], includeReactions: false },
+        ...scoped,
+      }).result;
+      expect(off?.materials[0].subBuild).toBeUndefined();
+      expect(off?.materials[0].unitPrice).toBe(5.5);
+
+      const on = computeBuildPlan({
+        plan: { ...BASE_PLAN, buildHere: [34], includeReactions: true },
+        ...scoped,
+      }).result;
+      expect(on?.materials[0].subBuild).toBeDefined();
+    });
+
+    it('keeps building reactions in a reaction plan whatever Include Reactions says', () => {
+      const { result } = computeBuildPlan({
+        plan: { ...BASE_PLAN, buildHere: [34] },
+        ...scoped,
+        blueprint: { ...REACTION, materials: [{ typeID: 34, quantity: 100 }] },
+      });
+      expect(result?.materials[0].subBuild).toBeDefined();
+    });
+  });
+
   it('keeps facilityTaxPct for a player structure', () => {
     const { result } = computeBuildPlan({
       plan: { ...BASE_PLAN, facility: 'raitaru', facilityTaxPct: 2 },

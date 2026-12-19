@@ -179,6 +179,9 @@ export function planForOpportunityCandidate(
         ...(buildHere !== undefined && buildHere.length > 0 ? { buildHere: [...buildHere] } : {}),
       }
     ),
+    ...(buildHere !== undefined && buildHere.length > 0
+      ? { buildStrategy: 'cost-effective' as const }
+      : {}),
     hubId: hub.id,
     materialSourcing,
   };

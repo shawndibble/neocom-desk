@@ -6,26 +6,17 @@ import { settingCoercer } from '@/lib/useLocalSetting';
 import { PHONE_QUERY } from '@/lib/useIsPhone';
 import { createSyncedSetting } from '@/lib/useSyncedSetting';
 import { LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY, OVERVIEW_LAYOUT_KEY } from './layoutKeys';
-import { getKind, storedShow } from './kinds';
+import { getKind } from './kinds';
 import {
-  cleanTrendHubs,
-  cleanColumns,
-  cleanTrendItems,
-  DEFAULT_RAIDS_RADIUS,
-  isPlexPlan,
   isWidgetScope,
-  isCampaignFaction,
-  isRaidsRadius,
+  parseWidgetSettings,
   rangesOf,
   type OverviewLayout,
   type Widget,
   type WidgetRange,
-  cleanHiddenKinds,
-  cleanHiddenLayers,
 } from './layout';
 import { migrateRetiredKind } from './migrate';
 import { SIZES } from './sizes';
-import { isRowsPerPage } from './tableSortPage';
 import { isPlainRecord } from '@/engine/guards';
 
 export { OVERVIEW_LAYOUT_KEY };
@@ -48,44 +39,7 @@ function parseWidget(stored: unknown): Widget | null {
     if (def.hasRange) out.range = def.defaultRange;
     else delete out.range;
   }
-  if (!isRowsPerPage(raw.rowsPerPage)) delete out.rowsPerPage;
-  if (!def.hasCalendarEvents || raw.calendarEvents !== 'all') delete out.calendarEvents;
-  const hiddenKinds = cleanHiddenKinds(raw.hiddenKinds);
-  if (!def.hasCalendarEvents || hiddenKinds.length === 0) delete out.hiddenKinds;
-  else out.hiddenKinds = hiddenKinds;
-  if (!def.hasRaidsWhere || raw.raidsWhere !== 'near') delete out.raidsWhere;
-  if (
-    !def.hasRaidsWhere ||
-    !isRaidsRadius(raw.raidsRadius) ||
-    raw.raidsRadius === DEFAULT_RAIDS_RADIUS
-  ) {
-    delete out.raidsRadius;
-  }
-  if (!def.hasPlexPlan || !isPlexPlan(raw.plexPer30Days)) delete out.plexPer30Days;
-  if (!def.hasProfitSource) delete out.profitSource;
-  if (
-    !def.hasCampaignFaction ||
-    !isCampaignFaction(raw.campaignFaction) ||
-    raw.campaignFaction === 'all'
-  ) {
-    delete out.campaignFaction;
-  }
-  const hiddenLayers = cleanHiddenLayers(raw.hiddenLayers);
-  if (!def.hasLayerPicker || hiddenLayers.length === 0) delete out.hiddenLayers;
-  else out.hiddenLayers = hiddenLayers;
-  const show = storedShow(def, raw.show);
-  if (show) out.show = show;
-  else delete out.show;
-  const items = cleanTrendItems(raw.trendItems);
-  if (!def.hasTrendSources || items.length === 0) delete out.trendItems;
-  else out.trendItems = items;
-  const columns = cleanColumns(raw.columns);
-  if (columns.length === 0) delete out.columns;
-  else out.columns = columns;
-  const hubs = cleanTrendHubs(raw.trendHubs);
-  if (!def.hasTrendSources || hubs.length === 0) delete out.trendHubs;
-  else out.trendHubs = hubs;
-  return out as unknown as Widget;
+  return parseWidgetSettings(out, def) as unknown as Widget;
 }
 
 export function parseLayout(raw: unknown): OverviewLayout | null {

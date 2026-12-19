@@ -20,6 +20,7 @@ export function usePlanEdits(
   onChange: (change: BuildPlanChange) => void
 ) {
   const latestPlan = useRef(plan);
+  const strategyBeforeToggle = useRef(plan.buildStrategy);
   const latestOnChange = useRef(onChange);
   useEffect(() => {
     latestPlan.current = plan;
@@ -72,19 +73,22 @@ export function usePlanEdits(
     changeSourcing([{ typeID, patch }]);
   }
 
-  function toggleBuildHere(typeID: number) {
+  function toggleBuildHere(typeID: number, undoing = false) {
+    if (undoing && plan.buildStrategy !== 'custom') return;
     const current = plan.buildHere ?? [];
+    const building = !current.includes(typeID);
+    if (!undoing) strategyBeforeToggle.current = plan.buildStrategy;
     update({
-      buildHere: current.includes(typeID)
-        ? current.filter((id) => id !== typeID)
-        : [...current, typeID],
+      buildHere: building ? [...current, typeID] : current.filter((id) => id !== typeID),
+      buildStrategy: undoing ? strategyBeforeToggle.current : 'custom',
     });
   }
 
   function buildHereAll(typeIDs: readonly number[]) {
     const current = plan.buildHere ?? [];
     const added = typeIDs.filter((id) => !current.includes(id));
-    if (added.length > 0) update({ buildHere: [...current, ...added] });
+    if (added.length === 0) return;
+    update({ buildHere: [...current, ...added], buildStrategy: 'custom' });
   }
 
   function toggleIncludeReactions(next: boolean) {

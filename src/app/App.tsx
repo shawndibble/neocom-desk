@@ -196,10 +196,11 @@ function Root() {
   const characterCount = useCharacterCountOrLoading();
   const hydrated = useActiveCharacter((state) => state.hydrated);
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
-  const { hash } = useLocation();
+  const { search, hash } = useLocation();
   if (characterCount === undefined || !hydrated) return <BootScreen gate="root" />;
-  if (characterCount === 0) return <Navigate to={{ pathname: '/login', hash }} replace />;
-  return <Navigate to={activeCharacterId === null ? '/characters' : '/overview'} replace />;
+  if (characterCount === 0) return <Navigate to={{ pathname: '/login', search, hash }} replace />;
+  const pathname = activeCharacterId === null ? '/characters' : '/overview';
+  return <Navigate to={{ pathname, search }} replace />;
 }
 
 const NO_CHARACTER_IDS: number[] = [];

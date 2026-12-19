@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CollapsiblePanel, IconButton } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
@@ -39,6 +39,7 @@ interface PlanCostsPanelProps {
   onSaleBasisChange: (basis: LiquidationBasis) => void;
   cheaperNearby: ReactNode;
   planSeconds: number | undefined;
+  builtParts: ComponentProps<typeof ResultsSummary>['builtParts'];
   totalVolume: ReturnType<typeof usePlanMaterials>['materialVolume'];
 }
 
@@ -67,6 +68,7 @@ export function PlanCostsPanel({
   onSaleBasisChange,
   cheaperNearby,
   planSeconds,
+  builtParts,
   totalVolume,
 }: PlanCostsPanelProps) {
   const { t } = useTranslation();
@@ -138,6 +140,7 @@ export function PlanCostsPanel({
         cheaperNearby={cheaperNearby}
         hubName={hub.systemName}
         planSeconds={planSeconds}
+        builtParts={builtParts}
         totalVolume={totalVolume}
       />
     </CollapsiblePanel>

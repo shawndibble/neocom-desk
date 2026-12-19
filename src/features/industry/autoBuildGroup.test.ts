@@ -171,6 +171,22 @@ describe('applyGroupAutoBuild', () => {
     expect(picks.get('b')).toEqual(new Set([602]));
   });
 
+  it('decides every member afresh, even one a hand pick made Custom, because picking a strategy resets it', async () => {
+    const catalog = catalogWith(CHAIN_CATALOG_ENTRIES);
+    const plans = [
+      plan({ id: 'a', blueprintTypeID: 100, buildHere: [], buildStrategy: 'custom' }),
+      plan({ id: 'b', blueprintTypeID: 101 }),
+    ];
+
+    const picks = await applyGroupAutoBuild(plans, catalog, null, [], NO_CHARACTER_MODIFIERS, 0, {
+      strategy: 'build',
+      depth: 1,
+    });
+
+    expect(picks.get('a')).toEqual(new Set([601]));
+    expect(picks.get('b')).toEqual(new Set([602]));
+  });
+
   it('omits a plan whose blueprint no longer resolves, rather than mapping it to an empty set', async () => {
     const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
     const plans = [

@@ -31,10 +31,8 @@ import { orderFloor } from '@/engine/market/orderFloor';
 import { roundPriceUp } from '@/engine/market/priceTick';
 import { formatMarketIsk } from '@/lib/isk';
 import { useVisibleOpenOrderColumns } from './openOrdersColumns';
-import {
-  loadCorpOrdersFeed,
-  type CorpOrdersFeed,
-} from '@/features/overview/widgets/data/corpFeeds';
+import type { CorpOrdersFeed } from '@/features/overview/widgets/data/corpFeeds';
+import { CORP_FEED_SOURCES } from '@/features/overview/widgets/data/corpFeedSources';
 
 vi.mock('./openOrdersData', () => ({ loadAllCharactersOpenOrders: vi.fn() }));
 vi.mock('./orderCostBasis', () => ({
@@ -58,7 +56,9 @@ vi.mock('@/features/character/location', () => ({
 }));
 vi.mock('@/features/skills/correctedSkills', () => ({ loadCorrectedSkills: vi.fn() }));
 vi.mock('@/app/loginFlow', () => ({ beginEveLogin: vi.fn() }));
-vi.mock('@/features/overview/widgets/data/corpFeeds', () => ({ loadCorpOrdersFeed: vi.fn() }));
+vi.mock('@/features/overview/widgets/data/corpFeedSources', () => ({
+  CORP_FEED_SOURCES: { corpOrders: { load: vi.fn() } },
+}));
 
 const mockedLoadAll = vi.mocked(loadAllCharactersOpenOrders);
 const mockedCostBases = vi.mocked(loadOrderCostBases);
@@ -1105,7 +1105,9 @@ describe('OpenOrdersPanel — Corporation source', () => {
     const characterHeaders = headers(characterTable).filter((name) => name !== 'Location');
     first.unmount();
 
-    vi.mocked(loadCorpOrdersFeed).mockResolvedValue(corpFeed([BELOW_FLOOR_ORDER], [[7, 'Efa']]));
+    vi.mocked(CORP_FEED_SOURCES.corpOrders.load).mockResolvedValue(
+      corpFeed([BELOW_FLOOR_ORDER], [[7, 'Efa']])
+    );
     renderCorp();
     const table = await screen.findByRole('table', NEEDS_YOU_TABLE);
     expect(headers(table)).toEqual(characterHeaders);
@@ -1119,12 +1121,12 @@ describe('OpenOrdersPanel — Corporation source', () => {
     expect(await screen.findByText('This character: grant Corporation')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Grant in EVE' })).toBeInTheDocument();
     expect(screen.queryByText('No orders match your filters.')).not.toBeInTheDocument();
-    expect(loadCorpOrdersFeed).not.toHaveBeenCalled();
+    expect(CORP_FEED_SOURCES.corpOrders.load).not.toHaveBeenCalled();
     expect(mockedLoadAll).not.toHaveBeenCalled();
   });
 
   it('names the issuer where the Character source names the Character', async () => {
-    vi.mocked(loadCorpOrdersFeed).mockResolvedValue(
+    vi.mocked(CORP_FEED_SOURCES.corpOrders.load).mockResolvedValue(
       corpFeed(
         [BELOW_FLOOR_ORDER, EXPIRING_ORDER],
         [
@@ -1141,7 +1143,9 @@ describe('OpenOrdersPanel — Corporation source', () => {
   });
 
   it('goes straight to This character or All characters, with issuer rows shown whatever the Character pick', async () => {
-    vi.mocked(loadCorpOrdersFeed).mockResolvedValue(corpFeed([BELOW_FLOOR_ORDER], [[7, 'Efa']]));
+    vi.mocked(CORP_FEED_SOURCES.corpOrders.load).mockResolvedValue(
+      corpFeed([BELOW_FLOOR_ORDER], [[7, 'Efa']])
+    );
     const onLeaveCorporation = vi.fn();
     const user = userEvent.setup();
     await db.characters.bulkPut([

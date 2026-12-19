@@ -1,8 +1,14 @@
 import { buildVsBuy } from '@/engine/industry/buildVsBuy';
 import { ME_MAX, TE_MAX } from '@/engine/industry/efficiency';
 import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
+import { craftScope } from '@/engine/industry/craftScope';
 import { withoutOwnedQuantities } from '@/engine/industry/materialResolution';
-import { FACILITY_PRESETS, MAX_JOB_RUNS, resolveRigFit } from '@/engine/industry/types';
+import {
+  FACILITY_PRESETS,
+  MAX_JOB_RUNS,
+  industryActivityOf,
+  resolveRigFit,
+} from '@/engine/industry/types';
 import type {
   AcquisitionResolution,
   AdjustedPrices,
@@ -30,6 +36,7 @@ export interface ComputeBuildPlanInput {
     | 'facilityTaxPct'
     | 'materialSourcing'
     | 'buildHere'
+    | 'includeReactions'
   >;
   blueprint: IndustryBlueprint;
   systemCostIndex: number;
@@ -57,6 +64,20 @@ export interface ComputeBuildPlanInput {
 export interface ComputeBuildPlanResult {
   result: BuildResult | null;
   error: string | null;
+}
+
+function inCraftScope(
+  buildHere: readonly number[] | undefined,
+  blueprint: IndustryBlueprint,
+  includeReactions: boolean | undefined,
+  recipeFor: ComputeBuildPlanInput['recipeFor']
+): readonly number[] | undefined {
+  if (!buildHere || !recipeFor) return buildHere;
+  const scope = craftScope(industryActivityOf(blueprint), includeReactions ?? false);
+  return buildHere.filter((typeID) => {
+    const method = recipeFor(typeID)?.method;
+    return method === undefined || scope.includes(method);
+  });
 }
 
 export function computeBuildPlan({
@@ -102,7 +123,7 @@ export function computeBuildPlan({
         : plan.materialSourcing,
       modifiers,
       standing,
-      buildHere: plan.buildHere,
+      buildHere: inCraftScope(plan.buildHere, blueprint, plan.includeReactions, recipeFor),
       recipeFor,
       acquisitionFor,
       blueprintAcquisition,

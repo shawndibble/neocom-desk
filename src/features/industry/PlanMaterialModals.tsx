@@ -16,7 +16,8 @@ import type { InventionPlanRecord } from './inventionPlan';
 import { createInventionPlan } from './newInventionPlan';
 import { useResolvedInventionPlanModel } from './useInventionPlanModel';
 import { BuildRecipeModal } from './BuildRecipeModal';
-import { BuyOreDialog } from './buyOre/BuyOreDialog';
+import { MineralSourcingDialog } from './mineralSourcing/MineralSourcingDialog';
+import type { CorpOwnedStockState } from './corpOwnedStock';
 import type { buildItemMenuProps } from './buildItemMenuProps';
 import type { PlanPatch } from './planPatch';
 import { UsedByModal } from './UsedByModal';
@@ -44,6 +45,7 @@ interface PlanMaterialModalsProps {
   plan: BuildPlanRecord;
   catalog: BlueprintCatalog;
   hub: TradeHub;
+  corpOwnedStock: CorpOwnedStockState;
   itemMenuFor: ReturnType<typeof buildItemMenuProps>['itemMenuFor'];
   itemActionsFor: ReturnType<typeof buildItemMenuProps>['itemActionsFor'];
   changeOneSourcing: ReturnType<typeof usePlanEdits>['changeOneSourcing'];
@@ -57,6 +59,7 @@ export function PlanMaterialModals({
   plan,
   catalog,
   hub,
+  corpOwnedStock,
   itemMenuFor,
   itemActionsFor,
   changeOneSourcing,
@@ -113,13 +116,14 @@ export function PlanMaterialModals({
     );
   return (
     <>
-      {modals.buyOreOpen && (
-        <BuyOreDialog
+      {modals.mineralsOpen && (
+        <MineralSourcingDialog
           open
-          onClose={() => modals.setBuyOreOpen(false)}
+          onClose={() => modals.setMineralsOpen(false)}
           hub={hub}
-          needs={modals.shortfall.needs}
-          mineralsTotal={modals.shortfall.total}
+          needs={modals.shortfall}
+          plan={plan}
+          corpOwnedStock={corpOwnedStock}
         />
       )}
       <BuildRecipeModal

@@ -5,6 +5,7 @@ import i18n from '@/i18n';
 import {
   acquisitionTierLabel,
   buyPricedLine,
+  buyingSaves,
   editablePrice,
   materialRowState,
 } from './materialRow';
@@ -155,5 +156,35 @@ describe('editablePrice', () => {
 
   it('edits anything else at the price shown', () => {
     expect(editablePrice(blueprint(), 100)).toBe(100);
+  });
+});
+
+describe('buyingSaves', () => {
+  const built = { lineCost: 1000, remainingQuantity: 10, unpriced: false };
+  const advice = (verdict: 'build' | 'buy', buyUnitPrice: number) => ({
+    method: 'manufacturing' as const,
+    verdict,
+    makeUnitPrice: 1,
+    buyUnitPrice,
+    savings: 999,
+    me: 0,
+    blueprintCost: 0,
+  });
+
+  it('is the built row total less what buying the same quantity costs', () => {
+    expect(buyingSaves(built, advice('buy', 40))).toBe(600);
+  });
+
+  it('says nothing when buying would not be cheaper than the row as shown', () => {
+    expect(buyingSaves(built, advice('buy', 100))).toBeNull();
+    expect(buyingSaves(built, advice('buy', 150))).toBeNull();
+    expect(buyingSaves(built, advice('buy', 99.99999999))).toBeNull();
+  });
+
+  it('says nothing when the verdict is to build, the line is unpriced or nothing is needed', () => {
+    expect(buyingSaves(built, advice('build', 40))).toBeNull();
+    expect(buyingSaves({ ...built, unpriced: true }, advice('buy', 40))).toBeNull();
+    expect(buyingSaves({ ...built, remainingQuantity: 0 }, advice('buy', 40))).toBeNull();
+    expect(buyingSaves(built, undefined)).toBeNull();
   });
 });

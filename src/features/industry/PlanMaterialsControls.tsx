@@ -1,11 +1,12 @@
 import type { RefObject } from 'react';
-import type { BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { craftScope } from '@/engine/industry/craftScope';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { BuildPlanAutoBuildControl } from './BuildPlanAutoBuildControl';
 import type { CorpOwnedStockState } from './corpOwnedStock';
 import { GroupOwnedDiffersHint } from './GroupOwnedDiffersHint';
+import { MaterialsLayoutSwitch } from './MaterialsLayoutSwitch';
 import type { MaterialsTableHandle } from './MaterialsTable';
 import { PlanOwnedStockControl } from './PlanOwnedStockControl';
 import { groupOwnedDifference } from './planMaterialsView';
@@ -20,6 +21,7 @@ interface PlanMaterialsControlsProps {
   autoBuildMaxDepth: number;
   craftScopeList: ReturnType<typeof craftScope>;
   autoBuildDisabled: boolean;
+  strategy: PlanBuildStrategy;
   onApplyAutoBuild: (options: { strategy: BuildStrategy }) => void;
   corpOwnedStock: CorpOwnedStockState;
   ownedStock: ReturnType<typeof usePlanOwnedStock>;
@@ -35,6 +37,7 @@ export function PlanMaterialsControls({
   autoBuildMaxDepth,
   craftScopeList,
   autoBuildDisabled,
+  strategy,
   onApplyAutoBuild,
   corpOwnedStock,
   ownedStock,
@@ -49,6 +52,7 @@ export function PlanMaterialsControls({
           maxDepth={autoBuildMaxDepth}
           scope={craftScopeList}
           disabled={autoBuildDisabled}
+          strategy={strategy}
           onApply={onApplyAutoBuild}
         />
         <PlanOwnedStockControl
@@ -62,6 +66,9 @@ export function PlanMaterialsControls({
           onFillAll={() => materialsTable.current?.fillAll()}
           onClearAll={() => materialsTable.current?.clearAll()}
         />
+        <div className="sm:ml-auto max-sm:w-full">
+          <MaterialsLayoutSwitch />
+        </div>
       </div>
       <GroupOwnedDiffersHint
         difference={

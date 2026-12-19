@@ -1,16 +1,16 @@
-import type { RefObject } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '@/components/ui';
 import { Well } from '@/components/ui/Well';
 import { GAS_DECOMPRESSION_YIELD } from '@/engine/industry/compressedGas';
 import type { UseTableExport } from '@/components/ui/useTableExport';
-import type { BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { craftScope } from '@/engine/industry/craftScope';
+import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import { hasShoppingList } from '@/engine/industry/shoppingList';
 import type { BuildResult, IndustryActivity } from '@/engine/industry/types';
 import { ImplantsAssumedNote } from '@/features/character/ImplantsAssumedNote';
-import { formatDuration } from '@/lib/duration';
 import { formatIsk } from '@/lib/isk';
 import { formatVolume } from './format';
 import type { TradeHub } from '@/market/hubs';
@@ -23,6 +23,7 @@ import { PlanMaterialsActions } from './PlanMaterialsActions';
 import { PlanMaterialsControls } from './PlanMaterialsControls';
 import { planSourcingPatches } from './planMaterialsView';
 import type { PlanPatch } from './planPatch';
+import type { MaterialsLayoutData } from './materialsLayoutKit';
 import type { MaterialTableRow } from './subBuildPlan';
 import type { useMaterialModals } from './useMaterialModals';
 import type { usePlanEdits } from './usePlanEdits';
@@ -48,10 +49,12 @@ interface PlanMaterialsPanelProps {
   corpOwnedStock: CorpOwnedStockState;
   group: PlanGroup | null;
   canBuildHere: (typeID: number) => boolean;
+  methodFor: (typeID: number) => MakeMethod | undefined;
   autoBuild: {
     maxDepth: number;
     craftScopeList: ReturnType<typeof craftScope>;
     disabled: boolean;
+    strategy: PlanBuildStrategy;
     onApply: (options: { strategy: BuildStrategy }) => void;
   };
   shopping: ReturnType<typeof useShoppingListCopy>;
@@ -84,6 +87,7 @@ export function PlanMaterialsPanel({
   corpOwnedStock,
   group,
   canBuildHere,
+  methodFor,
   autoBuild,
   shopping,
   materialsExport,
@@ -100,16 +104,23 @@ export function PlanMaterialsPanel({
   onSearchBpcSourcing,
 }: PlanMaterialsPanelProps) {
   const { t } = useTranslation();
-  const {
-    visibleMaterials,
-    boughtDepth,
-    anySubBuilds,
-    subBuildTimeSeconds,
-    materialAdvice,
-    builtTopLevel,
-    subBuildTotal,
-    buyInsteadTotal,
-  } = materials;
+  const { visibleMaterials, graph, boughtDepth, anySubBuilds, materialAdvice } = materials;
+  const layoutData = useMemo<MaterialsLayoutData | undefined>(() => {
+    if (!graph || !result) return undefined;
+    const productTypeID = catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.productTypeID;
+    return {
+      graph,
+      methodFor,
+      root: {
+        typeID: productTypeID ?? plan.blueprintTypeID,
+        name: nameForType(catalog, productTypeID ?? plan.blueprintTypeID),
+        runs: plan.runs,
+        seconds: result.seconds,
+        total: result.materialCost,
+        method: activity === 'reaction' ? 'reaction' : 'manufacturing',
+      },
+    };
+  }, [graph, result, catalog, plan.blueprintTypeID, plan.runs, methodFor, activity]);
   return (
     <Panel
       title={t('industry.materials')}
@@ -144,6 +155,7 @@ export function PlanMaterialsPanel({
             autoBuildMaxDepth={autoBuild.maxDepth}
             craftScopeList={autoBuild.craftScopeList}
             autoBuildDisabled={autoBuild.disabled}
+            strategy={autoBuild.strategy}
             onApplyAutoBuild={autoBuild.onApply}
             corpOwnedStock={corpOwnedStock}
             ownedStock={ownedStock}
@@ -193,7 +205,7 @@ export function PlanMaterialsPanel({
             canBuildHere={canBuildHere}
             onToggleBuildHere={toggleBuildHere}
             onBuildAll={buildHereAll}
-            onBuyOre={modals.hasShortfall ? () => modals.setBuyOreOpen(true) : undefined}
+            onGetMinerals={modals.hasShortfall ? () => modals.setMineralsOpen(true) : undefined}
             ownedSellNet={ownedForSale?.net ?? null}
             sellValueFor={(typeID) =>
               ownedForSale?.lines.find((line) => line.typeID === typeID)?.net
@@ -201,6 +213,7 @@ export function PlanMaterialsPanel({
             onShowRecipe={modals.setRecipeTypeId}
             onShowUsedBy={anySubBuilds ? modals.setUsedByTypeId : undefined}
             onOpenAcquisitionPicker={modals.setAcquisitionPickerTypeId}
+            layoutData={layoutData}
             skillGates={ownedStock.skillGates}
             characterNameFor={ownedStock.detection.characterNameFor}
             depthFor={(typeID) => boughtDepth.get(typeID)}
@@ -211,25 +224,13 @@ export function PlanMaterialsPanel({
             plan={plan}
             catalog={catalog}
             hub={hub}
+            corpOwnedStock={corpOwnedStock}
             itemMenuFor={itemMenuFor}
             itemActionsFor={itemActionsFor}
             changeOneSourcing={changeOneSourcing}
             update={update}
             onSearchBpcSourcing={onSearchBpcSourcing}
           />
-          {anySubBuilds && (
-            <p className="mt-3 border-t border-line pt-2 text-[0.6875rem] text-text-dim">
-              {t('industry.subBuildSummary', {
-                count: builtTopLevel.length,
-                total: formatIsk(subBuildTotal),
-              })}{' '}
-              {buyInsteadTotal !== null &&
-                t('industry.subBuildSummaryComparison', {
-                  planned: formatIsk(buyInsteadTotal),
-                })}{' '}
-              {t('industry.subBuildTimeNote', { time: formatDuration(subBuildTimeSeconds) })}
-            </p>
-          )}
         </>
       )}
     </Panel>

@@ -138,6 +138,30 @@ describe('planForOpportunityCandidate — plan ownership (issue #1061)', () => {
     expect(plan.characterId).toBe(200);
   });
 
+  it('records the strategy that chose a seeded build set, so the plan does not read Custom', () => {
+    const cat = catalog([catalogEntry(1)]);
+    const candidate: OpportunityCandidate = {
+      id: '200:10',
+      characterId: 200,
+      characterName: 'Alt',
+      blueprint: owned(1),
+      catalogEntry: cat.byBlueprintTypeID.get(1)!,
+    };
+    const seed = (buildHere: number[] | undefined) =>
+      planForOpportunityCandidate(
+        candidate,
+        DEFAULT_ACTIVITY_FACILITY_DEFAULTS,
+        {},
+        buildHere,
+        candidate.characterId,
+        DEFAULT_TRADE_HUB
+      );
+
+    expect(seed([5, 6]).buildStrategy).toBe('cost-effective');
+    expect(seed([]).buildStrategy).toBeUndefined();
+    expect(seed(undefined).buildStrategy).toBeUndefined();
+  });
+
   it('stamps the row hub onto the seeded plan, so re-pricing it matches (issue #2055)', () => {
     const cat = catalog([catalogEntry(1)]);
     const candidate: OpportunityCandidate = {

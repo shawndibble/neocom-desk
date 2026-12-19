@@ -227,15 +227,6 @@ function resolveSubBuild(
   };
 }
 
-export function resolvedSubBuildSeconds(materials: readonly ResolvedMaterial[]): number {
-  let seconds = 0;
-  for (const material of materials) {
-    if (!material.subBuild) continue;
-    seconds += material.subBuild.seconds + resolvedSubBuildSeconds(material.subBuild.inputs);
-  }
-  return seconds;
-}
-
 export function unpricedLeafTypeIds(materials: readonly ResolvedMaterial[]): number[] {
   const ids: number[] = [];
   for (const material of materials) {

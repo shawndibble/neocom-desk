@@ -2,8 +2,7 @@ import { loadWithCache, STALE_AFTER } from '@/esi/cache';
 import { classifySpace, type SpaceKind } from '@/engine/space';
 import { lookupNpcStation } from '@/sde/npcStations';
 import { lookupSolarSystem } from '@/sde/solarSystems';
-import { loadStationName, loadStationSystemId } from '@/features/character/stations';
-import { loadStructureName, loadStructureSystemId } from '@/features/character/structures';
+import { resolvePlace } from '@/features/places';
 
 export interface ResolvedLocation {
   name: string | null;
@@ -38,22 +37,10 @@ export async function loadBlueprintLocation(
     characterId,
     cacheKey(locationId),
     async () => {
-      const snapshot = await lookupNpcStation(locationId);
-      if (snapshot) return withSystem(snapshot.systemId, snapshot.name);
-      if (snapshot === null) {
-        const [name, systemId] = await Promise.all([
-          loadStructureName(characterId, locationId),
-          loadStructureSystemId(characterId, locationId),
-        ]);
-        return withSystem(systemId, name);
-      }
-      const stationName = await loadStationName(locationId);
-      if (stationName) return withSystem(await loadStationSystemId(locationId), stationName);
-      const [name, systemId] = await Promise.all([
-        loadStructureName(characterId, locationId),
-        loadStructureSystemId(characterId, locationId),
-      ]);
-      return withSystem(systemId, name);
+      const place = await resolvePlace({ locationId, characterId }, undefined, {
+        stationRule: 'snapshot',
+      });
+      return withSystem(place.systemId, place.name);
     },
     { staleAfterMs: STALE_AFTER.static }
   );

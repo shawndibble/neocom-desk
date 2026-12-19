@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
 import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import type { IndustryBlueprint } from '@/engine/industry/types';
 import {
@@ -14,6 +14,11 @@ import type { PlanPatch } from './planPatch';
 import type { recipeForLookup } from './recipes';
 import type { useResolvedPlan } from './useResolvedPlan';
 import type { useAccountSkillLevels } from '@/features/skills/useAccountSkillLevels';
+
+interface StrategyUndo {
+  previous: PlanPatch;
+  built: number;
+}
 
 interface AutoBuildPlanInput {
   plan: BuildPlanRecord;
@@ -42,10 +47,9 @@ export function useAutoBuildPlan({
   accountSkills,
   update,
 }: AutoBuildPlanInput) {
-  const [strategyUndo, setStrategyUndo] = useState<{
-    previous: number[];
-    built: number;
-  } | null>(null);
+  const [strategyUndo, setStrategyUndo] = useState<StrategyUndo | null>(null);
+  const strategy: PlanBuildStrategy =
+    plan.buildStrategy ?? ((plan.buildHere?.length ?? 0) > 0 ? 'custom' : 'cost-effective');
 
   const autoBuildMaxDepth = useMemo(() => {
     if (!blueprint) return 0;
@@ -74,10 +78,18 @@ export function useAutoBuildPlan({
       scope: craftScopeList,
       strategy: options.strategy,
     });
-    const previous = plan.buildHere ?? [];
-    update({ buildHere: [...picked] });
-    setStrategyUndo({ previous: [...previous], built: picked.size });
+    setStrategyUndo({
+      previous: { buildHere: plan.buildHere ?? [], buildStrategy: plan.buildStrategy },
+      built: picked.size,
+    });
+    update({ buildHere: [...picked], buildStrategy: options.strategy });
   }
 
-  return { autoBuildMaxDepth, applyAutoBuild, strategyUndo, setStrategyUndo };
+  return {
+    autoBuildMaxDepth,
+    applyAutoBuild,
+    strategy,
+    strategyUndo,
+    setStrategyUndo,
+  };
 }
