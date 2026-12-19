@@ -3,10 +3,10 @@ import { securityBand } from '@/engine/securityStatus';
 
 export type ShipClass = 'frigate' | 'industrial' | 'epithal';
 
-export const HAUL_SHIPS: readonly { id: ShipClass; label: string; m3: number }[] = [
-  { id: 'frigate', label: 'Frigate cargo', m3: 400 },
-  { id: 'industrial', label: 'Industrial hauler', m3: 5_000 },
-  { id: 'epithal', label: 'Epithal planetary bay', m3: 45_000 },
+export const HAUL_SHIPS: readonly { id: ShipClass; m3: number }[] = [
+  { id: 'frigate', m3: 400 },
+  { id: 'industrial', m3: 5_000 },
+  { id: 'epithal', m3: 45_000 },
 ];
 
 export interface HaulFit {

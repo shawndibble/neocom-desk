@@ -43,7 +43,9 @@ export function SeenBurstsSection({
       {seen.length > 0 && (
         <StatRows>
           {seen.map((entry) => {
-            const name = burstBuff(entry.buffId)?.name ?? String(entry.buffId);
+            const name = burstBuff(entry.buffId)
+              ? t(`fittings.projected.burstBuff.${entry.buffId}`)
+              : String(entry.buffId);
             const lost = notUsed(entry.buffId, entry.percent);
             return (
               <li key={entry.buffId} className={statRowClassName()}>
@@ -94,7 +96,7 @@ export function SeenBurstsSection({
           <SearchSelect
             options={free.map((buff) => ({
               id: buff.id,
-              name: buff.name,
+              name: t(`fittings.projected.burstBuff.${buff.id}`),
               group: t(`fittings.projected.seen.kind.${buff.kind}`),
             }))}
             value={buffId}

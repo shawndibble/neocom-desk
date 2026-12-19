@@ -31,6 +31,8 @@ const ALLOWED = new Set<string>([
   'src/features/industry/corpProjects/CorpProjectCells.tsx',
   'src/features/industry/corpProjects/CorpProjectsPanel.tsx',
   'src/features/industry/DepthPriceLine.tsx',
+  'src/features/industry/GroupByProduct.tsx',
+  'src/features/industry/GroupMaterialsPanel.tsx',
   'src/features/industry/MaterialsPhoneRow.tsx',
   'src/features/industry/MaterialsTable.tsx',
   'src/features/industry/SwapButton.tsx',

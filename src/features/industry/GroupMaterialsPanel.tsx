@@ -12,12 +12,14 @@ import {
   MenuItem,
   Panel,
   Tooltip,
+  IskAmount,
+  IskFigureGroup,
 } from '@/components/ui';
 import { disabledClassName } from '@/components/ui/controlStyles';
 import { MATERIAL_SECTIONS, type MaterialSection } from '@/engine/industry/groupSummary';
 import { mineralShortfall } from '@/engine/industry/oreBuyPlan';
 import { getTradeHub } from '@/market/hubs';
-import { formatIskCompact } from '@/lib/isk';
+import { formatIsk, formatIskCompact } from '@/lib/isk';
 import type { CorpOwnedStockState } from './corpOwnedStock';
 import {
   matchesMaterialFilter,
@@ -333,7 +335,11 @@ export function GroupMaterialsPanel({
         sortValue: (material) => material.cost ?? undefined,
         render: (material) => (
           <span data-dense-omit>
-            {material.cost === null ? t('common.unknown') : formatIskCompact(material.cost)}
+            {material.cost === null ? (
+              t('common.unknown')
+            ) : (
+              <IskAmount value={material.cost} decimals={0} />
+            )}
           </span>
         ),
       },
@@ -442,48 +448,55 @@ export function GroupMaterialsPanel({
                   }
                 />
               ) : buyRows.length > 0 ? (
-                <TableScroll>
-                  <DataTable
-                    {...buyMaterialsExport.tableProps}
-                    rowContextMenu={rowContextMenu}
-                    rowMoreActions
-                    columns={buyMaterialColumns}
-                    rows={shown}
-                    groupBy={{
-                      allWidths: true,
-                      minSize: 1,
-                      key: (row) => row.section,
-                      defaultExpanded: () => true,
-                      groupCompare: (a, b) =>
-                        MATERIAL_SECTIONS.indexOf(a[0]!.section) -
-                        MATERIAL_SECTIONS.indexOf(b[0]!.section),
-                      renderHeader: (rows) => {
-                        const section = rows[0]!.section;
-                        return (
-                          <span className="flex flex-1 flex-wrap items-center gap-x-3">
-                            <span className="font-semibold tracking-widest uppercase">
-                              {t(SECTION_LABEL[section])}
+                <IskFigureGroup>
+                  <TableScroll>
+                    <DataTable
+                      {...buyMaterialsExport.tableProps}
+                      rowContextMenu={rowContextMenu}
+                      rowMoreActions
+                      columns={buyMaterialColumns}
+                      rows={shown}
+                      groupBy={{
+                        allWidths: true,
+                        minSize: 1,
+                        key: (row) => row.section,
+                        defaultExpanded: () => true,
+                        groupCompare: (a, b) =>
+                          MATERIAL_SECTIONS.indexOf(a[0]!.section) -
+                          MATERIAL_SECTIONS.indexOf(b[0]!.section),
+                        renderHeader: (rows) => {
+                          const section = rows[0]!.section;
+                          const total = rows.reduce((sum, row) => sum + (row.cost ?? 0), 0);
+                          return (
+                            <span className="flex flex-1 flex-wrap items-center gap-x-3">
+                              <span className="font-semibold tracking-widest uppercase">
+                                {t(SECTION_LABEL[section])}
+                              </span>
+                              <span className="ml-auto tabular-nums">
+                                {formatIskCompact(total)}
+                                <span className="sr-only">
+                                  {' '}
+                                  {t('common.iskExact', { amount: formatIsk(total, 2) })}
+                                </span>
+                                {rows.some((row) => row.cost === null) && (
+                                  <span className="ml-1 text-warning">
+                                    {t('industry.unpriced')}
+                                  </span>
+                                )}
+                              </span>
                             </span>
-                            <span className="ml-auto tabular-nums">
-                              {formatIskCompact(
-                                rows.reduce((sum, row) => sum + (row.cost ?? 0), 0)
-                              )}
-                              {rows.some((row) => row.cost === null) && (
-                                <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
-                              )}
-                            </span>
-                          </span>
-                        );
-                      },
-                    }}
-                    rowKey={(material) => material.typeID}
-                    label={t('industry.groupMaterials')}
-                    density="compact"
-                    responsive="stack"
-                    stackLayout="dense"
-                    mobileSort
-                  />
-                </TableScroll>
+                          );
+                        },
+                      }}
+                      rowKey={(material) => material.typeID}
+                      label={t('industry.groupMaterials')}
+                      density="compact"
+                      responsive="stack"
+                      stackLayout="dense"
+                      mobileSort
+                    />
+                  </TableScroll>
+                </IskFigureGroup>
               ) : null}
             </>
           )}

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
+import { importReasonText } from '@/lib/importReason';
 import { isOfflineFailure } from '@/esi/client';
 import { Button, entityLinkClassName, Panel, TextArea } from '@/components/ui';
 import type { LoadedFitting, LoadOutcome } from '@/engine/fittings/load';
@@ -48,11 +49,14 @@ export function LoadWarnings({ load }: { load: LoadOutcome | null }) {
       title={title}
       lines={load.unresolved.map((item) =>
         item.line === undefined
-          ? t('fittings.load.unresolvedItem', { text: item.text, reason: item.reason })
+          ? t('fittings.load.unresolvedItem', {
+              text: item.text,
+              reason: importReasonText(t, item.reason),
+            })
           : t('fittings.load.unresolvedLine', {
               line: item.line,
               text: item.text,
-              reason: item.reason,
+              reason: importReasonText(t, item.reason),
             })
       )}
     />
@@ -220,7 +224,9 @@ export function FittingLoadCard({
                       <div className="text-sm text-text-dim">
                         <p className="truncate">{name}</p>
                         <p className="text-xs text-danger">
-                          {t('fittings.load.xml.listError', { reason: load.unresolved[0]?.reason })}
+                          {t('fittings.load.xml.listError', {
+                            reason: importReasonText(t, load.unresolved[0]?.reason ?? ''),
+                          })}
                         </p>
                       </div>
                     )}

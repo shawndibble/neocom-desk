@@ -14,7 +14,7 @@ describe('burst buffs', () => {
     const ids = BURST_BUFFS.map((buff) => buff.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).not.toContain(2474);
-    expect(burstBuff(10)?.name).toBe('Shield Resistance Bonus');
+    expect(burstBuff(10)?.kind).toBe('shield');
     expect(burstBuff(999)).toBeUndefined();
   });
 });

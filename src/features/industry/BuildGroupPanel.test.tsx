@@ -635,8 +635,10 @@ describe('BuildGroupPanel — verdict band wording when the verdict is unknown',
     mockedUseComparedBuildResults.mockReturnValue([unpriced]);
     renderPanel([plan('a', 'jita')]);
 
-    expect(screen.getByText(/Build: \S+ ISK cheaper/)).toBeTruthy();
-    expect(screen.queryByText(/Buy: \S+ ISK cheaper/)).toBeNull();
+    const band = screen.getByTestId('group-verdict-band');
+    expect(band.textContent).toMatch(/Build: \d.* ISK cheaper/);
+    expect(band.textContent).not.toContain('<amount');
+    expect(band.textContent).not.toMatch(/Buy: \d.* ISK cheaper/);
   });
 });
 

@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDuration, formatEveClock } from '@/engine/survey/chatMessage';
 import { formatDuration as formatTotalTime } from '@/lib/duration';
-import { createNumberFormat, getDecimalMark } from '@/lib/numberLocale';
+import { createLanguageNumberFormat, createNumberFormat } from '@/lib/numberLocale';
 import { useNow } from '@/lib/useNow';
 import type { SurveySummary } from '@/engine/survey/series';
 import { IskAmount, Tooltip } from '@/components/ui';
@@ -36,15 +36,11 @@ function Tile({
   );
 }
 
-function shortVolume(value: number): string {
-  // eslint-disable-next-line no-restricted-syntax -- English K/M/B; the mark is swapped below.
-  const text = value.toLocaleString('en', {
-    notation: 'compact',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return getDecimalMark() === ',' ? text.replace('.', ',') : text;
-}
+const shortVolume = createLanguageNumberFormat({
+  notation: 'compact',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 
 const formatPace = createNumberFormat({ maximumFractionDigits: 1 });
 
