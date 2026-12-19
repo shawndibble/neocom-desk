@@ -605,6 +605,17 @@ describe('BuildGroupPanel — verdict band wording when the verdict is unknown',
   });
 });
 
+describe('BuildGroupPanel — how much more building costs than buying', () => {
+  it('states the gap as a share of the buy price', () => {
+    const dear = row('a', [material(34, 100)]);
+    Object.assign(dear.groupResult as object, { materialCost: 230, totalCost: 235, buyCost: 100 });
+    mockedUseComparedBuildResults.mockReturnValue([dear]);
+    renderPanel([plan('a', 'jita')]);
+
+    expect(screen.getByText(/135\.0% more than buying/)).toBeTruthy();
+  });
+});
+
 describe('BuildGroupPanel — one unpriced-materials warning (issue #3128)', () => {
   const WARNING = /At least one plan has a material with no price/;
 
