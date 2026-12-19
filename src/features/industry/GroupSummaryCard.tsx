@@ -1,8 +1,8 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { IskAmount } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { iskToneClass } from '@/features/character/format';
 import { cx } from '@/lib/cx';
-import { formatIskCompact } from '@/lib/isk';
 import type { GroupRollupView } from './groupRollupView';
 
 export function GroupSummaryCard({ view }: { view: GroupRollupView }) {
@@ -39,26 +39,38 @@ export function GroupSummaryCard({ view }: { view: GroupRollupView }) {
         ) : (
           <Icon.Warn size={Icon.ICON_SIZE.sm} aria-hidden="true" className="shrink-0" />
         )}
-        {savings === null
-          ? t('industry.verdictUnknown')
-          : buildIsCheaper
-            ? t('industry.groupVerdictBuild', { amount: formatIskCompact(savings) })
-            : t('industry.groupVerdictBuy', { amount: formatIskCompact(-savings) })}
+        {savings === null ? (
+          t('industry.verdictUnknown')
+        ) : (
+          <span>
+            <Trans
+              t={t}
+              i18nKey={buildIsCheaper ? 'industry.groupVerdictBuild' : 'industry.groupVerdictBuy'}
+              components={{ amount: <IskAmount value={Math.abs(savings)} decimals={0} /> }}
+            />
+          </span>
+        )}
       </p>
       <p className="text-xs tabular-nums text-text-dim">
-        {[
-          t(
+        <Trans
+          t={t}
+          i18nKey={
             view.members.some((member) => member.bought)
               ? 'industry.groupCostPicked'
-              : 'industry.groupCostBuild',
-            { amount: formatIskCompact(rollup.totalCost) }
-          ),
-          rollup.buyCost === null
-            ? null
-            : t('industry.groupCostBuy', { amount: formatIskCompact(rollup.buyCost) }),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+              : 'industry.groupCostBuild'
+          }
+          components={{ amount: <IskAmount value={rollup.totalCost} decimals={0} /> }}
+        />
+        {rollup.buyCost !== null && (
+          <>
+            {' · '}
+            <Trans
+              t={t}
+              i18nKey="industry.groupCostBuy"
+              components={{ amount: <IskAmount value={rollup.buyCost} decimals={0} /> }}
+            />
+          </>
+        )}
       </p>
       {rollup.unpriceable && (
         <p className="text-xs text-warning">{t('industry.groupUnpriceable')}</p>

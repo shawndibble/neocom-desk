@@ -11,6 +11,7 @@ import {
   MenuItem,
   Panel,
   Tooltip,
+  IskAmount,
 } from '@/components/ui';
 import { disabledClassName } from '@/components/ui/controlStyles';
 import { MATERIAL_SECTIONS, type MaterialSection } from '@/engine/industry/groupSummary';
@@ -327,7 +328,11 @@ export function GroupMaterialsPanel({
         sortValue: (material) => material.cost ?? undefined,
         render: (material) => (
           <span data-dense-omit>
-            {material.cost === null ? t('common.unknown') : formatIskCompact(material.cost)}
+            {material.cost === null ? (
+              t('common.unknown')
+            ) : (
+              <IskAmount value={material.cost} decimals={0} />
+            )}
           </span>
         ),
       },

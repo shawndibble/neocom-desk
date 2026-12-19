@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DataTable } from '@/components/ui';
+import { DataTable, IskAmount } from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 import type { BuildGroupMember } from '@/engine/industry/groupRollup';
 import { formatCount } from '@/lib/formatCount';
@@ -90,7 +90,7 @@ export function GroupByProduct({ members, catalog, canBuild, onBuildHere }: Grou
         className: 'tabular-nums',
         render: (row) => (
           <span>
-            {formatIskCompact(row.lineCost)}
+            <IskAmount value={row.lineCost} decimals={0} />
             {row.unpriced && <span className="ml-1 text-warning">{t('industry.unpriced')}</span>}
           </span>
         ),
