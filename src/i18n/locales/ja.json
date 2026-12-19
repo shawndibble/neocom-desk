@@ -2,12 +2,12 @@
   "app": {
     "name": "Neocom Desk",
     "landingTitle": "EVE Online コンパニオンアプリ＆ツール",
-    "tagline": "スキルプラン、製造マージン、マーケットオーダー、コロニー、採掘税。あなたが操るすべてのキャラクターを、ひとつの場所で。",
+    "tagline": "スキルプラン、製造マージン、マーケット注文、コロニー、採掘税。あなたが操るすべてのキャラクターを、ひとつの場所で。",
     "shortcuts": {
       "alerts": "アラート",
       "mail": "メール",
       "wallet": "ウォレット",
-      "orders": "進行中のオーダー"
+      "orders": "未約定の注文"
     }
   },
   "boot": {
@@ -15,7 +15,7 @@
     "stalledAction": "再読み込み",
     "stalledPending": "再読み込み中…",
     "tips": {
-      "commandPalette": "Ctrl+K（Macでは Cmd+K）を押すと「移動」が開き、どこからでも任意のページへ移動できます。",
+      "commandPalette": "Ctrl+K（Macでは Cmd+K）を押すと「ページ移動」が開き、どこからでも任意のページへ移動できます。",
       "shortcutsList": "テキストボックス以外で ? を押すと、すべてのキーボードショートカットを確認できます。",
       "pageKeys": "G のあとに文字キーを押すとページ間を移動できます。G O で概要、G M でマーケット、G I で産業、G W でウォレット。",
       "pasteFit": "テキストボックス以外でフィットやアイテムリストを貼り付けると、Neocom Desk がフィッティングまたは鑑定で開きます。",
@@ -96,16 +96,16 @@
     "upgradeCallout": "新しいバージョンがあります。",
     "alertsWithCount_other": "アラート、{{count}}件待機中",
     "railLabel": "メインナビゲーション",
-    "goTo": "移動",
+    "goTo": "ページ移動",
     "goToNew": "新規",
     "pageViews": "{{page}}のビュー",
     "editRail": "ページの非表示・色設定",
-    "editHint": "使わないページやビューを非表示にしたり、ページに色を付けたりできます。非表示にしたページも「移動」から開けます。ページ内のタブは変わりません。",
+    "editHint": "使わないページやビューを非表示にしたり、ページに色を付けたりできます。非表示にしたページも「ページ移動」から開けます。ページ内のタブは変わりません。",
     "editDone": "完了",
     "showInNav": "ナビゲーションに{{page}}を表示",
     "colorFor": "{{page}}の色",
     "searchPlaceholder": "ページ、アイテム、パイロットを検索…",
-    "recent": "最近",
+    "recent": "最近使用",
     "customize": "カスタマイズ",
     "communitiesNewRequests_other": "コミュニティ、新しいリクエスト{{count}}件",
     "fleets": "艦隊",
@@ -120,7 +120,7 @@
     "missingTitle": "{{character}}：{{permissions}}を許可してください",
     "loginTitle": "{{character}}：再度ログインしてください",
     "grantAction": "EVEで許可",
-    "grantActionFor": "{{name}}をEVEで許可",
+    "grantActionFor": "{{name}}の権限をEVEで許可",
     "loginAction": "ログイン",
     "unknownCharacter": "このキャラクター",
     "refusedHint": "EVEが保存済みのログインを受け付けなくなりました。",
@@ -267,7 +267,7 @@
         "showMissing": "不足分を表示",
         "requiredAllTrained": "必要なスキルはすべて習得済みです。",
         "tierAllTrained": "このティアのスキルはすべて習得済みです。",
-        "masteryLevel": "マスタリーレベル {{level}}",
+        "masteryLevel": "現在のマスタリーレベル：{{level}}",
         "masteryLevelNone": "マスタリーレベルはまだありません",
         "noMasteries": "この船体のマスタリーデータはありません。",
         "masteriesUnavailable": "マスタリーデータはまだオフラインで利用できません。一度接続して読み込んでください。",
@@ -275,7 +275,7 @@
         "tiersLabel": "マスタリーのティア",
         "tier": "ティア{{tier}}",
         "tierComplete": "ティア{{tier}}、完了",
-        "tierPlanned": "ティア{{tier}}、プラン済み",
+        "tierPlanned": "ティア{{tier}}、プランに追加済み",
         "tierEmpty": "このティアで追加で必要なものはありません。",
         "addTier": "ティア{{tier}}をプランに追加",
         "tierTrained": "すべて習得済み",
@@ -393,7 +393,7 @@
       "overwriteFailed": "「{{name}}」として保存しましたが、置き換え対象のフィッティングをEVEが削除しませんでした：{{message}}。ゲーム内で自分で削除してください。",
       "alsoSaveLabel": "マイフィッティングにも保存",
       "myFittingsFailedTitle": "EVEには保存しましたが、マイフィッティングには保存できませんでした",
-      "myFittingsFailed": "ゲーム内リストには入っていますが、マイフィッティングには保存できませんでした。保存を使ってそちらにも残してください。",
+      "myFittingsFailed": "ゲーム内リストには入っていますが、マイフィッティングには保存できませんでした。「保存」を使ってそちらにも残してください。",
       "close": "閉じる"
     },
     "missingSkills": {
@@ -441,7 +441,7 @@
         "offline": "オフライン",
         "online": "オンライン",
         "active": "稼働中",
-        "overload": "オーバーロード"
+        "overload": "オーバーヒート"
       },
       "cargoHold": "カーゴホールド（m³）"
     },
@@ -500,9 +500,9 @@
           "offline": "オフライン",
           "online": "オンライン",
           "active": "稼働中",
-          "overload": "オーバーロード"
+          "overload": "オーバーヒート"
         },
-        "unload": "{{name}}を取り外す",
+        "unload": "{{name}}を取り出す",
         "remove": "{{name}}を削除"
       },
       "hardpoints": {
@@ -530,7 +530,7 @@
       "dronesHint": "ベイの数は、このフィットが搭載するドローンの総数です。四角をクリックすると展開できます。展開したドローンはDPSを加え、帯域幅を消費します。",
       "addDrones": "ドローンを追加",
       "launched": "{{name}}を展開済み",
-      "launchCount": "宇宙空間に{{count}}",
+      "launchCount": "{{count}}機を展開",
       "launchBlocked": "これ以上展開できません：搭載数、帯域幅、または制御可能なドローン数が足りません",
       "inBay": "ベイ内",
       "quantity": "数量",
@@ -573,7 +573,7 @@
       "doesntFitHull": "この船体には装着できません",
       "noBayRoom": "ドローンベイに空きがありません",
       "noSlotRoom": "空きの{{rack}}がありません",
-      "noResources": "この船体にはCPU、パワーグリッド、キャリブレーションが過剰です",
+      "noResources": "この船体ではCPU、パワーグリッド、キャリブレーションが足りません",
       "cantAdd": "追加できません：{{reasons}}",
       "preview": {
         "title": "{{name}}を追加中",
@@ -590,7 +590,7 @@
       "addingTo": "{{slot}} {{index}}に追加",
       "clearTarget": "選択したスロットを解除",
       "checkingHull": "この艦船に装着できるものを確認中…",
-      "noChargeTakers": "チャージを使う装備はありません。",
+      "noChargeTakers": "チャージを使うモジュールが装着されていません。",
       "loaded": "装填済み",
       "dragHint": "アイテムをクリックして装着するか、リングのスロットまたはリストのラックにドラッグしてください。",
       "chargeTaker": "{{count}}× {{name}}",
@@ -620,7 +620,7 @@
       },
       "m3PerSecond": "{{value}} m³/s",
       "cycle": "{{time}}サイクル",
-      "residue": "残留物 {{value}} m³/s（{{multiplier}}×の確率 {{pct}}%）",
+      "residue": "残留物 {{value}} m³/s（{{pct}}%の確率で{{multiplier}}×）",
       "familyLoaded": "装填済み",
       "cutFor": "対象：{{ores}}。",
       "typeName": "タイプ{{letter}} {{tier}}",
@@ -629,16 +629,16 @@
       "colCycle": "サイクル",
       "colResidue": "残留物",
       "colResidueTitle": "毎秒岩から失われ、誰も入手できない鉱石（m³/s）",
-      "hint_other": "そのクリスタルを{{count}}基すべてに装填した場合の m³/s と残留物（クリティカルを含む）。"
+      "hint_other": "そのクリスタルを{{count}}基に装填した場合の m³/s と残留物（クリティカルを含む）。"
     },
     "capGuide": {
       "stableAt": "{{pct}}%で安定",
       "emptyIn": "{{time}}で枯渇",
       "gjPerSecond": "{{value}} GJ/s",
-      "perLoad_other": "1回の装填で{{count}}",
+      "perLoad_other": "1回の装填で{{count}}回",
       "iskPerGj": "{{value}} ISK/GJ",
       "noPrice": "ハブ価格なし",
-      "smallestStable": "安定する最小のもの",
+      "smallestStable": "安定する最小サイズ",
       "mostGjPerSecond": "GJ/s最大",
       "bestValue": "最もお得",
       "noneStable": "このフィットのキャパシタを安定させられるチャージはありません。",
@@ -649,8 +649,8 @@
       "colLoadTitle": "リロードまでのブースト回数",
       "colIsk": "ISK",
       "colIskGj": "ISK/GJ",
-      "worseThan": "{{name}}の方が安く同じ効果です",
-      "hint_other": "キャップ：そのチャージを{{count}}基すべてに装填した場合の、キャパシタが落ち着く位置、または空になるまでの時間。GJ/sにはリロードを含みます。"
+      "worseThan": "{{name}}なら同じ効果をより安く得られます",
+      "hint_other": "キャップ：そのチャージを{{count}}基に装填した場合の、キャパシタが落ち着く位置、または空になるまでの時間。GJ/sにはリロードを含みます。"
     },
     "chargePicker": {
       "view": "表示",
@@ -689,8 +689,8 @@
       "noPrice": "価格なし",
       "rankLongest": "最長射程",
       "rankMostDamage": "最大ダメージ",
-      "bestAt": "{{km}} KMで最良",
-      "inCargo": "カーゴに{{count}}",
+      "bestAt": "{{km}} kmで最良",
+      "inCargo": "カーゴに{{count}}個",
       "loadedLabel": "装填済み",
       "skillTag": "スキル",
       "tech1": "テックI",
@@ -709,12 +709,12 @@
       "worseThan": "{{name}}と同等で、より高価です",
       "tech1Meta": "基準のダメージ、最安",
       "tech2Meta": "特殊な射程またはダメージ、欠点あり",
-      "factionMeta": "ダメージ+{{gain}}% · テックIの約{{ratio}}×の価格",
+      "factionMeta": "ダメージ+{{gain}}% · 価格はテックIの約{{ratio}}倍",
       "factionMetaNoPrice": "ダメージ+{{gain}}%",
       "types_other": "{{count}}タイプ",
       "noMatch": "これらのフィルターに一致するものはありません。フィルターを1つ外すと、より多くのチャージを表示できます。",
       "barHint": "バー：実線は最適射程、破線はフォールオフ。1つのkm目盛り上に表示しています。",
-      "perMinuteHint_other": "ISK/分 = {{count}}基すべてが連続射撃した場合。",
+      "perMinuteHint_other": "ISK/分 = {{count}}基が連続射撃した場合。",
       "pricesLoading": "価格を読み込み中…",
       "chartLabel": "最適射程とダメージでプロットしたチャージ",
       "chartMark": "{{name}}、{{dps}} dps、{{km}} km",
@@ -724,11 +724,11 @@
       "loadedButton": "装填済み",
       "rowLabel": "{{name}}、{{dps}} dps、{{price}}",
       "typeRowLabel": "{{name}}、{{dps}} dps、{{range}}",
-      "changeChargeGroup_other": "チャージを変更（全{{count}}基）",
+      "changeChargeGroup_other": "チャージを変更（{{count}}基）",
       "ladderHint": "長射程 ↓ 高ダメージ",
       "priceyLabel": "1分あたりのコストがテックIの10倍超",
       "navy": "ネイビー",
-      "pirate": "パイレーツ",
+      "pirate": "海賊",
       "sheetTitle": "チャージ · {{name}}",
       "scopeLabel": "装填先",
       "scopeOne": "この1基のみ",
@@ -762,7 +762,7 @@
       },
       "price": "<isk/> ISK",
       "pricePartial": "≥ <isk/> ISK",
-      "unpriced_other": "{{hub}}で売りオーダーのないアイテムが{{count}}個あります",
+      "unpriced_other": "{{hub}}で売り注文のないアイテムが{{count}}個あります",
       "fitName": "{{hullName}}の人気フィット {{rank}}",
       "sourceLabel": "フィットの出典",
       "filter": {
@@ -785,7 +785,7 @@
       },
       "training_other": "スキル{{count}}件 · {{time}}",
       "listLabel": "人気のフィット",
-      "noneFlyable_other": "これら{{count}}件のフィットには、まだ搭乗できません。",
+      "noneFlyable_other": "どのフィットにもまだ搭乗できません（{{count}}件）。",
       "closest": "最も近いもの：{{name}}、訓練{{time}}。",
       "closestLoss_other": "{{count}}件の損失で確認されたフィット",
       "showAll": "すべてのフィットを表示",
@@ -801,7 +801,7 @@
         "loadFailed": "このフィットを読み込めませんでした。",
         "outOfDate": {
           "checking": "現在のゲームに照らしてフィットを確認中…",
-          "allOutOfDate_other": "この船体の EVE Workbench のフィット{{count}}件すべてが、現在のゲームに対して古くなっています。"
+          "allOutOfDate_other": "この船体の EVE Workbench のフィット{{count}}件は、現在のゲームに対して古くなっています。"
         }
       }
     },
@@ -831,7 +831,7 @@
       "activeLagLabel": "アクティブなフィットについて",
       "emptyTitle": "フィッティングはまだありません",
       "emptyHint": "フィッティングとは、艦船に装着するモジュールの組み合わせです。乗っている艦船から始めるか、上で船体を検索するか、<shipTree>艦船ツリー</shipTree>から探してください。",
-      "fitFlown": "{{ship}}をフィット",
+      "fitFlown": "{{ship}}のフィットを作成",
       "importHint": "EFTブロック（EVEや他のフィッティングツールがコピーするフィットテキスト）またはリンクを貼り付けるか、フィッティングファイルを選択してください。アプリ内のどこでも Ctrl+V を押すとEFTブロックを貼り付けられます。",
       "importHint_touch": "EFTブロック（EVEや他のフィッティングツールがコピーするフィットテキスト）またはリンクを貼り付けるか、フィッティングファイルを選択してください。",
       "noMatches": "その検索に一致するフィッティングはありません。",
@@ -935,7 +935,7 @@
       "securityOption": "セキュリティ{{value}}",
       "securityBelow": "ローセクまたはヌルセク",
       "verdict": {
-        "clear": "実行可能",
+        "clear": "出撃可能",
         "hull": {
           "cruiser": "クルーザー、ソロ",
           "destroyer": "デストロイヤー、最大2隻",
@@ -947,14 +947,14 @@
         },
         "activation": {
           "clear": "容疑者フラグなし",
-          "suspect": "ここでT{{tier}}を使うと容疑者になります。誰でも攻撃でき、CONCORDは対応しません。",
+          "suspect": "ここでT{{tier}}を使うと容疑者になります。誰でもあなたを攻撃でき、CONCORDは対応しません。",
           "blocked": "ここではT{{tier}}を起動できません。1.0と0.9ではT0のみ使えます。",
-          "unpoliced": "ここでは容疑者フラグは付きませんが、CONCORDもいません。トレースで誰でも攻撃できます。"
+          "unpoliced": "ここでは容疑者フラグは付きませんが、CONCORDもいません。トレースでは誰でもあなたを攻撃できます。"
         }
       },
       "fleetNote": {
-        "destroyer": "単独で飛んでいても、起動できるのは艦隊のみです。起動する艦船が両方のフィラメントを持ちます。",
-        "frigate": "単独で飛んでいても、起動できるのは艦隊のみです。起動する艦船が3つすべてのフィラメントを持ちます。"
+        "destroyer": "単独でも艦隊を組まないと起動できません。起動する艦船が両方のフィラメントを持ちます。",
+        "frigate": "単独でも艦隊を組まないと起動できません。起動する艦船が3つすべてのフィラメントを持ちます。"
       },
       "info": "アビサル出撃について",
       "timer": "1回の出撃は{{pockets}}ポケットで{{minutes}}分（各約{{perPocket}}）。これを過ぎると艦船とポッドが破壊されます。",
@@ -998,7 +998,7 @@
       "open": "鑑定",
       "title": "価格内訳",
       "tableLabel": "アイテムとその価格",
-      "basis": "即時購入価格で算出：{{hub}}の最安の売りオーダー。",
+      "basis": "即時購入価格で算出：{{hub}}の最安の売り注文。",
       "item": "アイテム",
       "quantity": "数量",
       "unitPrice": "単価",
@@ -1105,7 +1105,7 @@
       "sustainedDps": "リロード込みの持続：{{value}} DPS",
       "offenseTotal": "合計",
       "offenseNone": "発砲している武器はありません。",
-      "offenseNoCharge_other": "チャージが装填されていない武器が{{count}}基あります — チャージで装填してください。",
+      "offenseNoCharge_other": "チャージが装填されていない武器が{{count}}基あります — 「チャージ」で装填してください。",
       "unheated": "通常時：{{value}}",
       "skilledResist": "{{base}}%、あなたのスキルで{{value}}%",
       "previewedChange": "プレビュー中の変更を含む",
@@ -1265,7 +1265,7 @@
       "lockedTargetsValue": "{{effective}}（船体 {{ship}}、パイロット {{pilot}}）",
       "sensorType": {
         "radar": "レーダー",
-        "ladar": "レーザー",
+        "ladar": "ラダー",
         "magnetometric": "マグネトメトリック",
         "gravimetric": "グラビメトリック"
       },
@@ -1294,7 +1294,7 @@
           "explosionVelocity": "爆発速度 {{value}}%",
           "explosionRadius": "爆発半径 {{value}}%",
           "jamGravimetric": "グラビメトリック {{value}}",
-          "jamLadar": "レーザー {{value}}",
+          "jamLadar": "ラダー {{value}}",
           "jamMagnetometric": "マグネトメトリック {{value}}",
           "jamRadar": "レーダー {{value}}"
         }
@@ -1445,16 +1445,16 @@
       "worse": "悪化",
       "yes": "はい",
       "no": "いいえ",
-      "spoken": "{{before}}から{{after}}",
+      "spoken": "{{before}}から{{after}}へ",
       "capacitor": "キャパシタ {{value}}",
       "stable": "{{pct}}%",
       "depletes": "{{time}}"
     },
     "makeItFit": {
       "fix": {
-        "cpu": "CPUを解消",
-        "powergrid": "パワーグリッドを解消",
-        "calibration": "キャリブレーションを解消"
+        "cpu": "CPU超過を解消",
+        "powergrid": "パワーグリッド超過を解消",
+        "calibration": "キャリブレーション超過を解消"
       },
       "title": "収まるようにする",
       "section": {
@@ -1496,7 +1496,7 @@
       },
       "replaces": "{{from}}と入れ替え",
       "noOtherChanges": "ほかの変更はありません",
-      "moreStats": "ほか+{{count}}",
+      "moreStats": "ほか{{count}}件",
       "swap": "{{from}} → {{to}}",
       "nothingFits": "1回または2回の入れ替えでは、このフィッティングを上限内に収められません。リストから別のモジュールを試してください。",
       "fits": "このフィッティングはすでにCPU、パワーグリッド、キャリブレーションの上限内です。",
@@ -1579,7 +1579,7 @@
       "mutatedUnflyable_other": "そのうち{{count}}個はまだ使えないため、置き換えません。",
       "flyableWith": "CPU、パワーグリッド、キャリブレーションの上限内に収めるため、{{swaps}}も入れ替えます。",
       "flyableWithCapacitor": "キャパシタを安定させるため、{{swaps}}も入れ替えます。",
-      "flyableImplants": "または、代わりにインプラントで{{fix}}：",
+      "flyableImplants": "または、インプラントを使って{{fix}}を使用可能にします：",
       "appliedWithImplants": "モジュールを使用可能にし、インプラントを設定しました。",
       "cover": {
         "searching": "このセットを賄える入れ替えを探しています…",
@@ -1864,7 +1864,7 @@
       "canFlyYes": "使用可",
       "canFlyNo": "使用不可",
       "price": "価格",
-      "priceUnknown": "売りオーダーなし",
+      "priceUnknown": "売り注文なし",
       "stat": {
         "tacklePoints": "ワープ妨害強度 {{value}}",
         "dataStrength": "データハッキング強度 {{value}}",
@@ -2051,7 +2051,7 @@
     },
     "appliedDps": {
       "raw": "素のDPS",
-      "applied": "実効、最適距離",
+      "applied": "実効（最適距離）",
       "appliedValue": "{{km}} kmで{{value}}",
       "spooled": "スプール武器は、攻撃の合計と同様にフルスプール時で計算します。",
       "assumptions": "独自の推定値です。自艦は静止し、ターゲットはプロファイルの速度で射線を横切ると仮定しています。ドローンはドローン制御範囲内のみ計算し、ファイターはどの距離でも満額のダメージで計算します（命中率は未算出）。",
@@ -2281,8 +2281,8 @@
       },
       "scenario": {
         "against": "評価対象",
-        "taking": "ダメージを受ける",
-        "in": "場所"
+        "taking": "被ダメージ",
+        "in": "環境"
       },
       "headToHeadTitle": "直接対決",
       "headToHeadNote": "バーはフィッティング同士の比較、パーセントは基準との比較です。",
@@ -2417,7 +2417,7 @@
       "planTrained": "すべて習得済み",
       "planAdds_other": "{{count}}レベル追加、訓練時間{{time}}。",
       "planAddsNothing": "このプランのレベルはすべて習得済みです。",
-      "covers_other": "不足スキル{{count}}件をすべて補えます。",
+      "covers_other": "不足スキル{{count}}件を補えます。",
       "coversSome_other": "不足スキル{{count}}件のうち{{covered}}件を補えます。",
       "openPlan": "プランを開く",
       "customCount_other": "{{count}}レベルを設定済み",
@@ -2481,7 +2481,7 @@
       "expand": "{{name}}が投射する内容",
       "buffs_other": "バーストバフ{{count}}件",
       "buffValue": "{{value}}%",
-      "notUsedBy": "未使用：{{name}}の{{value}}%",
+      "notUsedBy": "未使用：{{name}}が{{value}}%を付与",
       "notUsed": "未使用：より強い{{value}}%が適用されています",
       "burstBuff": {
         "10": "シールドレジスタンスボーナス",
@@ -2568,7 +2568,7 @@
       "title": "ファイター",
       "tubes": "{{total}}チューブ中{{used}}を使用",
       "classes": "軽 {{light}} · 支援 {{support}} · 重 {{heavy}}",
-      "none": "ファイターはいません。",
+      "none": "ファイターはありません。",
       "class": {
         "light": "軽ファイター",
         "support": "支援ファイター",
@@ -2694,7 +2694,7 @@
       "slotNoGoals": "{{slot}}にこのフィットを変えるものはありません。",
       "slotNoHelpersForGoal": "{{slot}}に、このフィットの{{goal}}に役立つものはありません。",
       "lpValueMarket": "LPは各ストアの市場レートで評価",
-      "lpValueYours": "LPはあなたの{{rate}} ISK/LPで評価",
+      "lpValueYours": "LPは設定した{{rate}} ISK/LPで評価",
       "lpUnknown": "あなたのLP残高が不明です",
       "searchingStores": "LPストアを検索中：{{total}}件中{{done}}件…",
       "boostersHeading": "役立つブースター",
@@ -2720,7 +2720,7 @@
       "lpRate": "LPは{{rate}} ISK/LPで評価",
       "lpShort": "LPが{{lp}}不足",
       "turnInUnbuyable_other": "{{count}}× {{name}}が必要ですが、誰も販売していません",
-      "turnInToBuy_other": "{{count}}× {{name}}を購入（{{isk}} ISK、含む）"
+      "turnInToBuy_other": "{{count}}× {{name}}を購入（{{isk}} ISK、合計に含む）"
     },
     "ruleBreak": {
       "label": "ルール違反",
@@ -2729,7 +2729,7 @@
       "aModule": "モジュール",
       "limit": {
         "fitted": "装着",
-        "online": "オンライン",
+        "online": "オンラインに",
         "active": "起動"
       },
       "maxGroup": "{{name}}は{{allowed}}個までしか{{limit}}できません（現在{{used}}個）。",
@@ -2888,9 +2888,9 @@
       "summaryQueued": "キュー内"
     },
     "levelOfFive": "レベル{{level}}/5",
-    "levelOfFivePlanned": "レベル{{level}}/5、{{planned}}まで計画済み",
+    "levelOfFivePlanned": "レベル{{level}}/5、{{planned}}までプラン済み",
     "levelOfFiveNeeded": "レベル{{level}}/5、{{needed}}が必要",
-    "levelOfFivePlannedNeeded": "レベル{{level}}/5、{{planned}}まで計画済み、{{needed}}が必要",
+    "levelOfFivePlannedNeeded": "レベル{{level}}/5、{{planned}}までプラン済み、{{needed}}が必要",
     "searchPlaceholder": "スキルを検索…",
     "noResults": "検索に一致するスキルはありません。",
     "searchResultCount_other": "スキル{{count}}件が一致",
@@ -2940,13 +2940,13 @@
         "other_other": "その他のアイテム{{count}}個"
       },
       "trained": "習得済み · レベル{{level}}",
-      "planned": "計画済み · レベル{{level}}",
+      "planned": "プラン済み · レベル{{level}}",
       "priceTitle": "価格",
       "priceHubSell": "{{hub}}で即時購入",
       "priceRegionSell": "{{region}}で即時購入",
       "priceNpc": "NPC価格",
       "priceNpcHint": "NPCステーションがこのスキルブックを販売する固定価格です（取り扱いのあるリージョンのみ）。販売場所は「近くで探す」で確認できます。",
-      "priceNoSellOrders": "売りオーダーなし",
+      "priceNoSellOrders": "売り注文なし",
       "priceUnavailable": "読み込めませんでした",
       "openInMarket": "マーケットで見る",
       "findNearby": "近くで探す（{{jumps}}ジャンプ以内）",
@@ -3008,8 +3008,8 @@
       "sp": "訓練するSP：{{sp}}",
       "progress": "{{total}}人中{{loaded}}人を読み込み済み",
       "complete_other": "{{count}}人のキャラクターがすでにこのプランを完了しています",
-      "showMore": "さらに{{count}}件表示",
-      "unavailable": "{{count}}件は利用不可",
+      "showMore": "さらに{{count}}人表示",
+      "unavailable": "{{count}}人は利用不可",
       "reason": {
         "skills-permission": "スキルへのアクセスなし",
         "skills-failed": "スキルを読み込めませんでした",
@@ -3034,7 +3034,7 @@
     "optimizeQueueMade": "「{{name}}」を作成しました：{{what}}。{{wait}}",
     "optimizeQueueWhatOne": "{{skill}}の前にリマップすると{{duration}}短縮",
     "optimizeQueueWhatMany": "{{count}}回のリマップで{{duration}}短縮",
-    "optimizeQueueYearlyWait": " 年1回のリマップを使用します（{{date}}から利用可能）。",
+    "optimizeQueueYearlyWait": "年1回のリマップを使用します（{{date}}から利用可能）。",
     "optimizeQueueOptimal": "アトリビュートはすでにスキルキューに合っています。リマップしても速くならないため、プランは作成しませんでした。",
     "optimizeQueueUndo": "元に戻す",
     "copySuffix": "{{name}}（コピー）",
@@ -3327,7 +3327,7 @@
       "surplus": "余るSP",
       "pricePer": "インジェクター1個の価格",
       "priceTotal": "合計コスト",
-      "noSellOrders": "{{hub}}に売りオーダーなし",
+      "noSellOrders": "{{hub}}に売り注文なし",
       "spUnknown": "合計SPが読み込まれるまで不明です。",
       "none": "未割り当てSPでこのプランをすでに賄えます。インジェクターは不要です。",
       "alphaOverCap": "このプランは、アルファクローンが保持できるSP（上限{{cap}} SP）より{{sp}} SP多く必要です。",
@@ -3347,7 +3347,7 @@
       "title": "購入するスキル",
       "unknown": "スキルが読み込まれるまで不明です。",
       "none": "このプランのスキルはすべて所持しています。",
-      "noSellOrders": "{{hub}}に売りオーダーなし",
+      "noSellOrders": "{{hub}}に売り注文なし",
       "total": "合計コスト",
       "rowSummary": "価格あり{{priced}}件 · 価格なし{{unpriced}}件",
       "unpriced_other": "価格のないスキル{{count}}件は合計から除外されています。",
@@ -3387,7 +3387,7 @@
       "confirmAdd": "追加して目標に設定",
       "flyable": "{{date}}に搭乗可"
     },
-    "jumpToAdded": "移動する",
+    "jumpToAdded": "そこへ移動",
     "certified": {
       "createLoading": "スキルをまだ読み込み中です。",
       "createNeedsPick": "先に認定プランを選んでください。",
@@ -3467,13 +3467,13 @@
     "csvTimeSeconds": "時間(秒)",
     "csvSkillGated": "スキル不足",
     "csvMissingSkills": "不足スキル",
-    "csvHaveLevel": "レベル{{level}}を習得",
+    "csvHaveLevel": "現在{{level}}",
     "csvClosestCharacter": "最も近いキャラクター",
     "csvPriceCapped": "価格上限適用",
     "csvProfit": "利益",
     "csvTotalCost": "総コスト",
     "csvRevenue": "売上",
-    "csvForgoneSale": "放棄した売却額",
+    "csvForgoneSale": "見送った売却額",
     "title": "製造プラン",
     "moreActionsLabel": "{{name}}のその他の操作",
     "contextMenu": {
@@ -3500,17 +3500,17 @@
       "blueprintBody": "いわばレシピです。1ランに必要な材料と、1ランにかかる時間が記載されています。",
       "plus": "プラス",
       "materials": "材料",
-      "materialsBody": "トライタニウムなどのミネラルや、大型アイテム用の部品です。マーケットで購入するか、採掘して精製します。",
+      "materialsBody": "Tritaniumなどのミネラルや、大型アイテム用の部品です。マーケットで購入するか、採掘して精製します。",
       "facility": "工場のあるステーションまたはストラクチャ",
       "item": "アイテム",
-      "itemBody": "たとえばリフターです。売ることも、自分で使うこともできます。",
-      "blueprints": "ブループリントの2種類",
+      "itemBody": "たとえばRifterです。売ることも、自分で使うこともできます。",
+      "blueprints": "2種類のブループリント",
       "original": "ブループリントオリジナル",
       "originalBody": "なくならず、繰り返し使えます。研究すると、必要な材料と時間を減らせます。",
       "copy": "ブループリントコピー",
       "copyBody": "オリジナルから作られ、ラン数が決まっています。ランを使い切ると消滅します。",
       "firstBlueprint": "最初のブループリント",
-      "firstBlueprintBody": "NPCマーケットでは、多くのTech 1の艦船、モジュール、弾薬のブループリントオリジナルが売られています。マーケットでアイテム名に続けて「ブループリント」を検索してください。",
+      "firstBlueprintBody": "NPCマーケットでは、多くのTech 1の艦船、モジュール、弾薬のブループリントオリジナルが売られています。マーケットでアイテム名に続けて「Blueprint」を検索してください。",
       "alpha": "アルファでトレーニングできるもの",
       "alphaIntro": "アルファクローンは次のインダストリースキルをトレーニングできます。",
       "alphaSkill": "{{name}}(レベル{{level}}まで)",
@@ -3598,7 +3598,7 @@
       "imageAlt": "2か所に印が付いたインダストリーウィンドウ。1は入力材料とブループリントの間の矢印、2はブループリントの横の砂時計です。下には、それぞれが開くツールチップがあり、ストラクチャロールボーナスの行が枠で囲まれています。1を材料ボーナスに、2を時間ボーナスにコピーしてください。",
       "material": "材料ボーナス%(ストラクチャロールボーナス)",
       "time": "時間ボーナス%(ストラクチャロールボーナス)",
-      "using": "{{security}}宙域として読み取っています。違う場合は、先に製造システムを修正してください。",
+      "using": "{{security}}宙域として読み取っています。違う場合は、先に製造星系を修正してください。",
       "noMatch": "その数値になるリグ構成はありません。ブループリントやスキルの行ではなく、ストラクチャロールボーナスの行を入力したか、またセキュリティ区分が正しいか確認してください。",
       "basisRigOnly": "リグのボーナスのみと一致",
       "basisWithHull": "リグとストラクチャ自体のボーナスの合計と一致",
@@ -3655,8 +3655,8 @@
     "salePriceTooltip": "ヌルセクのマーケットやコントラクトなど、1個あたりの想定売却価格です。売上、マージン、損益分岐点、取得判定で、ハブの最安の売り注文の代わりに使われます。空欄ならハブ価格を使います。",
     "salePricePlaceholder": "ハブ価格",
     "resetSalePrice": "販売価格({{price}} ISK)をハブ価格に戻す",
-    "buildSystem": "製造システム",
-    "buildSystemTooltipLabel": "製造システムについて",
+    "buildSystem": "製造星系",
+    "buildSystemTooltipLabel": "製造星系について",
     "buildSystemTooltip": "ジョブを実行する星系です。その星系のコストインデックスがジョブコストを決め、セキュリティ区分が装着リグの効果を左右します(ハイセク1倍、ローセク1.9倍、ヌルセク2.1倍)。EVEはストラクチャのフィッティングを共有しないため、アプリはどのリグが装着されているか判断できません。空欄ならハブで製造します。正確な名前を入力し、Enterキーを押すか、枠の外をクリックしてください。",
     "buildSystemNotFound": "その名前の星系はありません。",
     "buildSystemUnavailable": "今は名前を確認できませんでした。オンラインのときにもう一度お試しください。",
@@ -3671,8 +3671,8 @@
     "costIndexOverrideTooltip": "EVE内で確認できます。インダストリーウィンドウの施設タブで、この施設のアクティビティアイコンにカーソルを合わせてください。製造(またはリアクション)の数値を入力します。EVEはワームホール星系の値を共有しません。この施設用に保存されるため、ここで製造する他のプランにも引き継がれます。",
     "costIndexMissingNote": "この星系(ワームホール宙域)にはコストインデックスがないため、ジョブ費用は0として計算されます。正確な利益を出すには、ゲーム内のインダストリーウィンドウの値を入力してください。",
     "includeReactions": "リアクションを含める",
-    "includeReactionsTooltipLabel": "リアクションを含めるについて",
-    "includeReactionsTooltip": "このプランで、リアクション材料を購入するだけでなく製造できるようにします。オンにすると、リアクションには専用の施設が必要なため、下にリアクション場所が追加されます。エンジニアリング複合施設ではリアクションを実行できません。",
+    "includeReactionsTooltipLabel": "「リアクションを含める」について",
+    "includeReactionsTooltip": "このプランで、リアクション材料を購入するだけでなく製造できるようにします。オンにすると、リアクションには専用の施設が必要なため、下にリアクション場所が追加されます。エンジニアリングコンプレックスではリアクションを実行できません。",
     "reactionLocation": "リアクション場所",
     "reactionLocationEntryNotSet": "未設定",
     "reactionBlocked": {
@@ -3782,7 +3782,7 @@
     "bpAcqMarketUnavailable": "売り注文を読み込めませんでした。",
     "bpAcqOfferCount": "×{{count}}",
     "bpAcqOfferCountLabel_other": "この価格で{{count}}件の出品",
-    "bpAcqLpValueHint": "空欄(0)の場合、LPは獲得済みとみなされ、コピーのコストはストアのISKとまだ必要な必要アイテムだけになります。LPにも費用をかけるなら、レートを入力してください。",
+    "bpAcqLpValueHint": "空欄(0)の場合、LPは獲得済みとみなされ、コピーのコストはストアのISKと、まだ持っていない必要アイテムだけになります。LPにも費用をかけるなら、レートを入力してください。",
     "bpAcqLpLoading": "LPストアのオファーを読み込み中…",
     "bpAcqLpUnavailable": "LPストアのオファーを読み込めませんでした。",
     "bpAcqInventHeading": "インベンション",
@@ -3821,7 +3821,7 @@
     },
     "bpAcqSourceLabel": "入手元",
     "bpAcqSourceGroup": {
-      "yours": "自分の",
+      "yours": "自分の所有",
       "contract": "コントラクト",
       "market": "マーケット",
       "lp": "LPストア",
@@ -3921,7 +3921,7 @@
       "actionBuild": "製造する",
       "actionBuy": "購入する",
       "reasonManufacturing": "製造 {{make}}/個(ME {{me}}%) · 購入 {{buy}}/個",
-      "reasonReaction": "リアクション {{make}}/個(未装備のアサノール) · 購入 {{buy}}/個",
+      "reasonReaction": "リアクション {{make}}/個(未装備のAthanor) · 購入 {{buy}}/個",
       "reasonPlanetary": "PI入力 {{make}}/個 · 購入 {{buy}}/個",
       "blueprintCost": "(ブループリント購入費{{amount}}を含む)",
       "savings": "{{quantity}}個で{{amount}}節約",
@@ -3935,9 +3935,9 @@
     "costIndexFee": "コストインデックス費用",
     "costIndexFeeTooltip": "この星系の混雑度に応じたジョブコストの一部です: EIV × 星系のコストインデックス。",
     "sccSurcharge": "SCC追加料金",
-    "sccSurchargeTooltip": "ジョブのEIVに対する固定4%の追加料金で、セキュア・コマース・コミッションに支払われます。",
-    "exordiumTax": "エクソディウム産業税",
-    "exordiumTaxTooltip": "SCC追加料金に加えて、エクソディウムが課すジョブのEIVの5%です。",
+    "sccSurchargeTooltip": "ジョブのEIVに対する固定4%の追加料金で、Secure Commerce Commissionに支払われます。",
+    "exordiumTax": "Exordium産業税",
+    "exordiumTaxTooltip": "SCC追加料金に加えて、Exordiumが課すジョブのEIVの5%です。",
     "facilityTaxAmount": "施設税",
     "jobFee": "ジョブ総コスト",
     "jobFeeTooltip": "<b>最大±{{amount}} ISKの誤差が出ることがあります。</b>ゲームはコストインデックスを小数点以下4桁に丸めています。",
@@ -4016,7 +4016,7 @@
       "notesTitle": "集計方法",
       "revenue": "総売上は、確定したすべての販売です。紐付けた過去のウォレット取引と、約定した監視中の注文が含まれます。",
       "feeDiscount": "このハブの期間限定のマーケット割引により、両方の税率が{{pct}}下がります(売上税とブローカー手数料。最低100 ISKと安全税は変わりません)。表示中の税率には、すでに反映されています。",
-      "salesTax": "売上税はすべての総売上にかかります。経理{{accounting}}が税率({{pct}})を決めます。",
+      "salesTax": "売上税はすべての総売上にかかります。アカウンティング{{accounting}}が税率({{pct}})を決めます。",
       "brokerFee": "ブローカー手数料は、監視中の売り注文からの販売にのみかかります。紐付けたウォレットの販売には課されません。ウォレットからは、即時販売か注文の約定かが分からないためです。ブローカーリレーション{{broker}}と、ステーション所有者へのスタンディング(派閥{{factionStanding}}、コーポレーション{{corpStanding}})が税率({{pct}})を決め、1注文あたり最低100 ISKです。"
     },
     "linkPastSale": "過去の販売を紐付ける",
@@ -4043,7 +4043,7 @@
     "removeLossNamed": "損失を削除: {{count}}個損失、{{date}}",
     "removeLossMenu": "損失を削除",
     "removeLossNamedMenu": "損失を削除: {{count}}個損失、{{date}}",
-    "removeLossConfirm": "この損失を削除しますか? 該当する個数は、未販売コストと未決済在庫の価値に戻ります。",
+    "removeLossConfirm": "この損失を削除しますか? 該当する個数は、未販売コストと手元在庫の価値に戻ります。",
     "keepLoss": "残す",
     "saveLoss": "損失を保存",
     "lostBadge": "{{count}}個損失",
@@ -4075,7 +4075,7 @@
     "totalRealizedProfit": "総実現利益",
     "totalCostLogged": "記録済み総コスト",
     "totalRevenueLinked": "紐付け済み総売上",
-    "openInventoryValue": "未決済在庫の価値",
+    "openInventoryValue": "手元在庫の価値",
     "byItem": "アイテム別",
     "profitHistoryChartLabel": "実現利益の推移",
     "runsLogged": "記録したラン",
@@ -4178,14 +4178,14 @@
     "retargetGroup": "{{name}}の対象を変更",
     "retargetFormHint": "このグループのプランを製造・販売する場所を選んでください。次のステップで確定するまで、何も変わりません。",
     "retargetContinue": "続ける",
-    "retargetPreviewHint": "チェックしたプランに、これらの値が適用されます。製造システムも含まれます(ここで未設定の場合は消去されます)。ストラクチャから移動すると、リグ構成と施設税が消去されます。",
+    "retargetPreviewHint": "チェックしたプランに、これらの値が適用されます。製造星系も含まれます(ここで未設定の場合は消去されます)。ストラクチャから移動すると、リグ構成と施設税が消去されます。",
     "retargetCurrentValues": "現在: {{hub}}、{{facility}}、{{security}}",
     "retargetCurrentValuesWithSystem": "現在: {{hub}}、{{facility}}、{{security}}、{{buildSystem}}",
     "retargetBack": "戻る",
     "retargetApply": "適用",
     "quickFillFromGroup": "グループの対象を使う",
     "quickFillFromGroupTooltip": "グループの前回の対象変更に設定: {{target}}",
-    "quickFillFromGroupAriaLabel": "グループの対象を使う: このプランのハブ、施設、セキュリティ、製造システムを、グループの前回の対象変更に設定します — {{target}}",
+    "quickFillFromGroupAriaLabel": "グループの対象を使う: このプランのハブ、施設、セキュリティ、製造星系を、グループの前回の対象変更に設定します — {{target}}",
     "fitImportOpen": "アイテムの一覧を貼り付け",
     "fitImportTitle": "アイテムの一覧をインポート",
     "fitImportPaste": "フィット、インベントリ、または任意のアイテムやブループリントの一覧を貼り付けてください",
@@ -4287,8 +4287,8 @@
       "pricesTitle": "価格の出所",
       "pricesMaterialsSell": "材料: {{hub}}の即時購入、最安の売り注文です。すぐに購入するときに支払う額です。",
       "pricesMaterialsBuy": "材料: {{hub}}の買い注文、最高の買い注文です。買い注文を出して待つ場合のコストです。",
-      "pricesMaterialsBuyBroker": "その買い注文を出すためのブローカー手数料: {{pct}}。各材料の価格に加算されます。これは1回の出し直しなしの分です。上回る価格での入札や注文の変更にはさらにかかるため、材料コストは少なくともこれ以上になります。",
-      "pricesMaterialsBuyBrokerSafety": "その買い注文を出すためのブローカー手数料と安全税: {{pct}}。各材料の価格に加算されます。これは1回の出し直しなしの分です。上回る価格での入札や注文の変更にはさらにかかるため、材料コストは少なくともこれ以上になります。",
+      "pricesMaterialsBuyBroker": "その買い注文を出すためのブローカー手数料: {{pct}}。各材料の価格に加算されます。これは注文を1回出した場合の額です。他者を上回る価格への更新や注文の変更にはさらに費用がかかるため、材料コストは少なくともこれ以上になります。",
+      "pricesMaterialsBuyBrokerSafety": "その買い注文を出すためのブローカー手数料と安全税: {{pct}}。各材料の価格に加算されます。これは注文を1回出した場合の額です。他者を上回る価格への更新や注文の変更にはさらに費用がかかるため、材料コストは少なくともこれ以上になります。",
       "pricesOre": "鉱石、アイス、ガス: そのものの価格で評価します。精製は考慮しないため、ミネラルを使うプランではミネラルの価格になります。",
       "pricesOwned": "所有分: 0 ISK。自分で採掘した鉱石はここでは無料です。売れたはずの額は課されません。",
       "pricesBuilt": "製造する材料: 価格の代わりにそのレシピを使います。入力とジョブ総コストを、製造すると選んだすべての階層で合計します。",
@@ -4312,7 +4312,7 @@
       "jobFeeTitle": "ジョブ総コスト",
       "jobFee": "EIVは、ME 0の材料に対するCCPの基準価値で、支払う額ではなく目安です。{{system}}のインデックス({{index}})を掛け、SCCが4%を加え、ストラクチャの所有者が税を加えます。",
       "jobFeeFormula": "EIV {{eiv}} → コストインデックス費用 {{costIndexFee}} + SCC 4% {{scc}} + 施設税 {{facilityTax}} = {{total}}",
-      "jobFeeFormulaExordium": "EIV {{eiv}} → コストインデックス費用 {{costIndexFee}} + SCC 4% {{scc}} + 施設税 {{facilityTax}} + エクソディウム産業税 5% {{regional}} = {{total}}",
+      "jobFeeFormulaExordium": "EIV {{eiv}} → コストインデックス費用 {{costIndexFee}} + SCC 4% {{scc}} + 施設税 {{facilityTax}} + Exordium産業税 5% {{regional}} = {{total}}",
       "totalCostFormula": "総コスト = 材料 {{materials}} + ジョブ総コスト {{fee}} = {{total}}",
       "revenueTitle": "売上、売上税、ブローカー手数料",
       "revenue": "製造数 × {{hub}}の売り注文価格。",
@@ -4325,7 +4325,7 @@
       "sellNowDepth": "最高の買い注文の価格で評価しています。数量が多いと、より安く売れる場合があります。",
       "sellNowNone": "{{hub}}には{{product}}の買い注文がないため、即時売却の数値はありません。",
       "feeDiscount": "{{hub}}では期間限定のマーケット割引があり、売上税とブローカー手数料の両方がスキル由来の税率より{{pct}}低くなります。想定される終了日に自動で終了します。最低100 ISKと安全税は変わりません。",
-      "fees": "スキルによる影響: 経理{{accounting}}が売上税を、ブローカーリレーション{{broker}}がブローカー手数料を決めます。ステーション所有者へのスタンディング: 派閥{{factionStanding}}、コーポレーション{{corpStanding}}。",
+      "fees": "スキルによる影響: アカウンティング{{accounting}}が売上税を、ブローカーリレーション{{broker}}がブローカー手数料を決めます。ステーション所有者へのスタンディング: 派閥{{factionStanding}}、コーポレーション{{corpStanding}}。",
       "feesFormula": "売上税 {{taxPct}} = {{tax}} · ブローカー手数料 {{brokerPct}} = {{broker}}",
       "profitTitle": "利益",
       "profitNet": "純利益 = 売上 − 売上税 − ブローカー手数料 − 総コスト。",
@@ -4341,7 +4341,7 @@
       "useOrSellTitle": "材料を使うか売るか",
       "useOrSellBody": "デフォルトでは、上の利益は自分の材料を売却した場合の額で数えます。そのため、材料をそのまま売る場合に比べて製造でどれだけ稼げるかが分かります。「無料」に切り替えると、所有分を0 ISKで数えます。",
       "useOrSellBases": "即時売却: 既存の買い注文に売ります。すぐに支払われ、売上税のみです。売り注文: ハブの売り注文価格で出品します。ISKは増えますが、ブローカー手数料(最低100 ISK)を支払い、待つ必要があります。",
-      "useOrSellUnpriced": "選んだ側に注文がない場合、静かにそれを除いた合計を出すのではなく、判定を出しません。",
+      "useOrSellUnpriced": "選んだ側に注文がない場合は、それを黙って除外した合計を出すのではなく、判定を出しません。",
       "useOrSellScope": "このジョブが使う所有分のみを評価します。余剰分は無視します。「製造」に設定した材料は、そのレシピの元となる在庫ではなく、材料そのものとして数えます。",
       "breakEvenSellValue": "再販価値では、自分の材料を売った場合に得られる{{forgone}} ISKをコストに加えます。損益分岐点は1個あたり{{breakEven}}です。"
     },
@@ -4361,7 +4361,7 @@
     "historyDismissFailed": "保存できませんでした。もう一度お試しください。",
     "jobsUnloggedPhrase": "納品済み{{count}}件、未記録",
     "historyLogged": "記録済み",
-    "historyColDelivered": "納品",
+    "historyColDelivered": "納品日",
     "historyInventionSucceeded": "{{runs}}回中{{succeeded}}回成功",
     "historyEmptyTitle": "納品済みのジョブはまだありません",
     "historyEmptyHint": "納品したジョブは、次回の更新後にここに表示され、EVEが一覧から外した後も残ります。",
@@ -4537,7 +4537,7 @@
     "opportunitiesNeedsRefreshTitle": "価格設定が変更されました",
     "opportunitiesNeedsRefreshHint": "これらの結果を計算した後に、想定ME、スキル、インプラント、施設、またはブループリントの研究が変更されました。「更新」を押して再計算してください。",
     "opportunitiesAddToCompare": "{{count}}件を比較に追加",
-    "opportunitiesSelectFor": "{{name}}を選択してプランを比較",
+    "opportunitiesSelectFor": "{{name}}をプラン比較の対象に選択",
     "opportunitiesLossBreakdownFor": "{{name}}が赤字になる理由",
     "opportunitiesLossBreakdown": "製造コスト {{cost}} 対 売り注文価格 {{revenue}}",
     "opportunitiesLossBreakdownWithStock": "製造コスト {{cost}}、加えて自分の材料を売却価格で数えた分 {{forgone}} 対 売り注文価格 {{revenue}}",
@@ -4609,7 +4609,7 @@
     "marketOpportunitiesSourcesUnavailable": "{{sources}}を確認できませんでした — そこからのみブループリントが得られる製品は、含まれていない可能性があります。",
     "marketOpportunitiesStartPlan": "プラン",
     "marketOpportunitiesStartingPlan": "開始中…",
-    "marketOpportunitiesSkillGateRule": "ロックされた行は、このアカウントのどのキャラクターもトレーニングしていないスキルが必要です。それ以外の行は、今日すぐにインストールできるものです。",
+    "marketOpportunitiesSkillGateRule": "ロックされた行は、このアカウントのどのキャラクターもトレーニングしていないスキルが必要です。それ以外の行は、今日すぐにジョブを開始できるものです。",
     "buildCost": "製造コスト",
     "bpo": "BPO",
     "bpc": "BPC",
@@ -4631,7 +4631,7 @@
       "loading": "鉱石の価格を取得中…",
       "loadFailed": "鉱石価格またはリプロセスデータを読み込めませんでした",
       "spend": "まだ支払う額",
-      "saves": "ミネラル購入との差額(節約)",
+      "saves": "ミネラル購入より節約",
       "costsMore": "ミネラル購入より高い",
       "spareCredit": "余ったミネラル{{amount}} ISK分を、即時売却価格で計上しています。",
       "haul": "運搬量",
@@ -4732,7 +4732,7 @@
         "plan": "プラン順",
         "total": "合計、高い順",
         "toBuy": "購入数、多い順",
-        "name": "名前、あいうえお順"
+        "name": "名前(A→Z)"
       },
       "at": "@",
       "buyColumn": "購入",
@@ -4844,16 +4844,16 @@
     "copyShoppingListShort": "買い物リストをコピー",
     "iskPerHourTooltip": "利益をメインジョブの時間(ジョブスロットを占有する時間で、売れるまでの待ち時間ではありません)で割った値で、上の利益と同じ価格基準を使います。製造の比較に使ってください。",
     "breakEvenPriceTooltip": "売上税とブローカー手数料を引いたうえで、ジョブ全体のコストをまかなえる、1個あたりの最低出品価格です。転売価値で計算する場合は、自分の材料を売ったときの額も含みます。クリックすると詳しい内訳が表示されます。",
-    "costIndexTooltip": "<b>多少の誤差があります:</b> EVEは小数点以下4桁に丸めています。これは製造システムの製造アクティビティのレベルで、ジョブのコストインデックス費用を決めます。ここで指定した製造システムの現在の値で、トレードハブでは変わりません。",
+    "costIndexTooltip": "<b>多少の誤差があります:</b> EVEは小数点以下4桁に丸めています。これは製造星系の製造アクティビティのレベルで、ジョブのコストインデックス費用を決めます。ここで指定した製造星系の現在の値で、トレードハブでは変わりません。",
     "invention": {
       "labRig": {
-        "inventionTime": "M-Set インベンション・アクセラレーター {{tier}}",
-        "inventionCost": "M-Set インベンション・コスト最適化 {{tier}}",
-        "copyTime": "M-Set ブループリントコピー・アクセラレーター {{tier}}",
-        "copyCost": "M-Set ブループリントコピー・コスト最適化 {{tier}}",
-        "invention": "L-Set インベンション最適化 {{tier}}",
-        "copy": "L-Set ブループリントコピー最適化 {{tier}}",
-        "lab": "XL-Set ラボラトリー最適化 {{tier}}"
+        "inventionTime": "M-Set Invention Accelerator {{tier}}",
+        "inventionCost": "M-Set Invention Cost Optimization {{tier}}",
+        "copyTime": "M-Set Blueprint Copy Accelerator {{tier}}",
+        "copyCost": "M-Set Blueprint Copy Cost Optimization {{tier}}",
+        "invention": "L-Set Invention Optimization {{tier}}",
+        "copy": "L-Set Blueprint Copy Optimization {{tier}}",
+        "lab": "XL-Set Laboratory Optimization {{tier}}"
       },
       "planName": "{{blueprint}}のコピー",
       "noDecryptor": "デクリプターなし"
@@ -4928,14 +4928,14 @@
       "costPerCopyHint": "期待値: 1回の試行のコストを成功率で割った値です。運により実際のコストは上下します。インベンションランには実際にかかったコストが記録されます。",
       "perRun": "1ランあたり",
       "buyInstead": "代わりに購入",
-      "from": "から",
+      "from": "最安",
       "sellValue": "売却額",
       "estimateHint": "見積もりです: コピーのジョブ費用とサイエンスジョブの時間は、まだゲームと照合していません。",
       "atSign": "@",
-      "feeEach": "各",
+      "feeEach": "/件",
       "copiesWanted": "必要なコピー数",
       "attempts": "試行回数",
-      "chanceLine_other": "{{count}}個以上を得る確率 · 期待値{{expected}}",
+      "chanceLine_other": "の確率で{{count}}個以上を獲得 · 期待値{{expected}}",
       "inputsTitle_other": "入力 · {{count}}回試行",
       "inputsLabel": "インベンションの入力",
       "inputColumn": "入力",
@@ -5092,7 +5092,7 @@
         "link": "グループでプレイ"
       },
       "traderRun": {
-        "title": "EVE Onlineのトレード: アマーからジタへ運び、売り注文を最上位に保つ",
+        "title": "EVE Onlineのトレード: AmarrからJitaへ運び、売り注文を最上位に保つ",
         "link": "トレーダーの1日"
       },
       "secondAgent": {
@@ -5111,7 +5111,7 @@
   "callback": {
     "completing": "ログインを完了しています…",
     "errorTitle": "ログインに失敗しました",
-    "errorMessage": "サインイン中に問題が発生しました。もう一度お試しください。",
+    "errorMessage": "ログイン中に問題が発生しました。もう一度お試しください。",
     "errorSpent": "このログインリンクはすでに使用されたか、別のタブまたはウィンドウで開かれました。もう一度ログインしてください。",
     "errorMismatch": "このログインを確認できませんでした。このログインが完了する前に、別のログインが開始された可能性があります。もう一度ログインしてください。",
     "errorDenied": "EVE Onlineのページでログインがキャンセルされました。何も追加されていません。",
@@ -5291,8 +5291,8 @@
     "corpAccessMissingUnknown": "アクセス不足",
     "jobSlotCategory": {
       "manufacturing": "製造",
-      "science": "科学",
-      "reaction": "反応"
+      "science": "サイエンス",
+      "reaction": "リアクション"
     },
     "openJobsTooltip": "{{used}}/{{max}}スロット使用中",
     "inSpace": "宇宙空間",
@@ -5322,7 +5322,7 @@
       "structuresTimers_other": "タイマー{{count}}件進行中",
       "structuresLowFuel_other": "燃料不足{{count}}件",
       "structuresOffline_other": "サービスオフライン{{count}}件",
-      "structuresFine_other": "ストラクチャ{{count}}件、期限なし",
+      "structuresFine_other": "ストラクチャ{{count}}件、期限の近いものなし",
       "moonFallback": "ムーン{{id}}",
       "corpUnreadable": "あなたのコーポレーションロールでは読み取れません。",
       "corporation": "コーポレーション",
@@ -5344,7 +5344,7 @@
         "arrival": "{{subject}}のチャンク到着",
         "expires": "{{subject}}のベルト消滅"
       },
-      "comingUp": "まもなく",
+      "comingUp": "今後の予定",
       "comingUpNone": "予定なし",
       "comingUpNext": "{{when}}後に{{title}}",
       "response": {
@@ -5382,7 +5382,7 @@
       "notTraining": "トレーニング中のものなし",
       "nextJob": "次のインダストリージョブの完了",
       "nextSkill": "次のスキルの完了",
-      "acceleratorEnds": "大脳加速器の効果終了",
+      "acceleratorEnds": "セレブラル・アクセラレーターの効果終了",
       "orders": "未約定の注文",
       "ordersMeta_other": "要対応{{count}}件",
       "undercut": "値下げされた",
@@ -5416,7 +5416,7 @@
       "contractsListingIn": "出品の期限まで{{duration}}",
       "contractsOutstanding_other": "未完了のコントラクト{{count}}件",
       "contractsOverdue_other": "期限切れ{{count}}件",
-      "contractsNothingDue": "期限なし",
+      "contractsNothingDue": "期限の近いものなし",
       "contractsCourierDue": "運送の期限",
       "contractsCourierOverdue": "運送の期限切れ",
       "contractsListingExpires": "出品の期限",
@@ -5435,7 +5435,7 @@
         "miningYield": {
           "unit": "ISK/日",
           "share": "収量の{{pct}}%",
-          "bestDay": "最高の日 {{value}}"
+          "bestDay": "最高日 {{value}}"
         },
         "lp": {
           "unit": "LP",
@@ -5678,7 +5678,7 @@
         "title": "価格ウォッチ",
         "description": "追跡中の価格と、発動したアラート",
         "empty": "価格目標が設定されたクイックバーのアイテムはありません。マーケットのページで設定してください。",
-        "nearest": "最も近い: {{name}}、{{pct}}%離れています",
+        "nearest": "最も近い: {{name}}、あと{{pct}}%",
         "target": {
           "above": "≥",
           "below": "≤"
@@ -5861,7 +5861,7 @@
         "earnedLp": "{{lp}} LPを獲得",
         "filled": "{{percent}}%達成",
         "whyMark": "このウィジェットに、「参加」を押したキャンペーン目標を一覧表示できるようにします。",
-        "whyMarkSeveral": "このウィジェットに、「参加」を押したキャンペーン目標を一覧表示できるようにします。「EVEで許可」は{{name}}をサインインさせ、「不足している権限を許可」は残りをまとめて許可します。",
+        "whyMarkSeveral": "このウィジェットに、「参加」を押したキャンペーン目標を一覧表示できるようにします。「EVEで許可」は{{name}}でEVEにログインし、「不足している権限を付与」は残りをまとめて許可します。",
         "noRows": "実行中のキャンペーンに参加も所持もありません",
         "noRowsFaction": "{{faction}}キャンペーンに参加も所持もありません",
         "unread_other": "{{count}}人のキャラクターを読み込めませんでした。"
@@ -5880,7 +5880,7 @@
         "notEnlisted_other": "{{count}}人のキャラクターが入隊していません。",
         "unread_other": "{{count}}人のキャラクターを読み込めませんでした。",
         "whyMark": "このウィジェットに、ファクショナルウォーフェアの階級、キル数、勝利ポイントを表示できるようにします。",
-        "whyMarkSeveral": "このウィジェットに、ファクショナルウォーフェアの階級、キル数、勝利ポイントを表示できるようにします。「EVEで許可」は{{name}}をサインインさせ、「不足している権限を許可」は残りをまとめて許可します。",
+        "whyMarkSeveral": "このウィジェットに、ファクショナルウォーフェアの階級、キル数、勝利ポイントを表示できるようにします。「EVEで許可」は{{name}}でEVEにログインし、「不足している権限を付与」は残りをまとめて許可します。",
         "col": {
           "character": "キャラクター",
           "faction": "派閥",
@@ -6048,7 +6048,7 @@
         "empty": "艦船リストのある進行中オペレーションなし",
         "inFleet_other": "艦隊内{{count}}",
         "col": {
-          "hull": "艦体",
+          "hull": "船体",
           "role": "役割",
           "have": "艦隊内"
         }
@@ -6257,7 +6257,7 @@
       },
       "corpSovereignty": {
         "title": "ソブリンティ",
-        "description": "スカイフックの窃取ウィンドウと、それぞれの危険にさらされるもの",
+        "description": "スカイフックの窃取ウィンドウと、それぞれで危険にさらされるもの",
         "empty": "コーポレーションにスカイフックがありません。",
         "unit_other": "6時間以内に襲撃可能なスカイフック",
         "nextOpensIn": "{{subject}}は{{duration}}後に開きます",
@@ -6586,7 +6586,7 @@
           "expiry": "残り時間",
           "type": "種類",
           "issuer": "発行者",
-          "assignee": "受任者",
+          "assignee": "割り当て先",
           "collateral": "担保"
         },
         "summary_other": "未完了のコーポレーションコントラクト{{count}}件、うち1日以内に期限切れ{{soon}}件。"
@@ -6816,7 +6816,7 @@
           "week": "今週"
         },
         "location": {
-          "note": "ムニン · ドック中",
+          "note": "Muninn · ドック中",
           "status": "状態",
           "docked": "ドック中"
         },
@@ -6844,8 +6844,8 @@
         "orders": {
           "unit": "値下げされた",
           "note": "未約定38件中 · 2件が6時間後に期限切れ",
-          "jitaUndercut": "ジタ · 値下げされた",
-          "amarrUndercut": "アマー · 値下げされた"
+          "jitaUndercut": "Jita · 値下げされた",
+          "amarrUndercut": "Amarr · 値下げされた"
         },
         "priceWatch": {
           "unit": "アラート発動",
@@ -6857,9 +6857,9 @@
           "value": "在庫切れ2",
           "unit": "不足5",
           "note": "3つのハブ合計",
-          "of50": "50中0",
-          "of10M": "10M中8M",
-          "of40": "40中2",
+          "of50": "0/50",
+          "of10M": "8M/10M",
+          "of40": "2/40",
           "out2": "在庫切れ2",
           "low3": "不足3"
         },
@@ -6913,9 +6913,9 @@
           "note": "ストラトップ艦隊が編成 · 今日はあと2件",
           "fleet": "ストラトップ艦隊",
           "forms": "カレンダーイベント",
-          "timer": "Efa - タタラのアーマータイマー",
+          "timer": "Efa - Tataraのアーマータイマー",
           "timerKind": "ストラクチャタイマー",
-          "job": "レイヴン・ネイビー・イシュー",
+          "job": "Raven Navy Issue",
           "jobKind": "インダストリージョブ"
         },
         "contracts": {
@@ -6928,7 +6928,7 @@
         },
         "mail": {
           "unit": "未読",
-          "note": "Aria Noxほか2件",
+          "note": "Aria Noxほか2人",
           "doctrine": "艦隊ドクトリンの更新",
           "payday": "給料日",
           "corp": "コーポ",
@@ -7135,23 +7135,23 @@
       "ordersStates": {
         "healthy": "良好",
         "notChecked": "未確認",
-        "undercut": "安値で上書き",
-        "outbid": "高値で上書き",
+        "undercut": "値下げされた",
+        "outbid": "入札負け",
         "expiring": "期限間近",
         "belowFloor": "下限未満",
-        "turnIn": "要対応"
+        "turnIn": "納品"
       },
       "orders": {
-        "open": "有効",
+        "open": "未約定",
         "best": "最良",
         "buyLabel": "{{item}} (買い)",
         "bulletNote": "棒はステーションの最良価格を自分の価格に対する割合で示し、線は自分の価格です。",
-        "bulletSummary_other": "{{count}}件のオーダーについて、自分の価格とステーションの最良価格の比較: {{rows}}。",
-        "donutSummary": "有効なオーダー{{open}}件: {{parts}}。",
-        "stationOrders_other": "{{count}}件のオーダー",
-        "stationsNote": "各棒は1つのステーションのオーダーを割合で分けています。",
+        "bulletSummary_other": "{{count}}件の注文について、自分の価格とステーションの最良価格の比較: {{rows}}。",
+        "donutSummary": "未約定の注文{{open}}件: {{parts}}。",
+        "stationOrders_other": "注文{{count}}件",
+        "stationsNote": "各棒は1つのステーションの注文を割合で分けています。",
         "moreStations_other": "ほか{{count}}件のステーションは表にあります。",
-        "stationsSummary_other": "{{count}}件のステーションのオーダー: {{stations}}。"
+        "stationsSummary_other": "{{count}}件のステーションの注文: {{stations}}。"
       },
       "priceWatch": {
         "hit": "{{gap}} · 達成",
@@ -7372,7 +7372,7 @@
         "mined": "採掘量",
         "total": "合計",
         "eve": "{{time}} EVE",
-        "local": "{{time}} 現地時間",
+        "local": "{{time}} ローカル",
         "when": "日時",
         "start": "開始",
         "end": "終了",
@@ -7428,7 +7428,7 @@
         "whereGlobal": "全体マーケット ({{items}})",
         "noteNoHistory_other": "{{lines}}の価格履歴がありません。",
         "noteFailed_other": "{{lines}}を読み込めませんでした。",
-        "tip": "{{change}} · {{price}} ISK · 売却{{volume}}",
+        "tip": "{{change}} · {{price}} ISK · 取引量{{volume}}",
         "tileSummary": "{{item}}は{{days}}日間で{{change}}、{{low}}から{{high}}。",
         "tileRange": "{{days}}日間で{{change}}",
         "tileText": "{{change}} · {{low}}–{{high}}",
@@ -7466,7 +7466,7 @@
       },
       "roster": {
         "training": "トレーニング中のキャラクター",
-        "notTraining_other": "トレーニングしていない: {{count}}",
+        "notTraining_other": "トレーニングなし: {{count}}人",
         "summary_other": "{{total}}人のキャラクターのうち{{training}}人がトレーニング中、{{count}}人はトレーニングしていません。"
       },
       "lanes": {
@@ -7515,7 +7515,7 @@
         "perDay": "1日あたりの収支"
       },
       "group": {
-        "bounties": "報奨金",
+        "bounties": "賞金",
         "missions": "ミッション",
         "market": "マーケット",
         "fees": "手数料",
@@ -7620,12 +7620,12 @@
         "summary": "次: {{planet}}の{{event}}まで{{left}}。リングは直近24時間で満ち、現在{{percent}}%です。"
       },
       "agenda": {
-        "summary_other": "今後のマーセナリーデンの時計{{count}}件を日付ごとに表示。"
+        "summary_other": "今後のマーセナリーデンのタイマー{{count}}件を日付ごとに表示。"
       },
       "timeline": {
         "note": "ひし形はリインフォースまたはオペレーションの終了時点です。ESIはどちらも開始時点を提供しません。",
         "moreLanes_other": "ほか{{count}}件のデン",
-        "summary_other": "今後{{days}}日以内にデンの時計が{{count}}件、対象は{{dens}}件のデンです。"
+        "summary_other": "今後{{days}}日以内にデンのタイマーが{{count}}件、対象は{{dens}}件のデンです。"
       }
     },
     "moonChunks": {
@@ -7664,14 +7664,14 @@
     "comingUp": {
       "agenda": {
         "none": "今後{{days}}日以内の予定はありません。",
-        "summary_other": "今後の時計{{count}}件を日付ごとに表示。"
+        "summary_other": "今後のタイマー{{count}}件を日付ごとに表示。"
       },
       "later_other": "ほか{{count}}件は表ビューに一覧があります。",
       "timeline": {
         "moreLanes_other": "ほか{{count}}種類",
         "note": "棒は開始から終了までを示します。ひし形は指定時刻です。{{date}}まで。",
-        "noteCrowded": "棒は開始から終了までを示します。ひし形は指定時刻です。{{date}}までのため、今週の時計は左端に集中します。順番に確認するには表ビューをご覧ください。",
-        "summary_other": "今後{{days}}日以内に時計が{{count}}件、{{lanes}}種類にわたります。"
+        "noteCrowded": "棒は開始から終了までを示します。ひし形は指定時刻です。{{date}}までのため、今週のタイマーは左端に集中します。順番に確認するには表ビューをご覧ください。",
+        "summary_other": "今後{{days}}日以内にタイマーが{{count}}件、{{lanes}}種類にわたります。"
       }
     },
     "contracts": {
@@ -7709,7 +7709,7 @@
         "summary_other": "今後のコーポレーションの期限{{count}}件を日付ごとに表示。"
       },
       "timeline": {
-        "note": "ひし形は期限です。ここにあるコーポレーションの時計に、開始時点が分かるものはありません。{{date}}まで。",
+        "note": "ひし形は期限です。ここにあるコーポレーションのタイマーに、開始時点が分かるものはありません。{{date}}まで。",
         "later_other": "ほか{{count}}件 (枯渇、またはそれ以降) は下の表にあります。",
         "moreLanes_other": "ほか{{count}}種類",
         "summary_other": "今後{{days}}日以内に期限が{{count}}件、{{lanes}}種類にわたります。"
@@ -7773,7 +7773,7 @@
       "priced": "(本日の{{hub}}価格で評価)",
       "pricesFailed": "価格を読み込めなかったため、台帳は数量で表示しています。",
       "unpriced_other": "(価格のない鉱石{{count}}件は除外しています)",
-      "summary": "過去{{count}}日間にリファイナリーで採掘した{{total}}、1日平均{{average}}。"
+      "summary": "過去{{count}}日間にリファイナリーで{{total}}を採掘しました (1日平均{{average}})。"
     },
     "corpKills": {
       "unread_other": "{{count}}件のコーポレーションのキルメールを読み込めず、集計に含まれていません。",
@@ -7784,7 +7784,7 @@
       "sessionNote": "ラッティングのセッションごとに1本の棒: 1時間あたりのISK。",
       "dayNote": "1日ごとに1本の棒: ラッティング中の1時間あたりのISK。",
       "sessionsSummary_other": "直近{{count}}セッションの1時間あたりのISK: {{items}}。",
-      "daysSummary_other": "過去{{range}}日のうち報奨金があった{{count}}日の1時間あたりのISK。",
+      "daysSummary_other": "過去{{range}}日のうち賞金があった{{count}}日の1時間あたりのISK。",
       "tip": {
         "iskPerHour": "1時間あたりのISK",
         "isk": "ISK",
@@ -7880,10 +7880,10 @@
       "noEnd": "終了日未設定",
       "allies": "同盟相手",
       "noAllies": "なし",
-      "theyDestroyed": "相手の撃破",
+      "theyDestroyed": "相手が撃破",
       "ships_other": "{{count}}隻",
       "zkill": "zKillboardの戦争ページ",
-      "youDestroyed": "あなたの撃破"
+      "youDestroyed": "あなたが撃破"
     },
     "atWar": {
       "label": "交戦中",
@@ -7893,7 +7893,7 @@
       "one": "{{part}}:",
       "more_other": "ほか{{count}}件",
       "fewer": "表示を減らす",
-      "listAge": "開戦中の戦争リストの更新: {{age}}"
+      "listAge": "進行中の戦争リストの更新: {{age}}"
     }
   },
   "common": {
@@ -8062,8 +8062,8 @@
       "layers": {
         "isk": "ISK",
         "assets": "資産",
-        "escrow": "オーダーのエスクロー",
-        "sellOrders": "売りオーダー",
+        "escrow": "注文のエスクロー",
+        "sellOrders": "売り注文",
         "contracts": "コントラクト内"
       }
     },
@@ -8089,7 +8089,7 @@
     "journalEmptyTitle": "ジャーナルのエントリーを読み込めていません",
     "journalEmptyHint": "このキャラクターのウォレットジャーナルをまだ読み込めていません。しばらくしてからもう一度お試しください。",
     "journalEmptyFetchedTitle": "ジャーナルのエントリーはありません",
-    "journalEmptyFetchedHint": "ISKの入出金はすべてここに表示されます: ミッション報酬、報奨金、マーケットでの売却、手数料など。",
+    "journalEmptyFetchedHint": "ISKの入出金はすべてここに表示されます: ミッション報酬、賞金、マーケットでの売却、手数料など。",
     "transactionsEmptyTitle": "取引を読み込めていません",
     "transactionsEmptyHint": "このキャラクターの最近の取引をまだ読み込めていません。しばらくしてからもう一度お試しください。",
     "transactionsEmptyFetchedTitle": "取引はありません",
@@ -8125,7 +8125,7 @@
     "marginWorking": "ウォレットの購入分から単価{{unitCost}}\n売上税{{salesTax}}",
     "marginPercent": "利益率 %",
     "marginPercentTooltip": "原価に対する利益の割合です。利益がない売却は空欄になります。",
-    "unitCost": "単価原価",
+    "unitCost": "購入単価",
     "csvMarginGap": "利益の欠落理由",
     "csvSalesTax": "売上税",
     "unitCostTooltip": "この売却で使い切った古い購入分を平均した、1個あたりの購入価格です。",
@@ -8139,11 +8139,11 @@
     "archiveSince": "{{date}}以降。これがウォレット履歴をさかのぼれる限度です。",
     "character": "キャラクター",
     "reauthTitle": "ウォレットを表示するには再度ログインしてください",
-    "corpDivisionLabel": "ウォレットディビジョン",
-    "corpDivisionFallback": "ディビジョン {{division}}",
+    "corpDivisionLabel": "ウォレット部門",
+    "corpDivisionFallback": "部門 {{division}}",
     "corpBalanceEmpty": "コーポレーションのウォレットをまだ読み込めていません。しばらくしてからもう一度お試しください。",
     "corpJournalEmptyTitle": "コーポレーションのジャーナルのエントリーを読み込めていません",
-    "corpJournalEmptyHint": "このウォレットディビジョンのジャーナルをまだ読み込めていません。しばらくしてからもう一度お試しください。",
+    "corpJournalEmptyHint": "このウォレット部門のジャーナルをまだ読み込めていません。しばらくしてからもう一度お試しください。",
     "tax": "税",
     "reason": "理由",
     "contextId": "コンテキストID",
@@ -8207,10 +8207,10 @@
       "697659": "ワームホールを2件スキャン",
       "697660": "戦闘サイトを2件スキャン",
       "697661": "データサイトを2件スキャン",
-      "697662": "遺跡サイトを2件スキャン",
+      "697662": "遺物サイトを2件スキャン",
       "697664": "エンジェルまたはローグドローンを10体撃破",
       "697665": "グリスタスまたはローグドローンを10体撃破",
-      "697666": "セルペンティスまたはローグドローンを10体撃破",
+      "697666": "サーペンティスまたはローグドローンを10体撃破",
       "697667": "カプセラ以外を25体撃破",
       "697668": "スコルダイト、ダークオークル、ビストットを100ユニット採掘",
       "697669": "ベルドスパー、ジャスペット、アルコノールを100ユニット採掘",
@@ -8262,19 +8262,19 @@
     },
     "waiting": {
       "title": "待機中のISK",
-      "sellOrders": "売りオーダー",
-      "escrow": "買いオーダーのエスクロー",
+      "sellOrders": "売り注文",
+      "escrow": "買い注文のエスクロー",
       "contracts": "未完了のコントラクト",
       "change": "ウォレット (過去30日間):",
-      "healthTitle": "本日の価格での売りオーダー",
-      "orderCount_other": "{{count}}件のオーダー",
+      "healthTitle": "本日の価格での売り注文",
+      "orderCount_other": "注文{{count}}件",
       "health": {
         "healthy": "良好",
         "needsYou": "要対応",
         "watch": "注意",
         "notChecked": "未確認"
       },
-      "fixOrders": "有効なオーダーで修正"
+      "fixOrders": "「未約定の注文」で修正"
     },
     "goal": {
       "needsAmount": "金額を入力してください",
@@ -8294,7 +8294,7 @@
       "reached": "目標を達成しました。",
       "pricing": "フィッティングの価格を算出中",
       "priceFailed": "このキャラクターのフィッティングが見つからないか、価格を算出できませんでした。",
-      "pricePartial": "フィッティングの一部のアイテムに売りオーダーがないため、価格を算出できません。",
+      "pricePartial": "フィッティングの一部のアイテムに売り注文がないため、価格を算出できません。",
       "empty": "ISKの目標額を追加するか、目標にするフィッティングを選ぶと、ウォレットがどれだけ近づいているか確認できます。",
       "dialogTitle": "目標を編集",
       "dialogTitleNew": "目標を追加",
@@ -8521,7 +8521,7 @@
         "pace": "採掘ペース",
         "percentLeft": "残りの割合",
         "iskLeft": "価値",
-        "volumeLeft": "容量",
+        "volumeLeft": "体積",
         "elapsed": "経過時間"
       },
       "noLocation": "場所が未設定です",
@@ -8535,11 +8535,11 @@
     "markCleared": "鉱床を採掘完了にする",
     "finishFailed": "鉱床を採掘完了にできませんでした。もう一度お試しください。",
     "expires": "リンクは{{date}}まで有効です",
-    "chartVolume": "残りの容量",
+    "chartVolume": "残りの体積",
     "chartRate": "採掘レート",
     "chartRateAxis": "m³/秒",
     "chartRateByOre": "スキャンごとの進捗の鉱石別割合",
-    "paceRange": "{{from}}から{{to}} EVE",
+    "paceRange": "{{from}}～{{to}} EVE",
     "paceLength": "スキャン間隔 {{length}}",
     "paceAxis": "進捗の割合",
     "paceProgress": "このスキャンで鉱床の{{percent}}%を採掘",
@@ -8574,7 +8574,7 @@
     "valueRamp": "棒の色は1ユニットあたりの価格 · {{hub}}の買い価格、{{form}}",
     "moonTax": {
       "label": "ムーン税",
-      "to": "宛先",
+      "to": "→",
       "payee": "税の受取人",
       "payeePlaceholder": "コーポレーションまたはパイロット",
       "rate": "税率 (%)",
@@ -8744,10 +8744,10 @@
         "declarationRejected": "{{corp}}はあなたが支払ったという申告を却下しました: {{reason}}",
         "overdue": "{{corp}}の{{period}}の延滞通知は未払いです。",
         "rateUnrecorded": "{{corp}}の台帳は{{date}}を{{book}}%で請求しています。あなたの記録にはその税率がありません。",
-        "uncredited": "{{amount}} ISKを送金しましたが、その後に{{corp}}の台帳が同期されても反映されていません。支払済みだった日は再び請求されます。",
+        "uncredited": "{{amount}} ISKを送金しましたが、その後に{{corp}}の台帳が同期されても反映されていません。支払い済みだった日は再び請求されます。",
         "inReview": "{{corp}}の台帳はあなたからの{{amount}} ISKを受け取りましたが、まだ計上していません。支払い時点では未払い分がなかったため、役員による確認が必要です。",
         "journalRef": "ジャーナル参照 {{ref}}",
-        "paidDays": "{{days}}を支払済み",
+        "paidDays": "{{days}}を支払い済み",
         "rate": "{{corp}}の台帳は{{date}}を{{book}}%で請求しており、あなたは{{yours}}%と記録しています。",
         "quantity": "{{corp}}の台帳は{{date}}に鉱石{{book}}ユニットを記録しています。あなたの記録は{{yours}}です。",
         "bills": "台帳は{{amount}} ISKを請求しています。",
@@ -8825,7 +8825,7 @@
       "hiddenNote": "非表示にした日は、このタブの「支払わない」に残り、1クリックで戻せます。",
       "sendsTo": "{{corp}}の「要対応」リストに送られ、税の問い合わせ担当者にはEVEメールでも届きます。回答があるまで、あなたのリストからは消えます。回答はここに表示されます。",
       "noNotice": "まだ延滞通知は届いていません。{{corp}}の台帳は次回の同期であなたの寄付を計上します。延滞通知が出た時点でまだ反映されていなければ、そのときに証拠を送ってください。",
-      "countsHeld": "{{corp}}の台帳にはすでにあります。すぐに支払済みとして計上され、あなたの申告であることが監査ログに記録されます。",
+      "countsHeld": "{{corp}}の台帳にはすでにあります。すぐに支払い済みとして計上され、あなたの申告であることが監査ログに記録されます。",
       "failed": "台帳に届きませんでした。接続を確認して、もう一度お試しください。",
       "done": "完了",
       "step": {
@@ -8851,7 +8851,7 @@
         "sentAgain": "{{corp}}に再送しました。この日が二重に保留されることはありません。回答はここに届きます。",
         "hidden": "非表示にしました。{{corp}}は引き続き請求します。このタブの「支払わない」に表示されます。",
         "credited": "{{corp}}のウォレットで確認し、計上しました。これ以上の操作は不要です。",
-        "countedHeld": "{{corp}}の台帳は、これらを古い日から順に支払済みとして計上しました。これ以上の操作は不要です。",
+        "countedHeld": "{{corp}}の台帳は、これらを古い日から順に支払い済みとして計上しました。これ以上の操作は不要です。",
         "sentProof": "{{corp}}に送信しました。ウォレットを確認した結果:",
         "sent": "{{corp}}に送信しました。回答があるまで、この日は{{date}}まで保留されます。回答はここに届きます。",
         "sentPaid": "{{corp}}に送信しました。回答はここに届きます。台帳が支払いを計上するまで、これらの日は請求されたままです。"
@@ -8860,7 +8860,7 @@
         "ambiguous": "複数の候補 — 役員が選択します",
         "found": "確認済み",
         "credited": "計上済み",
-        "division": "確認済み · ディビジョン{{division}}",
+        "division": "確認済み · 部門{{division}}",
         "notSynced": "未同期",
         "tooOld": "古すぎて確認できません",
         "notFound": "コーポレーションウォレットにありません",
@@ -8906,7 +8906,7 @@
     "payeeHubLabel": "取引ハブ",
     "payeeHubDefaultOption": "{{hub}} (デフォルト)",
     "payeeHubHint": "この受取人の鉱石の価格を参照する場所です。受取人とともに保存されるため、この受取人に請求する全員が同じ金額になります。",
-    "valuedAtHubHint": "この受取人の鉱石は、{{hub}}の買いオーダーで価格を算出します。",
+    "valuedAtHubHint": "この受取人の鉱石は、{{hub}}の買い注文で価格を算出します。",
     "payeeNameRequired": "この受取人の名前を入力してください。",
     "payeeTaxPctInvalid": "税率(%)は0から100の間で指定してください。",
     "addPayee": "受取人を追加",
@@ -8923,7 +8923,7 @@
     "estimatedValueLabel": "推定価値",
     "taxOwedLabel": "未払い税額",
     "detailTitle": "{{date}} — {{system}}",
-    "dateEveHint": "EVE (UTC) の日付で、ゲーム内の採掘台帳の記載に従っています。ゲームは時刻を提供しないため、現地の日付では表示できません。",
+    "dateEveHint": "EVE (UTC) の日付で、ゲーム内の採掘台帳の記載に従っています。ゲームは時刻を提供しないため、ローカルの日付では表示できません。",
     "assignAction": "割り当て",
     "dismissAction": "却下",
     "undismissAction": "元に戻す",
@@ -8978,7 +8978,7 @@
     "tagAsMoonOre": "ムーン鉱石としてタグ付け",
     "ignoreOreAction": "無視",
     "unpricedTitle": "価格を算出できなかった鉱石があります",
-    "unpricedAtHub": "{{hub}}には{{types}}の買いオーダーがありません。",
+    "unpricedAtHub": "{{hub}}には{{types}}の買い注文がありません。",
     "unpricedOfflineAtHub": "{{hub}}での{{types}}の価格を読み込めませんでした。",
     "unpricedOfflineHint": "価格が読み込まれるまで、保存済みの価格がない受取人に請求される鉱石は0 ISKとして扱われるため、税額が実際より低く見えます。オンラインに戻ると値が更新されます。",
     "assignUnpricedOfflineWarning": "価格を読み込めなかったため、{{types}}は0 ISKとして評価されています。価値がないわけではありません。値を自分で入力するか、そのまま割り当てて0 ISKで保存してください。",
@@ -8986,7 +8986,7 @@
     "pricingGapEntries": "エントリーを開いて、価値を手動で設定してください:",
     "pricingGapEntry": "{{date}} · {{system}} — {{types}}",
     "sellFallbackTitle": "一部の鉱石は本日の売り価格で評価しています",
-    "sellFallbackHint": "これらに買い注文がないため、本日の最安の売りオーダーを使っています。買い手が払う金額より高い可能性があります。値を変更するにはエントリーを開いてください。",
+    "sellFallbackHint": "これらに買い注文がないため、本日の最安の売り注文を使っています。買い手が払う金額より高い可能性があります。値を変更するにはエントリーを開いてください。",
     "unpricedHint": "その受取人の価格を参照している鉱石は0 ISKとして扱われるため、税額が実際より低く見えます。その受取人をより取引の活発なハブに変更するか、該当行を手動で精算してください。",
     "oreTagsAction": "鉱石タグ",
     "oreTagsTitle": "手動の鉱石タグ",
@@ -9015,7 +9015,7 @@
       },
       "state": {
         "notPayingStill": "{{corp}}は引き続き請求します",
-        "pending": "コーポレーション記録の待機中",
+        "pending": "コーポレーションの記録待ち",
         "billed": "未払い",
         "estimate": "未払い",
         "conflict": "競合",
@@ -9122,7 +9122,7 @@
         "disputeHint": "あなたの記録が、コーポレーションの記録と異なります。",
         "corrected": "コーポレーションが訂正: {{before}} → {{after}}。",
         "reason": "理由: {{reasons}}",
-        "forgiven": "コーポレーションが{{amount}} ISKを免除しました。少額の不足分を締めたもの (マーケット調整) か、支払済みとして記録された日に残っていた金額です。",
+        "forgiven": "コーポレーションが{{amount}} ISKを免除しました。少額の不足分を締めたもの (マーケット調整) か、支払い済みとして記録された日に残っていた金額です。",
         "reversedTag": "役員が取り消しました"
       },
       "line": {
@@ -9137,7 +9137,7 @@
         "ownerCollectedAsk": "すでに{{owner}}に支払った場合は「解決」してください。鉱石の行き先が{{corp}}に伝わります。",
         "yourEntry": "あなたのエントリー: {{payee}} · {{amount}} ISK · {{status}}",
         "yourEntryUnknown": "あなたのエントリー: この鉱石を別の受取人に渡しています",
-        "entryPaid": "支払済み",
+        "entryPaid": "支払い済み",
         "entryOwed": "未払い",
         "bookEntry": "{{corp}}の台帳: {{place}}で記録",
         "alsoContested": "この日に競合しているその他: {{list}}。",
@@ -9192,14 +9192,14 @@
       },
       "overlap": {
         "notice": "この鉱石は<strong>{{payee}}</strong>のあなたのリストにもあります。<strong>{{corp}}</strong>が請求しています。",
-        "noticePaid": "あなたはこれを{{payee}}への支払済みとしました。{{corp}}は引き続き請求しています。同じ支払いであれば、そのようにお知らせください。",
+        "noticePaid": "あなたはこれを{{payee}}への支払い済みとしました。{{corp}}は引き続き請求しています。同じ支払いであれば、そのようにお知らせください。",
         "paidOther": "別の方法で支払った",
         "region": "この鉱石はコーポレーションも請求しています"
       },
       "pay": {
         "copy": "コピー",
         "masterWallet": "マスターウォレット",
-        "division": "ディビジョン{{division}}",
+        "division": "部門{{division}}",
         "codeOf": "{{character}} · コード:",
         "accountLabel": "アカウント",
         "orAccounts": "または{{accounts}}",
@@ -9209,13 +9209,13 @@
       "attention": {
         "overdueTitle": "{{corp}} 延滞通知 {{period}}、{{date}}送信、未払い",
         "overdueDetail": "コード {{code}}。支払いは古い未払いの日から順に充当されます。",
-        "uncreditedTitle": "{{corp}}は{{date}}のあなたの{{amount}} ISKの寄付を計上していません — ウォレットディビジョンを確認してください",
-        "uncreditedDetail": "{{corp}}はその後更新されましたが、まだ寄付が表示されていないため、ここでは支払済みとして扱われなくなりました。台帳が寄付を読み取るウォレットディビジョン: {{accounts}}。",
+        "uncreditedTitle": "{{corp}}は{{date}}のあなたの{{amount}} ISKの寄付を計上していません — ウォレット部門を確認してください",
+        "uncreditedDetail": "{{corp}}はその後更新されましたが、まだ寄付が表示されていないため、ここでは支払い済みとして扱われなくなりました。台帳が寄付を読み取るウォレット部門: {{accounts}}。",
         "uncreditedEveryTitle": "{{corp}}は{{date}}のあなたの{{amount}} ISKの寄付を計上していません",
-        "uncreditedEveryDetail": "あなたのウォレットジャーナルでは、ISKが{{corp}}に届いており、台帳はすべてのウォレットディビジョンを読み取ります。しかし最新の更新に寄付が表示されていないため、ここでは支払済みとして扱われなくなりました。「解決」して再度支払うか、{{corp}}に証拠を送るか、通知を止めることができます。",
+        "uncreditedEveryDetail": "あなたのウォレットジャーナルでは、ISKが{{corp}}に届いており、台帳はすべてのウォレット部門を読み取ります。しかし最新の更新に寄付が表示されていないため、ここでは支払い済みとして扱われなくなりました。「解決」して再度支払うか、{{corp}}に証拠を送るか、通知を止めることができます。",
         "uncreditedCovered": "{{days}}の支払いに充当されていました。これがなくなると、それらの日は再び未払いになります。",
         "uncreditedDispute": "「解決」すると、ウォレットジャーナルからこの寄付を{{corp}}に送信できます: {{amount}} ISK、{{time}}送信。",
-        "uncreditedTitleMany": "{{corp}}はあなたの寄付{{n}}件 ({{amount}} ISK) を計上していません — ウォレットディビジョンを確認してください",
+        "uncreditedTitleMany": "{{corp}}はあなたの寄付{{n}}件 ({{amount}} ISK) を計上していません — ウォレット部門を確認してください",
         "uncreditedEveryTitleMany": "{{corp}}はあなたの寄付{{n}}件 ({{amount}} ISK) を計上していません",
         "uncreditedDisputeMany": "「解決」すると、ウォレットジャーナルからこれらの寄付を{{corp}}に送信できます:",
         "uncreditedRef": "ウォレットジャーナルの参照: {{ref}}。",
@@ -9247,7 +9247,7 @@
       "needsReview": "要確認",
       "outstanding": "未払い",
       "tracked": "記録のみ",
-      "paid": "支払済み",
+      "paid": "支払い済み",
       "dismissed": "却下"
     },
     "trackedHint": "操作は不要です。この受取人は現在コーポレーション税台帳のコーポレーションであるため、あなたの支払額とクレジットは台帳で決まります。この古い記録は履歴として残されており、ここでは未払いにも精算済みにもなりません。",
@@ -9293,7 +9293,7 @@
     "conflictsTitle": "競合",
     "conflictsHint_other": "{{count}}日分、まだ未払いではありません。役員が台帳を変更しない限り、それぞれの日に請求されます。",
     "conflictsHintClosed_other": "{{count}}日分で、あなたの記録が台帳と異なり、すでに入金があった日のため、あなたの記録は変更していません。",
-    "conflictsHintMixed_other": "{{count}}日分で、あなたの記録と台帳が異なります。まだ未払いではないものと、すでに支払済みのものがあります。それぞれ確認して違いを見てください。",
+    "conflictsHintMixed_other": "{{count}}日分で、あなたの記録と台帳が異なります。まだ未払いではないものと、すでに支払い済みのものがあります。それぞれ確認して違いを見てください。",
     "conflictsReview": "確認",
     "conflictsSameWay": "{{count}}件すべてを同じ方法で解決",
     "conflictsWaitingTitle": "コーポレーションの返答待ち",
@@ -9311,7 +9311,7 @@
     "linkPaymentUntitledContract": "アイテム交換",
     "linkConfidence": {
       "entity": "{{payee}}宛て",
-      "name": "受取人の名前が{{payee}}に似ています。正しいか確認してください",
+      "name": "送金先の名前が{{payee}}に似ています。正しいか確認してください",
       "amount": "金額が{{payee}}の未払い額と一致しています"
     },
     "linkPaymentAmountLabel": "引き渡した価値",
@@ -9326,7 +9326,7 @@
     "estimatedValueColumn": "推定価値",
     "taxOwedColumn": "未払い税額",
     "csvSecurity": "セキュリティ",
-    "csvVolumeUnknownFor": "容量不明の対象",
+    "csvVolumeUnknownFor": "体積不明の対象",
     "csvUnpricedOres": "価格なしの鉱石",
     "csvCombinedEntry": "統合エントリーID",
     "csvTaxPct": "税率 (%)",
@@ -9336,11 +9336,11 @@
     "statusColumn": "状態",
     "unknownPayee": "不明な受取人",
     "overview": {
-      "volumeColumn": "容量 (m³)",
+      "volumeColumn": "体積 (m³)",
       "volumeUnit": "m³",
-      "volumeMissingLabel": "容量が不完全です",
-      "volumeMissingTooltip": "容量が不明: {{types}}。合計は一部のみの集計です。",
-      "volumeStatWarning": "{{count}}種類の鉱石の容量が不明です。合計は一部のみです。",
+      "volumeMissingLabel": "体積が不完全です",
+      "volumeMissingTooltip": "体積が不明: {{types}}。合計は一部のみの集計です。",
+      "volumeStatWarning": "{{count}}種類の鉱石の体積が不明です。合計は一部のみです。",
       "refineValue": "精製後の価値",
       "refineValueShort": "精製後",
       "refiningUnavailable": "精製後の価値はまだ利用できません。精製データを読み込むには、一度オンラインにしてください。",
@@ -9351,7 +9351,7 @@
       "resetColumnsAction": "デフォルトに戻す",
       "iskPerDayStat": "採掘日あたりのISK",
       "iskPerDayBasisHint": "鉱石または精製後の価値の高いほうを、採掘した日数で割った値",
-      "volumeStat": "採掘した容量",
+      "volumeStat": "採掘した体積",
       "dateRangeStat": "期間",
       "daysMinedStat": "採掘日数",
       "showRefiningLabel": "精製を表示",
@@ -9365,9 +9365,9 @@
         "sellOption": "売り",
         "hubSide": "{{hub}} {{side}}",
         "orders": {
-          "buy": "(買いオーダー)",
-          "split": "(買いと売りのオーダーの中間)",
-          "sell": "(売りオーダー)"
+          "buy": "(買い注文)",
+          "split": "(買い注文と売り注文の中間)",
+          "sell": "(売り注文)"
         },
         "summary": {
           "mined": "{{orders}}、採掘した日の価格",
@@ -9501,7 +9501,7 @@
       "removeDefaultSystemAction": "削除",
       "defaultSystemTaken": "{{system}}はすでに{{payee}}のデフォルトのシステムです。先にそちらから削除してください。",
       "deleteOwed_other": "{{name}}には未払いのエントリーが{{count}}件あります ({{amount}} ISK)。",
-      "deleteHoldsEntries_other": "{{name}}には、支払済みを含めて{{count}}件のエントリーがあります。移動先の受取人を選んでください。支払いも一緒に移動します。",
+      "deleteHoldsEntries_other": "{{name}}には、支払い済みを含めて{{count}}件のエントリーがあります。移動先の受取人を選んでください。支払いも一緒に移動します。",
       "deleteNoMoveTarget_other": "{{name}}には{{count}}件のエントリーがあり、移動先となる他の受取人がいません。先に追加するか、代わりに{{name}}をアーカイブしてください。",
       "deleteHoldsPayments_other": "{{name}}には紐付いた支払いが{{count}}件あります。移動先の受取人を選んでください。",
       "deleteNoMoveTargetPayments_other": "{{name}}には紐付いた支払いが{{count}}件あり、移動先となる他の受取人がいません。先に追加するか、代わりに{{name}}をアーカイブしてください。",
@@ -9580,7 +9580,7 @@
       "payeePlaceholder": "受取人を選択",
       "subtitle": "{{payee}}に送った支払いを選択してください (現在の未払い: {{amount}} ISK)。古い未払いの日から順に充当され、超過分はクレジットとして保持されます。",
       "searchLabel": "ウォレットの支払いを検索",
-      "searchPlaceholder": "金額、日付、受取人",
+      "searchPlaceholder": "金額、日付、送金先",
       "paymentsLabel": "ウォレットの支払い",
       "noMatch": "その検索に一致する支払いはありません。",
       "remember": "今後の{{name}}への支払いを{{payee}}に自動で紐付ける",
@@ -9639,6 +9639,7 @@
     },
     "owed": {
       "entriesFor_other": "{{count}}件のエントリー",
+      "waitingDays_zero": "最も古い未払いの日は今日",
       "waitingDays_other": "最も古い未払いの日は{{count}}日前",
       "linkPayment": "支払いを紐付ける",
       "ledgerAction": "台帳",
@@ -9646,7 +9647,7 @@
       "corpBookTag": "コーポレーション税台帳",
       "unassignedHint_other": "受取人が未設定のエントリーが{{count}}件あります",
       "acrossPayees_other": "受取人{{count}}人分",
-      "uncreditedNote": "寄付した{{amount}} ISKはまだ計上されていません。再度支払う前に、ウォレットディビジョン ({{accounts}}) を確認してください。",
+      "uncreditedNote": "寄付した{{amount}} ISKはまだ計上されていません。再度支払う前に、ウォレット部門 ({{accounts}}) を確認してください。",
       "uncreditedEveryNote": "寄付した{{amount}} ISKはまだ計上されていません。再度支払う前に、上で「解決」してください。",
       "unlinkedNote_other": "すでに送信した{{count}}件の支払い ({{amount}} ISK) がまだ紐付けられていません。先に紐付けないと、この金額で二重に請求されます。"
     },
@@ -9676,7 +9677,7 @@
     },
     "entryEdit": {
       "title": "{{date}}を編集 — {{system}}",
-      "paidHint_other": "支払済み。保存すると{{count}}日分の金額が訂正されます。エントリーは支払済みのままで、記録された支払いとの紐付けも維持されます。",
+      "paidHint_other": "支払い済み。保存すると{{count}}日分の金額が訂正されます。エントリーは支払い済みのままで、記録された支払いとの紐付けも維持されます。",
       "oreValueLabel": "{{date}}の{{name}}の価値",
       "dayValueLabel": "{{date}}の推定価値",
       "dayTaxLabel": "{{date}}の未払い税額",
@@ -9687,7 +9688,7 @@
     "noPriceLabel": "価格なし",
     "sections": {
       "open": "未処理 · {{count}}",
-      "openEmpty": "未処理のものはありません。すべてのエントリーが支払済みか却下済みです。",
+      "openEmpty": "未処理のものはありません。すべてのエントリーが支払い済みか却下済みです。",
       "openLabel": "未処理の採掘税エントリー",
       "history": "履歴",
       "monthSummary_other": "{{count}}件のエントリー · 税 {{amount}} ISK"
@@ -9741,7 +9742,7 @@
         "owes": "未払い",
         "days": "未払い日数",
         "oldest": "最も古い未払い",
-        "paidThrough": "支払い済みの期間",
+        "paidThrough": "支払い済みの最終日",
         "credit": "残高"
       },
       "column": {
@@ -9781,15 +9782,15 @@
           "journal": "ウォレット送金による支払い",
           "contract": "コントラクトによる支払い",
           "recorded": "精算で記録した支払い",
-          "legacy": "旧マークからの支払い",
-          "marked": "支払済みにマーク"
+          "legacy": "以前の支払い済みマークからの支払い",
+          "marked": "支払い済みにマーク"
         },
         "paymentViaFrom": {
           "journal": "{{name}}からのウォレット送金による支払い",
           "contract": "{{name}}からのコントラクトによる支払い",
           "recorded": "{{name}}が精算で記録した支払い",
-          "legacy": "旧マークからの支払い、{{name}}",
-          "marked": "{{name}}が支払済みにマーク"
+          "legacy": "以前の支払い済みマークからの支払い、{{name}}",
+          "marked": "{{name}}が支払い済みにマーク"
         },
         "officer": "役員が償却",
         "tolerance": "不足分を免除",
@@ -9815,7 +9816,7 @@
           "donation": "寄付",
           "manual": "手動で記録"
         },
-        "marked": "支払いを紐付けられるようになる前に、この日を支払済みにマークしました。実際の支払いで残った分に対してのみ、その日だけを精算します。お金にも、クレジットにもなりません。",
+        "marked": "支払いを紐付けられるようになる前に、この日を支払い済みにマークしました。実際の支払いで残った分に対してのみ、その日だけを精算します。お金にも、クレジットにもなりません。",
         "notTax": "{{amount}}を税ではないとしてマークしたため、計上されません。",
         "leftAsCredit": "{{amount}}がクレジットとして残りました。",
         "officer": "役員が、最も古い未払いの日のこの金額を免除しました。",
@@ -9823,14 +9824,14 @@
         "forgaveDays": "免除した日",
         "nothingToForgive": "免除する額は残っていませんでした。",
         "listedDays": "記載された日",
-        "noticeSettled": "記載されたすべての日が支払済みです。",
+        "noticeSettled": "記載されたすべての日が支払い済みです。",
         "noticeRemaining": "記載された日に{{amount}}がまだ未払いです。",
         "opening": "ここまでのすべての日が、この1つの残高に集計されています。台帳の同期でそれらの日を変更することはできないため、修正は今日付の新しいエントリーとして表示されます。",
         "note": "役員のメモ: {{note}}",
         "viewPayment": "支払いを表示",
         "viewWalletEntry": "ウォレットのエントリーを開く",
-        "sentTo": "{{payee}}に送信: {{date}}に{{amount}}。",
-        "markedNoPayment": "旧バージョンで支払済みにマークされました。ウォレットの支払いは記録されていません。",
+        "sentTo": "{{date}}に{{payee}}へ{{amount}}を送信しました。",
+        "markedNoPayment": "旧バージョンで支払い済みにマークされました。ウォレットの支払いは記録されていません。",
         "linkWalletPayment": "ウォレットの支払いを紐付ける",
         "recordedWaits": "精算で記録済みです。ウォレットのエントリーを待っており、この金額の送金が表示された時点で紐付けられます。",
         "unlinkHint": "紐付けを解除すると、この支払いは解放されます。充当されていた日は再び未払いになり、支払いは「紐付ける支払い」に表示されます。",
@@ -9842,7 +9843,7 @@
           "autoAssign": "{{date}}について自動で割り当てられました。",
           "undo": "{{date}}の「記録を修正」は取り消されました。",
           "billed": "請求済み",
-          "paid": "支払済み",
+          "paid": "支払い済み",
           "writtenOff": "償却",
           "limit": "許容範囲",
           "before": "変更前",
@@ -9914,8 +9915,8 @@
       "ownedJumpsAria_other": "所有済み、{{character}}から{{count}}ジャンプ",
       "ownedJumpsUnknownAria": "所有済み、{{character}}からの距離は不明",
       "ownedFirst": "所有済みを優先",
-      "fewestTrips": "往復が最少",
-      "haulerOrder": "輸送船の順序",
+      "fewestTrips": "往復回数が少ない順",
+      "haulerOrder": "輸送船の並び順",
       "tripsLabel_other": "往復",
       "haulCount_other": "{{count}}回の輸送",
       "shipFlightCount_other": "{{count}}隻",
@@ -10042,7 +10043,7 @@
       "unfitWarning_other": "{{hull}}では{{count}}スタックを丸ごと運べません。操縦できる輸送船では、すべてを運ぶことはできません。",
       "cantCarry_other": "{{count}}スタックを運べません",
       "maxIskLabel": "1回あたりの上限",
-      "maxIskHint": "ジータの即時買取価格で、どの輸送もこの額を超えないよう分割されます。",
+      "maxIskHint": "Jitaの即時購入価格で、どの輸送もこの額を超えないよう分割されます。",
       "maxIskPlaceholder": "上限なし",
       "maxIskUnit": "ISK",
       "haulValue": "価値 {{value}}",
@@ -10071,7 +10072,7 @@
     "inSpaceNamedLabel": "宇宙空間({{name}})",
     "containerLabel": "コンテナ",
     "csvLocation": "場所",
-    "csvLocationPath": "場所(完全)",
+    "csvLocationPath": "場所(フルパス)",
     "csvPlace": "ステーションまたはストラクチャ",
     "csvSystem": "星系",
     "csvCharacter": "キャラクター",
@@ -10095,12 +10096,12 @@
       "menuRename": "名前を変更",
       "tooltip": "この場所にニックネームを付ける",
       "field": "場所のニックネーム",
-      "hint": "あなたにだけ、アセットページでのみ表示されます。空欄にすると本来の名前を表示します。"
+      "hint": "自分にだけ、アセットページでのみ表示されます。空欄にすると本来の名前を表示します。"
     },
     "fetchTruncatedNotice": "最初の{{shown}}件のアセットのみ読み込まれました。このキャラクターにはさらにあります。",
     "fetchTruncatedRetry": "もう一度試す",
     "unknownValue": "-",
-    "noEstimate": "推定なし",
+    "noEstimate": "推定値なし",
     "cost": {
       "each": "1個あたり"
     },
@@ -10109,7 +10110,7 @@
       "unpriced_other": "アビサルモジュール{{count}}個は価格未設定のため、合計に含まれません",
       "pending_other": "アビサルモジュール{{count}}個は未照会のため、合計に含まれません",
       "rowEstimatedAge": "{{age}}に推定。",
-      "rowNotImported": "MutaMarketはこのモジュールの価格をまだ設定していません。アイテム情報から依頼できます。"
+      "rowNotImported": "MutaMarketはこのモジュールの価格をまだ設定していません。「情報を表示」から依頼できます。"
     },
     "askEstimate": {
       "marker": "≈",
@@ -10158,7 +10159,7 @@
       "MobileDepotHold": "モバイルデポホールド",
       "BoosterBay": "ブースターベイ",
       "CorpseBay": "死体ベイ",
-      "QuafeBay": "クァフェベイ"
+      "QuafeBay": "Quafeベイ"
     },
     "pin": {
       "unpinned": "先頭に固定",
@@ -10262,7 +10263,7 @@
       "here": "ここ",
       "unknownType": "タイプ #{{id}}",
       "searchLabel": "艦船を検索",
-      "searchPlaceholder": "艦船、船体、または場所",
+      "searchPlaceholder": "艦船名、船体、場所",
       "noMatches": "検索に一致する艦船はありません。",
       "menu": {
         "showFitting": "フィッティングを表示",
@@ -10273,7 +10274,7 @@
         "ship": "艦船",
         "character": "キャラクター",
         "location": "場所",
-        "security": "セキュ",
+        "security": "セキュリティ",
         "jumps": "ジャンプ"
       },
       "openingFitting": "フィッティングを開いています…"
@@ -10341,16 +10342,16 @@
       "refineCard": "精錬して売る",
       "refineHint": "歩留まり{{efficiency}}%、リプロセス税{{tax}}%。ミネラルは即時売却価格から売上税を差し引いた額で売却します。",
       "suggested": "おすすめ",
-      "useInPlanCard": "計画で使う",
-      "useInPlanHint": "{{plan}}でまかなえるミネラル。計画が購入する場合の価格で評価",
-      "useInPlanNone": "これらのミネラルを購入する必要がある計画はありません",
+      "useInPlanCard": "プランで使う",
+      "useInPlanHint": "{{plan}}でまかなえるミネラル。プランで購入する場合の価格で評価",
+      "useInPlanNone": "これらのミネラルを購入する必要があるプランはありません",
       "refinesIntoTitle": "精錬で得られるもの",
       "refinesIntoNone": "なし。1バッチに満たない個数です。",
       "leftOverHint": "余りの{{units}}個は1バッチに満たないため、何にも精錬されません。",
       "coversTitle": "{{plan}}でまかなえる量",
-      "coversTitleNone": "計画でまかなえる量",
-      "planPicker": "計画",
-      "noPlanNeeds": "この鉱石の精錬で得られるミネラルを購入する必要がある生産計画はありません。",
+      "coversTitleNone": "プランでまかなえる量",
+      "planPicker": "プラン",
+      "noPlanNeeds": "この鉱石の精錬で得られるミネラルを購入する必要がある製造プランはありません。",
       "notUsedHint": "この鉱石{{units}}個が余ります。",
       "materialColumn": "素材",
       "unitsColumn": "個数",
@@ -10397,10 +10398,10 @@
     "showAllFolders": "すべてのフォルダーを表示",
     "noFoldersTitle": "フォルダーが選択されていません",
     "noFoldersHint": "メールを表示するには、上のフォルダーを1つ以上オンにしてください。",
-    "emptyFolderTitle_other": "このフォルダーにメールはありません",
-    "emptyFolderCachedTitle_other": "このフォルダーに保存されたメールはありません",
+    "emptyFolderTitle_other": "これらのフォルダーにメールはありません",
+    "emptyFolderCachedTitle_other": "これらのフォルダーに保存されたメールはありません",
     "emptyFolderCachedHint": "新着メールを確認するには、再接続してください。",
-    "emptyFolderLoadedTitle_other": "このフォルダーに最近のメールはありません",
+    "emptyFolderLoadedTitle_other": "これらのフォルダーに最近のメールはありません",
     "emptyFolderLoadMoreHint": "古いメールはまだ読み込まれていません。「さらに読み込む」を押すと、さかのぼって表示します。",
     "noSearchMatchesTitle": "検索に一致するメールはありません",
     "noSearchMatchesHint": "別の語を試すか、検索をクリアしてください。",
@@ -10413,7 +10414,7 @@
       "today": "今日",
       "yesterday": "昨日",
       "thisWeek": "今週",
-      "earlierThisMonth": "今月前半",
+      "earlierThisMonth": "今月",
       "lastMonth": "先月",
       "undated": "日付なし"
     },
@@ -10561,11 +10562,11 @@
       "splitLpUnpriced": "{{lp}} LP(LPの価格なし)",
       "filled": "{{percent}}%達成",
       "filledLabel": "キャンペーン目標の達成度",
-      "participating": "{{name}}は参加を押しました",
-      "notParticipating": "未参加: 「機会」ウィンドウで今すぐ参加を押してください",
-      "paysOnlyIf": "機会で参加を押している場合のみ支払われます",
-      "whyParticipate": "{{name}}が参加を押したかどうかをNeocom Deskが確認し、この納品が報酬の対象かをお知らせするために使います。",
-      "lpBlock_other": "アイテム{{count}}個ごとにLPを支払い · + 派閥トークン",
+      "participating": "{{name}}は「参加」を押しています",
+      "notParticipating": "未参加: 「機会」ウィンドウで今すぐ「参加」を押してください",
+      "paysOnlyIf": "機会で「参加」を押している場合のみ支払われます",
+      "whyParticipate": "{{name}}が「参加」を押したかどうかをNeocom Deskが確認し、この納品が報酬の対象かをお知らせするために使います。",
+      "lpBlock_other": "{{count}}個ごとにLPが支払われます · + 派閥トークン",
       "tokensOnly": "+ 派閥トークン",
       "setDestination": "目的地を設定",
       "setDestinationTo": "目的地を{{system}}に設定",
@@ -10806,16 +10807,16 @@
     "verdict": {
       "title": "トレーニング判定",
       "jumpTitle": "ジャンプする価値あり",
-      "stayTitle": "そのままで",
+      "stayTitle": "移動不要",
       "jumpHeadline": "{{clone}}ならキューが{{duration}}早く終わります",
-      "jumpReason": "あなたのキューは{{attributes}}でトレーニングされ、そのクローンの方がより高い値を持っています。",
+      "jumpReason": "キューは{{attributes}}でトレーニングされ、そのクローンの方がその属性が高くなっています。",
       "jumpCooldown": "{{date}}までジャンプできません。ジャンプ後はすべてのクローンがロックされるため、比較ではそれまでその場にとどまるものとして計算しています。",
       "route_other": "{{place}}へのルート · {{count}}ジャンプ",
       "stayHeadline": "このキューには、すでに最も速いクローンを使っています",
       "stayClosest": "次に近い{{clone}}では、{{duration}}長くかかります。",
       "stayAlone": "比較できるほかのクローンがありません。",
       "barStay": "このクローンにとどまる",
-      "barBest": "最良の代替",
+      "barBest": "最良の候補",
       "viewQueue": "キューを表示",
       "segment": "{{skill}}: {{duration}}",
       "barLabel": "{{label}}: {{duration}}",
@@ -10951,7 +10952,7 @@
     "yield": {
       "bankedColumn": "貯蔵済み",
       "bankedValue": "{{amount}}({{percent}}%)",
-      "resetGainColumn": "今リセット",
+      "resetGainColumn": "今リセットした場合",
       "resetGainValue": "+{{amount}}個/日"
     },
     "altColonies": {
@@ -11027,8 +11028,8 @@
     "picksNoPrices": "選択にはハブの価格が必要ですが、読み込めませんでした。",
     "picksNone": "あなたの惑星では、すでに最良の製品を生産しています。計画タブに手早く改善できる案が一覧表示されます。",
     "picksNoteRebuild": "現在との差です。計画タブと同じく、{{preference}}の順に並べています。",
-    "preferenceIsk": "ISKが最大",
-    "preferenceHaul": "輸送が最少",
+    "preferenceIsk": "ISKが多い",
+    "preferenceHaul": "輸送が少ない",
     "picksNoteRecipes": "1つの惑星での1日あたりのISKです。計画タブのフィルターを適用する前の、全惑星タイプが対象です。",
     "perDaySuffix": "/日",
     "needsCc": "レベル{{level}}のコマンドセンターが必要",
@@ -11053,7 +11054,7 @@
     "tagNeed": "必要",
     "tagWhatIf": "もしも",
     "rawYields": "原料、{{types}}惑星で見つかります",
-    "pickMark": "あなたの選択 {{rank}}番",
+    "pickMark": "あなたの選択 {{rank}}位",
     "unlockedMark": "{{aType}}惑星の追加で解放",
     "unlockedMarkMany": "{{types}}惑星の追加で解放",
     "tracedMark": "追跡中",
@@ -11095,8 +11096,8 @@
       "shipTo": "品物を1つの工場惑星に運び、次を生産:",
       "samePlanet": "同じ惑星で、次を生産:",
       "chainText": "文章で表すと: {{planets}} → {{steps}}。",
-      "pickRebuild": "計画でのあなたの{{rank}}番目の選択です。",
-      "pickRecipe": "計画での1惑星の最良レシピの1つです(#{{rank}})。",
+      "pickRebuild": "計画タブでのあなたの{{rank}}位の選択です。",
+      "pickRecipe": "計画タブでの1惑星の最良レシピの1つです(#{{rank}})。",
       "anyPlanet": "任意の惑星タイプ",
       "facility": {
         "extractor": "{{types}}で抽出機コントロールユニットにより抽出します。",
@@ -11106,7 +11107,7 @@
         "advanced_any": "高度産業施設で生産します。",
         "highTech": "ハイテク生産プラントで生産します。{{types}}のみ。"
       },
-      "madeFrom": "原料",
+      "madeFrom": "材料",
       "haul": "市場への輸送は週に約{{m3}} m³です。",
       "ccAssumed": "数値はレベル{{level}}のコマンドセンターを想定しています。",
       "multiPlanet_other": "複数惑星: 合わせて{{count}}個の惑星が必要なため、1惑星あたりのISKの数値はありません。",
@@ -11179,13 +11180,13 @@
           "body_touch": "惑星の列は、あなたのコロニーのタイプから始まります。タイプをタップすると表示/非表示を切り替えます。チェックした惑星で作れない製品は、空白として表示されます。"
         },
         "read": {
-          "title": "各製品を読み取ります。",
+          "title": "各製品の数値を確認します。",
           "body": "数字は、1つの惑星での1日あたりのISKです。記号は、その惑星で最も簡単な製品をそのまま売る場合との比較を示します。"
         },
         "trace": {
-          "title": "製品をクリックします",
-          "title_touch": "製品をタップします",
-          "body": "と、必要な惑星までの連鎖が強調され、手順の説明と、近くで見つかる惑星が表示されます。"
+          "title": "製品をクリックします。",
+          "title_touch": "製品をタップします。",
+          "body": "必要な惑星までの連鎖が強調表示され、手順の説明と、近くで見つかる惑星が表示されます。"
         },
         "try": {
           "title": "惑星を試します。",
@@ -11235,7 +11236,7 @@
       "haulGain": "惑星間の輸送",
       "onOne": "{{planets}}で生産します。",
       "onMany": "{{planets}}にまたがって生産し、工場は{{host}}に置きます。",
-      "buysInputs": "一部の入力をハブで購入します。",
+      "buysInputs": "一部の材料をハブで購入します。",
       "hauls": "週に{{value}} m³ を輸送します。",
       "apart": "単独:",
       "noChange": "各惑星の最良の選択を上回る組み合わせはありません。すべての惑星は現状のままです。",
@@ -11281,7 +11282,7 @@
       "assumesWhatIf_other": "新しい{{type}}惑星それぞれに、レベル{{level}}のコマンドセンターと、{{heads}}ヘッドの抽出機(1基あたり毎時約{{rate}}個)、およびあなたの関税率を想定しています。",
       "whatIfTitle": "惑星を追加したら?",
       "whatIfIntro": "運用していない惑星タイプを選ぶと、どの大きな連鎖が解放されるかを確認できます。空き惑星スロットを1つ使います。参考情報のみで、選択や合計は変わりません。",
-      "whatIfRow_other": "{{aType}}惑星を追加すると、{{count}}件のこの大きな連鎖が可能になります",
+      "whatIfRow_other": "{{aType}}惑星を追加すると、次の{{count}}件の大きな連鎖が可能になります",
       "whatIfPricing": "別の惑星タイプで追加されるものの価格を計算中…",
       "whatIfNone": "運用していない惑星タイプのうち、空き惑星スロットで大きな連鎖を可能にするものはありません。",
       "whatIfNoSlot": "空き惑星スロットがないため、新しい惑星タイプを使うには、先にコロニーを1つ放棄する必要があります。"
@@ -11405,7 +11406,7 @@
       "copyFailed": "コピーに失敗しました",
       "layoutFrom": "{{colony}}のレイアウト",
       "layoutFromAlt": "{{colony}}({{character}})のレイアウト",
-      "haveNone": "まだ所有していません。持っている近くの星系:",
+      "haveNone": "まだ所有していません。該当する惑星がある近くの星系:",
       "highsecOnly": "ハイセクのみ",
       "nearest": "{{origin}}から近い順",
       "you": "あなた",
@@ -11536,21 +11537,21 @@
       "haulWeekly": "その後は週に1回輸送",
       "haulEvery": "その後は{{count}}日ごとに輸送",
       "rebuild": {
-        "change": "{{planet}}の{{type}}を変更して{{item}}を作る: {{gain}}、約{{minutes}}分、{{haul}}。",
-        "change_ontop": "{{planet}}の{{type}}を変更して{{item}}を作る: 手早い改善に加えて{{gain}}、約{{minutes}}分、{{haul}}。",
+        "change": "{{planet}}({{type}})を{{item}}の生産に変更: {{gain}}、約{{minutes}}分、{{haul}}。",
+        "change_ontop": "{{planet}}({{type}})を{{item}}の生産に変更: 手早い改善に加えて{{gain}}、約{{minutes}}分、{{haul}}。",
         "upgradeFirst": "先にコマンドセンターをアップグレードしてください。",
-        "keep": "{{planet}}の{{type}}は{{items}}のまま維持します。{{reason}}",
-        "keepAsIs": "{{planet}}の{{type}}は現状のまま維持します。{{reason}}",
-        "raw": "{{planet}}の{{type}}は、原料の{{items}}を売っています。そこでおすすめできる精製品は、まだありません。",
-        "rawQuickWin": "{{planet}}の{{type}}は、原料の{{items}}を売っています。原料のまま売らず、上の手早い改善で精製してください。",
+        "keep": "{{planet}}({{type}})は{{items}}のまま維持します。{{reason}}",
+        "keepAsIs": "{{planet}}({{type}})は現状のまま維持します。{{reason}}",
+        "raw": "{{planet}}({{type}})は原料の{{items}}を売っています。そこでおすすめできる加工製品は、まだありません。",
+        "rawQuickWin": "{{planet}}({{type}})は原料の{{items}}を売っています。原料のまま売らず、上の手早い改善で加工してください。",
         "keepReason": {
           "already-best": "すでにそこで最も稼げています。",
           "gain-too-small": "作り直しても増加額が小さく、見合いません。",
           "no-candidates": "ほかに収まる構成はありません。",
           "no-haul-saving": "作り直しても輸送は減りません。"
         },
-        "unknown": "{{planet}}の{{type}}: このコロニーはまだ測定できないため、おすすめはありません。",
-        "needsLinkCost": "{{planet}}の{{type}}: この惑星の規模が不明で、作り直しのリンクコストを計算できないため、おすすめはありません。現在の収益は引き続き計算に含まれます。"
+        "unknown": "{{planet}}({{type}}): このコロニーはまだ測定できないため、おすすめはありません。",
+        "needsLinkCost": "{{planet}}({{type}}): この惑星の規模が不明で、作り直しのリンクコストを計算できないため、おすすめはありません。現在の収益は引き続き計算に含まれます。"
       },
       "to": "から",
       "tagRebuild": "作り直し",
@@ -11570,7 +11571,7 @@
       "todayChip": "現在",
       "tripsChip": "往復",
       "tripsPerWeek": "{{value}} / 週",
-      "routeChip": "最悪のコロニー",
+      "routeChip": "最も遠いコロニー",
       "routeLocal": "拠点で回収",
       "routeUnknown": "不明",
       "lowsecChip": "ローセク",
@@ -11582,14 +11583,14 @@
       "rebuildOnce": "1回のみ約{{count}}分",
       "fitFrigate": "フリゲートでも1往復で収まります。",
       "fitIndustrial": "産業輸送艦なら1往復で収まります。",
-      "fitEpithal": "エピタール(惑星資源用の大型ホールドを持つ輸送艦で、どの種族でもトレーニング可能)か、産業輸送艦で{{trips}}往復が必要です。",
+      "fitEpithal": "Epithal(惑星資源用の大型ホールドを持つ輸送艦で、どの種族でもトレーニング可能)か、産業輸送艦で{{trips}}往復が必要です。",
       "fitTooBig": "輸送艦1隻には大きすぎます。産業輸送艦で{{trips}}往復かかります。",
       "fitUnknown": "輸送量を測定できませんでした。",
       "haulPartial": "一部のコロニーはこの数値から除外されています。",
       "ship": {
         "frigate": "フリゲートのカーゴ 約{{m3}} m³",
         "industrial": "産業輸送艦 約{{m3}} m³",
-        "epithal": "エピタール(惑星資源ベイ) 約{{m3}} m³"
+        "epithal": "Epithal(惑星資源ベイ) 約{{m3}} m³"
       },
       "shipFits": "(収まる)",
       "shipNoFit": "(収まらない)",
@@ -11843,7 +11844,7 @@
     "haulEffortTooltip": "1往復あたりの輸送の負担: 各区間のm³にジャンプ数を掛けて合計したものです。短い移動は長距離より軽く評価されますが、体積だけではそれを表せません。",
     "haulDistancesPending": "すべての区間のジャンプ数を計算中 — 揃うと負担が表示されます。",
     "haulDistancesUnknown_other": "{{count}}区間にルートがないため、負担は比較されません。",
-    "haulColonyTotal": "{{name}}: 出{{out}}、入{{in}}",
+    "haulColonyTotal": "{{name}}: 搬出{{out}}、搬入{{in}}",
     "flowBlockedGroup_other": "ブロックされた目標 — {{needs}}が必要({{count}}行)",
     "flowBlockedGroupPlain_other": "ブロックされた目標({{count}}行)",
     "stepNotNeeded": "この計画には不要",
@@ -11881,7 +11882,7 @@
     },
     "perDay": "/日",
     "unknown": "不明",
-    "noFigure": "推定なし",
+    "noFigure": "推定値なし",
     "saves": "回避額 約",
     "ago": "{{ago}}前",
     "overTwoWeeks": "2週間以上",
@@ -11892,7 +11893,7 @@
     "actionColumn": "次の対応",
     "extractors": "抽出機",
     "storageFull": "貯蔵が満杯になるまで",
-    "attentionFirst": "最初に要対応",
+    "attentionFirst": "要対応を先頭に表示",
     "toggleColony": "{{name}}の詳細を表示",
     "noExtractors": "抽出機なし",
     "timeLeft": "残り{{left}}",
@@ -11950,7 +11951,7 @@
       "minutes": "約{{minutes}}分",
       "noteOne": "ログイン1回、約{{minutes}}分で、今後1日以内に必要なことがすべて済みます。数時間早めに行っても、ほとんど損はありません。",
       "noteMany": "ログイン{{count}}回、約{{minutes}}分: {{names}}。各キャラクターは、自分のコロニーにしかアクセスできません。数時間早めに行っても、ほとんど損はありません。",
-      "youHaul": "輸送",
+      "youHaul": "輸送頻度",
       "restartEvery_other": "{{count}}日ごとに再起動"
     },
     "cantSee": {
@@ -12053,7 +12054,7 @@
       "stored": "貯蔵量",
       "storedUnits_other": "{{count, number}}個",
       "storedTotal": "ハブでの価値",
-      "fullIn": "{{in}}後に満杯。{{haul}}に輸送します。",
+      "fullIn": "{{in}}後に満杯。輸送間隔: {{haul}}。",
       "fullUnknown": "満杯になるまでの時間をまだ読み取れません。",
       "notFilling": "増えていません: すべての抽出機が停止しています。",
       "storageUnknown": "このコロニーの貯蔵量をまだ読み取れません。",
@@ -12368,7 +12369,7 @@
     "timelineCompleted": "完了",
     "timelineExpires": "期限",
     "timelineWaiting": "待機中",
-    "timelineSameMinute": "同じ分",
+    "timelineSameMinute": "同時刻",
     "headlineTermsLabel": "条件",
     "headlineItemForItem": "アイテム同士の交換、ISKなし",
     "headlineItemsLabel": "アイテム",
@@ -12464,7 +12465,7 @@
     "resultsCapped": "{{total}}件中{{shown}}件を表示 · 残りは検索を絞り込んでください。",
     "regionNoOffers": "オファーなし",
     "regionReason": {
-      "forge": "ザ・フォージ、ジータのリージョン: 通常の価格の基準",
+      "forge": "The Forge(Jitaのリージョン): 通常の価格の基準",
       "hub": "あなたの市場ハブのリージョン",
       "nearest": "最寄りのトレードハブのリージョン",
       "here": "現在いるリージョン"
@@ -12550,7 +12551,7 @@
     "memberCount_other": "メンバー{{count}}人",
     "adminBadge": "管理者",
     "asOf": "{{age}}時点",
-    "staleBadge": "古い",
+    "staleBadge": "古い情報",
     "sharing": {
       "open": "自分の共有",
       "title": "自分の共有",
@@ -12606,16 +12607,16 @@
         "location": "場所",
         "jumps": "ジャンプ数",
         "meTe": "ME / TE",
-        "runs": "回数"
+        "runs": "ラン"
       },
       "jumpsUnavailable": "現在のシステムからここへのスターゲートルートがないか、システムが見つかりませんでした。",
       "openInSourcing": "BPC調達で開く",
       "viewRouteChecking": "ルートを表示（確認中…）",
       "systemUnknown": "このブループリントのシステムが見つかりませんでした。",
-      "runs_other": "{{count}}回",
+      "runs_other": "{{count}}ラン",
       "missingCommunity": "共有者なし",
       "ownedByMe": "自分が共有",
-      "missingFromMe": "他の人のみ共有",
+      "missingFromMe": "他のメンバーのみが共有",
       "search": "ブループリントを検索",
       "loadFailed": "共有ブループリントを読み込めませんでした。",
       "none": "一致するブループリントはありません。",
@@ -12626,13 +12627,13 @@
       "holdsCopies": "{{name}}がコピーを共有",
       "bpo": "BPO",
       "bpc": "BPC",
-      "sharingCount": "共有中{{n}}",
-      "staleCount": "古い{{n}}",
+      "sharingCount": "{{n}}人が共有中",
+      "staleCount": "{{n}}人のリストが古い",
       "staleAbout": "リストが古いメンバー",
-      "stale": "{{name}}（古い、{{age}}時点）",
+      "stale": "{{name}}（リストが古い、{{age}}時点）",
       "count_other": "ブループリント{{count}}個"
     },
-    "removeSharedOption_other": "このキャラクターがコミュニティに共有したブループリントとフィッティングも削除する",
+    "removeSharedOption_other": "対象のキャラクターがコミュニティに共有したブループリントとフィッティングも削除する",
     "create": "作成",
     "createLabel": "コミュニティを作成",
     "createTitle": "コミュニティを作成",
@@ -12804,7 +12805,7 @@
         "resolving": "パイロットを確認中…",
         "resolveFailed": "EVEでパイロットを確認できませんでした。リストを編集するか、貼り付け直して再試行してください。",
         "nameTooLong": "パイロット名が{{max}}文字を超えています。名前だけを1行ずつ貼り付けてください。",
-        "tooManyPilots": "{{count}}人は上限の{{max}}人を超えています。",
+        "tooManyPilots": "{{count}}人いるため、上限の{{max}}人を超えています。",
         "pilotsLabel": "パイロット",
         "include": "{{name}}を含める",
         "member": "メンバー",
@@ -12957,7 +12958,7 @@
       "searchPlaceholder": "アイテム、依頼者、場所で検索…",
       "filters": {
         "open": "進行中",
-        "mine": "自分の",
+        "mine": "自分のもの",
         "show": "表示",
         "canFill": "対応可能"
       },
@@ -12971,7 +12972,7 @@
       },
       "more_other": "ほか{{count}}件",
       "you": "あなた",
-      "progressLines": "納品済み{{delivered}} · 提供予定{{pledged}} · 必要{{needed}}行",
+      "progressLines": "納品済み{{delivered}} · 提供予定{{pledged}} · 必要{{needed}}項目",
       "progressUnits": "納品済み{{delivered}} · 提供予定{{pledged}} · 必要{{needed}}",
       "status": {
         "open": "募集中",
@@ -12997,7 +12998,7 @@
       "loadFailed": "このコミュニティのリクエストを読み込めませんでした。",
       "panelTitle": "{{name}}のリクエスト",
       "panelTitleMine": "あなたのリクエスト",
-      "posted": "{{age}}前に投稿",
+      "posted": "{{age}}に投稿",
       "closesIn": "あと{{count}}日で終了",
       "closesUnderDay": "あと1日未満で終了",
       "closedNote": "終了",
@@ -13008,7 +13009,7 @@
         "bpo": "BPO"
       },
       "spec": {
-        "runs": "回数 {{count}}",
+        "runs": "{{count}}ラン",
         "me": "ME {{value}}",
         "te": "TE {{value}}"
       },
@@ -13022,7 +13023,7 @@
       "withdraw": "取り下げ",
       "pledgeQuantity": "{{name}}の提供可能数",
       "pledgeInvalid": "0より大きい整数を入力してください。",
-      "overPledged": "{{amount}}超過しています。提供の申し出では何も確保されません。",
+      "overPledged": "申し出が{{amount}}超過しています。申し出では何も確保されません。",
       "deliveryNote": "納品数は、{{name}}宛てのゲーム内コントラクトのうち完了したものから集計されます。何も確保されないため、条件は相手と直接取り決めてください。",
       "deliveryNeedsPermission": "コントラクトの権限がないと、納品数は自動集計されません。各項目の下に納品した数を入力してください。",
       "deliveryReadFailed": "コントラクトをすべて読み取れなかったため、一部の納品がまだ集計されていない可能性があります。",
@@ -13036,7 +13037,7 @@
       "deliveredInvalid": "0〜{{max}}の整数を入力してください。",
       "deliveryFlag": "集計済みですが、依頼内容とは異なります：{{details}}。",
       "deliveryFlagDetail": {
-        "runs": "回数{{got}}、依頼は{{asked}}"
+        "runs": "{{got}}ラン（依頼は{{asked}}ラン）"
       },
       "admin": {
         "removeRequest": "リクエストを削除",
@@ -13066,7 +13067,7 @@
         "listLabel": "あなたの申し出",
         "for": "{{name}}宛て",
         "pledgedDelivered": "提供予定{{pledged}} · 納品済み{{delivered}}",
-        "stale": "古い：{{days}}日間納品なし",
+        "stale": "停滞：{{days}}日間納品なし",
         "openRequest": "リクエストを開く",
         "openRequestOf": "{{name}}のリクエストを開く"
       },
@@ -13089,14 +13090,14 @@
         "duplicate": "{{name}}が同じ種類で2回記載されています。一方を変更するか削除してください。",
         "quantityOf": "{{name}}の数量",
         "quantityInvalid": "{{name}}：数量は1以上の整数にしてください。",
-        "specInvalid": "{{name}}：回数は1〜1,000,000、MEは0〜10、TEは0〜20の整数にしてください。",
+        "specInvalid": "{{name}}：ラン数は1〜1,000,000、MEは0〜10、TEは0〜20の整数にしてください。",
         "removeLine": "{{name}}を削除",
         "remove": "削除",
         "removed": "{{name}}を削除しました",
         "kindOf": "{{name}}：コピーかオリジナルか",
         "kindBpc": "コピー",
         "kindBpo": "オリジナル",
-        "runs": "回数",
+        "runs": "ラン数",
         "me": "ME",
         "te": "TE",
         "addLabel": "アイテムを追加",
@@ -13168,9 +13169,9 @@
         "buyerHint": "メンバーは、このキャラクター宛てにアイテム交換コントラクトを作成します。",
         "buys": "買取対象",
         "payTitle": "レート",
-        "payLead": "支払額：",
-        "payOf": "% ／ 基準：",
-        "payTail": "価格",
+        "payLead": "支払い：",
+        "payOf": "%（基準：",
+        "payTail": "価格）",
         "group": {
           "ore": "すべての鉱石",
           "ice": "すべての氷",
@@ -13183,7 +13184,7 @@
         "addPlaceholder": "または単一のアイテムを追加…",
         "typesLabel": "買取アイテム",
         "post": "買取を投稿",
-        "standing": "継続中",
+        "standing": "常設",
         "rateLine": "{{hub}}の{{basis}}の{{rate}}%",
         "basisWordBuy": "買い",
         "basisWordSell": "売り",
@@ -13205,7 +13206,7 @@
         "noQuotes": "保持中の見積はまだありません。",
         "contractNeedsPermission": "コントラクトの読み取りには、未付与の権限が必要です。そのため、この見積にはコントラクトの状態が表示されません。",
         "contractReadFailed": "コントラクトを読み取れなかったため、表示中の状態が古い可能性があります。",
-        "contractIssued": "{{age}}前に発行",
+        "contractIssued": "{{age}}に発行",
         "linked": "コントラクト {{id}}",
         "unverified": "あなたのコントラクトで確認できていません"
       },
@@ -13222,7 +13223,7 @@
         "linesLabel": "見積に含まれるアイテム",
         "nothing": "この買取は、貼り付けた内容のどれも買い取らないため、見積はありません。",
         "notBought": "ここでは買取対象外のため除外：{{names}}",
-        "unpriced": "ハブ価格なし、除外：{{names}}",
+        "unpriced": "ハブ価格がないため除外：{{names}}",
         "unmatched": "認識できないため除外：{{names}}",
         "dropped_other": "さらに{{count}}個のアイテムが除外されました。見積に含められるのは最大50行です。",
         "failed": "見積を取得できませんでした。もう一度お試しください。",
@@ -13391,7 +13392,7 @@
       "ownedAtMore_other": "所持{{count}}個（{{place}}ほか{{more}}か所）",
       "statProfit": "利益",
       "statRate": "（{{rate}} ISK/LP）",
-      "statPurchases": "先に購入",
+      "statPurchases": "事前購入額",
       "statLpValue": "{{spent}} / {{balance}}",
       "empty": "現在、このストアには即時売却でISKを稼げるオファーがありません。",
       "emptyStopped": "現在、計画できる交換はありません。",
@@ -13469,7 +13470,7 @@
       "colLpValue": "LP価値",
       "colLpValueHelp": "このコーポレーションの1 LPがISKでいくらの価値になるかです。ハブが買い取れる上位オファーの中央値で、すべての手数料を差し引いた後の値です。製造プランと鑑定はこのレートを使います。",
       "colBestOffer": "最良のオファー",
-      "bestOfferMeta": "{{iskPerLp}} ISK/LP · 1日{{sells}}",
+      "bestOfferMeta": "{{iskPerLp}} ISK/LP · 1日{{sells}}個",
       "bestOfferMetaNoVolume": "{{iskPerLp}} ISK/LP",
       "bestPrefix": "最良：",
       "noBestOffer": "フィルターを通過するオファーなし",
@@ -13494,7 +13495,7 @@
       "factionAll": "すべての勢力",
       "minSellsLabel": "販売数の下限",
       "minSellsAny": "出来高を問わない",
-      "minSellsPerDay": "1日{{count}}",
+      "minSellsPerDay": "1日{{count}}個",
       "showOnlyLabel": "絞り込み",
       "showOnlyAny": "すべて",
       "mineOnly": "LPを保有しているストア",
@@ -13510,7 +13511,7 @@
       "holdingsLpValue_other": "{{count}}ストアで{{lp}}",
       "holdingsWorth": "評価額",
       "holdingsWorthHelp": "各残高を、そのストアのLP価値（自分で設定した場合はその値）で{{hub}}の価格に換算した額です。",
-      "holdingsUnpriced_other": "{{count}}ストアは価格未設定",
+      "holdingsUnpriced_other": "{{count}}ストアは価格なし",
       "holdingsBest": "最も価値が高い",
       "holdingsBestValue": "{{store}} · {{value}} ISK/LP",
       "scope": "価格：{{hub}} · {{basis}} · オファー更新：{{age}}",
@@ -13555,7 +13556,7 @@
     "iskPerLpAtN": "{{n}}個で{{atN}} · 1個で{{at1}}",
     "walkedAverage": "平均",
     "walkedLoading": "マーケット価格を確認中…",
-    "unfilledUnits": "{{count}}個は板にありません",
+    "unfilledUnits": "{{count}}個分の注文がオーダーブックにありません",
     "revenueCappedSell": "最も安い売り注文が{{listed}} ISK（その{{multiple}}倍）のため、直近の取引価格（1個あたり{{price}} ISK）で評価しています。",
     "revenueCappedBuy": "最も高い買い注文が{{listed}} ISK（その{{multiple}}倍）のため、直近の取引価格（1個あたり{{price}} ISK）で評価しています。",
     "unsoldUnits": "{{count}}個は買い注文がなく売却できません",
@@ -13705,8 +13706,8 @@
       },
       "marketOrderUndercut": {
         "title": "注文が値下げされました",
-        "sellBody": "{{character}}の{{item}}の売り注文（{{price}} ISK）が、より安い価格で下回られました。そのステーションの最安値：{{rival}} ISK。",
-        "buyBody": "{{character}}の{{item}}の買い注文（{{price}} ISK）が、より高い価格で上回られました。そのステーションの最高入札額：{{rival}} ISK。"
+        "sellBody": "{{character}}の{{item}}の売り注文（{{price}} ISK）が値下げされました。そのステーションの最安値：{{rival}} ISK。",
+        "buyBody": "{{character}}の{{item}}の買い注文（{{price}} ISK）より高い買い注文が出されました。そのステーションの最高額：{{rival}} ISK。"
       },
       "structureFuelLow": {
         "title": "ストラクチャの燃料不足",
@@ -14118,7 +14119,7 @@
       "remaining": "{{total}}のうち残り{{remain}}",
       "remainingLabel": "この注文の残数量",
       "filled_other": "{{units}}個が成立",
-      "issued": "{{age}}前に発注",
+      "issued": "{{age}}に発注",
       "orderValue": "注文額",
       "versusBest": "最良との差",
       "isBest": "最良価格",
@@ -14430,7 +14431,7 @@
         "whyAsk": "直近の売却（{{recent}}）と最安の出品（{{undercut}}）のうち低い方。",
         "whyAskRounded": "直近の売却（{{recent}}）と最安の出品（{{undercut}}）のうち低い方（切り捨て）。",
         "hubMarket": "{{hub}}マーケット",
-        "routeSafety": "ルートの安全性",
+        "routeSafety": "ルート安全性",
         "lastSalesSplit": "直近の売却（{{date}}）：出品経由{{high}}、買い注文への売却{{low}}。"
       },
       "holds": {
@@ -14587,7 +14588,7 @@
         "staysLabel": "積んだままにするアイテム",
         "nothingBought": "この区間で購入するものはありません。",
         "copyFailed": "一覧をコピーできませんでした。",
-        "fly": "ルートの安全性で飛行",
+        "fly": "ルート安全性で航行",
         "sellNowFill": {
           "label": "残りを即時売却のアイテムで埋める",
           "loading": "買い注文をスキャン中…",
@@ -14606,7 +14607,7 @@
         "done": "リアルタイム価格",
         "partial": "{{total}}行中{{live}}行のリアルタイム価格",
         "announceChecking": "リアルタイム価格を確認中",
-        "checkedAgo": "{{age}}前に確認",
+        "checkedAgo": "{{age}}に確認",
         "ageSeconds_other": "{{count}}秒前",
         "markCached": "保存済み価格、リアルタイム価格は読み込み中",
         "markFailed": "Fuzzworkの価格、リアルタイム価格の読み込みに失敗"
@@ -14643,7 +14644,7 @@
         "fillsNoLimit": "利益の大きい順。この一覧を絞るには、空き注文枠を設定してください。",
         "slow_other": "売れ行きの遅いもの{{count}}個は、速いものより後に出品します。",
         "moved_other": "「保留」から移動した{{count}}個のアイテムを含みます。",
-        "slowPill": "遅い",
+        "slowPill": "売れにくい",
         "slowHint": "ここでは1日あたり約{{perDay}}売れます。{{quantity}}を売るのに約{{days}}日かかります。",
         "slowHintNone": "最近ここで売れたものはありません。",
         "slowHintRarely_other": "ここでは、直近{{days}}日のうち{{count}}日しか取引されていません。",
@@ -14748,7 +14749,7 @@
       "holdTitle": "カーゴ",
       "holdBarLabel": "カーゴ · {{ship}}",
       "holdChange": "{{ship}}：艦船の変更、またはカーゴの設定",
-      "holdFill": "{{capacity}}中{{used}} m³",
+      "holdFill": "{{used}} / {{capacity}} m³",
       "holdFits": "1回で運べます。",
       "holdOver": "1回では運べません。",
       "holdUnknown_other": "{{count}}個のアイテムは体積が不明なため、除外されています。",
@@ -14907,14 +14908,14 @@
       "refineAssumesNoImplantsHint": "リプロセスの価値は、このキャラクターが装着しているインプラントを無視するため、リプロセスインプラントは加味されません。正確な推定には、キャラクター詳細を許可してください。",
       "buyWalkHint": "平均は1個あたり{{avg}} ISKです。最高入札額の{{topBid}} ISKで{{units}}個のうち{{takes}}個が売れ、残りは、このハブに届くより低い買い注文に売却されます。",
       "buyWalkUnsoldHint": "平均は1個あたり{{avg}} ISKです。最高入札額の{{topBid}} ISKで{{units}}個のうち{{takes}}個が売れます。{{unsold}}個は、このハブに届く買い注文がなく、合計に含まれていません。",
-      "refinePartialHint": "この基準で価格のないミネラルが1つ以上あるため、実際の合計はこれより高くなります。",
+      "refinePartialHint": "この基準で価格のない素材が1つ以上あるため、実際の合計はこれより高くなります。",
       "pricesFromSnapshot": "リアルタイム価格を利用できないため、以前の確認時の価格を表示しています。古い可能性があります。",
-      "refineUnpriced_other": "{{count}}件のリプロセスの値に価格のないミネラルが含まれるため、実際の合計はこれより高くなります。",
+      "refineUnpriced_other": "{{count}}件のリプロセスの値に価格のない素材が含まれるため、実際の合計はこれより高くなります。",
       "lpTotalCell": "{{isk}} + {{lp}} LP（{{corp}}）",
       "lpUnaffordableHint": "市場より安いですが、アクティブなキャラクターは{{corp}}のLPをまだ十分に保有していません。",
       "cheapestBuy": "最安の合計",
       "cheapestBuyHelp": "市場で購入する場合と、購入可能なLPストアのオファーを交換する場合のうち安い方を、アイテムごとに合計した額です。",
-      "spread": "差額",
+      "spread": "スプレッド",
       "items": "アイテム",
       "emptyTitle": "まだ鑑定されたものはありません",
       "emptyHint": "アイテムをまとめて貼り付けると、選択したトレードハブでの価格を算出します。1行に1アイテムで、数量は省略できます。貼り付けた艦船のフィッティングでは、艦体、モジュール、装填済みチャージをまとめて評価します。アプリ内のどこでもCtrl+Vを押して貼り付けることもできます。",
@@ -14934,7 +14935,7 @@
         "leave": "除外する",
         "confirmEmpty": "先に列を選択してください"
       },
-      "abyssal_other": "アビサルモジュール{{count}}個は価格未設定",
+      "abyssal_other": "アビサルモジュール{{count}}個は価格なし",
       "abyssalHint": "アビサルモジュールの価値は、それぞれのロール次第ですが、貼り付けた名前にはそれが含まれていません。MutaMarketでは、ゲーム内のリンクから推定できます。",
       "abyssalLink": "MutaMarketで鑑定",
       "unpriced_other": "{{count}}個のアイテムは、このハブに片側の注文がないため、その合計から除外されています。",
@@ -14996,7 +14997,7 @@
       "columnsButton": "列",
       "columnsMenuTitle": "列",
       "columnCompared": "比較したリージョン",
-      "series": "線",
+      "series": "表示する線",
       "seriesBoth": "買い / 売り",
       "seriesBuy": "買い",
       "seriesSell": "売り",
@@ -15198,16 +15199,16 @@
       "planetaryCycle": "{{duration}}サイクルあたり{{quantity}}",
       "planetaryInput": "{{quantity}} × {{name}}",
       "planetaryRaw": "エクストラクターコントロールユニットで、惑星から直接採取します。製造するスキーマはありません。",
-      "madeFromManufacturing": "製造元 · 製造",
-      "madeFromReaction": "製造元 · リアクション",
-      "madeFromFooter": "1回あたり{{quantity}}を生産 · {{duration}}",
-      "madeFromCost": "{{hub}}の売り価格での、1回あたりの投入コスト：",
+      "madeFromManufacturing": "原材料 · 製造",
+      "madeFromReaction": "原材料 · リアクション",
+      "madeFromFooter": "1ランあたり{{quantity}}を生産 · {{duration}}",
+      "madeFromCost": "{{hub}}の売り価格での、1ランあたりの投入コスト：",
       "madeFromCostHint": "基本量（ME 0）で計算しています。ジョブ手数料と税は含みません。",
       "madeFromMargin": "最良の売りに対する利益率：",
       "usedInTitle_other": "使用先（{{formatted}}）",
       "usedInFilter": "製品を絞り込む",
       "usedInNoMatch": "一致する製品はありません。",
-      "usedInPerRun": "{{quantity}} / 回",
+      "usedInPerRun": "{{quantity}} / ラン",
       "usedInReaction": "リアクション",
       "usedInShowMore": "もっと表示（{{total}}件中{{shown}}件）",
       "noAttributes": "このアイテムには、フィッティングのアトリビュートがありません。",
@@ -15278,7 +15279,7 @@
         "turnInAction": "代わりに、在庫をアイテムトレーダーに納品してください。注文を出したキャラクターが「参加」を押している場合のみ支払われます。",
         "frequentlyUndercut": "頻繁に値下げされる",
         "frequentlyUndercutHelp": "現時点でより安い人はいませんが、確認したときの大半で、誰かがあなたより安い価格を付けていました。",
-        "frequentlyUndercutAction": "通常より大きく値下げするか、在庫を移してください。小幅な値下げは、何度も上回られます。",
+        "frequentlyUndercutAction": "通常より大きく値下げするか、在庫を移してください。小幅な値下げでは、すぐにまた値下げされます。",
         "best": "最良価格",
         "bestHelp": "この注文がある場所で、より安い人はおらず、仕入れコストより高く売れます。",
         "bestAction": "対応不要です。順調です。",
@@ -15342,7 +15343,7 @@
       "trailingClear": "問題なし",
       "trailingNotChecked": "未確認",
       "trailingCostPerUnit": "{{amount}} ISK/個",
-      "trailingNoExit": "価格付きの出口はまだありません",
+      "trailingNoExit": "価格を算出できる売却手段はまだありません",
       "sellsOutIn": "売り切れまで",
       "sellsOutHelp": "残り数量を、リージョン内のアイテムの1日平均販売数で割り、キュー内のあなたの順位で調整した値です。",
       "sellsOutUnknown": "まだ分かりません",
@@ -15387,7 +15388,7 @@
       "walletBasisPartial": "ウォレットには、これら{{total}}個のうち{{covered}}個の購入が記録されています。",
       "walletBasisHistoryShort": "ウォレット履歴に、対応する購入のない売却があるため、これがどの在庫か判別できません。",
       "walletBasisTruncated": "読み込んでいない、より古い履歴がある可能性があります。",
-      "statSellsOutCaption_other": "1日{{count}}",
+      "statSellsOutCaption_other": "1日{{count}}個",
       "statVolumeLeft": "残数量",
       "statOrderExpires": "注文の期限",
       "statExpiresCaption": "{{date}} · 出品日{{listed}}",
@@ -15420,7 +15421,7 @@
       "exitReprocessPartial": "ここに買い注文のない素材が1つ以上あるため、実際の価値はもっと高い可能性があります。",
       "exitReprocessLeftOver_other": "{{count}}個は、リファイニング1バッチに満たず、何も返りません。",
       "exitNotBuilt": "未実装",
-      "exitsNoFloor": "製造を紐づけるか、このキャラクターで購入すると、各出口の価値を計算できます。",
+      "exitsNoFloor": "製造を紐づけるか、このキャラクターで購入すると、各売却手段の価値を計算できます。",
       "floorBreakEvenNote": "これは損益分岐であり、目標ではありません。この価格では、注文は元が取れるだけで、それ以上の利益はありません。",
       "floorWhyBroker": "ブローカー手数料が含まれる理由",
       "floorWhyBrokerBody": "注文の価格を変更すると、再出品割引を適用したブローカー手数料が再びかかります。そのため、{{relist}}が、変更する価値のある最低価格です。",
@@ -15471,7 +15472,7 @@
         "chipUnreadable": "読み取れません",
         "chipYouKeep": "1個は手元に残ります",
         "sectionCost": "仕入れコスト",
-        "sectionExits": "ほかの出口",
+        "sectionExits": "ほかの売却手段",
         "trailingSellsOut_other": "{{count}}日で売り切れ",
         "trailingFillsIn_other": "{{count}}日で成立",
         "trailingFloor": "下限 {{price}}",
@@ -15574,14 +15575,14 @@
     },
     "hubCompare": {
       "label": "{{place}}と、範囲内の最良との比較",
-      "sells": "{{place}}は{{price}}で売却",
-      "buys": "{{price}}で買い",
+      "sells": "{{place}}の売り {{price}}",
+      "buys": "買い {{price}}",
       "jumps_zero": "あなたのシステム内",
       "jumps_other": "{{count}}ジャンプ",
       "view": "{{place}}を表示"
     },
     "sideToggle": {
-      "label": "注文一覧の側",
+      "label": "注文一覧の売買",
       "sell": "売り · {{count}}",
       "buy": "買い · {{count}}"
     },
@@ -15759,7 +15760,7 @@
     },
     "autopilot": {
       "label": "オートパイロットのウェイポイント",
-      "caption": "ルートの安全性、注文一覧、ステーションの右クリックメニューから、EVEクライアントにウェイポイントを設定します。"
+      "caption": "ルート安全性、注文一覧、ステーションの右クリックメニューから、EVEクライアントにウェイポイントを設定します。"
     },
     "openWindow": {
       "label": "EVEで開く",
@@ -15783,7 +15784,7 @@
     },
     "killmails": {
       "label": "キルメール",
-      "caption": "あなた自身の損失。艦船補充の申請に使うものを選べます。"
+      "caption": "あなた自身の損失。SRPの申請に使うものを選べます。"
     },
     "mercenaryDens": {
       "label": "マーセナリーデン",
@@ -15870,7 +15871,7 @@
       "corporation_other": "{{count}}日後に休眠",
       "travel_other": "{{preference}}、回避システム{{count}}件"
     },
-    "industryBlueprintTitle": "設計図の前提",
+    "industryBlueprintTitle": "ブループリントの前提",
     "lpValueLabel": "LPの価値(LPあたりのISK)",
     "lpValueHint": "0のままにすると各ストアの市場レートを使います。レートを入力すると、すべてのストアにそのレートを使います。",
     "lpValueUseMarket": "市場レートを使う",
@@ -15881,7 +15882,7 @@
       "addLabel": "回避システムを追加",
       "remove": "{{name}}を削除",
       "empty": "回避システムはまだありません。",
-      "enabled": "ルートからこれらのシステムを除く",
+      "enabled": "ルートでこれらのシステムを避ける",
       "summary_other": "{{count}}システム",
       "summaryOff_other": "{{count}}システム、オフ",
       "show": "回避システムを表示",
@@ -16009,11 +16010,11 @@
         "data": "あなたのデータ"
       },
       "q": {
-        "eveTerms": "これらのEVE用語は何を意味しますか?",
+        "eveTerms": "これらのEVE用語はどういう意味ですか?",
         "makeIsk": "新人パイロットはどうやってISKを稼げますか?",
         "firstShip": "どの艦船に乗れて、何をトレーニングすべきですか?",
         "securitySpace": "ハイセク、ローセク、ヌルセク、ワームホールは、安全面でどう違いますか?",
-        "learnMore": "ゲームの残りの部分はどこで学べますか?",
+        "learnMore": "ゲームのその他のことはどこで学べますか?",
         "permissions": "ログイン時に多くの権限を求められるのはなぜですか?",
         "dataLag": "数値がゲームと違ったり、遅れたりするのはなぜですか?",
         "alerts": "アラートとは何ですか?アプリを閉じているときに受け取るにはどうしますか?",
@@ -16071,11 +16072,11 @@
             },
             "blueprints": {
               "term": "BPO / BPC",
-              "definition": "設計図オリジナルは、材料のある限り何回でも製造でき、リサーチもできます。設計図コピーは製造回数が決まっています。"
+              "definition": "ブループリントオリジナルは、材料がある限り何ランでも製造でき、研究もできます。ブループリントコピーはラン数が決まっています。"
             },
             "meTe": {
               "term": "ME / TE",
-              "definition": "素材効率と時間効率で、設計図のリサーチレベルです。MEが高いほど製造に必要な素材が減り、TEが高いほど製造が速くなります。"
+              "definition": "材料効率と時間効率で、ブループリントの研究レベルです。MEが高いほど製造に必要な材料が減り、TEが高いほど製造が速くなります。"
             },
             "tradeHub": {
               "term": "トレードハブ(Jita 4-4)",
@@ -16083,7 +16084,7 @@
             },
             "collateral": {
               "term": "担保",
-              "definition": "運送業者が宅配コントラクトを受けるときに差し出すISKです。配達に失敗すると、コントラクトの発行者が受け取ります。"
+              "definition": "輸送者が運送コントラクトを受けるときに預けるISKです。配達に失敗すると、コントラクトの発行者が受け取ります。"
             },
             "dscan": {
               "term": "Dスキャン",
@@ -16096,44 +16097,44 @@
           },
           "makeIskIntro": "アルファクローンで可能な方法と、Neocom Deskが役立つ場面です。",
           "makeIskMissions": "ミッション。キャリアエージェントが基本を教え、ISKに加えて艦船、モジュール、スキルブックをくれます。NPCコーポレーションのセキュリティミッションはISKとLPがもらえます。<lp>ウォレット › LPストア</lp>で、そのLPで何が買えるか確認できます。",
-          "makeIskMining": "採掘。ハイセクのアステロイドベルトで鉱石を採掘して売ります。<mining>採掘</mining>では、EVEの日次採掘記録から採掘量を確認できます。",
-          "makeIskLoot": "ルート。ミッションやレックが落とした物を売ります。<appraisal>マーケット › 鑑定</appraisal>に貼り付けると、価値がわかります。",
-          "makeIskCourier": "運送。宅配コントラクトは、担保を預ければ貨物を運ぶ報酬がもらえます。<courier>コントラクト › 宅配</courier>に公開されたものが一覧表示されます。",
+          "makeIskMining": "採掘。ハイセクのアステロイドベルトで鉱石を採掘して売ります。<mining>採掘</mining>では、EVEの日次の採掘台帳から採掘量を確認できます。",
+          "makeIskLoot": "戦利品。ミッションやレックから出たものを売ります。<appraisal>マーケット › 鑑定</appraisal>に貼り付けると、価値がわかります。",
+          "makeIskCourier": "輸送。運送コントラクトでは、担保を預ければ貨物を運んで報酬を得られます。公開されているものは<courier>コントラクト › 運送</courier>に一覧表示されます。",
           "firstShip": "キャラクターがトレーニングしたスキル次第です。<tree>艦船 › ツリー</tree>に船体が一覧表示されます。1つ開くと、「スキルとマスタリー」で必要なスキルがわかり、プランに追加できます。",
-          "firstShipPlan": "すでによく練られたプランを使うなら、CCPのキャリアパスに従ってください。<plans>スキル › プラン</plans> › 「新規プラン」の横の矢印 › 「公式プランから」。",
+          "firstShipPlan": "よく練られた既成のプランを使うなら、CCPのキャリアパスに従ってください。<plans>スキル › プラン</plans> › 「新規プラン」の横の矢印 › 「認定プランから」。",
           "securityHighsec": "ハイセク(1.0~0.5):理由なく他のパイロットを攻撃すると、NPC警察のCONCORDが撃破します。攻撃の数秒後に到着し、0.5の星系では0.9の星系より遅れて到着します。",
           "securityLowsec": "ローセク(0.4~0.1):CONCORDはいません。スターゲートとステーションのセントリーガンが攻撃者を撃ちます。星系内のそれ以外の場所では、NPCは反応しません。",
           "securityNullsec": "ヌルセク(0.0以下):攻撃にNPCは反応しません。多くはプレイヤーが領有しており、艦船のワープを妨げるバブルを展開できます。",
           "securityWormhole": "ワームホール宙域:スターゲートはなく、出入りするワームホールは開閉します。攻撃にNPCは反応せず、バブルが使え、ローカルには発言したパイロットだけが表示されます。",
-          "securityRoute": "<route>移動 › ルート安全性</route>では、ルート上のすべての星系について、セキュリティと過去1時間に撃破された艦船が一覧表示されます。ルート設定の「{{preference}}」は、ルートが長くなってもセキュリティの高い星系を選びます。",
+          "securityRoute": "<route>移動 › ルート安全性</route>では、ルート上のすべての星系について、セキュリティと過去1時間に撃破された艦船が一覧表示されます。そのルートルールでルート設定を「{{preference}}」にすると、ルートが長くなってもセキュリティの高い星系を選びます。",
           "learnMore": "<uni>EVE Universityの新規プレイヤー索引</uni>では、ゲームの基本的な考え方を説明しており、<money>Making Money</money>のページではISKの稼ぎ方を比較しています。アカウント、請求、ゲーム内の問題は、Neocom Deskではなく<ccp>CCPのサポートサイト</ccp>へお問い合わせください。"
         },
-        "delete": "設定 › ログアウトと削除 › すべてのデータを削除すると、すべてのキャラクターの同期済みデータと、どのキャラクターがあなたのものかという記録がサーバーから削除され、このデバイスも消去されます。ログイン中の別のデバイスには、そのデバイス自身のコピーが残り、再び同期できます。「すべてのキャラクターをログアウト」は、このデバイスだけを消去します。「すべてのデータを削除」では、コミュニティからの脱退も選べ(デフォルトでオン)、共有したものとリクエスト、プレッジがすぐに削除されます。コミュニティに残るにはオフにしてください。コミュニティの管理者は脱退できないため、自分が運営するコミュニティはスキップされます。引き継ぐか削除してください。削除すると、すべてのメンバーに対して削除されます。90日間同期がないキャラクターは、コミュニティから自動的に外されます。SRP申請とコーポレーション税台帳の行はコーポレーションの記録に属し、そこに残ります。いつ削除されるかは「データはどれくらいの期間保存されますか?」をご覧ください。アライアンスやリンク向けに作成した共有艦隊オペレーションも削除されます。コーポレーションやコミュニティ向けに作成したオペレーション、および他の人のオペレーションへのあなたの参加登録と出席は、オペレーション終了から30日後まで残ります。",
+        "delete": "設定 › ログアウトと削除 › すべてのデータを削除すると、すべてのキャラクターの同期済みデータと、どのキャラクターがあなたのものかという記録がサーバーから削除され、このデバイスも消去されます。ログイン中の別のデバイスには、そのデバイス自身のコピーが残り、再び同期できます。「すべてのキャラクターをログアウト」は、このデバイスだけを消去します。「すべてのデータを削除」では、コミュニティからの脱退も選べ(デフォルトでオン)、共有したものとリクエスト、申し出がすぐに削除されます。コミュニティに残るにはオフにしてください。コミュニティの管理者は脱退できないため、自分が運営するコミュニティはスキップされます。引き継ぐか削除してください。削除すると、すべてのメンバーに対して削除されます。90日間同期がないキャラクターは、コミュニティから自動的に外されます。SRP申請とコーポレーション税台帳の行はコーポレーションの記録に属し、そこに残ります。いつ削除されるかは「データはどれくらいの期間保存されますか?」をご覧ください。アライアンスやリンク向けに作成した共有艦隊オペレーションも削除されます。コーポレーションやコミュニティ向けに作成したオペレーション、および他の人のオペレーションへのあなたの参加登録と出席は、オペレーション終了から30日後まで残ります。",
         "install": "<link>設定 › アプリとバックアップ › このアプリをインストール</link>に、お使いのブラウザー向けの手順か、ある場合はインストールボタンが表示されます。iPhoneとiPadでは、インストールすることで通知も使えるようになります。",
         "update": "アプリはバックグラウンドで自動更新されます。新しいバージョンをすぐに入手するには、設定 › アプリとバックアップで「今すぐ更新」または「更新を確認」を押してください。確認して再読み込みします。",
-        "pushKinds": "時刻がわかっているアラート:スキルレベルの完了、トレーニングの停止やキューの終了、産業ジョブの完了(自分またはコーポレーションのもの)、宅配の期限、コントラクトやマーケットオーダーの期限切れ間近、クローンジャンプの準備完了、PI抽出の完了や抽出機の期限切れ、カレンダーイベントの開始、燃料が少ないストラクチャ、増援の終了などのEVEタイマー。「アプリを閉じているときのアラート」では、ストラクチャへの攻撃、近くのインカージョンや襲撃可能なスカイフック、メールを追加した場合は新着メールなど、EVE自身の通知が加わります。これはオンにしたキャラクターごとに設定します。コミュニティアラートを含む、それ以外はアプリを開いている必要があります。静音時間(1日のプッシュ停止時間帯で、デバイスごとに設定)の間は、アプリを閉じているときのプッシュがすべて止まりますが、アラートはアラート一覧に表示されます。設定 › 通知でオンにできます。",
+        "pushKinds": "時刻がわかっているアラート:スキルレベルの完了、トレーニングの停止やキューの終了、産業ジョブの完了(自分またはコーポレーションのもの)、運送の配達期限、コントラクトやマーケットオーダーの期限切れ間近、クローンジャンプの準備完了、PI抽出の完了や抽出機の期限切れ、カレンダーイベントの開始、燃料が少ないストラクチャ、増援の終了などのEVEタイマー。「アプリを閉じているときのアラート」では、ストラクチャへの攻撃、近くのインカージョンや襲撃可能なスカイフック、メールを追加した場合は新着メールなど、EVE自身の通知が加わります。これはオンにしたキャラクターごとに設定します。コミュニティアラートを含む、それ以外はアプリを開いている必要があります。静音時間(1日のプッシュ停止時間帯で、デバイスごとに設定)の間は、アプリを閉じているときのプッシュがすべて止まりますが、アラートはアラート一覧に表示されます。設定 › 通知でオンにできます。",
         "permissions": "EVEはログイン時にしか権限を付与しないため、通常のログインでは、ページが読み取るすべてのもの(コーポレーションデータ、ストラクチャマーケット、ジャンプ疲労を含む)を求めます。コーポレーションデータは、キャラクターのコーポレーション役職が許す範囲でのみ読み取ります。少なくしたい場合は、ログインページで<custom>カスタム権限でログイン</custom>し、共有したくないもののチェックを外してください。必須なのはスキル、スキルキュー、ストラクチャ検索だけです。後でキャラクターに再ログインすると、不足している権限がまとめて求められます(チェックを外したものを除く)。設定 › 権限でさらに追加できます。取り消しは<ccp>EVEの認可済みアプリのページ</ccp>で行います。EVEへの書き込み権限は、初めて使うときに求められます。「アプリを閉じているときのアラート」には、キャラクターごとに別の権限があり、通知と、追加した場合は位置情報(近くのアラート)とメールヘッダー(新着メールのアラート)のみが対象です。サーバー側の艦隊追跡では、オペレーションでオンにするときに初めて、艦隊の読み取りという権限がもう1つ求められ、すでに付与した権限は維持されます。",
         "dataLag": "EVEのデータはリアルタイムではありません。Neocom Deskは、キャラクター自身のデータを10分間(アイテム名などのゲーム定数は1日)、またはEVEが変更の可能性があるとする時刻のどちらか遅いほうまで再利用するため、ページを移動しても再取得しません。EVEは一部のデータを数分間、コーポレーションデータを約1時間保留するため、短いタイマーはすでに終了している場合があります。ページタイトルの横にある経過時間バッジは、データの古さを示し、1時間後はアンバー、1日後は赤になります。狭い画面では非表示です。<data>設定 › キャッシュデータ</data>にすべてのソースが一覧表示されます。「更新」ボタンを押すと、すぐにEVEへ再度問い合わせます。",
         "alerts": "アラートはベルのパネルです(Aキーを押す)。アプリを開いている間は、各キャラクターを確認し、設定 › 通知で有効にしたイベントのアラートを出します。アプリを閉じている間は、スキルの完了など時刻がわかっているアラートが最大72時間先までスケジュールされ、通知をオンにしたデバイスにプッシュされます。「アプリを閉じているときのアラート」は、キャラクターごとに有効にするまでオフです。そのキャラクターを2度目に認可し(ログイン前に表示される権限は、通知と、含める場合は位置情報とメール)、当社サーバーがEVEの通知とキャラクターの星系を約15分ごとに確認して、選んだ種類のアラートを本文付きで、またジャンプ上限内のインカージョンや襲撃可能なスカイフックとともに、Googleのプッシュサービス経由でプッシュします。ログインの前に、Neocom Deskは求める権限とその理由(メールを含む)を一覧表示し、メールや位置情報は除外できます。メールを含めた場合、当社サーバーが読むのはメールヘッダーのみで、メッセージ本文は読まず、新着メールごとに送信者と件名をGoogleのプッシュサービス経由でお使いのデバイスにプッシュします。送信者と件名はそのサービスを通過してポップアップに表示されるため、ロック画面に表示されることがあります。当社サーバーが保持するのは、最後に処理したメールの番号だけで、メール自体は保持しません。「アプリを閉じているときのアラート」をオフにすると、そのトークンが削除されます。静音時間はデバイスごとに設定し、1日の一定時間帯のプッシュを止めます(攻撃は通すこともできます)。その時刻とタイムゾーンは、デバイス登録とともに保存されます。iPhoneとiPadでは、先にアプリをインストールしてください。",
         "characters": "はい。各キャラクターは個別にログインします:キャラクター › キャラクターを追加(Cキーを押す)。切り替えはスイッチャーで行い、キャラクターページで並べ替えやグループ化ができます。アラート、「アプリを閉じているときのアラート」、コミュニティのメンバーシップはキャラクターごとです。連絡先などの一部のページでは、すべてのキャラクターをまとめて表示できます。",
-        "rowMenus": "行ごとに複数のアクションがあるテーブルには、末尾に⋮(その他のアクション)ボタンがあります。行を右クリックするか、スマートフォンでは長押しすると、同じメニューが開きます。オーバービューのウィジェットとフィッティングのタイルにもメニューがあります。⋮がない場合、その行のアクションは1つだけなので、そのままクリックしてください。",
+        "rowMenus": "行ごとに複数のアクションがあるテーブルには、末尾に⋮(その他のアクション)ボタンがあります。行を右クリックするか、スマートフォンでは長押しすると、同じメニューが開きます。概要のウィジェットとフィッティングのタイルにもメニューがあります。⋮がない場合、その行のアクションは1つだけなので、そのままクリックしてください。",
         "phone": "はい。スマートフォンのブラウザーやホーム画面へのインストールでは、下部ナビゲーションのある、より狭いレイアウトになります。ゲームの横で使うデスクトップ向けに設計されているため、情報量の多いテーブルやエディターは大きな画面のほうが使いやすいです。経過時間バッジはスマートフォンでは非表示です。iPhoneとiPadでは、通知にインストール済みのアプリが必要です。",
         "trainSkills": "どの「追加」ボタンも、対象のスキルプランにスキルを追加します。始め方:",
-        "trainSkillsQueue": "ゲーム内のキューをコピー:スキル › プラン › プラン › インポート › スキルキューから。",
-        "trainSkillsCertified": "CCPのキャリアパスに従う:スキル › プラン › 「新規プラン」の横の矢印 › 公式プランから。",
-        "trainSkillsShip": "船体に乗る:艦船 › ツリー › 艦船 › スキルとマスタリー。",
-        "trainSkillsFit": "フィッティングを改善:フィッティングの「不足スキル」チップと「トレーニング推奨」パネル。",
-        "trainSkillsSearch": "名前がわかっている:プランエディターで検索するか、スキル › トレーニング済みを開いて次のレベルを追加。",
+        "trainSkillsQueue": "ゲーム内のキューをコピー:スキル › プラン › 任意のプラン › インポート › スキルキューから。",
+        "trainSkillsCertified": "CCPのキャリアパスに従う:スキル › プラン › 「新規プラン」の横の矢印 › 認定プランから。",
+        "trainSkillsShip": "船体に乗る:艦船 › ツリー › 任意の艦船 › スキルとマスタリー。",
+        "trainSkillsFit": "フィッティングを改善:フィッティングの「不足スキル」チップと「訓練すべきスキル」パネル。",
+        "trainSkillsSearch": "名前がわかっている:プランエディターで検索するか、スキル › 習得済みを開いて次のレベルを追加。",
         "trainSkillsPaste": "他で作ったプランを取り込む:インポート › テキストまたはファイルから(スキルリスト、.emp、.xml、EFTフィット)。",
-        "communities": "コミュニティは、1人の管理者のもとにある、名前付きのキャラクターのグループです。メンバーは最大100人で、各キャラクターは最大10のコミュニティに参加できます。作成するか、招待リンクから参加します。管理者は承認制にできます。各キャラクターは個別に参加し、選んだものだけ(設計図、フィッティング、スキルプラン)を共有します。メンバーはアイテムのリクエストを投稿し、プレッジで応えることができます。メンバー全員が、キャラクター名の名簿、各メンバーが共有したもの、リクエストとプレッジを見られます(「コミュニティは何を共有しますか?」を参照)。管理者は参加待ちの人も見られ、メンバー、リクエスト、プレッジを削除したり、コミュニティを削除したりできます。脱退すると、共有したものはすぐに削除されます。"
+        "communities": "コミュニティは、1人の管理者のもとにある、名前付きのキャラクターのグループです。メンバーは最大100人で、各キャラクターは最大10のコミュニティに参加できます。作成するか、招待リンクから参加します。管理者は承認制にできます。各キャラクターは個別に参加し、選んだものだけ(ブループリント、フィッティング、スキルプラン)を共有します。メンバーはアイテムのリクエストを投稿し、それに提供を申し出ることができます。メンバー全員が、キャラクター名の名簿、各メンバーが共有したもの、リクエストと申し出を見られます(「コミュニティは何を共有しますか?」を参照)。管理者は参加待ちの人も見られ、メンバー、リクエスト、申し出を削除したり、コミュニティを削除したりできます。脱退すると、共有したものはすぐに削除されます。"
       },
       "store": {
         "synced": {
           "title": "デバイス間で同期",
           "description": "各キャラクターのEVE IDで保存されます。名前やメールアドレス、当社が作成したアカウントでは保存しません。",
-          "skillPlans": "作成したスキルプラン。トレーニング済みスキルはEVEから取得し、このデバイスに残ります。",
-          "buildPlans": "製造プランと発明プラン:設計図、製造回数、ME/TE、施設、ハブ、デクリプターの選択。",
-          "productionRuns": "生産ランと発明ラン。リンクした売上とオーダーを含みます。",
+          "skillPlans": "作成したスキルプラン。習得済みスキルはEVEから取得し、このデバイスに残ります。",
+          "buildPlans": "製造プランとインベンションプラン:ブループリント、ラン数、ME/TE、施設、ハブ、デクリプターの選択。",
+          "productionRuns": "製造ランとインベンションラン。リンクした売上とオーダーを含みます。",
           "quickbar": "マーケットクイックバー。",
           "stationPins": "アセットでピン留めしたステーションとストラクチャ。",
           "piPicks": "PIタブで惑星ごとに選んだ資源。",
@@ -16149,13 +16150,13 @@
             "notifications": "通知:通知の環境設定。",
             "defaults": "デフォルト:トレードハブ(デフォルト、キャラクターごとのトレードハブ、設定したページごとのトレードハブ(トレードハブに戻したものを含む)、ページごとの価格のパーセンテージ、最寄りのトレードハブを使うかどうか)、産業施設、リアクション施設、想定ME/TE、PIの期限切れ間近の期間、コーポレーションの休眠しきい値、表示するデフォルトのキャラクター。",
             "industry": "産業:製造グループと、BPC調達の「オークションを隠す/PLEXを隠す」。",
-            "market": "マーケット:鑑定の価格%、LPあたりのISK価値、宅配担保の警告、アイテムコントラクトのフラグ倍率、入力したストラクチャのブローカー手数料。",
+            "market": "マーケット:鑑定の価格%、LPあたりのISK価値、運送担保の警告、アイテムコントラクトのフラグ倍率、入力したストラクチャのブローカー手数料。",
             "skills": "スキル:キャラクターごとのアルファ/オメガ、対象のスキルプラン、SP抽出の監視としきい値、SPファームとして指定したキャラクター。クローン:ジャンプクローンにつけた名前。",
             "fittings": "フィッティング:ダメージとターゲットのプロファイル、有効なもの。",
-            "pi": "PIと採掘税:関税率の上書き、タグ付けした鉱石の種類、鉱石を圧縮鉱石として評価するか、割り当てフォームでの鉱石価値の編集方法、「税を割り当て」で受取人に接続したムーン調査、受取人のデフォルト星系の対象外にするため割り当て解除した記録日。アセット:自分のストラクチャ用に入力した精製率と再処理税、ステーションとストラクチャにつけたニックネーム(アセットページのみに表示)。マーケット:在庫を持つマーケットと在庫目標。採掘調査:作成または開いた調査リンク、つけた名前、調査情報テンプレート、「他のコーポレーションを追加」から隠したコーポレーション。",
-            "layout": "レイアウト:コーポレーションボードのレイアウト、オーバービューのレイアウトの古いコピー(新しいデバイスがそこから始められるようにだけ保持。現在は各デバイスが独自に保持します)、コーポレーションアセットに設定した在庫目標、ウィジェットグリッド以前に隠したり並べ替えたりしたオーバービューのカード、ナビゲーションから隠したページ、ページにつけた色。権限:今後は求めないと指定した権限。",
+            "pi": "PIと採掘税:関税率の上書き、タグ付けした鉱石の種類、鉱石を圧縮鉱石として評価するか、割り当てフォームでの鉱石価値の編集方法、「税を割り当て」で受取人に紐付けたムーンサーベイ、受取人のデフォルト星系の対象外にするため割り当てを解除した採掘台帳の日。アセット:自分のストラクチャ用に入力した精製率と再処理税、ステーションとストラクチャにつけたニックネーム(アセットページのみに表示)。マーケット:在庫を持つマーケットと在庫目標。採掘サーベイ:作成または開いたサーベイリンク、つけた名前、サーベイ情報テンプレート、「自分の他のコーポレーションを追加」から隠したコーポレーション。",
+            "layout": "レイアウト:コーポレーションボードのレイアウト、概要のレイアウトの古いコピー(新しいデバイスがそこから始められるようにだけ保持。現在は各デバイスが独自に保持します)、コーポレーションアセットに設定した在庫目標、ウィジェットグリッド以前に隠したり並べ替えたりした概要のカード、ナビゲーションから隠したページ、ページにつけた色。権限:今後は求めないと指定した権限。",
             "travel": "移動:ルート設定、セキュリティペナルティ、回避システム(リストが有効かどうかを含む)、EDENCOM・トリグラビアン・最近のポッドキル(しきい値を含む)・無法システムの回避。ルート安全性:Thera / Turnurを経由するか、艦船サイズ、ホールの最小残り寿命、対象のハブ。星系に書いたメモ(1件あたり最大500文字なので、個人的な内容は書かないでください)。場所の情報:プレイ時間帯。",
-            "fleets": "艦隊:艦隊報酬のデフォルト(分配ルール、留保、ルートの価格設定ハブと価格基準)と、払い戻しルールセット。"
+            "fleets": "艦隊:艦隊の分配のデフォルト(分配ルール、留保、戦利品の価格設定ハブと価格基準)と、補償ルールセット。"
           }
         },
         "local": {
@@ -16164,12 +16165,12 @@
           "esi": "キャラクターのEVEデータ:アセット、ウォレット、コントラクト、メール、連絡先、クローン、カレンダー、スキル、スキルキュー、産業ジョブ、コロニー。",
           "corp": "コーポレーションデータ:ウォレット、メンバー、ストラクチャ、アセット、ムーン抽出。",
           "market": "マーケット価格、オーダーブック、LPストア。",
-          "miningHistory": "1年分の採掘記録。EVEが返す30日分より長く保存します。",
-          "walletHistory": "1年分のウォレット履歴と取引。EVEが返す30日分より長く保存します。バックアップには含まれません。",
+          "miningHistory": "1年分の採掘台帳。EVEが返す30日分より長く保存します。",
+          "walletHistory": "1年分のウォレットジャーナルと取引。EVEが返す30日分より長く保存します。バックアップには含まれません。",
           "contractHistory": "自分のコントラクトの1年分。EVEが返す30日分より長く保存します。キャラクターとともに削除されます。バックアップには含まれません。",
           "jobHistory": "納品済みの産業ジョブ。EVEが一覧から外した後も保持します。キャラクターとともに削除されます。",
           "login": "EVEのログイントークン。",
-          "loginNote": "このデバイスの外には出ません。一部のオプトイン機能は、代わりに別の暗号化されたトークンを当社サーバーに保持します。「アプリを閉じているときのアラート」は、オンにしたキャラクターごとに、通知と、追加した場合は位置情報とメールヘッダーに限定したトークンを保持し、オフにするかキャラクターを削除すると削除されます。サーバー側の艦隊追跡は、オンにする艦隊司令官の同じトークンに艦隊の読み取りという権限をもう1つ追加するか、その権限だけのトークンを作成します。艦隊を1分に1回読み取り、12時間後かオペレーション終了時に自動で停止し、その権限だけを持つトークンはそこで削除されます。コーポレーション税台帳の自動同期は、オンにした役員のために、コーポレーションの読み取り権限をいくつか持つトークンを保持し、その役員またはCEOがオフにするか、役職を失うと削除されます。ムーンオーナーとしてコーポレーション税台帳に参加すると、そのコーポレーションの採掘記録とストラクチャの位置、および接続したキャラクターの通知に限定したトークンを保持し、ムーンオーナーが台帳から脱退するか外されると削除されます。",
+          "loginNote": "このデバイスの外には出ません。一部のオプトイン機能は、代わりに別の暗号化されたトークンを当社サーバーに保持します。「アプリを閉じているときのアラート」は、オンにしたキャラクターごとに、通知と、追加した場合は位置情報とメールヘッダーに限定したトークンを保持し、オフにするかキャラクターを削除すると削除されます。サーバー側の艦隊追跡は、オンにするフリートボスの同じトークンに艦隊の読み取りという権限をもう1つ追加するか、その権限だけのトークンを作成します。艦隊を1分に1回読み取り、12時間後かオペレーション終了時に自動で停止し、その権限だけを持つトークンはそこで削除されます。コーポレーション税台帳の自動同期は、オンにした役員のために、コーポレーションの読み取り権限をいくつか持つトークンを保持し、その役員またはCEOがオフにするか、役職を失うと削除されます。ムーンオーナーとしてコーポレーション税台帳に参加すると、そのコーポレーションの採掘台帳とストラクチャの位置、および接続したキャラクターの通知に限定したトークンを保持し、ムーンオーナーが台帳から脱退するか外されると削除されます。",
           "preferences": "表示設定(文字サイズ、時刻形式)と、各ページが記憶する並べ替え、フィルター、セクション。",
           "ansiblex": "ルート安全性のAnsiblexジャンプゲートのリストと、ルート安全性がそれを使うかどうか。ストラクチャへのアクセスはアライアンスの非公開情報のため、このデバイスの外には出ません。"
         },
@@ -16177,28 +16178,28 @@
           "title": "参加したコミュニティと共有",
           "description": "コミュニティを作成または参加した場合のみ、選んだ部分だけが対象です。そのコミュニティのメンバー全員が読め、当社サーバー(Google Firebase)にキャラクターのEVE IDで保存されます。",
           "membership": "キャラクターの名前とEVE ID、参加しているコミュニティ。管理者は、参加待ちのキャラクターと、送信されたメール招待も確認できます。",
-          "blueprints": "共有する設計図:種類、ME/TE、製造回数、それぞれがあるステーションまたはストラクチャと星系。コンテナ、ハンガー、アイテムIDは含みません。このデバイスのアセットから読み取り、アプリを開いている間は自動で最新に保たれます。",
+          "blueprints": "共有するブループリント:種類、ME/TE、ラン数、それぞれがあるステーションまたはストラクチャと星系。コンテナ、ハンガー、アイテムIDは含みません。このデバイスのアセットから読み取り、アプリを開いている間は自動で最新に保たれます。",
           "fittings": "共有するフィッティング:名前、船体、共有コード。メモやスキルは含みません。",
-          "plans": "共有するスキルプラン(1つずつ):名前と順序付きのスキル目標。マイルストーン、インプラント、トレーニング済みスキルは含みません。",
-          "requests": "投稿するリクエスト:アイテムと数量、場所、1行のメモ、プレッジをアプリ内で知りたいかメールで知りたいか、キャラクターの名前。",
-          "payouts": "艦隊司令官として開く艦隊報酬:名前、ルートの価値、分配、各パイロットの名前とISK、支払い済みとしたかどうか。コミュニティにいないパイロットは、入力した名前で保存されます。メンバーが読めるのは自分の行だけで、あなたはすべて読めます。投稿の30日後に削除されます。",
-          "pledges": "行うプレッジ:数量、納品済みとしたもの、その根拠となるコントラクトのID。コントラクトIDと納品数量は、完了したコントラクトから、このデバイスで読み取られ、アプリを開いている間にアップロードされます。コントラクトに関するそれ以外の情報はアップロードされません。",
-          "mail": "招待とプレッジに関するメールは、あなた自身のキャラクターから送信されるため、本文は当社ではなくEVEに送られます。当社サーバーが記録するのは、誰にいつメールしたかだけで、1日の上限を適用するために使います。"
+          "plans": "共有するスキルプラン(1つずつ):名前と順序付きのスキル目標。マイルストーン、インプラント、習得済みスキルは含みません。",
+          "requests": "投稿するリクエスト:アイテムと数量、場所、1行のメモ、申し出の通知をアプリ内で受け取るかメールで受け取るか、キャラクターの名前。",
+          "payouts": "フリートボスとして開く艦隊の分配:名前、戦利品の価値、分配方法、各パイロットの名前とISK、支払い済みにしたかどうか。コミュニティにいないパイロットは、入力した名前で保存されます。メンバーが読めるのは自分の行だけで、あなたはすべて読めます。投稿の30日後に削除されます。",
+          "pledges": "行った申し出:数量、納品済みにしたもの、その根拠となるコントラクトのID。コントラクトIDと納品数量は、完了したコントラクトから、このデバイスで読み取られ、アプリを開いている間にアップロードされます。コントラクトに関するそれ以外の情報はアップロードされません。",
+          "mail": "招待と申し出に関するメールは、あなた自身のキャラクターから送信されるため、本文は当社ではなくEVEに送られます。当社サーバーが記録するのは、誰にいつメールしたかだけで、1日の上限を適用するために使います。"
         },
         "corp": {
           "title": "コーポレーション用に保存",
           "description": "コーポレーションがSRPまたはコーポレーション税台帳を使っている場合、またはコーポレーションに審査レポートを共有した場合のみです。これらはあなたではなくコーポレーションの記録で、コーポレーションのIDで当社サーバー(Google Firebase)に保存され、「すべてのデータを削除」しても、それはコーポレーション側に残ります。審査レポートは例外で、パイロットは自分のレポートをステータスページから削除できます。",
-          "srp": "SRP申請:キルメール、キャラクターの名前とID、船体、星系、損失額、指定した艦隊またはFCとメモ、払い戻し、申請の状態。さらに、コーポレーションのSRP設定、ドクトリンフィット、SRPログ(各申請(パイロットの名前、キルメール、船体、金額を含む)と役員の各操作)。CEO、取締役、会計担当はすべて読め、パイロットは自分の申請だけ読めます。",
-          "corpTaxBook": "コーポレーション税台帳:対象となる精製所で各キャラクターが採掘した量(コーポレーションメンバー、ゲスト、台帳が集計するムーンオーナーの精製所での採掘者)、送信した遅延通知、各採掘者の最も古い日から順に支払いに充てられる支払い、免除と訂正(役員が取り消すことができ、取り消し済みとして記録に残ります)、各採掘者が支払い済みとして記録された日、不足額の日をどこまで免除するかという役員の上限、採掘者自身の「別の方法で支払った」という申告と明細への異議申し立て(役員の回答付き)、それぞれを誰が行ったかのログ、各キャラクターに請求する台帳(そのキャラクターのIDで保存)、役員が設定または解除したキャラクターのグループ(採掘者のキャラクターと、コーポレーション外から名前で追加されたキャラクター。所有者がそのキャラクターでログインするまで、グループについては何も見えません)。複数のキャラクターでログインすると、それらが同一プレイヤーであることもアプリが証明できます。それぞれについて、一方向のオーナーハッシュと証明された時刻が保存され(トークンは保存しません)、当社サーバーだけが読み、コーポレーションが見られるのは自分の台帳にいるキャラクターのリンクだけです。CEO、取締役、会計担当、ジュニア会計担当は台帳全体を読め、コーポレーションメンバーは自分の行だけ、ムーンオーナーは自分の採掘量、レート、請求額、支払いだけを読め、各採掘者の未払い額は見られません。メールで送られる遅延通知のリンクは、リンクを持つ人に、その通知と採掘者の現在の未払い額を表示します。ポップ共有をオンにすると、共有された各ムーンのポップ(精製所、ムーン、ポップ時刻、共有した場合は鉱石の構成、メモ、レート。ISKは含みません)が、役員が選んだ対象のパイロットに、ベルトが消えるまで保存されます。共有しているコーポレーションに対するコミュニティ管理者のブロックは、コミュニティに保存されます。",
-          "vetting": "審査:コーポレーションに応募した、またはコーポレーションにレビューを共有したパイロットについて、キャラクターを1回読み取って判明した内容のレポート。各キャラクターの名前、コーポレーション、年齢、スキルポイント、検出されたフラグ(それぞれ最大10行の根拠付き。ウォレット、コントラクト、連絡先、メールの行の相手、日時、ISK)、そして読み取りで返されたすべての行を読み取った状態のまま保存します。直近30日分のウォレット履歴とコントラクト、すべての連絡先、メールヘッダー(誰が誰に書いたか。件名や本文は含みません)、トレーニング済みのすべてのスキル、zKillboardからのコーポレーション履歴とキル履歴(直近12か月のキルと損失、同乗者)は、コーポレーションの役員が閲覧できます。さらに、パイロットのメモとコーポレーションの質問への回答、開始元の招待リンク、開いた人と判断した人。メールの件名や本文は保存されず、ログインも保存されません。コーポレーションのCEO、取締役、人事担当が読め、パイロットは誰が開いたかを確認でき、削除できます。さらに、コーポレーションのウォッチリスト、質問、招待リンク、設定、そして過去30日間に審査ページを開いたレビュー担当者(新しいレポートのアラート送信のためだけに使用)。"
+          "srp": "SRP申請:キルメール、キャラクターの名前とID、船体、星系、損失額、指定した艦隊またはFCとメモ、補償、申請の状態。さらに、コーポレーションのSRP設定、ドクトリンフィット、SRPログ:各申請(パイロットの名前、キルメール、船体、金額を含む)と役員の各操作。CEO、ディレクター、会計担当はすべて読め、パイロットは自分の申請だけ読めます。",
+          "corpTaxBook": "コーポレーション税台帳:対象となる精製所で各キャラクターが採掘した量(コーポレーションメンバー、ゲスト、台帳が集計するムーンオーナーの精製所での採掘者)、送信した延滞通知、各採掘者の最も古い日から順に充てられる支払い、償却と訂正(役員が取り消すことができ、取り消し済みとして記録に残ります)、各採掘者がどの日まで支払い済みと記録されているか、不足額の日をどこまで免除するかという役員の上限、採掘者自身の「別の方法で支払った」という申告と明細への異議申し立て(役員の回答付き)、それぞれを誰が行ったかのログ、各キャラクターに請求する台帳(そのキャラクターのIDで保存)、役員が設定または解除したキャラクターのグループ(採掘者のキャラクターと、コーポレーション外から名前で追加されたキャラクター。所有者がそのキャラクターでログインするまで、グループについては何も見えません)。複数のキャラクターでログインすると、それらが同一プレイヤーであることもアプリが証明できます。それぞれについて、一方向のオーナーハッシュと証明された時刻が保存され(トークンは保存しません)、当社サーバーだけが読み、コーポレーションが見られるのは自分の台帳にいるキャラクターのリンクだけです。CEO、ディレクター、会計担当、ジュニア会計担当は台帳全体を読め、コーポレーションメンバーは自分の行だけ、ムーンオーナーは自分の採掘量、レート、請求額、支払いだけを読め、各採掘者の未払い額は見られません。メールで送られる延滞通知のリンクは、リンクを持つ人に、その通知と採掘者の現在の未払い額を表示します。ポップ共有をオンにすると、共有された各ムーンのポップ(精製所、ムーン、ポップ時刻、共有した場合は鉱石の構成、メモ、レート。ISKは含みません)が、役員が選んだ対象のパイロットに向けて、ベルトが消えるまで保存されます。共有しているコーポレーションに対するコミュニティ管理者のブロックは、コミュニティに保存されます。",
+          "vetting": "審査:コーポレーションに応募した、またはコーポレーションにレビューを共有したパイロットについて、キャラクターを1回読み取って判明した内容のレポート。各キャラクターの名前、コーポレーション、年齢、スキルポイント、検出されたフラグ(それぞれ最大10行の根拠付き。ウォレット、コントラクト、連絡先、メールの行の相手、日時、ISK)、そして読み取りで返されたすべての行を読み取った状態のまま保存します。直近30日分のウォレットジャーナルとコントラクト、すべての連絡先、メールヘッダー(誰が誰に書いたか。件名や本文は含みません)、習得済みのすべてのスキル、zKillboardからのコーポレーション履歴とキル履歴(直近12か月のキルと損失、関与したパイロット)は、コーポレーションの役員が閲覧できます。さらに、パイロットのメモとコーポレーションの質問への回答、開始元の招待リンク、開いた人と判断した人。メールの件名や本文は保存されず、ログインも保存されません。コーポレーションのCEO、ディレクター、人事担当が読め、パイロットは誰が開いたかを確認でき、削除できます。さらに、コーポレーションのウォッチリスト、質問、招待リンク、設定、そして過去30日間に審査ページを開いたレビュー担当者(新しいレポートのアラート送信のためだけに使用)。"
         },
         "notes": {
           "push": "プッシュ通知(オンの場合):このデバイスのトークン、キャラクターID、今後72時間のアラート本文。アプリを閉じていてもアラートが届くようにするためです。各キャラクターの確認に使ったEVEトークンは、直後に破棄されます。",
           "crashes": "クラッシュレポート:エラー、発生したページ、直近のリクエストのアドレス(EVEのキャラクターIDやアイテムIDを含むことがあります)。アプリはIPアドレスを添付せず、リクエストやレスポンスの本文は取得しません。EVEトークンは先に除去されます。利用統計:開いた各ページ、滞在時間、使った各機能やコントロール(ウィジェットの追加、テーブルの並べ替えやエクスポート、コピー、設定の変更、キャラクターの追加、アラートや同期許可のオン)は、名前だけでPostHogに集計され、ID、検索、選んだ値は含まれず、キャラクターにも紐付きません。設定 › アプリとバックアップ › アナリティクスでオフにできます。",
-          "shareLinks": "共有リンク:共有した鑑定、フィッティング、Dスキャン、調査(アイテム、スキャンテキスト、調査の場所とメモ、開始した人やスキャンを貼り付けた人のキャラクター名)を、アカウントやキャラクターIDのないランダムなリンクIDで保存します。リンクを知っている人は誰でも読め、調査リンクを知っている人は誰でもスキャンを追加できます。7日後に無効になり、その後最大1日以内に自動で削除されます。それより早く削除することはできません。",
+          "shareLinks": "共有リンク:共有した鑑定、フィッティング、Dスキャン、サーベイ(アイテム、スキャンテキスト、サーベイの場所とメモ、開始した人やスキャンを貼り付けた人のキャラクター名)を、アカウントやキャラクターIDのないランダムなリンクIDで保存します。リンクを知っている人は誰でも読め、サーベイリンクを知っている人は誰でもスキャンを追加できます。7日後に無効になり、その後最大1日以内に自動で削除されます。それより早く削除することはできません。",
           "removal": "キャラクターを削除しても、このデバイスから消えるだけで、再び追加すると同期済みのコピーが復元されます。そのコピーは、同期するデバイスがない状態が90日続くと削除されるか、設定 › ログアウトと削除 › すべてのデータを削除からすぐに削除されます。",
-          "fleetOps": "非公開にした艦隊オペレーションは、このデバイスに残ります。コーポレーション、アライアンス、コミュニティ、またはリンクを知っている人と共有したものは、当社サーバー(Google Firebase)に保存されます。オペレーションとそのドクトリンフィット、参加登録とウェイトリスト(キャラクターの名前とID、艦船、フィット、役割、パイロットが共有する場合はスキルチェック)、そして出席です。出席には、Neocom Deskを使ったことのないパイロットを含め、艦隊で確認されたすべてのパイロットのキャラクターID、時刻、艦船、星系が含まれます。損失を払い戻すオペレーションでは、その条件と各損失申請も保存されます:パイロットの名前とID、キルメールのリンク、損失が発生した日時と艦船、その価値、申請の状態、金額、オペレーションの作成者が書いた理由。作成者は、そのパイロットのキルメールから、任意のパイロットの申請を追加することもできます。申請を見られるのは、対象のパイロットとオペレーションの作成者で、オペレーションとともに削除されます。自分と共有されたオペレーションを見つけるため、アプリはオンラインで開いている間、ログイン中の各キャラクターの有効期間の短いEVEアクセストークンを当社サーバーに送ります。送信頻度は、自分が参加する共有オペレーションが進行中のときは約1分ごと、それ以外の共有オペレーションがあるときは5分ごと、それ以外は30分ごとです。サーバーはこれを検証し、そのキャラクターのコーポレーション役職の読み取りに使うことがありますが、保存はしません。艦隊司令官がオペレーションでサーバー追跡をオンにすると、当社サーバーは司令官の艦隊読み取り権限で、その艦隊のメンバーをEVEから1分に1回読み取って上記の出席を記録し、12時間後かオペレーション終了時に自動で停止します。",
-          "writes": "EVEへの書き込みは、あなたが操作したときだけです。メールを開くとEVE上で既読になり、カレンダーの招待に返答すると返信が送信され、メールはあなたのアカウントから書いた内容を送信します(コミュニティの招待メールやプレッジメールも、送信を押したときにそうなり、SRP役員の承認または却下がパイロットに送る結果メールも同様です)。フィッティングをEVEに保存するとそこに作成または置換され、ルート安全性の「ゲーム内でウェイポイントを設定」はオートパイロットのウェイポイントを置き換え、「EVEで開く」はクライアントでウィンドウを開きます。それ以外は一切書き込みません。",
+          "fleetOps": "非公開にした艦隊オペレーションは、このデバイスに残ります。コーポレーション、アライアンス、コミュニティ、またはリンクを知っている人と共有したものは、当社サーバー(Google Firebase)に保存されます。オペレーションとそのドクトリンフィット、参加登録と待機リスト(キャラクターの名前とID、艦船、フィット、役割、パイロットが共有する場合はスキルチェック)、そして出席です。出席には、Neocom Deskを使ったことのないパイロットを含め、艦隊で確認されたすべてのパイロットのキャラクターID、時刻、艦船、星系が含まれます。損失を補償するオペレーションでは、その条件と各損失申請も保存されます:パイロットの名前とID、キルメールのリンク、損失が発生した日時と艦船、その価値、申請の状態、金額、オペレーションの作成者が書いた理由。作成者は、そのパイロットのキルメールから、任意のパイロットの申請を追加することもできます。申請を見られるのは、対象のパイロットとオペレーションの作成者で、オペレーションとともに削除されます。自分と共有されたオペレーションを見つけるため、アプリはオンラインで開いている間、ログイン中の各キャラクターの有効期間の短いEVEアクセストークンを当社サーバーに送ります。送信頻度は、自分が参加する共有オペレーションが進行中のときは約1分ごと、それ以外の共有オペレーションがあるときは5分ごと、それ以外は30分ごとです。サーバーはこれを検証し、そのキャラクターのコーポレーション役職の読み取りに使うことがありますが、保存はしません。フリートボスがオペレーションでサーバー追跡をオンにすると、当社サーバーはフリートボスの艦隊読み取り権限で、その艦隊のメンバーをEVEから1分に1回読み取って上記の出席を記録し、12時間後かオペレーション終了時に自動で停止します。",
+          "writes": "EVEへの書き込みは、あなたが操作したときだけです。メールを開くとEVE上で既読になり、カレンダーの招待に返答すると返信が送信され、メールはあなたのアカウントから書いた内容を送信します(コミュニティの招待メールや申し出のメールも、送信を押したときにそうなり、SRP役員の承認または却下がパイロットに送る結果メールも同様です)。フィッティングをEVEに保存するとそこに作成または置換され、ルート安全性の「ゲーム内でウェイポイントを設定」はオートパイロットのウェイポイントを置き換え、「EVEで開く」はクライアントでウィンドウを開きます。それ以外は一切書き込みません。",
           "export": "バックアップ(設定 › アプリとバックアップ)は、パスワードで暗号化されたファイルで、ログイントークンも含みます。ボタンを押したときにのみ作成され、指定した場所にのみ保存されます。当社がそれを見ることはありません。"
         },
         "privacyLink": "詳細は<privacy>プライバシーポリシー</privacy>をご覧ください。"
@@ -16208,14 +16209,14 @@
           "title": "このデバイス上",
           "moonTax": "ムーン採掘のエントリと支払い:",
           "moonTaxKept": "削除するかキャラクターを削除するまで。",
-          "ledger": "採掘記録:",
+          "ledger": "採掘台帳:",
           "ledgerKept": "1年間。",
-          "wallet": "ウォレット履歴と取引:",
+          "wallet": "ウォレットジャーナルと取引:",
           "walletKept": "1年間。キャラクターとともに削除されます。",
           "contracts": "自分のコントラクト:",
           "contractsKept": "1年間。キャラクターとともに削除されます。",
           "netWorth": "純資産の履歴:",
-          "netWorthKept": "キャラクターを削除するまで。オーバービューのウィジェットには直近1年が表示されます。",
+          "netWorthKept": "キャラクターを削除するまで。概要のウィジェットには直近1年が表示されます。",
           "jobs": "納品済みの産業ジョブ:",
           "jobsKept": "キャラクターを削除するまで。",
           "alerts": "アラート:",
@@ -16249,16 +16250,16 @@
           "idleKept": "90日後に、同期済みのすべてのデータが削除され、キャラクターはコミュニティと、どのキャラクターがあなたのものかという記録から外されます。管理しているコミュニティは削除されます。",
           "community": "コミュニティで共有したもの:",
           "communityKept": "脱退するか、管理者に除名されるか、コミュニティが削除されるまで。その時点で、すぐに削除されます。",
-          "communityRequests": "コミュニティのリクエストとそのプレッジ:",
+          "communityRequests": "コミュニティのリクエストとその申し出:",
           "communityRequestsKept": "投稿または最後の「延長」から30日後で、さらに7日後に削除されます。終了したリクエストは終了の7日後に削除されます。",
           "shareLinks": "共有リンク:",
           "shareLinksKept": "7日間で、その後自動的に削除されます(最大1日後)。",
           "fleetOps": "共有された艦隊オペレーション(参加登録、出席、損失申請を含む):",
           "fleetOpsKept": "オペレーション終了から30日間。オペレーションを削除すると中身はすぐに消え、空のマーカーが30日間残ります。開始されたまま終了されないオペレーションは、新しい出席の読み取りがないまま24時間が経過すると終了と見なされます。",
           "srp": "SRP申請:",
-          "srpKept": "支払い済みまたは却下の申請は、終了から365日後に削除され(毎日確認)、SRPログのその行(申請と、それに対する役員の各操作)も一緒に削除されます。保留中または承認済みの申請、SRP設定、ログのその他の行に有効期限はありません。ドクトリンフィットは、取締役またはCEOが削除するまで残ります。",
+          "srpKept": "支払い済みまたは却下の申請は、終了から365日後に削除され(毎日確認)、SRPログのその行(申請と、それに対する役員の各操作)も一緒に削除されます。保留中または承認済みの申請、SRP設定、ログのその他の行に有効期限はありません。ドクトリンフィットは、ディレクターまたはCEOが削除するまで残ります。",
           "corpTaxBook": "コーポレーション税台帳:",
-          "corpTaxBookKept": "有効期限なし。行、遅延通知、支払い、確認リンク、ログは、台帳をオンにした人またはCEOが台帳を削除するまで残り、削除すると、各キャラクターに請求する台帳の記録上の位置を含め、中身がすべて削除されます。",
+          "corpTaxBookKept": "有効期限なし。行、延滞通知、支払い、確認リンク、ログは、台帳をオンにした人またはCEOが台帳を削除するまで残り、削除すると、各キャラクターに請求する台帳の記録上の位置を含め、中身がすべて削除されます。",
           "vetting": "審査レポート:",
           "vettingKept": "コーポレーションが判断してから30日後、誰も判断しない場合は共有から90日後(毎日確認)、またはパイロットが削除した時点で即座に削除されます。パイロットがまだキャラクターを追加している間、読み取った行は24時間保持され、日次のクリーンアップで削除されます。レポートが送信されると、同じ日付まで、レポートとともに保持されます。"
         }
@@ -16304,7 +16305,7 @@
         "title": "アプリを閉じているときのアラート",
         "manage": "管理",
         "manageFor": "アプリを閉じているときのアラートを管理",
-        "summary": "{{total}}キャラクター中{{on}}",
+        "summary": "{{on}}/{{total}}キャラクター",
         "hint": "アプリを閉じていてもアラートを受け取ります。イベントの「デバイス」にチェックを入れ、各キャラクターをEVEに一度ログインさせてください。ログインで求めるのは、そのキャラクターでチェックしたイベントに必要なものだけです。オフにすると、保存したログインが当社側で削除されます。",
         "covers": {
           "line": "当社サーバーは、{{list}}だけを読める暗号化されたログインを保持します。",
@@ -16398,10 +16399,10 @@
       "emptyTitle": "通知を設定するにはキャラクターを追加してください",
       "reauthHint": "このキャラクターは、このアラートに必要な権限をNeocom Deskに与えていません。オンにするには、このキャラクターで再ログインしてください。",
       "needsPermission": "{{permission}}権限が必要です",
-      "corpCapabilityHint": "このキャラクターは、この通知に必要なゲーム内のコーポレーション役職を持っていません。再ログインしても解決しません。コーポレーションの取締役が役職を付与する必要があります。",
+      "corpCapabilityHint": "このキャラクターは、この通知に必要なゲーム内のコーポレーション役職を持っていません。再ログインしても解決しません。コーポレーションのディレクターが役職を付与する必要があります。",
       "event": {
         "skillLevelComplete": "スキルレベル完了",
-        "characterNotTraining": "キャラクターがトレーニング中ではありません",
+        "characterNotTraining": "キャラクターのトレーニング停止",
         "skillQueueEnding": "スキルキュー終了間近",
         "acceleratorExpiring": "アクセラレーター期限切れ間近",
         "acceleratorEnded": "アクセラレーター終了",
@@ -16413,8 +16414,8 @@
         "newMail": "新着メール",
         "planetaryExtractionDone": "惑星抽出完了",
         "planetaryExtractorExpiring": "惑星抽出機の期限切れ間近",
-        "mercenaryDenReinforced": "傭兵の巣窟が強化状態",
-        "mercenaryDenAnarchy": "傭兵の巣窟のアナーキー",
+        "mercenaryDenReinforced": "傭兵デンの強化状態",
+        "mercenaryDenAnarchy": "傭兵デンのアナーキー",
         "skyhookRaidable": "スカイフックが襲撃可能",
         "marketOrderFilled": "売りオーダー成立",
         "marketOrderUndercut": "マーケットオーダーが値下げされた",
@@ -16424,7 +16425,7 @@
         "contractAccepted": "コントラクト受諾",
         "contractCompleted": "コントラクト完了",
         "contractFailed": "コントラクト失敗",
-        "courierDeliveryDue": "宅配の期限",
+        "courierDeliveryDue": "運送の配達期限",
         "contractExpiring": "コントラクト期限切れ間近",
         "ordersLapsing": "オーダーの失効",
         "walletBalanceChanged": "ウォレット残高の変動",
@@ -16434,12 +16435,12 @@
         "corpMemberJoined": "メンバー加入",
         "corpMemberLeft": "メンバー脱退",
         "corpWalletThreshold": "コーポレーションウォレットのしきい値",
-        "stockBelowTarget": "在庫目標を下回りそう",
+        "stockBelowTarget": "在庫が目標を下回りそう",
         "incursionNearby": "近くのインカージョン",
         "skyhookRaidableNearby": "近くの襲撃可能なスカイフック",
         "communityJoinRequest": "コミュニティ参加リクエスト",
         "communityMemberJoined": "コミュニティメンバー加入",
-        "communityRequestPledged": "リクエストへのプレッジ",
+        "communityRequestPledged": "リクエストへの申し出",
         "vettingShared": "新しい審査レポート",
         "corpTaxBookSyncStopped": "コーポレーション税台帳の自動同期が停止",
         "claimFiled": "新しいSRP申請または損失申請",
@@ -16451,7 +16452,7 @@
       "claimFiledHint": "パイロットがSRP申請、または自分が作成した艦隊オペレーションの損失申請を提出したときに送信されます。SRP申請は、過去30日以内にSRPを開いたSRP役員に届きます。",
       "corpTaxBookSyncStoppedHint": "当社サーバーがコーポレーションの自動同期を停止したときに送信されます。過去30日以内にコーポレーション税台帳を開いた台帳の編集者に届きます。",
       "extractorExpiringHint": "アプリを閉じていても、最大72時間前に届きます。最新に保つには、少なくともその間隔でアプリを開いてください。惑星開発には常に実際の期限が表示されます。",
-      "mercenaryDenReinforcedHint": "アプリを閉じていても、最大72時間前に届きます。最新に保つには、少なくともその間隔でアプリを開いてください。強化状態を早く終えた巣窟でも、送信されることがあります。",
+      "mercenaryDenReinforcedHint": "アプリを閉じていても、最大72時間前に届きます。最新に保つには、少なくともその間隔でアプリを開いてください。強化状態を早く終えたデンでも、送信されることがあります。",
       "skyhookRaidableHint": "アプリを閉じていても、最大72時間前に届きます。最新に保つには、少なくともその間隔でアプリを開いてください。ステーションマネージャーの役職が必要です。",
       "skyhookRaidableLeadTimeLabel": "スカイフックが襲撃可能になる何時間前に警告:",
       "skyhookRaidableLeadTimeOption_other": "{{count}}時間",
@@ -16459,7 +16460,7 @@
       "skyhookRaidableMinUnitsOption_other": "{{count}}ユニット",
       "skyhookRaidableMinUnitsHint": "これより在庫が少ない状態で開いた場合は、通常のアラートを送ります。空のサイロは常にそうなります。EVEはサイロの大きさを教えてくれないため、襲撃で奪われうる未保護のユニット数を数えます。1は、危険にさらされた在庫があれば危険アラートになるという意味です。大きい段階は推測であり、ゲームの値ではありません。",
       "mercenaryDenAnarchyForegroundOnlyHint": "アプリを開いている間だけアラートを出します。EVEはアナーキーが上がったタイミングを教えてくれません。",
-      "mercenaryDenReinforcedLeadTimeLabel": "巣窟が強化状態を終える何時間前に警告:",
+      "mercenaryDenReinforcedLeadTimeLabel": "デンが強化状態を終える何時間前に警告:",
       "mercenaryDenReinforcedLeadTimeOption_other": "{{count}}時間",
       "mercenaryDenAnarchyPercentLabel": "アナーキーが次に達したらアラート:",
       "mercenaryDenAnarchyPercentOption_other": "{{count}}%",
@@ -16471,7 +16472,7 @@
       "mailPushBadge": "「アプリを閉じているときのアラート」にメールを含めているキャラクターには、アプリを閉じていても約15分以内に届きます。通知の許可が必要で、iPhoneとiPadではインストール済みのアプリが必要です。",
       "extractorExpiringLeadTimeLabel": "抽出機の期限が切れる何時間前に警告:",
       "extractorExpiringLeadTimeOption_other": "{{count}}時間",
-      "courierDeliveryDueLeadTimeLabel": "宅配の期限の何時間前に警告:",
+      "courierDeliveryDueLeadTimeLabel": "運送の配達期限の何時間前に警告:",
       "courierDeliveryDueLeadTimeOption_other": "{{count}}時間",
       "contractExpiringLeadTimeLabel": "自分が発行したコントラクトの期限が切れる何時間前に警告:",
       "contractExpiringLeadTimeOption_other": "{{count}}時間",
@@ -16492,8 +16493,8 @@
       "incursionNearbyJumpsOption_other": "{{count}}ジャンプ",
       "skyhookRaidableNearbyJumpsLabel": "襲撃可能なスカイフックが次の範囲内にあるときアラート:",
       "skyhookRaidableNearbyJumpsOption_other": "{{count}}ジャンプ",
-      "skyhookRaidableNearbyRouteRulesHint": "ジャンプ数は現在の星系から、ルート安全性のルート設定を使って数えます。襲撃ウィンドウごとにスカイフック1つにつき1回アラートし、アプリを開いている間だけです。",
-      "incursionNearbyRouteRulesHint": "ジャンプ数は現在の星系から、ルート安全性のルート設定(ルート設定、回避システム、ワームホール、ジャンプブリッジ)を使って数えます。インカージョン1つにつき1回アラートし、アプリを開いている間だけです。",
+      "skyhookRaidableNearbyRouteRulesHint": "ジャンプ数は現在の星系から、ルート安全性のルートルールを使って数えます。襲撃ウィンドウごとにスカイフック1つにつき1回アラートし、アプリを開いている間だけです。",
+      "incursionNearbyRouteRulesHint": "ジャンプ数は現在の星系から、ルート安全性のルートルール(ルート設定、回避システム、ワームホール、ジャンプブリッジ)を使って数えます。インカージョン1つにつき1回アラートし、アプリを開いている間だけです。",
       "structureFuelLowThresholdLabel": "残りの燃料が次を下回ったら警告:",
       "structureFuelLowThresholdOption_other": "{{count}}日",
       "structureFuelLowNotDuplicateHint": "EVE自身の燃料低下アラートとは別のもので、そちらはより後に発動します。これは、自分で選べる早めの警告です。",
@@ -16663,11 +16664,11 @@
     "pageHubRemoved": "{{page}}は再びトレードハブを使います",
     "pageHubRemovedParked": "{{page}}のハブを削除しました",
     "pageHubUndo": "元に戻す",
-    "courierCollateralLabel": "宅配の担保を警告する倍率",
-    "courierCollateralHint": "宅配コントラクトの担保が報酬のこの倍数以上のとき、「担保が高額」の警告を表示します。",
+    "courierCollateralLabel": "運送の担保を警告する倍率",
+    "courierCollateralHint": "運送コントラクトの担保が報酬のこの倍数以上のとき、「担保が高額」の警告を表示します。",
     "courierCollateralOption": "報酬の{{count}}倍",
     "itemContractFlagLabel": "アイテムコントラクトを警告する倍率",
-    "itemContractFlagHint": "アイテムボードで、ハブの即時購入価格のこの倍数を求めるアイテムコントラクトに警告を付けます。設計図コピーは、この設定にかかわらず、オリジナルより高い価格を求める場合に警告されます。",
+    "itemContractFlagHint": "アイテムボードで、ハブの即時購入価格のこの倍数を求めるアイテムコントラクトに警告を付けます。ブループリントコピーは、この設定にかかわらず、オリジナルより高い価格を求める場合に警告されます。",
     "itemContractFlagOption": "ハブ価格の{{count}}倍",
     "bpcMarketHubLabel": "マーケットハブ",
     "bpcMarketHubHint": "BPC調達がBPOの価格とLPオファーを確認する場所です。産業のハブ:設定 › ページのハブで産業に独自のハブを設定していない限り、トレードハブです。",
@@ -16675,21 +16676,21 @@
     "bpcHidePlexLabel": "PLEXコントラクトを隠す",
     "bpcHideAuctionsHint": "BPC調達を開いたとき、オークションコントラクトを隠します。検索ごとにフィルターバーで変更できます。",
     "bpcHideHint": "BPC調達を開いたとき、PLEXコントラクトを隠します。検索ごとにフィルターバーで変更できます。",
-    "tradeHubHint": "LPオファーの価格とアイテム検索に使われ、輸送機会での開始ハブにもなります。ムーン採掘税は、各受取人自身のハブを使います。",
+    "tradeHubHint": "LPオファーの価格とアイテム検索に使われ、「輸送」の開始ハブにもなります。ムーン採掘税は、各受取人自身のハブを使います。",
     "reprocessingYieldLabel": "再処理効率",
     "reprocessingYieldHint": "EVEクライアントの再処理ウィンドウに表示される効率を入力してください。スキル(×{{multiplier}}:再処理、再処理効率、鉱石スキルの平均)を割り戻して、施設の基本効率を求めます。現在は{{base}}です。貼り付けた鉱石の正確な値は、再処理の内訳に入力してください。",
     "refiningYieldLabel": "施設の基本効率",
     "refiningYieldHint": "スキルとインプラントを適用する前の、精製する場所の効率です。NPCステーションでは50%です。ストラクチャでは、すでにスキルが含まれている見出しの「効率」ではなく、再処理ウィンドウのツールチップにある「基本効率」の行を使ってください。",
     "refiningTaxLabel": "再処理税",
     "refiningTaxHint": "施設の手数料で、精製後の価値から差し引かれます。NPCステーションではスタンディングによって変わり、ストラクチャでは所有者が設定します。ストラクチャブラウザーでストラクチャを確認してください。",
-    "assumedMeLabel": "所有していない設計図の想定ME",
-    "assumedMeHint": "新しいプランとサブビルドの見積もりに、このMEを使います。所有している設計図は、実際のMEを使います。",
-    "assumedTeLabel": "所有していない設計図の想定TE",
-    "assumedTeHint": "新しいプランをこのTEで始めます。サブビルドはTE 0のままです。所有している設計図は、実際のTEを使います。",
-    "profitBasisLabel": "所有している素材",
+    "assumedMeLabel": "所有していないブループリントの想定ME",
+    "assumedMeHint": "新しいプランとサブビルドの見積もりに、このMEを使います。所有しているブループリントは、実際のMEを使います。",
+    "assumedTeLabel": "所有していないブループリントの想定TE",
+    "assumedTeHint": "新しいプランをこのTEで始めます。サブビルドはTE 0のままです。所有しているブループリントは、実際のTEを使います。",
+    "profitBasisLabel": "所有している材料",
     "profitBasisSellPrice": "再販価値",
     "profitBasisFree": "無料",
-    "profitBasisHint": "再販価値は、保有する素材を、今売った場合の価格で計上します。無料は、コストなしとして数えます。製造プラン一覧とすべてのプランに適用されます。",
+    "profitBasisHint": "再販価値は、保有する材料を、今売った場合の価格で計上します。無料は、コストなしとして数えます。製造プラン一覧とすべてのプランに適用されます。",
     "piSellAtHint": "惑星開発が産出物の価格を決め、売却する場所です。コーポレーションの買い取りは、このハブの価格の一定割合を支払います。",
     "piBuyTiersLabel": "不足時にハブで即時購入",
     "piBuyTiersHint": "コロニーでは完成できない連鎖を仕上げるため、ゴールプランナーがチェックしたティアをハブの即時購入価格で購入できるようにします。",
@@ -16741,13 +16742,13 @@
       "askAgain": "再度求める",
       "askAgainAria": "{{permission}}を再度求める",
       "unlocks": {
-        "fleets": "艦隊司令官である間の艦隊追跡が使えるようになります",
+        "fleets": "フリートボスである間の艦隊追跡が使えるようになります",
         "corp": "コーポレーションボード、メンバー、コーポレーションウォレット、コーポレーションアセット、ムーン、SRP役員ビューが使えるようになります",
-        "corpProjects": "製造機会のコーポレーションプロジェクトが使えるようになります",
+        "corpProjects": "製造のチャンスのコーポレーションプロジェクトが使えるようになります",
         "killmails": "SRPの喪失艦船リストが使えるようになります",
-        "mercenaryDens": "傭兵の巣窟のオーバービューウィジェットと巣窟のアラートが使えるようになります",
-        "militaryCampaigns": "提出が報酬になるかどうかと、軍事キャンペーンのオーバービューウィジェットを表示します",
-        "factionWarfare": "ファクショナルウォーフェアのオーバービューウィジェットが使えるようになります"
+        "mercenaryDens": "概要の傭兵デンウィジェットとデンのアラートが使えるようになります",
+        "militaryCampaigns": "提出が報酬になるかどうかと、概要の軍事キャンペーンウィジェットを表示します",
+        "factionWarfare": "概要のファクショナルウォーフェアウィジェットが使えるようになります"
       }
     }
   },
@@ -16797,7 +16798,7 @@
     "title": "キーボードショートカット",
     "openCommandPalette": "コマンドパレットを開く",
     "switchCharacter": "キャラクターを切り替え",
-    "goToOverview": "オーバービューへ移動",
+    "goToOverview": "概要へ移動",
     "goToMarket": "マーケットへ移動",
     "goToIndustry": "産業へ移動",
     "goToWallet": "ウォレットへ移動",
@@ -16820,13 +16821,13 @@
     "openInJanice": "鑑定をJaniceで開く(鑑定ページ)",
     "submitPaste": "貼り付けたリストやフィットを送信(任意の貼り付けボックス)",
     "pasteTitle": "どこにでも貼り付け",
-    "pasteHint": "テキストボックスの外で、フィット、スキルプラン、アイテムまたは設計図のリスト(インベントリ、カーゴ、コントラクト)、ローカルリスト、Dスキャンを貼り付けると、適切なページで開きます。「移動」に複数行を貼り付けても同じです。「戻る」で元のページに戻れます。",
+    "pasteHint": "テキストボックスの外で、フィット、スキルプラン、アイテムまたはブループリントのリスト(インベントリ、カーゴ、コントラクト)、ローカルリスト、Dスキャンを貼り付けると、適切なページで開きます。「移動」に複数行を貼り付けても同じです。「戻る」で元のページに戻れます。",
     "paste": "貼り付け",
     "pasteOffline": "オフラインでは貼り付けた内容を読み取れませんでした。一度接続して、アイテムデータをダウンロードしてください。",
     "pasteDestinations": {
       "survey": {
-        "label": "調査スキャン",
-        "opens": "採掘調査に追加します"
+        "label": "サーベイスキャン",
+        "opens": "採掘サーベイに追加します"
       },
       "fitting": {
         "label": "EFTフィッティング",
@@ -16892,7 +16893,7 @@
       "empty": "ストラクチャなし",
       "emptyHint": "読み取れるコーポレーションには、アンカーされたストラクチャがありません。",
       "noAccessTitle": "表示できるコーポレーションのストラクチャがありません",
-      "noAccessHint": "どのキャラクターも、コーポレーションのストラクチャを読み取れません。EVEは取締役またはステーションマネージャーにのみ公開しています。",
+      "noAccessHint": "どのキャラクターも、コーポレーションのストラクチャを読み取れません。EVEはディレクターまたはステーションマネージャーにのみ公開しています。",
       "loadFailedHint": "EVEがストラクチャのリストを送ってきませんでした。しばらくしてからもう一度お試しください。",
       "partlyFailed": "1つ以上のコーポレーションを読み取れなかったため、そのストラクチャが表示されていません。",
       "towersNeedGrant": "このキャラクターがスターベース権限を付与するまで、コントロールタワーは表示されません。",
@@ -16919,7 +16920,7 @@
         "perDay": "{{rate}}/日",
         "perDayRemembered": "~{{rate}}/日",
         "noBayAccess": "読み取り不可",
-        "noBayAccessHint": "燃料ブロックは取締役だけが見られるコーポレーションアセットから読み取るため、または読み取りに失敗しました。これらのストラクチャには残り時間のみ表示されます。",
+        "noBayAccessHint": "燃料ブロックはディレクターだけが見られるコーポレーションアセットから読み取るため、または読み取りに失敗しました。これらのストラクチャには残り時間のみ表示されます。",
         "total_other": "合計 {{blocks}}ブロック · {{volume}} m³",
         "unknown_other": "{{count}}件で燃料の必要量が不明",
         "copy": "リストをコピー",
@@ -16974,9 +16975,9 @@
     "officerPagesTitle": "コーポレーション役員ページ",
     "notGrantedHint": "{{roles}}該当する場合は、このキャラクターにコーポレーションアクセスを付与してください:",
     "notGrantedAction": "コーポレーションアクセスを付与",
-    "npcCorporation": "あなたはNPCコーポレーションの{{corporation}}に所属しています。これらのページは、プレイヤーが運営するコーポレーションの役員(取締役、会計担当など)向けです。",
-    "npcCorporationUnnamed": "あなたはNPCコーポレーションに所属しています。これらのページは、プレイヤーが運営するコーポレーションの役員(取締役、会計担当など)向けです。",
-    "roleLine": "コーポレーションページは役員向けです:取締役、会計担当、ステーションマネージャーなど。",
+    "npcCorporation": "あなたはNPCコーポレーションの{{corporation}}に所属しています。これらのページは、プレイヤーが運営するコーポレーションの役員(ディレクター、会計担当など)向けです。",
+    "npcCorporationUnnamed": "あなたはNPCコーポレーションに所属しています。これらのページは、プレイヤーが運営するコーポレーションの役員(ディレクター、会計担当など)向けです。",
+    "roleLine": "コーポレーションページは役員向けです:ディレクター、会計担当、ステーションマネージャーなど。",
     "noAccessTitle": "コーポレーションへのアクセスがありません",
     "noAccessHint": "ゲーム内のコーポレーション役職では、ここのコーポレーションページを開けません。役職を変更できるのはゲームだけです。",
     "board": {
@@ -17049,9 +17050,9 @@
       "loadFailedHint": "メンバーリストはまだ読み込まれていません。EVEが応答すると読み込まれます。",
       "noFilterMatches": "検索またはフィルターに一致するメンバーはいません。",
       "noFilterMatchesHint": "検索を解除するか、休眠のみ・艦船・場所のフィルターをリセットすると、すべてのメンバーが表示されます。",
-      "noAccessTitle": "メンバー追跡には取締役が必要です",
-      "noAccessHint": "EVEは、メンバーリストと最終ログイン日を取締役にのみ表示します。他のコーポレーション役職では見られず、ここでアクセスを付与しても変わりません。",
-      "roleLine": "メンバー追跡には取締役が必要です。",
+      "noAccessTitle": "メンバー追跡にはディレクターが必要です",
+      "noAccessHint": "EVEは、メンバーリストと最終ログイン日をディレクターにのみ表示します。他のコーポレーション役職では見られず、ここでアクセスを付与しても変わりません。",
+      "roleLine": "メンバー追跡にはディレクターが必要です。",
       "searchPlaceholder": "名前、艦船、場所を検索…",
       "shipFilterLabel": "艦船",
       "shipFilterAll": "すべての艦船",
@@ -17101,7 +17102,7 @@
         "removeAction": "外す",
         "removeFailed": "外せませんでした。もう一度お試しください。",
         "changeMainTitle": "{{name}}のプレイヤーのメインを変更",
-        "changeMainIntro": "遅延通知はメインにメールで送られます。プレイヤーにメインがある間は、コーポレーションに所属するキャラクターのみがメインになれます。",
+        "changeMainIntro": "延滞通知はメインにメールで送られます。プレイヤーにメインがある間は、コーポレーションに所属するキャラクターのみがメインになれます。",
         "changeMainConfirm": "メインを変更"
       }
     },
@@ -17113,9 +17114,9 @@
       "riskMainLeft": "メインがコーポレーションを脱退",
       "riskMainLeftTip": "{{main}}はこのプレイヤーのメインで、すでにコーポレーションにいません。",
       "atRisk": "リスクあり {{count}}",
-      "holdersSummary_other": "取締役{{directors}}人 · 重要な役職の保持者{{holders}}人",
+      "holdersSummary_other": "ディレクター{{directors}}人 · 重要な役職の保持者{{holders}}人",
       "holdersEmpty": "重要な役職を持つメンバーはいません",
-      "holdersEmptyHint": "取締役、会計担当、ジュニア会計担当、人事担当、ステーションマネージャー、トレーダー、セキュリティオフィサー、ハンガーとコンテナの取り出し役職を確認します。",
+      "holdersEmptyHint": "ディレクター、会計担当、ジュニア会計担当、人事担当、ステーションマネージャー、トレーダー、セキュリティオフィサー、ハンガーとコンテナの取り出し役職を確認します。",
       "tableLabel": "重要な役職を持つメンバー",
       "columnMember": "メンバー",
       "columnRoles": "役職",
@@ -17162,7 +17163,7 @@
         "noChange": "—",
         "kind": {
           "fuel": "燃料ブロック",
-          "materials": "ミネラルと素材",
+          "materials": "ミネラルと材料",
           "planetary": "惑星素材",
           "ships": "艦船",
           "modules": "モジュールと弾薬",
@@ -17176,17 +17177,17 @@
         }
       },
       "noAccessTitle": "コーポレーションウォレットには会計担当が必要です",
-      "noAccessHint": "EVEは、コーポレーションウォレットを取締役、会計担当、ジュニア会計担当にのみ表示します。ここでアクセスを付与しても変わりません。",
-      "roleLine": "コーポレーションウォレットには、取締役、会計担当、またはジュニア会計担当が必要です。"
+      "noAccessHint": "EVEは、コーポレーションウォレットをディレクター、会計担当、ジュニア会計担当にのみ表示します。ここでアクセスを付与しても変わりません。",
+      "roleLine": "コーポレーションウォレットには、ディレクター、会計担当、またはジュニア会計担当が必要です。"
     },
     "assets": {
       "title": "コーポレーションアセット",
       "refresh": "コーポレーションアセットを更新",
       "empty": "コーポレーションアセットはありません",
       "fetchTruncatedNotice": "最初の{{shown}}件のアセットを表示しています。このコーポレーションにはさらにあります。",
-      "noAccessTitle": "コーポレーションアセットには取締役が必要です",
-      "noAccessHint": "EVEは、コーポレーションアセットのリストを取締役にのみ表示します。他のコーポレーション役職では見られず、ここでアクセスを付与しても変わりません。",
-      "roleLine": "コーポレーションアセットのリストには取締役が必要です。",
+      "noAccessTitle": "コーポレーションアセットにはディレクターが必要です",
+      "noAccessHint": "EVEは、コーポレーションアセットのリストをディレクターにのみ表示します。他のコーポレーション役職では見られず、ここでアクセスを付与しても変わりません。",
+      "roleLine": "コーポレーションアセットのリストにはディレクターが必要です。",
       "searchPlaceholder": "アイテムを検索…",
       "unknownLocation": "場所 #{{locationId}}",
       "unknownPlace": "不明な場所",
@@ -17231,7 +17232,7 @@
         "largest": "最大のスタック"
       },
       "csv": {
-        "kind": "設計図",
+        "kind": "ブループリント",
         "place": "場所",
         "stockStatus": "在庫状況",
         "stock": {
@@ -17306,8 +17307,8 @@
     "moons": {
       "title": "ムーン",
       "noAccessTitle": "ムーンには会計担当の役職が必要です",
-      "noAccessHint": "EVEは精製所の記録を会計担当、取締役、CEOにのみ表示するため、お持ちの役職ではコーポレーション税台帳を使えません。",
-      "roleLine": "コーポレーション税台帳には、会計担当、取締役、またはCEOが必要です。"
+      "noAccessHint": "EVEは精製所の採掘台帳を会計担当、ディレクター、CEOにのみ表示するため、お持ちの役職ではコーポレーション税台帳を使えません。",
+      "roleLine": "コーポレーション税台帳には、会計担当、ディレクター、またはCEOが必要です。"
     },
     "grid": {
       "customize": {
@@ -17404,7 +17405,7 @@
         "detail": "税 {{tax}}"
       },
       "notice": {
-        "title": "{{from}}から{{to}}への遅延通知",
+        "title": "{{from}}から{{to}}への延滞通知",
         "detail": "{{amount}}を請求、{{mailed}}",
         "mailed_other": "{{count}}回メール送信",
         "notMailed": "メール未送信"
@@ -17427,7 +17428,7 @@
         "toThem": "相手宛に発行したコントラクト"
       },
       "kill": {
-        "weLost": "コーポレーションのパイロットが、相手とともにキルメールに載って死亡しました",
+        "weLost": "相手が加わったキルメールで、コーポレーションのパイロットが撃破されました",
         "weKilled": "コーポレーションのパイロットが、相手を撃破したキルメールに載っています"
       }
     },
@@ -17443,7 +17444,7 @@
       "firstContact": "初めての接触",
       "owed": "現在の未払い",
       "taxPaid": "支払い済みの税(通算)",
-      "lateNotices": "遅延通知",
+      "lateNotices": "延滞通知",
       "memberSince": "コーポレーション加入日",
       "standing": "コーポレーションとのスタンディング",
       "hostile": "敵対",
@@ -17473,11 +17474,11 @@
       "bounty": "バウンティ",
       "payment": "支払い",
       "other": "ウォレット",
-      "courier": "宅配",
+      "courier": "運送",
       "itemExchange": "アイテム交換",
       "auction": "オークション",
       "mail": "メール",
-      "lateNotice": "遅延通知",
+      "lateNotice": "延滞通知",
       "mining": "採掘",
       "adjustment": "調整",
       "sameSide": "同じ側",
@@ -17710,7 +17711,7 @@
       "expiresAffix": "期限 ",
       "offerCount_other": "{{count}}件のオファー"
     },
-    "courierTitle": "宅配コントラクト検索",
+    "courierTitle": "運送コントラクト検索",
     "courierSearchPlaceholder": "集荷地または納品地を検索…",
     "originRegionLabel": "出発リージョン",
     "destinationRegionLabel": "到着リージョン",
@@ -17741,7 +17742,7 @@
     "useCurrentSystem": "現在の星系を使う",
     "iskPerJumpColumn": "ISK/ジャンプ",
     "iskPerVolumeColumn": "ISK/m³",
-    "courierModalTitle": "宅配 · {{origin}} → {{destination}}",
+    "courierModalTitle": "運送 · {{origin}} → {{destination}}",
     "rewardOnDelivery": "納品時に{{isk}} ISK",
     "perJumpLabel": "ジャンプあたり",
     "jumpRateSpan_other": "{{count}}ジャンプで{{isk}} ISK",
@@ -17774,7 +17775,7 @@
       "shortest": "より短いルートを優先",
       "avoid-highsec": "より低セキュリティを優先"
     },
-    "courierEmptyTitle": "同期された公開宅配コントラクトはまだありません",
+    "courierEmptyTitle": "同期された公開運送コントラクトはまだありません",
     "courierEmptyHint": "公開コントラクトのリストは自動で更新されます。しばらくしてからご確認ください。",
     "destinationSpaceLabel": "到着先の宙域",
     "hideUncompletableLabel": "危険なルートを隠す",
@@ -17792,7 +17793,7 @@
     "goingRateBenchmarkLabel": "相場",
     "benchmark": {
       "rateLabel": "報酬と相場の比較",
-      "rateTip": "1ジャンプ・1m³あたりの報酬を、公開中のすべての宅配コントラクトの中央値に対する倍率で示します。",
+      "rateTip": "1ジャンプ・1m³あたりの報酬を、公開中のすべての運送コントラクトの中央値に対する倍率で示します。",
       "floorLabel": "コミュニティの最低ライン",
       "floorTip": "運送業者の経験則:担保10億ISKにつき、ジャンプごとに最低100万ISKを支払う。",
       "floorShare": "その{{percent}}%を支払い",
@@ -17811,7 +17812,7 @@
       "measuring": "測定中…",
       "unavailable": "比較なし"
     },
-    "goingRateUnavailable": "相場の比較はありません。この輸送には距離や貨物の容積がわからないか、比較するコントラクトが足りません。",
+    "goingRateUnavailable": "相場の比較はありません。この輸送は距離または貨物の容積が不明か、比較できるコントラクトが足りません。",
     "communityFloorVsGoingRate": "上の相場は、報酬を貨物サイズと比較したものです。この最低ラインは、報酬を運送業者が賭けるISKと比較したものです。一方では太っ腹に見え、もう一方ではけちに見える仕事もあります。",
     "freighterVolumeNote": "{{volume}} m³超で、運べるのはフレイターだけです。遅く、クロークできず、ゲーム内で最もギャンクされやすい艦船です。",
     "risk": {
@@ -17833,10 +17834,10 @@
     "searchFirstTitle": "検索してコントラクトのオファーを表示",
     "searchFirstHint": "アイテム名を入力するか、フィルターを設定してください。リージョン、価格上限、ジャンプ範囲でも構いません。",
     "downloadStarting": "コントラクトのオファーを読み込み中…",
-    "loadingCourier": "宅配コントラクトを読み込み中です。しばらくかかる場合があります。",
+    "loadingCourier": "運送コントラクトを読み込み中です。しばらくかかる場合があります。",
     "namingTypes": "アイテム名を読み込み中…",
     "refreshingInBackground": "バックグラウンドで更新中…",
-    "courierNoFilterMatches": "フィルターに一致する宅配コントラクトはありません。",
+    "courierNoFilterMatches": "フィルターに一致する運送コントラクトはありません。",
     "courierNoFilterMatchesHint": "ルート検索を解除するか、リージョン、報酬、担保、容積のフィルターを広げてください。",
     "courierMobile": {
       "perJumpSuffix": " /J",
@@ -17862,7 +17863,7 @@
       "note": "{{age}}時点のコントラクト · {{hub}}の{{side}}で評価、手数料前 · 物品を要求するコントラクトと、即決価格のないオークションは除外",
       "sideSellNote": "最安の売りオーダー",
       "sideBuyNote": "最高の買いオーダー",
-      "pricesUnreachable": "一部のハブ価格を読み込めなかったため、それらのアイテムには価値がありません",
+      "pricesUnreachable": "一部のハブ価格を読み込めなかったため、それらのアイテムは評価されていません",
       "sideLabel": "評価基準",
       "sideSell": "売りオーダー",
       "sideBuy": "買いオーダー",
@@ -17902,7 +17903,7 @@
       "10": "10ジャンプ以内",
       "15": "15ジャンプ以内",
       "20": "20ジャンプ以内",
-      "any": "任意の距離",
+      "any": "距離指定なし",
       "system": "現在の星系"
     },
     "from": "出発:{{system}}",
@@ -18096,7 +18097,7 @@
       "noRoute": "ルートルールに合うルートがありません",
       "noOriginRow": "ジャンプ数には現在のシステムが必要です",
       "unknownRow": "ジャンプ数を数えられませんでした",
-      "constellation": "星座 {{id}}",
+      "constellation": "コンステレーション {{id}}",
       "influence": "影響力 {{percent}}%",
       "systems_other": "{{count}}システム",
       "boss": "マザーシップ出現中",
@@ -18168,7 +18169,7 @@
           "clone": "クローンベイ",
           "repair": "修理",
           "fitting": "フィッティング",
-          "reprocessing": "リプロセス",
+          "reprocessing": "精製",
           "insurance": "保険"
         },
         "fromCurrent": "現在のシステム {{system}} から、移動設定に基づいて数えています。",
@@ -18248,7 +18249,7 @@
       "lastHour": "過去1時間",
       "currentWindow": "現在",
       "fwWindow": "現在の状況",
-      "podKill": "ポッドキルのみ",
+      "podKill": "ポッドキルあり",
       "noNpcIndustry": "NPC産業ステーションなし",
       "noCostIndex": "コスト指数なし",
       "highsecNoReactions": "ハイセク: リアクション不可",
@@ -18329,7 +18330,7 @@
           "assets": "アセット",
           "clones": "クローン",
           "jobs": "ジョブ",
-          "orders": "オーダー",
+          "orders": "注文",
           "colonies": "コロニー",
           "openToLoad": "{{page}}を開いて読み込む",
           "notLoadedFor": "{{names}}はまだ読み込まれていません。操作中にして{{page}}を開いてください。",
@@ -18345,7 +18346,7 @@
           "summary": {
             "assets": "アセット",
             "jobs_other": "ジョブ {{count}} 件",
-            "orders_other": "オーダー {{count}} 件",
+            "orders_other": "注文 {{count}} 件",
             "pilotHere": "パイロットが滞在中"
           }
         },
@@ -18357,8 +18358,8 @@
         },
         "structures": {
           "title": "既知のストラクチャ",
-          "corp": "あなたのコーポレーションの",
-          "seen": "最後にドック可能を確認"
+          "corp": "自コーポレーション所有",
+          "seen": "ドック可能を最後に確認"
         }
       },
       "gateKills": {
@@ -18461,7 +18462,7 @@
       "linesInvalid": "パイロット名に見えない行があります。名前に使えるのは文字、数字、スペース、' . - です",
       "resolving": "検索中…",
       "notFound": "「{{name}}」という名前のパイロットはいません。綴りを確認してください。名前は完全に一致する必要があります。",
-      "resolveFailed": "名前を検索するためのEVEに接続できませんでした。接続を確認して、もう一度お試しください。",
+      "resolveFailed": "名前を検索するためにEVEに接続できませんでした。接続を確認して、もう一度お試しください。",
       "list": {
         "tokenLocal_other": "{{count}}名、ローカルリスト",
         "clear": "クリア",
@@ -18525,7 +18526,7 @@
       "dscan": {
         "ownShip": {
           "label": "あなたの艦船",
-          "placeholder": "艦船を入力(例: ハリケーン)",
+          "placeholder": "艦船を入力(例: Hurricane)",
           "fromCharacter": "キャラクターから",
           "useCurrent": "現在の艦船を使う",
           "clear": "クリア",
@@ -18758,7 +18759,7 @@
             "firstScan": "このデバイスでの最初のスキャンです。",
             "firstScanHint": "次に貼り付けると、新規・退出のタグが表示されます。"
           },
-          "fullScan_other": "全スキャン: {{count}}隻、価値、変化",
+          "fullScan_other": "スキャン全体: {{count}}隻、価値、変化",
           "grant": {
             "title": "現在の艦船はまだ共有されていません"
           }
@@ -18855,7 +18856,7 @@
           "insurance": "保険(ウォレットジャーナルより)",
           "insuranceEstimate": "保険(推定)",
           "net": "純損失",
-          "dropped": "うち{{value}}はルートとしてドロップしました。",
+          "dropped": "うち{{value}}は戦利品としてドロップしました。",
           "unpriced_other": "{{names}}はここでの即時購入価格がなく、ゼロとして計算しています。",
           "abyssal_other": "アビサルモジュール {{count}} 個は価格換算していません。価値はロール結果に左右されますが、キルメールには記録されていません。損失から除外しています。",
           "zkb": "zKillboardは撃破時の価値を{{value}}と評価しました。"
@@ -18975,7 +18976,7 @@
     "tableLabel": "ルート上のシステム",
     "col": {
       "system": "システム",
-      "security": "セキュ.",
+      "security": "セキュ",
       "region": "リージョン",
       "lastHour": "過去1時間",
       "lastHourHint": "艦船キル · ポッドキル · 過去1時間のジャンプ数。",
@@ -19019,7 +19020,7 @@
       "preference": {
         "prefer-highsec": "より安全",
         "shortest": "より短く",
-        "avoid-highsec": "安全度を問わない"
+        "avoid-highsec": "より危険"
       },
       "avoidedSystems": "回避システム({{count}})",
       "chipsLabel": "使用中のルートルール",
@@ -19107,8 +19108,8 @@
     "dock": {
       "single": "ドック: {{name}}",
       "many_other": "ドック: {{name}} ほか {{count}} 件",
-      "seenStructure": "{{name}}(最後にドック可能を確認)",
-      "corpStructure": "{{name}}(あなたのコーポレーションの)",
+      "seenStructure": "{{name}}(ドック可能を最後に確認)",
+      "corpStructure": "{{name}}(自コーポレーション所有)",
       "unnamedStructure": "ストラクチャ",
       "noneAtLanding": "ここにこの艦船が使える既知のドックはありません。次にジャンプできるようになるまで、宇宙空間で待機するか、ストラクチャにテザリングしてください。",
       "folded_other": "この区間の{{count}}システムにドックがあります"
@@ -19127,12 +19128,12 @@
       "arriveLabel": "到着",
       "lowestLabel": "最低",
       "killsLabel": "キル 1時間",
-      "chokepointsLabel": "多発地点"
+      "chokepointsLabel": "ガンク多発地点"
     },
     "tripTime": {
       "noShip": "所要時間を見積もるには、ルート用の艦船を選んでください",
       "minutes": "{{count}}分",
-      "line": "0まで{{warp}}ワープ · オートパイロット ≈ {{autopilot}}",
+      "line": "0ワープ {{warp}} · オートパイロット ≈ {{autopilot}}",
       "gateLegsOnly": "オートパイロット時間はゲート区間のみを数えます。",
       "assumption": "スキルV、標準船体、フィットなしのルート用艦船での見積もりです。",
       "ruleHint": "所要時間は、スキルV、標準船体、フィットなしを前提としています。"
@@ -19350,7 +19351,7 @@
         "medium": "M",
         "large": "L",
         "xlarge": "XL",
-        "capital": "キャップ"
+        "capital": "Cap"
       },
       "size": {
         "small": "小",
@@ -19361,7 +19362,7 @@
       },
       "col": {
         "exit": "出口システム",
-        "security": "セキュ.",
+        "security": "セキュ",
         "region": "リージョン",
         "fits": "通過可能",
         "life": "残り寿命",
@@ -19411,7 +19412,7 @@
     "listEmptyTitle": "この市場にはまだアイテムがありません",
     "listEmptyHint": "アイテムを1つずつ追加するか、リストを貼り付けるか、市場のメニューからここで販売しているものをすべて追加してください。",
     "filteredEmpty": "条件に一致するアイテムがありません",
-    "loadFailedHint": "オーダーまたはアセットを読み取れませんでした。しばらくしてからもう一度お試しください。",
+    "loadFailedHint": "注文またはアセットを読み取れませんでした。しばらくしてからもう一度お試しください。",
     "incomplete": "一部のキャラクターを読み取れなかったため、件数が実際より少ない可能性があります: {{names}}",
     "liveSummary": "在庫切れ {{out}}、少ない {{low}}",
     "filterLabel": "ステータス",
@@ -19458,7 +19459,7 @@
       "addedListedNone": "ここで販売中のものはすべてリストに入っています。",
       "deleteEllipsis": "削除",
       "deleteTitle": "市場を削除",
-      "deleteConfirm": "「{{name}}」とその在庫目標を削除しますか? オーダーとアセットには影響しません。",
+      "deleteConfirm": "「{{name}}」とその在庫目標を削除しますか? 注文とアセットには影響しません。",
       "deleteAction": "削除",
       "nameLabel": "名前",
       "nameRequired": "市場に名前を付けてください。",
@@ -19469,7 +19470,7 @@
       "locationOptions": "ステーションとストラクチャ",
       "sellingNow": "現在販売している場所",
       "otherPlaces": "その他のステーションとストラクチャ",
-      "sellOrders_other": "売りオーダー {{count}} 件",
+      "sellOrders_other": "売り注文 {{count}} 件",
       "itemsHere": "あなたのアイテムはここにあります",
       "locationTaken": "この場所はすでに「{{name}}」として在庫管理しています。",
       "seed_other": "ここで販売中の {{count}} アイテムから始める",
@@ -19563,7 +19564,7 @@
       "copy": "共有リンクをコピー",
       "copied": "共有リンクをコピーしました",
       "bannerLabel": "共有された市場",
-      "banner_other": "誰かが市場「{{name}}」({{count}}アイテム)を共有しました。コピーを保存すると、自分のオーダーと照合できます。",
+      "banner_other": "誰かが市場「{{name}}」({{count}}アイテム)を共有しました。コピーを保存すると、自分の注文と照合できます。",
       "save": "コピーを保存",
       "dismiss": "閉じる"
     },
@@ -19603,8 +19604,8 @@
     "removeNow": {
       "title": "ムーンオーナーを今すぐ削除",
       "checking": "このリンクを確認中…",
-      "intro": "{{accounting}}が{{owner}}のムーンオーナーからの削除を開始しました。{{time}}に有効になります。今すぐ有効にすることもできます。",
-      "introNoTime": "{{accounting}}が{{owner}}のムーンオーナーからの削除を開始しました。今すぐ有効にすることもできます。",
+      "intro": "{{accounting}}が{{owner}}をムーンオーナーから削除する処理を開始しました。{{time}}に有効になります。今すぐ有効にすることもできます。",
+      "introNoTime": "{{accounting}}が{{owner}}をムーンオーナーから削除する処理を開始しました。今すぐ有効にすることもできます。",
       "hint": "{{owner}}の精製所での採掘は、今日から集計されなくなります。{{accounting}}が{{owner}}に支払うべき分は、そのまま残ります。",
       "confirm": "今すぐ削除",
       "unavailable": "現在これを実行できません。",
@@ -19725,7 +19726,7 @@
         "vetting-result": "審査の決定",
         "vetting-request": "審査の依頼",
         "removal": "ムーンオーナーの削除",
-        "removalCancelled": "削除を取り消しました",
+        "removalCancelled": "削除の取り消し",
         "owed": "未払い"
       },
       "status": {
@@ -20072,7 +20073,7 @@
       },
       "timeline": {
         "title": "タイムライン",
-        "hint": "行を開くとムーンのページが開きます",
+        "hint": "行を選ぶとムーンのページが開きます",
         "filter": "表示する状態",
         "emptyFiltered": "この期間に、表示中の状態に一致するチャンクはありません。",
         "now": "現在",
@@ -20118,25 +20119,25 @@
         "dismissIntro": "この抽出に記録された税 {{tax}} は、取り下げ済みとして記録に残り、元に戻せます。",
         "leftToMine": "残り採掘量(推定)",
         "minedEst": "採掘量(推定)",
-        "minersHint": "これまでの税。行を開くと採掘者、矢印で鉱石が開きます",
+        "minersHint": "これまでの税。行を選ぶと採掘者、矢印で鉱石が開きます",
         "minersSummary_other": "{{count}}人の採掘者 · {{tax}}",
         "oreOf": "{{name}}が採掘した鉱石",
         "pastSummary_other": "他に {{count}} サイクル",
         "taxSoFar": "これまでの税",
         "currentCycle": "現在のサイクルを開く",
         "noOtherCycles": "このムーンに、記録されている他のサイクルはありません。",
-        "minersHintPaid": "支払い済み。行を開くと採掘者、矢印で鉱石が開きます",
+        "minersHintPaid": "支払い済み。行を選ぶと採掘者、矢印で鉱石が開きます",
         "taxPaid": "税(支払い済み)"
       },
       "fullyMined": {
         "residue": "残滓",
         "lost": "これまでの損失鉱石",
-        "summaryResidue": "チャンクの{{pct}}%が未配送",
+        "summaryResidue": "チャンクの{{pct}}%が未回収",
         "summaryCombined": "チャンクの{{pct}}%: 残滓と未採掘の鉱石の合計",
         "mark": "採掘完了としてマーク",
         "clear": "クリア",
         "markedBy": "{{name}}が{{at}}に採掘完了としてマークしました。",
-        "why": "残滓とは、岩から削り取られたものの配送されなかった鉱石(ストリップマイナーのロスで、宇宙塵になります)です。ムーンを採掘完了としてマークするまでは、まだ誰も採掘していない鉱石と区別できません。",
+        "why": "残滓とは、岩から削り取られたものの回収されなかった鉱石(ストリップマイナーのロスで、宇宙塵になります)です。ムーンを採掘完了としてマークするまでは、まだ誰も採掘していない鉱石と区別できません。",
         "noSource": "損失の計算にはチャンクの鉱石情報が必要です。上で調査をリンクすると表示されます。",
         "unknownLoss": "不明: このチャンクの通知も調査もありません。",
         "tableLabel": "鉱石ごとの損失",
@@ -20229,8 +20230,8 @@
           "titleQuantity": "{{name}}は、{{date}}に台帳が記録した鉱石が多すぎると申告",
           "titleRate": "{{name}}は、{{date}}は{{billed}}%ではなく{{claimed}}%であるべきと申告",
           "titleRateUnknown": "{{name}}は、{{date}}は{{claimed}}%であるべきと申告",
-          "titleNotPaying": "{{name}}は{{date}}を支払いません · {{amount}}",
-          "titleNotPayingUnpriced": "{{name}}は{{date}}を支払いません",
+          "titleNotPaying": "{{name}}は{{date}}分を支払っていません · {{amount}}",
+          "titleNotPayingUnpriced": "{{name}}は{{date}}分を支払っていません",
           "body": "{{ore}}。請求すべきでなかった鉱石なら、その鉱石の税を免除してください。そうでなければ請求を維持し、次の対応を伝えてください。",
           "bodyQuantity": "異議申し立て: {{ore}}。",
           "lineQuantity": "{{quantity}} {{ore}}",
@@ -20238,7 +20239,7 @@
           "held": "{{date}}まで保留 — 回答するまで、支払いはこの分を飛ばします",
           "heldAmount": "{{amount}}は{{date}}まで保留されます。支払いは異議のある日を飛ばして、次の日の分に充当されます。",
           "line": "{{quantity}} {{ore}}({{payee}}宛)",
-          "dismiss": "その鉱石を免除",
+          "dismiss": "その鉱石の税を免除",
           "waive": "免除する",
           "waiveDifference": "差額を免除",
           "writeOff": "償却",
@@ -20454,7 +20455,7 @@
           "dismissDispute": "異議のあった日を免除しました",
           "confirmGrouping": "キャラクターのグループ化を承認しました",
           "declineGrouping": "キャラクターのグループ化を辞退しました",
-          "claimPayment": "寄付を請求しました",
+          "claimPayment": "寄付を自分の支払いとして申告しました",
           "disputeConflict": "延滞通知と矛盾する異議申し立てを検出しました",
           "withdrawDispute": "異議申し立てを取り下げました",
           "refineryLabelSet": "精製所に名前を付けました",
@@ -20627,7 +20628,7 @@
           "notTitle": "閲覧できないもの",
           "not1": "ウォレット、メール、通知。",
           "not2": "この台帳であなたがまだ見られないもの。",
-          "yours": "これらのコーポレーションはあなた自身のものなので、<pill>自分</pill>とマークされます。オーナー税率はなく、間での支払いもありません。コーポレーションごとの行から、後でいつでも停止できます。",
+          "yours": "これらのコーポレーションはあなた自身のものなので、<pill>自分</pill>とマークされます。オーナー税率はなく、相互間の支払いもありません。コーポレーションごとの行から、後でいつでも停止できます。",
           "how": "採掘をどこまでさかのぼって集計しますか?",
           "back": {
             "7": "過去7日間",
@@ -21153,7 +21154,7 @@
           "hint": "証明、異議申し立て、支払わないという連絡は、常に「要対応」に表示されます。その時点でNeocom Deskにいない役員のために、EVEメールも受け取る人を選んでください。",
           "ceo": "CEO",
           "ceoNamed": "CEO、{{name}}",
-          "ceoDefault": "既定。",
+          "ceoDefault": "既定の設定です。",
           "list": "メーリングリスト",
           "listPick": "メーリングリスト",
           "listNone": "リストを選んでください",
@@ -21586,7 +21587,7 @@
           },
           "settled": {
             "title": "別の方法で精算",
-            "toggle": "相手とは別の方法(燃料、岩へのアクセスなど)で精算する",
+            "toggle": "相手とは別の方法(燃料、ムーンチャンクへのアクセスなど)で精算する",
             "note": "メモ(任意)",
             "onHint": "今日から、未払いも新たな発生もありません。",
             "offHint": "これをオフにすると、今日から再び税の計上が始まります。その間の日は追加されません。",
@@ -21698,7 +21699,7 @@
         "mailedLast": "{{what}} · 最終 {{date}}",
         "manualReminders_other": "手動のリマインダー {{count}} 件",
         "stopped": "採掘者がリマインダーを停止しました",
-        "code": "印字された理由コード",
+        "code": "記載された理由コード",
         "copyLink": "確認用リンクをコピー",
         "copied": "コピーしました",
         "copyFailed": "リンクをコピーできませんでした",
@@ -21711,25 +21712,25 @@
       }
     },
     "export": {
-      "title": "帳簿のエクスポート",
-      "hint": "帳簿のすべての内容を、記録の種類ごとに1シートにまとめたExcelファイルです。保管用のコピーで、取り込み直すことはできません。",
+      "title": "台帳のエクスポート",
+      "hint": "台帳のすべての内容を、記録の種類ごとに1シートにまとめたExcelファイルです。保管用のコピーで、取り込み直すことはできません。",
       "firstTitle": "先にエクスポート",
-      "firstHint": "コピーを保管しておきましょう。帳簿のすべての内容を、記録の種類ごとに1シートにまとめたExcelファイルです。SRPは帳簿の一部ではなく、そのまま残ります。",
-      "action": "帳簿をダウンロード (.xlsx)",
+      "firstHint": "コピーを保管しておきましょう。台帳のすべての内容を、記録の種類ごとに1シートにまとめたExcelファイルです。SRPは台帳の一部ではなく、そのまま残ります。",
+      "action": "台帳をダウンロード (.xlsx)",
       "sheets": {
         "miningLines": "採掘明細",
         "payments": "支払い",
         "adjustments": "調整",
         "writeOffs": "償却",
-        "dismissals": "免除",
+        "dismissals": "取り下げ",
         "declarations": "申告",
         "rebills": "再請求",
         "miners": "採掘者",
         "groupingAnswers": "グループ化の回答",
         "extractions": "抽出",
-        "moonOwners": "ムーン所有者",
-        "moonOwnerPayments": "ムーン所有者への支払い",
-        "moonOwnerRates": "ムーン所有者の税率",
+        "moonOwners": "ムーンオーナー",
+        "moonOwnerPayments": "ムーンオーナーへの支払い",
+        "moonOwnerRates": "ムーンオーナーの税率",
         "settings": "設定",
         "activity": "アクティビティログ",
         "accountCheckpoints": "アカウントのチェックポイント",
@@ -21743,23 +21744,23 @@
         "miner": "採掘者",
         "minerId": "採掘者ID",
         "corporationId": "コーポレーションID",
-        "refinery": "精製施設",
-        "refineryId": "精製施設ID",
+        "refinery": "精製所",
+        "refineryId": "精製所ID",
         "moon": "ムーン",
         "moonId": "ムーンID",
         "systemId": "星系ID",
         "ore": "鉱石",
         "typeId": "タイプID",
         "quantity": "数量",
-        "moonOwnerId": "ムーン所有者ID",
+        "moonOwnerId": "ムーンオーナーID",
         "readAt": "読み取り日時",
         "code": "支払いコード",
         "issued": "発行日",
-        "hub": "取引ハブ",
+        "hub": "トレードハブ",
         "oreForm": "鉱石の形態",
         "lines": "明細",
         "amount": "金額 (ISK)",
-        "settled": "決済済み",
+        "settled": "精算済み",
         "mailsSent": "送信メール数",
         "lastMailed": "最終メール送信",
         "issuedBy": "発行者",
@@ -21779,10 +21780,10 @@
         "notTax": "税以外 (ISK)",
         "source": "情報源",
         "reason": "理由",
-        "by": "担当者",
-        "byId": "担当者ID",
+        "by": "役員",
+        "byId": "役員ID",
         "writeOffId": "償却ID",
-        "dismissalId": "免除ID",
+        "dismissalId": "取り下げID",
         "scope": "範囲",
         "target": "対象",
         "reversedBy": "取消者",
@@ -21818,7 +21819,7 @@
         "laserFired": "レーザー発射",
         "cancelled": "キャンセル済み",
         "surveyId": "ムーン鉱石調査",
-        "moonOwner": "ムーン所有者",
+        "moonOwner": "ムーンオーナー",
         "status": "状態",
         "mode": "モード",
         "modeChanges": "モード変更",
@@ -21851,8 +21852,8 @@
         "finalNoticeId": "最終延滞通知ID",
         "through": "締め日",
         "balance": "残高",
-        "credit": "貸方",
-        "paidThrough": "支払い済み期間",
+        "credit": "クレジット",
+        "paidThrough": "支払い済みの最終日",
         "owedDays": "未払い日数",
         "owedAmount": "未払い額",
         "recordedAt": "記録日時"
@@ -21864,7 +21865,7 @@
       },
       "priceSource": {
         "saved": "保存済み",
-        "historical": "過去",
+        "historical": "過去の価格",
         "live": "リアルタイム",
         "live-sell": "リアルタイム売値",
         "none": "なし"
@@ -21877,8 +21878,8 @@
         "disconnected": "切断"
       },
       "moonOwnerMode": {
-        "normal": "帳簿経由で支払い",
-        "settled-otherwise": "別の方法で決済"
+        "normal": "台帳経由で支払い",
+        "settled-otherwise": "別の方法で精算"
       },
       "rateKind": {
         "requested": "要求",
@@ -21904,7 +21905,7 @@
       },
       "paymentSource": {
         "donation": "ウォレットへの寄付",
-        "manual": "担当者が記録"
+        "manual": "役員が記録"
       },
       "dismissalScope": {
         "record": "1件",
@@ -21915,17 +21916,17 @@
       "setting": {
         "active": "有効",
         "startDate": "開始日",
-        "hub": "取引ハブ",
+        "hub": "トレードハブ",
         "oreForm": "鉱石の形態",
         "graceHours": "猶予期間 (時間)",
         "overdueDays": "延滞とみなすまで (日)",
         "divisions": "ウォレット部門",
-        "approvalLimit": "この額を超える免除にはディレクターが必要 (ISK)",
+        "approvalLimit": "この額を超える取り下げにはディレクターが必要 (ISK)",
         "chunkM3PerHour": "ムーンチャンク (1時間あたりm³)",
         "owner": "所有者",
         "createdBy": "有効化した人",
         "lastSync": "最終同期",
-        "membersSeeFrom": "メンバーが帳簿を見られる開始日",
+        "membersSeeFrom": "メンバーが台帳を見られる開始日",
         "automaticSync": "自動同期",
         "automaticSyncOn": "オン、{{name}}が保持",
         "automaticSyncStopped": "停止中 (保持者は{{name}}でした)",
@@ -21934,10 +21935,10 @@
         "rate": {
           "corp": "税率 (%): コーポレーション、{{from}}から",
           "guest": "税率 (%): ゲスト、{{from}}から",
-          "feeder": "税率 (%): ムーン所有者{{target}}、{{from}}から",
+          "feeder": "税率 (%): ムーンオーナー{{target}}、{{from}}から",
           "miner": "税率 (%): 採掘者{{target}}、{{from}}から",
           "moon": "税率 (%): {{target}}、{{from}}から",
-          "structure": "税率 (%): 精製施設{{target}}、{{from}}から",
+          "structure": "税率 (%): 精製所{{target}}、{{from}}から",
           "record": "税率 (%): 1件、{{target}}"
         }
       },
@@ -22110,31 +22111,31 @@
       "accentText": "アクセント色のテキスト: クリック可能 (エンティティリンク)",
       "inlineLink": "常時表示の実線の下線: 文中のリンク",
       "textAction": "テキストアクション: 操作を実行する",
-      "balanceFigure": "支払先の残高の数字に実線の下線: その台帳を開く",
+      "balanceFigure": "受取人の残高の数字に実線の下線: その台帳を開く",
       "externalLink": "末尾の外部リンクアイコン: Neocom Deskから離れる",
       "mediaDialog": "下線付きアクセント操作の前に再生マークと長さ: その動画をダイアログで再生する",
       "hintText": "点線の下線: ツールチップがある (HintText)",
       "communityMark": "ツールチップ付きのコミュニティアイコン: 別のメンバーが共有したフィッティング",
       "missingGrantMark": "赤い斜線入りの放送アイコン: この行にはキャラクターが許可していない権限が必要",
       "permissionCellMark": "数字やコントロールの後ろの琥珀色の警告マーク: この行のキャラクターに権限がない。押すとそのキャラクターに権限を付与するか、確認を止める",
-      "needsLogin": "キャラクターの小さな警告「再ログイン」ボタン: ログインが無効。押すと再ログインする",
+      "needsLogin": "キャラクターにある小さな警告「もう一度ログイン」ボタン: ログインが切れている。押すとログインし直す",
       "channelOff": "チェックが残ったままグレーアウトしたチェックボックス: そのチャンネルはオフ",
       "absenceNote": "行の右端にある小さな薄いテキスト: その行の項目にはここで該当するものがない。行は薄くならず、クリックもできる",
       "figureHistory": "数字の後ろの小さな薄いグリフ: クリックまたはタップでポップオーバーに履歴を表示",
       "figureBreakdown": "数字の破線の下線: クリックまたはタップで算出方法を開く",
-      "hubMenu": "読み取り値の中のハル: アクセント色で破線の下線。アプリ設定 · <page>、ハブの一覧、そのページのパーセントを開く",
+      "hubMenu": "読み取り値の中のハブ (アクセント色、破線の下線): アプリ設定 · <page>、ハブの一覧、そのページのパーセントを開く",
       "infoTooltip": "?の丸: 用語を説明する (InfoTooltip)",
       "chartPoint": "グラフの強調された列または点: ホバーまたはタップでその値を読み取る (ChartHover)",
       "addPreview": "追加パネル一覧の下の表示欄: モジュール行にホバーまたはキーボードフォーカスすると、追加による変化を確認できる (タッチでは表示しない)",
-      "infoButton": "ⓘ IconButton: 情報表示または説明モーダルを開く",
+      "infoButton": "ⓘ IconButton: 「情報を表示」または説明モーダルを開く",
       "pencil": "値の後ろの薄い鉛筆: その場で編集",
-      "editGenerated": "アプリが書いたテキスト (メールのプレビュー) の下の編集: 保存すると自分の内容が送信される。「編集済み」タグと「標準メールを使う」で元に戻る",
+      "editGenerated": "アプリが書いたテキスト (メールのプレビュー) の下の編集: 保存すると自分の内容が送信される。「編集済み」タグと「標準のメールを使う」で元に戻る",
       "assumed": "琥珀色の警告マーク: 未確認の既定値",
       "myOrder": "価格の左の人物グリフ: 自分のオーダー",
       "iskAmount": "IskAmount: B/M/Kの接尾辞、ホバーまたはタップで正確な値",
       "rowCaret": "行の末尾のCaretRight: 別のページへ移動する (RowCaret)",
       "disclosureCaret": "先頭の回転するキャレット: その場で展開する",
-      "traceBadge": "枠付きの「使用先」バッジ: その項目が現れるすべての場所に印を付ける",
+      "traceBadge": "枠付きの「〜か所で使用」バッジ: その項目が登場するすべての場所に印を付ける",
       "skillLock": "作成アイテム名の後ろの琥珀色の鍵: どのキャラクターもこのジョブをインストールできない",
       "customPlaceholder": "選択肢にないセレクトの「カスタム」: 選択ではなく状態",
       "cardChevron": "スマホのカード末尾のシェブロン: カードがその場で開き、シェブロンが回転する",
@@ -22189,7 +22190,7 @@
       "highlighted": "キーボードでメニューや選択リストを開いてArrowDownを押す: 選択肢の内側に2pxのアクセント色の輪郭。最後の入力がキーボードの間は常にここに表示されます。ポインターでは塗りだけです。",
       "focus": "Tabを押す: 2pxのアクセント色の輪郭。枠付きコントロールとインラインリンクでは外側に出ます。",
       "disabled": "opacity-40。aria-disabledによりツールチップには到達できます。",
-      "offlineStrip": "ページ上部に通常の流れで配置し、固定はしません。丁寧なライブリージョンで、再接続すると消えます。",
+      "offlineStrip": "ページ上部に通常のフローで配置し、固定はしません。politeのライブリージョンで、再接続すると消えます。",
       "needsConnection": "EVEのログインを開始するコントロールはNeedsConnectionで囲みます。オフラインで押すとインストール済みアプリが行き詰まります。",
       "selectedToggle": "オンはアクセント色の色合いになります。",
       "selectedSegment": "選択中はアクセント色の色合いと2pxのアクセント色の下線になります。",
@@ -22241,12 +22242,12 @@
       "editableValue": "フリート名",
       "edited": "編集済み",
       "editMail": "メールを編集",
-      "standardMail": "標準メールを使う",
+      "standardMail": "標準のメールを使う",
       "assumedFee": "NPCステーションの手数料を想定",
       "myOrder": "5.50",
       "rowLink": "ページを開く",
       "disclosure": "詳細",
-      "traceLabel": "3か所で使用: Hydrocarbonsが現れるすべての場所に印を付ける",
+      "traceLabel": "3か所で使用: Hydrocarbonsが登場するすべての場所に印を付ける",
       "skillName": "インダストリー",
       "pilotName": "Vex Kado",
       "previous": "前の月",
@@ -22301,7 +22302,7 @@
     "officer": {
       "deniedTitle": "SRP申請を確認する権限がありません",
       "deniedHint": "EVEでは、このキャラクターにSRP担当のロールが表示されていません。ロールはゲーム内でのみ変更できます。",
-      "roleLine": "SRPの確認には会計士またはディレクターのロールが必要です。",
+      "roleLine": "SRPの確認には会計担当またはディレクターのロールが必要です。",
       "loadFailed": "SRP申請を読み込めませんでした",
       "summary": {
         "pending_other": "保留中 {{count}}件",
@@ -22340,7 +22341,7 @@
       "approvedAt": "{{when}}に承認",
       "iskAmount": "{{isk}} ISK",
       "phoneTab": "{{label}} {{count}}",
-      "by": "{{name}}",
+      "by": "{{name}}による",
       "states": {
         "pending": "保留中",
         "approved": "承認済み",
@@ -22728,7 +22729,7 @@
         "basis": "算出根拠",
         "computedAmount": "算出額 (ISK)",
         "suggested": "推奨額 (ISK)",
-        "fleetOp": "フリートオペレーション",
+        "fleetOp": "フリートオペ",
         "fleetOrFc": "フリートまたはFC",
         "note": "メモ",
         "refiled": "再申請回数",
@@ -22821,7 +22822,7 @@
     "roleLine": "審査にはCEO、ディレクター、または人事マネージャーのロールが必要です。",
     "summary": {
       "open_other": "未決 {{count}}件",
-      "yours_other": "あなたの承認が必要です"
+      "yours_other": "件があなたの承認待ち"
     },
     "copyLink": "応募リンクをコピー",
     "newInvite": "新しい招待リンク",
@@ -23147,7 +23148,7 @@
       "serious": "重大",
       "ask": "確認事項",
       "onFrom": "{{characters}} · 情報源: {{source}}",
-      "rowsBehind_other": "この根拠は{{count}}行",
+      "rowsBehind_other": "根拠となる行: {{count}}行",
       "evidenceCapped_other": "{{count}}行中、最新の{{shown}}行を表示。",
       "isk": "{{amount}} ISK",
       "noDate": "日付なし",
@@ -23176,7 +23177,7 @@
       },
       "about": {
         "title": "このレポートについて",
-        "read": "読み取り",
+        "read": "読み取り日時",
         "keptUntil": "保管期限",
         "orAfterDecision_other": "または決定の{{count}}日後",
         "rowsKept": "保管した行",
@@ -23299,7 +23300,7 @@
       "keptRows": "ここに挙げたすべての行を、レポートとともに保管",
       "deleted": "決定の{{count}}日後、決定がなければ共有の{{open}}日後、またはあなたが削除したときに削除",
       "deleted_other": "決定の{{count}}日後、決定がなければ共有の{{open}}日後、またはあなたが削除したときに削除",
-      "control": "管理はあなたの手の中に",
+      "control": "あなたが管理できます",
       "onlyReviewers": {
         "recruiters": "審査担当者だけが開けます",
         "officers": "担当者 (CEO、ディレクター、人事マネージャー) だけが開けます。ただし、レビューを依頼した人と審査される本人は開けません"
@@ -23710,11 +23711,11 @@
       "subtitle_other": "zKillboardより、過去12か月、{{count}}キャラクター",
       "killsLabel": "撃破",
       "lossesLabel": "損失",
-      "soloLabel": "ソロで飛ぶ",
+      "soloLabel": "ソロ",
       "soloNote": "(撃破のうち)",
       "lastLabel": "最後のキルメール",
-      "mostFlown": "最も搭乗",
-      "mostActive": "最も活動した場所",
+      "mostFlown": "最多搭乗艦",
+      "mostActive": "最も活動した星系",
       "openAll": "撃破履歴ですべての撃破と損失を開く",
       "capped": "zKillboardはキャラクターごとに最新の撃破{{count}}件と損失{{count}}件を返したため、それより古いものは集計されていません。",
       "cleanTitle": "撃破も損失も見つかりません",
@@ -23755,7 +23756,7 @@
       },
       "moons": {
         "name": "ムーン採掘",
-        "summary": "ムーンの爆発アラートからスキャン、フリートの成果、販売、コーポレーション税の支払いまで。"
+        "summary": "ムーンのポップのアラートからスキャン、フリートの成果、販売、コーポレーション税の支払いまで。"
       },
       "undock": {
         "name": "艦船をフィットして出港",
@@ -23763,7 +23764,7 @@
       },
       "skills": {
         "name": "スキルを計画する",
-        "summary": "最適化、リマップ、アクセラレーターで長いキューを短縮し、シップツリーからマスタリーを計画します。"
+        "summary": "最適化、リマップ、アクセラレーターで長いキューを短縮し、艦船ツリーからマスタリーを計画します。"
       },
       "moving": {
         "name": "引っ越し",
@@ -23771,7 +23772,7 @@
       },
       "corp": {
         "name": "担当者向けツール",
-        "summary": "コーポレーション担当者向けの、ストラクチャの燃料、コーポレーションハンガー、艦船補償、審査、ムーン税の帳簿。"
+        "summary": "コーポレーション担当者向けの、ストラクチャの燃料、コーポレーションハンガー、艦船補償、審査、ムーン税台帳。"
       },
       "alerts": {
         "name": "スマホのアラート",
@@ -23811,7 +23812,7 @@
       },
       "fixFit": {
         "name": "収まらないフィットを直す",
-        "summary": "CPUやパワーグリッドの超過、まだ使えないモジュール: 訓練、インプラントの装着、モジュールの交換、搭乗可能にするで解決します。"
+        "summary": "CPUやパワーグリッドの超過、まだ使えないモジュール: 訓練、インプラントの装着、モジュールの交換、「使用可能にする」で解決します。"
       },
       "lpStore": {
         "name": "LPの価値を確認",
@@ -23819,7 +23820,7 @@
       },
       "appraisal": {
         "name": "戦利品の山の価格を調べる",
-        "summary": "ホールドを貼り付けて、手数料後の売値を確認し、リプロセスと取引ハブを比較して、ゲーム用のリストをコピーします。"
+        "summary": "ホールドを貼り付けて、手数料後の売値を確認し、リプロセスとトレードハブを比較して、ゲーム用のリストをコピーします。"
       },
       "marketOrders": {
         "name": "対応が必要なオーダーを直す",
@@ -23827,7 +23828,7 @@
       },
       "contractSearch": {
         "name": "お買い得コントラクトと良い運送",
-        "summary": "取引ハブの価値で評価した公開コントラクトと、相場に対するジャンプあたりの報酬で並べた運送の仕事。"
+        "summary": "トレードハブの価格で評価した公開コントラクトと、相場に対するジャンプあたりの報酬で並べた運送の仕事。"
       },
       "moveAssets": {
         "name": "散らばった物を1か所に集める",
@@ -23875,7 +23876,7 @@
       },
       "miningSurvey": {
         "name": "フィールドを追跡し、ムーン税を払う",
-        "summary": "Survey Scannerのコピーを貼り付けてフィールドが枯渇する時期を確認し、ムーン税を割り当てて決済します。"
+        "summary": "Survey Scannerのコピーを貼り付けてフィールドが枯渇する時期を確認し、ムーン税を割り当てて精算します。"
       },
       "srpClaim": {
         "name": "艦船補償を申請する",
@@ -23883,7 +23884,7 @@
       },
       "corpTaxBook": {
         "name": "コーポレーションのムーン採掘者に請求",
-        "summary": "コーポレーション税の帳簿が精製施設の台帳を読み取り、各採掘者の未払い額を算出して、延滞通知を送ります。"
+        "summary": "コーポレーション税台帳が精製所の記録を読み取り、各採掘者の未払い額を算出して、延滞通知を送ります。"
       },
       "corpVetting": {
         "name": "加入前に応募者を確認",
@@ -23898,7 +23899,7 @@
         "summary": "読み取れるすべてのコーポレーションについて、残り燃料、期日までに必要な燃料ブロック、リインフォースタイマー、オフラインのサービスを確認します。"
       },
       "overview": {
-        "name": "概要を作る",
+        "name": "概要ページを作る",
         "summary": "ギャラリーからウィジェットを追加し、表示内容を選び、並べ替えとサイズ変更をするか、ロールから始めます。"
       }
     },
@@ -24157,12 +24158,12 @@
         },
         "label": {
           "running": "追跡中",
-          "paused": "追跡を一時停止",
-          "fleet-gone": "追跡を一時停止",
-          "stopped": "追跡を停止",
+          "paused": "追跡一時停止中",
+          "fleet-gone": "追跡一時停止中",
+          "stopped": "追跡停止中",
           "by-other": "進行中",
           "live": "進行中",
-          "boss-changed": "追跡を一時停止",
+          "boss-changed": "追跡一時停止中",
           "not-boss": "フリートボスではありません",
           "unreachable": "EVEに接続できません",
           "no-access": "アクセスなし",
@@ -24253,9 +24254,9 @@
       "fcs": "FC",
       "column": {
         "pilot": "パイロット",
-        "ops30": "オペ、30日",
-        "ops90": "オペ、90日",
-        "time30": "時間、30日",
+        "ops30": "オペ (30日)",
+        "ops90": "オペ (90日)",
+        "time30": "時間 (30日)",
         "showRate": "出席率",
         "lastSeen": "最終確認",
         "actions": "操作",
@@ -24274,7 +24275,7 @@
       "seenPrefix": "確認",
       "opsIn90_other": "オペ (90日間)",
       "pilotsOnAverage_other": "人 (平均)",
-      "long": "の長さ",
+      "long": "(平均)",
       "archive": "アーカイブ",
       "restore": "アーカイブ済み{{count}}件を復元",
       "empty": "終了したオペはまだありません",
@@ -24408,7 +24409,7 @@
         "pilot": "先にキャラクターでログインしてください。"
       },
       "sharesFit": "このオペを閲覧できる人と、あなたの艦船とフィットを共有します。",
-      "sharesFitAndSkills": "このオペを閲覧できる人と、あなたの艦船とフィットを、運営する人とスキル確認を共有します。",
+      "sharesFitAndSkills": "このオペを閲覧できる人とあなたの艦船とフィットを共有し、運営する人とはスキル確認を共有します。",
       "addCorpFit": "コーポレーションのドクトリンから追加",
       "addSavedFit": "自分のフィッティングを追加",
       "pasteFit": "フィットを貼り付け",
@@ -24468,7 +24469,7 @@
       "anyRole": "すべてのロール",
       "ship": "艦船",
       "inFleet": "フリート内",
-      "notYet": "まだ",
+      "notYet": "未参加",
       "left": "{{time}}に離脱",
       "waitlisted": "待機リスト {{position}}番",
       "overLimit": "上限超過",
@@ -24519,9 +24520,9 @@
             "alliance": "アライアンスのスタンディングは{{value}}です"
           }
         },
-        "kills": "撃破、90日",
-        "losses": "損失、90日",
-        "corpsHeading": "コーポレーション、6か月",
+        "kills": "撃破 (90日)",
+        "losses": "損失 (90日)",
+        "corpsHeading": "コーポレーション (6か月)",
         "ourLossesHeading": "撃破された自パイロット",
         "openLoss": "{{name}}のキルメールを開く",
         "lossValue": "{{value}} ISK",
@@ -24570,9 +24571,9 @@
         "walk-in": "飛び入り",
         "no-show": "無断欠席",
         "not-invited": "未招待",
-        "maybe": "未定、来なかった"
+        "maybe": "未定・不参加"
       },
-      "meta_other": "{{count}}人を掲載、{{flew}}人が搭乗、{{length}}",
+      "meta_other": "{{count}}人を掲載、{{flew}}人が搭乗、時間 {{length}}",
       "empty": "掲載する人はいません",
       "emptyHint": "このオペには、参加登録も待機リストも出席もありません。"
     },
@@ -24590,7 +24591,7 @@
       "copy": "レポートをコピー",
       "copied": "レポートをコピーしました",
       "download": "ダウンロード",
-      "hulls": "ドクトリンに対するハル",
+      "hulls": "ドクトリンとハルの比較",
       "csv": {
         "joined": "参加 (EVE)",
         "left": "離脱 (EVE)"

@@ -31,11 +31,11 @@
   "swatch": {
     "none": "无颜色",
     "blue": "蓝色",
-    "violet": "紫罗兰",
+    "violet": "紫罗兰色",
     "pink": "粉色",
     "orange": "橙色",
     "gold": "金色",
-    "lime": "青柠",
+    "lime": "黄绿色",
     "green": "绿色",
     "teal": "青色"
   },
@@ -126,7 +126,7 @@
     "refusedHint": "EVE 不再接受已保存的登录。",
     "coveredTitle": "{{character}}：已由此页面上的登录提示覆盖。",
     "roleTitle": "{{character}}：缺少军团职位",
-    "roleHint": "请向总监申请该职位。重新登录无济于事。",
+    "roleHint": "请向董事申请该职位。重新登录无济于事。",
     "cachedTitle": "正在显示已保存的数据。",
     "navLocked": "需要重新登录",
     "standingsTitle": "经纪人费用按 0 声望计算",
@@ -191,12 +191,12 @@
       "zoomOut": "缩小",
       "zoomIn": "放大",
       "zoomLevel": "缩放级别",
-      "fit": "适应",
-      "fitLabel": "适应整棵树",
+      "fit": "适应窗口",
+      "fitLabel": "缩放以显示整棵树",
       "hoverHint": "点击查看装配、技能和蓝图",
       "tileLabel": "{{name}} — {{status}}",
       "canFly": "可驾驶",
-      "timeToFly": "{{time}}后可驾驶",
+      "timeToFly": "还需 {{time}} 可驾驶",
       "classSkill": "{{skill}} {{level}} — 已有 {{have}}",
       "omega": "需要 Omega 克隆体",
       "legend": {
@@ -285,12 +285,12 @@
       "blueprint": {
         "none": "无蓝图——此舰体不可制造。",
         "loadFailed": "无法加载蓝图数据。",
-        "findCopy": "查找副本",
+        "findCopy": "查找拷贝",
         "viewInMarket": "在市场中查看",
         "planBuild": "计划制造",
         "planNeedsCharacter": "请登录角色以规划制造。",
         "ownOriginal": "你拥有一份原版",
-        "ownCopies_other": "你拥有 {{count}} 份副本"
+        "ownCopies_other": "你拥有 {{count}} 份拷贝"
       }
     }
   },
@@ -334,12 +334,12 @@
       "thrownOffline": "无法载入此装配。它需要的物品数据尚未下载到此设备。请联网一次后重试。",
       "thrownUnknown": "无法载入此装配。请重试。",
       "loadError": {
-        "unrecognised": "载入无法读取这些内容。请粘贴 EFT 装配文本、游戏内装配链接或 DNA 字符串、eveship.fit 或 EVE Workbench 装配链接，或 zKillboard 击毁邮件链接。",
+        "unrecognised": "载入无法读取这些内容。请粘贴 EFT 装配文本、游戏内装配链接或 DNA 字符串、eveship.fit 或 EVE Workbench 装配链接，或 zKillboard 击毁报告链接。",
         "eve-workbench-not-found": "EVE Workbench 在该链接上没有已发布的装配。它可能已被删除或设为私有。",
         "eve-workbench-failed": "无法连接 EVE Workbench。请稍后重试。",
-        "killmail-not-found": "在 zKillboard 上找不到该击毁邮件。",
+        "killmail-not-found": "在 zKillboard 上找不到该击毁报告。",
         "killmail-unreachable": "zKillboard 没有响应。你可能已离线，或它正忙。请稍后重试，或改为粘贴 EFT 文本形式的装配。",
-        "killmail-failed": "无法从 EVE 获取该击毁邮件。请稍后重试。"
+        "killmail-failed": "无法从 EVE 获取该击毁报告。请稍后重试。"
       },
       "tooLargeToShare": "此装配已载入，但过大，无法放入链接。",
       "tooLargeToShareDraft": "草稿保存在此设备上，因此重新加载后会恢复，直到你打开另一个装配。",
@@ -383,7 +383,7 @@
       "targetLabel": "保存为",
       "targetNew": "新的游戏内装配",
       "targetOverwrite": "替换“{{name}}”",
-      "dropsNote": "EVE 无法存储所有内容。保存时会丢失每个模块的在线、离线和过载状态、各模块装载的弹药，以及所有植入体。",
+      "dropsNote": "EVE 无法存储所有内容。保存时会丢失每个模块的在线、离线和过热状态、各模块装载的弹药，以及所有植入体。",
       "overwriteConfirm": "这会从你的游戏内装配中删除“{{name}}”，并用此装配替换它。此操作无法撤销。",
       "saveAction": "保存",
       "overwriteAction": "替换",
@@ -441,7 +441,7 @@
         "offline": "离线",
         "online": "在线",
         "active": "激活",
-        "overload": "过载"
+        "overload": "过热"
       },
       "cargoHold": "货舱（m³）"
     },
@@ -500,7 +500,7 @@
           "offline": "离线",
           "online": "在线",
           "active": "激活",
-          "overload": "过载"
+          "overload": "过热"
         },
         "unload": "卸载 {{name}}",
         "remove": "移除 {{name}}"
@@ -755,7 +755,7 @@
       "losses_other": "{{count}} 次损失",
       "lastSeen": "最近一次见于{{age}}",
       "killmail": {
-        "title": "击毁邮件",
+        "title": "击毁报告",
         "position": "第 {{n}} / {{count}}",
         "newer": "较新的损失",
         "older": "较早的损失"
@@ -820,12 +820,12 @@
       "newHullsHeading": "从舰体新建",
       "moreHulls_other": "还有 {{count}} 个舰体匹配。请缩小搜索范围以查看。",
       "sourceActive": "当前装配",
-      "sourceDoctrine": "战术",
+      "sourceDoctrine": "标准装配",
       "sourceShared": "已分享",
       "sourceFilter": "来源",
       "allSources": "所有来源",
-      "doctrineOf": "你军团的战术装配",
-      "doctrineLegacy": "保存时未包含无人机或弹药。总监可重新保存以包含它们。",
+      "doctrineOf": "你军团的标准装配",
+      "doctrineLegacy": "保存时未包含无人机或弹药。董事可重新保存以包含它们。",
       "activeHeading": "当前装配",
       "activeLag": "比游戏滞后最多一小时。",
       "activeLagLabel": "关于当前装配",
@@ -853,7 +853,7 @@
         "calculating": "正在计算…",
         "unreadable": "此已保存的装配已无法读取。你可以重命名或删除它。",
         "statsFailed": "无法获取数据",
-        "canFly": "你可以驾驶",
+        "canFly": "你可以驾驶它",
         "sectionOffense": "攻击",
         "sectionDefense": "防御",
         "sectionSkills": "技能",
@@ -961,8 +961,8 @@
       "buy": "购买：",
       "buyCount": "x {{count}}",
       "buyCountMore": "再 x {{count}}",
-      "buyIsk": "在{{hub}} {{isk}} ISK",
-      "buyIskShort": "在{{hub}} {{isk}} ISK（货舱中有 {{inCargo}}）",
+      "buyIsk": "在{{hub}}需 {{isk}} ISK",
+      "buyIskShort": "在{{hub}}需 {{isk}} ISK（货舱中有 {{inCargo}}）",
       "buyCovered": "货舱已足够",
       "pickWeather": "选择一种天气，查看它对此装配的影响以及应购买哪种灯丝。",
       "working": "正在计算此装配在该天气下的表现…",
@@ -1013,7 +1013,7 @@
       "copyMultibuy": "复制批量购买",
       "copyMore": "更多复制选项",
       "openInAppraisal": "在估价中打开",
-      "copyMissing": "仅复制缺少的",
+      "copyMissing": "仅复制缺少的物品",
       "ownedLabel": "已拥有",
       "ownedOption": {
         "spare": "仅闲置",
@@ -1238,7 +1238,7 @@
         "peakRecharge": "峰值回充",
         "drain": "消耗",
         "boosters": "电容注入器",
-        "nosferatu": "吸血鬼（不计入差值）",
+        "nosferatu": "掠能器（不计入差值）",
         "delta": "差值",
         "boosterCharge": "维持峰值所需的注入器弹药",
         "chargeEvery": "每 {{seconds}} s 一个"
@@ -1437,7 +1437,7 @@
         "burstDuration": "爆发时长 {{before}} → {{after}} s",
         "burstReload": "爆发装填 {{before}} → {{after}} s",
         "compressionRange": "压缩范围 {{before}} → {{after}} km",
-        "coreFuel": "核心燃料 {{before}} → 每次激活 {{after}}"
+        "coreFuel": "每次激活核心燃料 {{before}} → {{after}}"
       }
     },
     "statChange": {
@@ -1452,9 +1452,9 @@
     },
     "makeItFit": {
       "fix": {
-        "cpu": "修复 CPU",
-        "powergrid": "修复能量栅格",
-        "calibration": "修复校准值"
+        "cpu": "解决 CPU 超限",
+        "powergrid": "解决能量栅格超限",
+        "calibration": "解决校准值超限"
       },
       "title": "让它装得下",
       "section": {
@@ -1530,7 +1530,7 @@
       "goal": {
         "overall": "综合最佳",
         "damage": "更高伤害",
-        "tank": "更肉",
+        "tank": "更高坦度",
         "speed": "更快",
         "reach": "更远射程",
         "cheaper": "更便宜",
@@ -1573,21 +1573,21 @@
       "failed": "无法计算此装配的优化方案。",
       "swap_other": "{{count}}× {{from}} → {{to}}",
       "givesUp": "放弃：",
-      "unflyable": "你暂时无法驾驶当前的模块；这个则可以。",
+      "unflyable": "你暂时无法使用当前模块；这个则可以。",
       "rollLost": "你的变异模块的随机属性将会丢失。",
       "mutatedKept_other": "保留了 {{count}} 个变异模块",
       "mutatedUnflyable_other": "其中 {{count}} 个你暂时无法使用，因此不会被替换。",
       "flyableWith": "同时更换 {{swaps}}，以使装配不超出 CPU、能量栅格和校准值。",
       "flyableWithCapacitor": "同时更换 {{swaps}}，以保持电容稳定。",
-      "flyableImplants": "或者改用植入体来修复{{fix}}：",
+      "flyableImplants": "或者改用植入体使{{fix}}可用：",
       "appliedWithImplants": "已使模块可用并设置了植入体。",
       "cover": {
-        "searching": "正在寻找能覆盖此套装的更换方案…",
-        "title": "添加其中之一，使套装可装配：",
-        "none": "没有任何模块或改装件更换方案能覆盖此套装。",
-        "overBudget": "有更换方案可以覆盖此套装，但超出了你的预算。",
-        "added": "已添加以覆盖套装：{{swaps}}",
-        "thisSet": "此套装"
+        "searching": "正在寻找能让所选更改装得下的更换方案…",
+        "title": "添加其中之一，让所选更改装得下：",
+        "none": "没有任何模块或改装件更换方案能让所选更改装得下。",
+        "overBudget": "有更换方案能让所选更改装得下，但超出了你的预算。",
+        "added": "为让所选更改装得下而添加：{{swaps}}",
+        "thisSet": "所选更改"
       },
       "flyableShort": "还需 {{amount}} {{resource}}",
       "resource": {
@@ -1720,7 +1720,7 @@
       },
       "makeover": {
         "heading": "整体改造",
-        "whole_other": "完整整体改造 · {{count}} 项更改",
+        "whole_other": "完整改造 · {{count}} 项更改",
         "partTicked_other": "整体改造，已勾选 {{ticked}} / {{count}} 项更改",
         "rounds_other": "在 {{count}} 轮中找到。",
         "addsPropulsion": "{{job}}：增加推进器",
@@ -1747,7 +1747,7 @@
       "includeOfficer": "军官和死亡空间模块",
       "allowMutated": "更换变异模块（其随机属性将丢失）",
       "fill_other": "添加 {{count}}× {{to}}",
-      "pair": "{{add}}，由{{downgrade}}支付",
+      "pair": "{{add}}，通过{{downgrade}}腾出资源",
       "convert": {
         "shield": "转换为护盾坦",
         "armor": "转换为装甲坦",
@@ -1810,7 +1810,7 @@
         "strength": "爆发强度 {{before}} → {{after}}",
         "burstRange": "爆发范围 {{before}} → {{after}} km",
         "compression": "压缩 {{before}} → {{after}} km",
-        "fuel": "核心燃料 {{before}} → 每周期 {{after}}"
+        "fuel": "每周期核心燃料 {{before}} → {{after}}"
       },
       "figure": {
         "points": "点数 {{before}} → {{after}}",
@@ -1887,19 +1887,19 @@
         "droneTracking": "无人机跟踪 {{value}} rad/s",
         "missileExplosionVelocity": "导弹爆炸速度 {{value}} m/s",
         "missileExplosionRadius": "导弹爆炸半径 {{value}} m",
-        "ecmRange": "干扰器射程 {{value}} km",
+        "ecmRange": "ECM 射程 {{value}} km",
         "dampRange": "抑阻器射程 {{value}} km",
-        "disruptorRange": "干扰器射程 {{value}} km",
+        "disruptorRange": "武器干扰器射程 {{value}} km",
         "painterRange": "标记器射程 {{value}} km",
         "pointRange": "跃迁拦截射程 {{value}} km",
         "webRange": "缠绕光束射程 {{value}} km",
-        "ecmStrength": "干扰强度 {{value}}",
+        "ecmStrength": "ECM 干扰强度 {{value}}",
         "dampStrength": "抑阻强度 {{value}}%",
-        "disruptorStrength": "干扰强度 {{value}}%",
+        "disruptorStrength": "武器干扰强度 {{value}}%",
         "painterStrength": "标记强度 {{value}}%",
         "webStrength": "缠绕强度 {{value}}%",
         "neutralizer": "中和器 {{value}} GJ/s",
-        "nosferatu": "吸血鬼吸取 {{value}} GJ/s",
+        "nosferatu": "掠能器吸取 {{value}} GJ/s",
         "capTransfer": "电容传输 {{value}} GJ/s",
         "droneControlRange": "无人机控制距离 {{value}} km",
         "miningWaste": "采矿残渣 {{value}}%",
@@ -2072,7 +2072,7 @@
         "clone": "我的克隆体"
       },
       "label": "植入体",
-      "cloneExplain": "数据使用你当前克隆体中的植入体。在此更改会开始此装配自己的一套。",
+      "cloneExplain": "数据使用你当前克隆体中的植入体。在此做出更改后，此装配将使用自己的一套植入体。",
       "fittingExplain": "数据使用与此装配一起保存的植入体和增效剂。",
       "useClone": "使用我的克隆体",
       "otherClones": "其他跳跃克隆体",
@@ -2189,19 +2189,19 @@
         "droneTracking": "无人机跟踪（rad/s）",
         "missileExplosionVelocity": "导弹爆炸速度（m/s）",
         "missileExplosionRadius": "导弹爆炸半径（m）",
-        "ecmRange": "干扰器射程（km）",
+        "ecmRange": "ECM 射程（km）",
         "dampRange": "抑阻器射程（km）",
-        "disruptorRange": "干扰器射程（km）",
+        "disruptorRange": "武器干扰器射程（km）",
         "painterRange": "标记器射程（km）",
         "pointRange": "跃迁拦截射程（km）",
         "webRange": "缠绕光束射程（km）",
-        "ecmStrength": "干扰强度",
+        "ecmStrength": "ECM 干扰强度",
         "dampStrength": "抑阻强度（%）",
-        "disruptorStrength": "干扰强度（%）",
+        "disruptorStrength": "武器干扰强度（%）",
         "painterStrength": "标记强度（%）",
         "webStrength": "缠绕强度（%）",
         "neutralizer": "中和器（GJ/s）",
-        "nosferatu": "吸血鬼吸取（GJ/s）",
+        "nosferatu": "掠能器吸取（GJ/s）",
         "capTransfer": "电容传输（GJ/s）",
         "droneControlRange": "无人机控制距离（km）",
         "miningWaste": "采矿残渣（%）",
@@ -2280,9 +2280,9 @@
         "edits": "你的编辑"
       },
       "scenario": {
-        "against": "评分对象",
-        "taking": "承受",
-        "in": "于"
+        "against": "评分目标",
+        "taking": "承受伤害",
+        "in": "所处环境"
       },
       "headToHeadTitle": "正面对比",
       "headToHeadNote": "条形图对比各套装配；百分比是相对于基准。",
@@ -2521,7 +2521,7 @@
         "remove": "移除 {{name}}",
         "edit": "{{name}}的强度",
         "you": "你输入的脉冲",
-        "hint": "输入游戏中增益图标上显示的 %。它已计入增效者的技能。",
+        "hint": "输入游戏中增益图标上显示的 %。它已计入提供增益的飞行员的技能。",
         "kind": {
           "shield": "护盾",
           "armor": "装甲",
@@ -2729,13 +2729,13 @@
       "aModule": "一个模块",
       "limit": {
         "fitted": "装配",
-        "online": "上线",
+        "online": "在线",
         "active": "激活"
       },
       "maxGroup": "只能{{limit}} {{allowed}} 个{{name}}（现有 {{used}} 个）。",
       "maxGroupUnknown": "此类模块只能{{limit}} {{allowed}} 个（现有 {{used}} 个）。",
       "maxType": "只能装配 {{allowed}} 个{{name}}（现有 {{used}} 个）。",
-      "hardpoints": "{{fitted}}，{{room}}。",
+      "hardpoints": "装了 {{fitted}}，但只有 {{room}}。",
       "hardpoint": {
         "turret": {
           "fitted_other": "{{count}} 个炮台",
@@ -2746,7 +2746,7 @@
           "room_other": "{{count}} 个发射器挂点"
         }
       },
-      "rack": "{{room}}中有 {{fitted}}。",
+      "rack": "装了 {{fitted}}，但只有 {{room}}。",
       "rackFitted_other": "{{count}} 个模块",
       "rackName": {
         "high": "高",
@@ -3103,7 +3103,7 @@
     "filterByGroup": "按技能组筛选",
     "level": "{{level}} 级",
     "addedAnnouncement": "已添加 {{skill}} {{level}}",
-    "remapBudget": "重置属性：{{bonus}} 额外",
+    "remapBudget": "重置属性：额外 {{bonus}} 次",
     "remapBudgetYearlyReady": "· 年度重置属性可用",
     "remapBudgetYearlyFrom": "· 年度重置属性自 {{date}} 起",
     "remapBudgetFallback": "重置属性：{{count}}（随此计划保存，因为你的属性未能加载）",
@@ -3382,7 +3382,7 @@
       "unknown": "无法检查技能需求",
       "flyableNow": "现在可驾驶",
       "flyableOn": "{{date}}可驾驶",
-      "notByEnd_other": "计划结束时仍不可 · 缺少 {{count}} 个技能等级",
+      "notByEnd_other": "计划结束时仍无法驾驶 · 缺少 {{count}} 个技能等级",
       "confirm_other": "{{name}}需要 {{count}} 个此计划未训练的技能等级。是否连同其前置技能一并添加？",
       "confirmAdd": "添加并设置目标",
       "flyable": "{{date}}可驾驶"
@@ -3479,7 +3479,7 @@
     "contextMenu": {
       "buildPlan": "建造方案",
       "buildPlanChecking": "建造方案（检查中…）",
-      "findBpcInSourcing": "在 BPC 货源中查找 BPC",
+      "findBpcInSourcing": "在 BPC 采购中查找 BPC",
       "noBlueprintOptions": "没有蓝图选项"
     },
     "copySuffix": "{{name}}（副本）",
@@ -3698,8 +3698,8 @@
     "ownedStockScopeGroupPersonal": "个人",
     "ownedStockScopeGroupCorp": "军团资产",
     "includeCorpAssets": "军团资产",
-    "includeCorpAssetsTooltip": "同时把当前角色所在军团的机库计为你拥有的材料。需要总监职权。",
-    "includeCorpAssetsUnavailable": "需要当前角色所在军团的总监职权。",
+    "includeCorpAssetsTooltip": "同时把当前角色所在军团的机库计为你拥有的材料。需要董事职权。",
+    "includeCorpAssetsUnavailable": "需要当前角色所在军团的董事职权。",
     "materials": "材料",
     "material": "材料",
     "product": "产品",
@@ -3749,7 +3749,7 @@
     "blueprintAcquisitionOwned": "已拥有",
     "blueprintAcquisitionTierCommunity": "ME {{me}}% / TE {{te}}% · 来自 {{name}}",
     "blueprintAcquisitionTierStale": "ME {{me}}% / TE {{te}}% · 来自 {{name}}（已过期）",
-    "blueprintAcquisitionTierCopyOnly": "只有拷贝，而你没有。请在 BPC 货源中查找拷贝",
+    "blueprintAcquisitionTierCopyOnly": "只有拷贝，而你没有。请在 BPC 采购中查找拷贝",
     "blueprintAcquisitionTierInvented": "ME {{me}}% / TE {{te}}% · 发明所得，预期成本",
     "blueprintAcquisitionTierSpread": "ME {{me}}% / TE {{te}}% · 原版，价格的 1/{{spreadJobs}}",
     "blueprintAcquisitionModalTitle": "蓝图等级：{{name}}",
@@ -3775,7 +3775,7 @@
     "bpAcqContractsLoading": "正在加载公开合同报价…",
     "bpAcqContractsUnavailable": "暂时无法获取公开合同报价。",
     "bpAcqStartingBid": "起拍价",
-    "bpAcqSeeAll": "在 BPC 货源中查看全部",
+    "bpAcqSeeAll": "在 BPC 采购中查看全部",
     "bpAcqMarketHint": "该中心所在星域内任意位置的卖单。市场不显示卖家身份，因此无法区分 NPC 订单。市场上的原版未经研究。",
     "bpAcqMarketLoading": "正在加载卖单…",
     "bpAcqMarketUnavailable": "无法加载卖单。",
@@ -3860,7 +3860,7 @@
     "bpAcqRunsAffix": "次运行",
     "bpAcqPerRunAffix": "/次",
     "bpAcqJumpsAffix": "跳",
-    "bpAcqColPlanCost_other": "{{count}} 次运行",
+    "bpAcqColPlanCost_other": "{{count}} 次运行合计",
     "bpAcqColPerRun": "ISK / 次",
     "bpAcqColJumps": "跳数",
     "bpAcqColWhere": "位置",
@@ -4110,7 +4110,7 @@
     "jobsRunsUnit_other": "次运行",
     "jobsColProgress": "进度",
     "jobsColEndsIn": "剩余时间",
-    "jobsColEnds": "结束（EVE）",
+    "jobsColEnds": "结束时间（EVE）",
     "jobsLogProduction": "记录生产",
     "jobsLogProductionNoPlanTitle": "没有{{name}}的建造方案",
     "jobsLogProductionNoPlanHint": "还没有制造{{name}}的建造方案。创建一个，即可把此任务的生产记录到其下。",
@@ -4130,7 +4130,7 @@
     "compareHubSellOrders": "卖单",
     "compareHubBuyVolume": "买单数量",
     "compareHubSellVolume": "卖单数量",
-    "compareHubPicker": "市场中心",
+    "compareHubPicker": "贸易中心",
     "comparePlanHub": "各方案的中心",
     "compareHubOrdersHint": "每日订单数是整个中心所在星域成交订单的 30 天平均值（没有按中心划分的历史）。其他中心列是此刻该中心空间站的未完成订单。",
     "compareHubFailed": "无法加载该中心的订单。",
@@ -4298,7 +4298,7 @@
       "materialsReaction": "数量 × 单价。反应没有 ME，因此不节省损耗。已拥有的单位先扣除。",
       "materialsFormula": "材料成本 = {{value}}",
       "depthTitle": "订单簿深度",
-      "depthIntro_other": "{{materials}}各自需要至少 {{hub}}挂牌数量的 1%，因此它们的价格取{{hub}}卖单的均价，从最便宜的开始，直到满足方案所需。其余的使用立即购买价。",
+      "depthIntro_other": "{{materials}}各自需要{{hub}}挂牌出售数量的至少 1%，因此它们的价格取{{hub}}卖单的均价，从最便宜的开始，直到满足方案所需。其余的使用立即购买价。",
       "depthProduct": "{{product}}自身的售价仍然是最低卖单价。",
       "rigsTitle": "哪个改装件作用于哪里",
       "rigsIntro": "改装件只加成其所属类别涵盖的产品，因此下面每种自行制造的材料都会列出作用于它的已装配改装件。",
@@ -4314,7 +4314,7 @@
       "jobFeeFormulaExordium": "EIV {{eiv}} → 成本指数费用 {{costIndexFee}} + SCC 4% {{scc}} + 设施税 {{facilityTax}} + Exordium 工业税 5% {{regional}} = {{total}}",
       "totalCostFormula": "总成本 = 材料 {{materials}} + 任务总成本 {{fee}} = {{total}}",
       "revenueTitle": "收入、销售税和经纪人费用",
-      "revenue": "产出数量 ×{{hub}}卖单价。",
+      "revenue": "产出数量 × {{hub}}卖单价。",
       "revenueOverride": "产出数量 × 此方案设定的售价，而不是{{hub}}卖单价。",
       "revenueFormula": "{{quantity}} 件 × {{unitPrice}} = {{revenue}}",
       "revenueAssumption": "假设按今天的卖单价售出。不计压价、价格波动和挂单时间。",
@@ -4331,7 +4331,7 @@
       "profitIskPerHour": "ISK/小时 = 利润 ÷ 主任务的时间（{{time}}）。它表示一个任务槽位的收入，而不是你等待出售的时间。",
       "profitPlanTime": "方案时间（{{time}}）有意不同。它是现在开始、子任务在空闲槽位上并行运行时，整棵树所需的时间。",
       "breakEvenTitle": "盈亏平衡价",
-      "breakEven": "为覆盖整个任务，你挂出每件的最低价格。费用从挂牌价中扣除，因此它高于每件成本。",
+      "breakEven": "每件挂牌的最低价格，足以覆盖整个任务的成本。费用从挂牌价中扣除，因此它高于每件成本。",
       "breakEvenFormula": "总成本 {{total}} ÷（{{quantity}} 件 ×（100% − {{feePct}} 费用））= {{breakEven}}",
       "breakEvenFloor": "经纪人费用每个订单最低 100 ISK。如果费用低于此数，则使用 100 ISK 并重新计算价格。",
       "verdictsTitle": "为什么有两个结论",
@@ -4410,7 +4410,7 @@
     "productionLogShowRuns": "显示所有生产记录",
     "productionLogHideRuns": "隐藏所有生产记录",
     "netProfit": "净利润",
-    "bpcSearchTab": "BPC 货源",
+    "bpcSearchTab": "BPC 采购",
     "opportunitiesTab": "商机",
     "opportunitiesTitle": "制造",
     "opportunitiesTableLabel": "制造商机",
@@ -4510,7 +4510,7 @@
     "opportunitiesStockMostly": "覆盖 {{pct}}%+",
     "opportunitiesStockFull": "完全覆盖",
     "opportunitiesStockMostlyShort": "{{pct}}%+",
-    "opportunitiesStockFullShort": "全部",
+    "opportunitiesStockFullShort": "全覆盖",
     "opportunitiesStockEmptyTitle": "没有符合你库存的制造项目",
     "opportunitiesStockEmptyHint": "这些蓝图的材料没有被你拥有的库存充分覆盖，或者还没有价格。",
     "opportunitiesFilterEmptyTitle": "没有符合这些筛选条件的制造项目",
@@ -4542,7 +4542,7 @@
     "opportunitiesLossBreakdownWithStock": "建造成本 {{cost}}，另加按你自己的材料可卖价格计入的 {{forgone}}，对比卖单价 {{revenue}}",
     "opportunitiesViewHistory": "查看{{name}}的价格历史",
     "opportunitiesPriceHistoryTitle": "{{name}} — 价格历史",
-    "marketOpportunitiesTitle": "什么赚钱",
+    "marketOpportunitiesTitle": "哪些能赚钱",
     "marketOpportunitiesLiquidityTooltip": "你可以制造并盈利的物品，包括可购买的蓝图。只有存在你能获得的蓝图（已拥有、NPC 市场、公开合同，或你有点数的 LP 商店）且中心有足够卖单的产品才会排名，每个市场分组取前几名。远高于该物品实际成交价的卖价会被均价取代。每一行使用你已拥有拷贝的 ME/TE，否则使用你假定的 ME/TE。子任务已并入产品，因此与方案可能略有差异。",
     "marketOpportunitiesRunScan": "扫描",
     "marketOpportunitiesScanning": "扫描中…",
@@ -4625,7 +4625,7 @@
     "assumesBaseStandingsHint": "这些利润数字中的经纪人费用按 0 声望计算。授予角色详情权限，即可使用此角色实际的势力和军团声望。",
     "productionLogAssumesBaseStandingsHint": "受监视卖单的经纪人费用按 0 声望计算。授予角色详情权限，即可使用此角色实际的势力和军团声望。",
     "minerals": {
-      "action": "用矿石获取矿物",
+      "action": "从矿石获取矿物",
       "title": "获取矿物",
       "loading": "正在为矿石定价…",
       "loadFailed": "无法加载矿石价格或再处理数据",
@@ -4658,7 +4658,7 @@
       "inHangar": "机库中有 {{owned}}",
       "usedAll": "全部",
       "morePlaces_other": "另外还在 {{count}} 个其他位置",
-      "usedOf": "，共 {{owned}}",
+      "usedOf": "共 {{owned}}",
       "unitsVolume": "{{units}} 件 · {{volume}}",
       "hubField": "中心",
       "ownTitleShort": "再处理你的",
@@ -4678,7 +4678,7 @@
       "sellsForColumn": "售价",
       "incomplete": "{{names}}的资产",
       "buyTitle": "购买其余部分",
-      "buyAs": "将其余部分作为以下购买",
+      "buyAs": "其余部分购买形式",
       "asOre": "压缩矿石",
       "asMinerals": "矿物",
       "ordering": "优化目标",
@@ -4688,14 +4688,14 @@
       "volumeColumn": "体积",
       "costColumn": "ISK",
       "pricing": "正在为订单簿定价…",
-      "underfilled": "{{hub}}挂牌的数量少于矿石方案所需。请购买矿物，或选择其他中心。",
+      "underfilled": "{{hub}}挂牌的数量少于矿石路线所需。请购买矿物，或选择其他中心。",
       "allCovered": "你的矿石已满足全部需求。无需购买。",
       "noRoute": "此中心没有能再处理出这些矿物的压缩矿石。",
       "uncovered": "没有压缩矿石能再处理出{{minerals}}。购买清单中将它们列为矿物。",
       "how": "价格如何计算",
       "howPrices": "矿石和矿物按{{hub}}卖单的全部数量定价。多余的矿物按立即出售价计入。",
       "howYield": "产出率是你设施的基础产出率加上你的技能。再处理税会加到成本中。",
-      "howRoute": "矿石按整份购买。矿石清单是找到的最优方案，未必是被证明的最优。",
+      "howRoute": "矿石按整份购买。矿石清单是找到的最佳组合，但不保证是最优解。",
       "howStock": "你的矿石取自此方案的库存位置。舰船货舱中的矿石不计入。",
       "copyBuy": "复制购买清单",
       "copyReprocess": "复制再处理清单",
@@ -4757,7 +4757,7 @@
     "hero": {
       "verdictLabel": "结论",
       "verdictProfitable": "制造",
-      "verdictCloseCall": "制造——勉强",
+      "verdictCloseCall": "制造——勉强划算",
       "verdictSell": "改为出售你的材料",
       "verdictLoss": "亏损",
       "profitLabel": "利润",
@@ -4781,8 +4781,8 @@
       "iskToSpend": "需花费的 ISK",
       "buyInstead": "改为购买{{name}}",
       "buyPartsInstead_other": "改为购买在此制造的 {{count}} 个零件",
-      "buyCostsMore": "多 +{{amount}}",
-      "buyCostsLess": "少 {{amount}}",
+      "buyCostsMore": "多花 {{amount}}",
+      "buyCostsLess": "少花 {{amount}}",
       "ownedSellVia": "你的材料出售方式",
       "ownedSellViaHint": "在立即出售和卖单之间切换",
       "cheaperNearby_other": "{{system}}（{{count}} 跳）为 {{index}}：大约少花 {{amount}} ISK。",
@@ -4828,7 +4828,7 @@
       "activity": {
         "manufacturing": "制造",
         "reaction": "反应",
-        "planetary": "行星",
+        "planetary": "行星工业",
         "mixed": "混合",
         "none": "任务"
       },
@@ -4912,7 +4912,7 @@
     "inventionLinks": {
       "planColumn": "方案",
       "scienceSlotsFree": "空闲科研槽位：{{slots}}",
-      "scienceSlotsOf": "{{name}} {{max}} 中的 {{open}}",
+      "scienceSlotsOf": "{{name}} {{open}}/{{max}}",
       "searchLabel": "新建发明方案：{{name}}",
       "planIt": "创建方案",
       "planItLabel": "创建方案：为此方案提供 {{tier}} 拷贝的发明方案"
@@ -4927,14 +4927,14 @@
       "costPerCopyHint": "预期值：单次尝试的成本除以成功率。运气会让实际成本上下浮动；发明记录会记下它的真实成本。",
       "perRun": "每次运行",
       "buyInstead": "改为购买",
-      "from": "来自",
+      "from": "最低",
       "sellValue": "出售价值",
       "estimateHint": "估算值：拷贝任务费用和科研任务时间尚未与游戏核对。",
       "atSign": "@",
       "feeEach": "每个",
       "copiesWanted": "所需拷贝",
       "attempts": "尝试次数",
-      "chanceLine_other": "获得 {{count}}+ 份的概率 · 预期 {{expected}}",
+      "chanceLine_other": "的概率获得 {{count}}+ 份 · 预期 {{expected}}",
       "inputsTitle_other": "投入 · {{count}} 次尝试",
       "inputsLabel": "发明投入",
       "inputColumn": "投入",
@@ -4945,7 +4945,7 @@
       "costsTitle": "成本",
       "perAttempt": "每次尝试",
       "allAttempts_other": "{{count}} 次尝试",
-      "toSpend": "仍需购买，加费用",
+      "toSpend": "仍需购买及费用",
       "chancePerAttempt": "每次尝试的成功率",
       "expectedPerCopy": "预期每份拷贝",
       "perCopyIfOnly_other": "仅成功 {{count}} 次时每份拷贝",
@@ -4998,7 +4998,8 @@
       "loadFailed": "无法加载发明数据。",
       "notReady": "暂时无法计算此发明",
       "notReadyHint": "此蓝图无法发明，或发明地点的成本指数或价格尚未加载。请检查“编辑设置”。"
-    }
+    },
+    "addPlanResults_zero": "未找到蓝图"
   },
   "login": {
     "button": "使用 EVE Online 登录",
@@ -5059,11 +5060,11 @@
         "link": "从制造到出售"
       },
       "corp": {
-        "title": "经营你的 EVE Online 军团：燃料、SRP、审核和采矿税",
+        "title": "经营你的 EVE Online 军团：燃料、SRP、审查和采矿税",
         "link": "官员页面"
       },
       "skills": {
-        "title": "规划你的 EVE Online 技能：更快的队列、属性重置、加速器和精通",
+        "title": "规划你的 EVE Online 技能：更快的队列、重置属性、加速器和精通",
         "link": "技能队列"
       },
       "alerts": {
@@ -5071,7 +5072,7 @@
         "link": "提醒如何运作"
       },
       "moons": {
-        "title": "EVE Online 月矿开采：从开采提醒到缴纳军团税",
+        "title": "EVE Online 月矿开采：从 Pop 提醒到缴纳军团税",
         "link": "从月矿到缴税"
       },
       "pi": {
@@ -5240,7 +5241,7 @@
     "remove": "移除",
     "removeMenuLabel": "移除{{name}}",
     "removeTitle": "移除{{name}}？",
-    "removeConfirm": "会从此设备删除其技能方案、建造方案、快捷栏和已保存的数据。已同步的数据会保留在我们的服务器上，直到 90 天内没有设备同步过{{name}}，因此在此之前重新添加即可恢复。未同步的更改会丢失。此处无法撤销。",
+    "removeConfirm": "会从此设备删除其技能计划、建造方案、快捷栏和已保存的数据。已同步的数据会保留在我们的服务器上，直到 90 天内没有设备同步过{{name}}，因此在此之前重新添加即可恢复。未同步的更改会丢失。此处无法撤销。",
     "unsyncedOffline": "你已离线。自上次同步以来所做的编辑无法上传，将会丢失。重新联网之前，无法移除共享项目和后台提醒。如果可以，请先重新连接。",
     "unsyncedPending": "有些更改可能尚未同步。可能时会先上传，但没能上传的内容会丢失。等待同步完成更安全。",
     "removeFailed": "无法移除{{name}}。没有删除任何内容——请重试。",
@@ -5469,8 +5470,8 @@
         },
         "survey": {
           "unit": "直到采空",
-          "secondary": "{{time}} EVE 完成",
-          "secondaryAt": "{{time}} EVE 在{{place}}完成",
+          "secondary": "EVE 时间 {{time}} 完成",
+          "secondaryAt": "EVE 时间 {{time}} 在{{place}}完成",
           "finished": "已采空",
           "overdue": "现在到期",
           "volume": "{{amount}} m³",
@@ -5510,7 +5511,7 @@
           "unit": "低于市场价",
           "secondary": "最佳 +{{profit}} · 相距 {{jumps}} 跳",
           "secondaryNoJumps": "最佳 +{{profit}}",
-          "item": "{{item}} 等另外 {{count}} 项",
+          "item": "{{item}} 及另外 {{count}} 项",
           "summary_other": "{{count}} 份公开合同的价值高于其在贸易中心的价格。来自你上次在物品搜索中打开“低于市场价”时。"
         },
         "marketTrend": {
@@ -5748,7 +5749,7 @@
         "col": {
           "job": "任务",
           "ends": "剩余时间",
-          "progress": "完成",
+          "progress": "已完成",
           "activity": "活动",
           "location": "位置",
           "character": "角色",
@@ -5811,11 +5812,11 @@
         "emptyLink": "打开采矿勘测"
       },
       "planetary": {
-        "title": "行星",
+        "title": "行星工业",
         "description": "殖民地以及其提取器何时耗尽",
         "empty": "还没有殖民地",
         "unit": "个殖民地",
-        "untilNext": "直到第一个提取器结束",
+        "untilNext": "距第一个提取器结束",
         "stoppedUnit": "个殖民地已停产",
         "idleUnit": "颗行星没有提取器",
         "unnamed": "行星 #{{id}}",
@@ -5841,10 +5842,10 @@
       },
       "militaryCampaigns": {
         "title": "军事战役",
-        "description": "你的角色参与的战役目标，以及它们持有物品的上交",
+        "description": "你的角色参与的战役目标，以及他们所持物品的上交情况",
         "empty": "没有进行中的军事战役",
         "emptyFaction": "没有进行中的{{faction}}军事战役",
-        "complete": "完成",
+        "complete": "已完成",
         "ringSummary": "{{label}}：已完成 {{completed}} / {{target}} 个目标",
         "ofTarget": "{{completed}} / {{target}}",
         "factionOfTarget": "{{faction}} · {{completed}} / {{target}}",
@@ -5994,7 +5995,7 @@
         "description": "月矿钻机，以及矿块何时到达或矿带何时过期",
         "empty": "没有运行中的月矿钻机。",
         "minable_other": "个矿带可开采",
-        "untilNext": "直到下一块矿",
+        "untilNext": "距下一块矿",
         "queued": "{{name}} · 排队 {{count}} 个",
         "event": {
           "arrival": "矿块到达",
@@ -6056,9 +6057,9 @@
         "title": "入侵",
         "description": "离你当前星系最近的入侵",
         "empty": "没有活跃的入侵。",
-        "unit": "活跃",
+        "unit": "个活跃",
         "nearest": "最近：{{system}}，{{jumps}}",
-        "jumpsAway_other": "跳到最近的",
+        "jumpsAway_other": "跳可达最近的入侵",
         "nearestActive": "{{system}} · {{count}} 个活跃",
         "withBoss": "{{state}}，首领",
         "col": {
@@ -6072,7 +6073,7 @@
       "sovRaids": {
         "title": "天钩突袭",
         "description": "现在或即将可被突袭的天钩，在你联盟的空间内或你附近",
-        "empty": "现在或即将没有可被突袭的天钩。"
+        "empty": "目前没有现在或即将可被突袭的天钩。"
       },
       "routeSafety": {
         "title": "路线安全",
@@ -6147,8 +6148,8 @@
         "description": "进行中的运输和你未完成的合同",
         "empty": "没有进行中或未完成的合同。",
         "overdue": "已逾期",
-        "unit": "进行中",
-        "outstandingUnit": "未完成",
+        "unit": "份进行中",
+        "outstandingUnit": "份未完成",
         "outstandingCount": "{{count}} 份未完成",
         "outstandingExpires": "下一份 {{duration}}后过期",
         "inProgress": "{{count}} 份进行中",
@@ -6169,7 +6170,7 @@
         "title": "邮件",
         "description": "未读邮件和最新几封",
         "empty": "你的邮件尚未加载。",
-        "unit": "未读",
+        "unit": "封未读",
         "latest": "最新：{{from}}，{{age}}",
         "unknownSender": "未知发件人",
         "col": {
@@ -6268,8 +6269,8 @@
         "windowOvertime": "加时",
         "units_other": "{{count}} 件",
         "nothingAtRisk": "无",
-        "deadline": "突袭窗口在{{subject}}开启",
-        "hubDeadline": "主权枢纽试剂在{{subject}}耗尽",
+        "deadline": "{{subject}}的突袭窗口开启",
+        "hubDeadline": "{{subject}}的主权枢纽试剂耗尽",
         "col": {
           "skyhook": "天钩",
           "window": "窗口开启",
@@ -6302,11 +6303,11 @@
         "description": "控制塔的燃料、锶和状态",
         "empty": "军团没有控制塔。",
         "unit": "座控制塔",
-        "lowest": "{{name}}有 {{duration}}的燃料",
+        "lowest": "{{name}}的燃料还能维持 {{duration}}",
         "lowFuel_other": "{{count}} 座的燃料不足 {{hours}} 小时",
         "fuelCell": "{{blocks}}（{{duration}}）",
         "col": {
-          "tower": "塔",
+          "tower": "控制塔",
           "system": "星系",
           "state": "状态",
           "fuel": "燃料块",
@@ -6485,7 +6486,7 @@
         "title": "不活跃成员",
         "description": "有一段时间没有登录的成员",
         "empty": "每位成员最近都登录过。",
-        "unit_other": "不活跃",
+        "unit_other": "名不活跃",
         "threshold": "超过 {{days}} 天",
         "col": {
           "member": "成员",
@@ -6495,14 +6496,14 @@
       },
       "corpRoleAudit": {
         "title": "职权审计",
-        "description": "谁拥有总监和其他敏感职权，以及最近的职权变更",
+        "description": "谁拥有董事和其他敏感职权，以及最近的职权变更",
         "empty": "没有成员拥有敏感职权。",
         "col": {
           "member": "成员",
           "roles": "敏感职权",
           "change": "上次变更"
         },
-        "unit_other": "名总监",
+        "unit_other": "名董事",
         "changes_other": "{{days}} 天内有 {{count}} 次职权变更",
         "changesUnknown": "无法获取职权变更",
         "historyUnknown": "无法读取职权历史，因此不显示上次变更。",
@@ -6512,7 +6513,7 @@
           "changedBy": "变更者"
         },
         "atRisk": "{{count}} 项存在风险。",
-        "summary_other": "{{count}} 名总监。拥有敏感职权的成员：{{holders}}。"
+        "summary_other": "{{count}} 名董事。拥有敏感职权的成员：{{holders}}。"
       },
       "corpJobs": {
         "title": "军团工业任务",
@@ -6526,7 +6527,7 @@
           "activity": "活动",
           "progress": "进度"
         },
-        "unit": "进行中",
+        "unit": "个进行中",
         "ready_other": "{{count}} 个可交付",
         "next": "下一个：{{name}}，{{duration}}后",
         "chartNote": "每个军团任务的剩余时间",
@@ -6536,7 +6537,7 @@
         "title": "月矿开采账簿",
         "description": "谁在你的精炼厂采了多少",
         "empty": "此时间段内你的精炼厂没有开采任何东西。",
-        "unit": "已开采数量",
+        "unit": "单位已开采",
         "topMiner": "采矿最多者{{name}}，占数量的 {{share}}",
         "percent": "{{value}}%",
         "underOne": "<1%",
@@ -6550,7 +6551,7 @@
         "noRefineries": "你的军团没有带采矿账簿的精炼厂。",
         "truncated": "部分账簿无法读取，因此数字可能偏低。",
         "covered": "账簿只涵盖最近 {{count}} 天中的约 {{covered}} 天。",
-        "summary_other": "最近 {{days}} 天内 {{count}} 名矿工共开采 {{units}}。"
+        "summary_other": "最近 {{days}} 天内 {{count}} 名矿工共开采 {{units}} 单位。"
       },
       "corpKills": {
         "title": "军团击杀",
@@ -6574,7 +6575,7 @@
         "title": "军团合同",
         "description": "未完成的快递和物品交换合同",
         "empty": "没有未完成的快递或物品交换合同。",
-        "unit": "未完成",
+        "unit": "份未完成",
         "expiringSoon_other": "{{count}} 份将在一天内过期",
         "collateral": "涉及 {{amount}} ISK 快递抵押",
         "untitled": "{{type}} #{{id}}",
@@ -6617,12 +6618,12 @@
       },
       "corpSrp": {
         "title": "舰船补偿",
-        "description": "未完成的 SRP 申请和所欠的 ISK",
+        "description": "未完成的 SRP 申请和应付的 ISK",
         "unit_other": "个未完成申请",
-        "owed": "欠 {{amount}}",
+        "owed": "应付 {{amount}}",
         "owedNote": "已批准，尚未支付",
         "review": "审核申请",
-        "footer": "欠 {{amount}}，已批准且尚未支付",
+        "footer": "应付 {{amount}}，已批准且尚未支付",
         "col": {
           "pilot": "飞行员",
           "killmail": "击毁报告",
@@ -6637,10 +6638,10 @@
         "emptyHint": "飞行员在 SRP 页面提交申请。新申请在待处理期间显示在这里。",
         "open": "打开 SRP",
         "off": "SRP 未开启",
-        "offHintDirector": "由总监开启，并在 SRP 设置中设定规则。",
-        "offHintOfficer": "由总监开启并设定规则。",
+        "offHintDirector": "由董事开启，并在 SRP 设置中设定规则。",
+        "offHintOfficer": "由董事开启并设定规则。",
         "setUp": "设置 SRP",
-        "summary_other": "{{count}} 个未完成的 SRP 申请，欠 {{owed}}。"
+        "summary_other": "{{count}} 个未完成的 SRP 申请，应付 {{owed}}。"
       },
       "marketTrend": {
         "title": "物品价格",
@@ -6926,15 +6927,15 @@
           "outstanding": "未完成"
         },
         "mail": {
-          "unit": "未读",
-          "note": "Aria Nox 等另外 2 人",
+          "unit": "封未读",
+          "note": "Aria Nox 及另外 2 人",
           "doctrine": "舰队战术更新",
           "payday": "发薪日",
           "corp": "军团",
           "contract": "回复：合同"
         },
         "survey": {
-          "note": "14:32 EVE 在 Efa IV 完成"
+          "note": "EVE 时间 14:32 在 Efa IV 完成"
         },
         "hauling": {
           "note": "你上次扫描中的最佳运输"
@@ -7026,7 +7027,7 @@
       "trendNoMatch": "没有符合该名称的物品。",
       "trendFull": "已选 {{max}} 件物品，这是图表的上限。请移除一件再添加。",
       "trendSelectedLabel": "已选物品",
-      "trendSelected": "已选（{{max}} 中的 {{count}}）",
+      "trendSelected": "已选（{{count}}/{{max}}）",
       "trendAdd": "添加{{name}}",
       "trendAllPicked": "此列表中的所有物品都已选中。",
       "trendRemove": "移除{{name}}",
@@ -7119,7 +7120,7 @@
       "moreInTable": "显示 {{shown}} / {{count}}；表格列出全部。",
       "places": {
         "note": "按空间站统计的资产价值。",
-        "elsewhere": "太空 / 其他",
+        "elsewhere": "太空中 / 其他",
         "summary": "按空间站统计的资产价值：{{stations}}。",
         "topShare": "{{place}} 占总价值的 {{share}}%。",
         "onePlace": "全部价值都在 {{place}}：{{value}}。",
@@ -7138,7 +7139,7 @@
         "outbid": "被超价",
         "expiring": "即将到期",
         "belowFloor": "低于底价",
-        "turnIn": "待交付"
+        "turnIn": "宜上交"
       },
       "orders": {
         "open": "挂单中",
@@ -7158,8 +7159,8 @@
         "summary_other": "{{count}} 件物品的价格与目标对比：{{rows}}。"
       },
       "industry": {
-        "note": "每项工作的进度；末尾为剩余时间",
-        "ganttNote": "时间轴上的工作；虚线为当前时间",
+        "note": "每项任务的进度；末尾为剩余时间",
+        "ganttNote": "时间轴上的任务；虚线为当前时间",
         "ganttJob": "{{job}}：{{when}}，已完成 {{percent}}%",
         "ganttSummary": "{{note}}。{{jobs}}。",
         "ganttAgo": "{{duration}}前",
@@ -7171,10 +7172,10 @@
         "note": "队列将在 {{duration}} 后结束"
       },
       "planetary": {
-        "note": "采集器耗尽前的时间",
+        "note": "提取器耗尽前的时间",
         "ring": {
-          "elapsed": "已运行的周期",
-          "summary": "下一个结束的采集器：{{name}}，{{left}}后。其周期已运行 {{percent}}%。"
+          "elapsed": "周期已运行的比例",
+          "summary": "下一个结束的提取器：{{name}}，{{left}}后。其周期已运行 {{percent}}%。"
         },
         "bullet": {
           "note": "剩余时间与各殖民地周期长度的对比。",
@@ -7182,16 +7183,16 @@
           "moreInTable": "显示 {{shown}} / {{count}} 个殖民地；表格列出全部。"
         },
         "lanes": {
-          "extractors_other": "{{count}} 个采集器",
+          "extractors_other": "{{count}} 个提取器",
           "moreColonies_other": "另有 {{count}} 个殖民地",
           "note": "每根柱条从周期安装开始到结束。",
-          "summary_other": "{{colonies}} 个殖民地中有 {{count}} 个的采集器将在未来 {{days}} 天内结束。"
+          "summary_other": "{{colonies}} 个殖民地中有 {{count}} 个的提取器将在未来 {{days}} 天内结束。"
         },
         "multiples": {
-          "extractor": "采集器",
+          "extractor": "提取器",
           "storage": "仓储",
-          "note_other": "采集器柱条使用同一刻度：剩余时间，最多 {{count}} 天。仓储按容量填充；刻度线为 {{target}}%。",
-          "item": "{{name}}：采集器 {{program}}，仓储 {{storage}}",
+          "note_other": "提取器柱条使用同一刻度：剩余时间，最多 {{count}} 天。仓储按容量填充；刻度线为 {{target}}%。",
+          "item": "{{name}}：提取器 {{program}}，仓储 {{storage}}",
           "summary_other": "{{count}} 个殖民地。{{list}}。"
         }
       },
@@ -7206,7 +7207,7 @@
         "timeline": {
           "note": "菱形表示计时结束或燃料耗尽；两者都没有已知的起点。",
           "moreLanes_other": "另有 {{count}} 座建筑",
-          "summary_other": "未来 {{days}} 天内有 {{count}} 个计时或燃料耗尽事件，涉及 {{structures}} 座建筑（{{timers}} 座有增强计时）。"
+          "summary_other": "未来 {{days}} 天内有 {{count}} 个计时或燃料耗尽事件，涉及 {{structures}} 座建筑（{{timers}} 座有增援计时）。"
         }
       },
       "starbases": {
@@ -7217,9 +7218,9 @@
           "moreInTable": "显示 {{shown}} / {{count}} 座控制塔；表格列出全部。"
         },
         "timeline": {
-          "note": "菱形表示增强计时结束或燃料耗尽；两者都没有已知的起点。",
+          "note": "菱形表示增援计时结束或燃料耗尽；两者都没有已知的起点。",
           "moreLanes_other": "另有 {{count}} 座控制塔",
-          "summary_other": "未来 {{days}} 天内有 {{count}} 个计时或燃料耗尽事件，涉及 {{structures}} 座控制塔（{{timers}} 座处于增强状态）。"
+          "summary_other": "未来 {{days}} 天内有 {{count}} 个计时或燃料耗尽事件，涉及 {{structures}} 座控制塔（{{timers}} 座处于增援状态）。"
         }
       },
       "stock": {
@@ -7304,9 +7305,9 @@
       },
       "kills": {
         "note": "最近 {{count}} 天每日击杀与损失。",
-        "noteCovered": "每日击杀与损失。zKillboard 仅返回 {{count}} 天中的最近 {{covered}}。",
+        "noteCovered": "每日击杀与损失。zKillboard 仅返回了 {{count}} 天中最近 {{covered}} 天的数据。",
         "unread_other": "有 {{count}} 个角色无法读取，未计入。",
-        "max": "最大 {{count}}/天",
+        "max": "最多 {{count}}/天",
         "xStart": "{{count}}天前",
         "xEnd": "今天",
         "summary_other": "最近 {{range}} 天共 {{count}} 次击杀和损失：{{kills}} 次击杀，{{losses}} 次损失。最忙的一天：{{peak}}。按天，最早的在前：{{days}}。",
@@ -7319,8 +7320,8 @@
           "weekOf": "{{date}} 当周",
           "bucket": "{{kills}} 次击杀，{{losses}} 次损失",
           "max": {
-            "week": "最大 {{count}}/周",
-            "day": "最大 {{count}}/天"
+            "week": "最多 {{count}}/周",
+            "day": "最多 {{count}}/天"
           },
           "xStart": {
             "week_other": "{{count}}周前",
@@ -7346,7 +7347,7 @@
           "summary_other": "最近 {{range}} 天共 {{count}} 次击杀。最忙的一天：{{day}}（{{dayCount}}）。最忙的时段：{{slotDay}} {{hour}} EVE（{{slotCount}}）。",
           "counted_other": "统计全部 {{count}} 次击杀；表格列出最近 {{rows}} 条击杀和损失。"
         },
-        "partly": "zKillboard 仅返回 {{count}} 天中的最近 {{covered}}。"
+        "partly": "zKillboard 仅返回了 {{count}} 天中最近 {{covered}} 天的数据。"
       },
       "tip": {
         "day": {
@@ -7378,9 +7379,9 @@
         "duration": "时长",
         "done": "已完成",
         "remaining": "剩余",
-        "startsIn": "开始于",
+        "startsIn": "距开始",
         "ended": "已结束",
-        "in": "距今",
+        "in": "还有",
         "passed": "已过",
         "ago": "{{time}}前",
         "value": "价值",
@@ -7401,7 +7402,7 @@
         "vsPrevious": "对比前一天"
       },
       "omega": {
-        "note": "每 {{days}} 天的净收入。每条线表示 1、2…个欧米伽账号每 {{days}} 天的成本。",
+        "note": "每 {{days}} 天的净收入。每条线表示 1、2…个 Omega 账号每 {{days}} 天的成本。",
         "partial": "较浅的柱条为部分数据：你的日志历史从其中开始或在此处有缺口。",
         "partialLatest": "你的日志历史只覆盖最近 {{days}} 天的一部分，因此数值偏低。",
         "summaryPeriod": "截至 {{date}} {{net}}",
@@ -7416,20 +7417,20 @@
           "net": "净收入",
           "covers": "可支撑",
           "accounts_other": "{{count}} 个账号",
-          "plex": "花在 PLEX 上",
+          "plex": "PLEX 支出",
           "history": "历史",
           "partial": "部分"
         }
       },
       "marketTrend": {
-        "summary_other": "{{where}} {{count}} 件物品在 {{days}} 天内的价格趋势。",
+        "summary_other": "{{count}} 件物品{{where}} {{days}} 天内的价格趋势。",
         "whereHub": "在 {{hub}}",
         "whereGlobal": "在全局市场（{{items}}）",
         "noteNoHistory_other": "{{lines}} 没有价格历史。",
         "noteFailed_other": "{{lines}} 无法加载。",
         "tip": "{{change}} · {{price}} ISK · 售出 {{volume}}",
         "tileSummary": "{{item}} 在 {{days}} 天内 {{change}}，从 {{low}} 到 {{high}}。",
-        "tileRange": "{{days}} 天 {{change}}",
+        "tileRange": "{{days}} 天内 {{change}}",
         "tileText": "{{change}} · {{low}}–{{high}}",
         "tileLowHigh": "{{low}}–{{high}}",
         "tilesNote": "每条线按各自 {{days}} 天内的最低和最高值缩放，数值标在旁边。",
@@ -7441,7 +7442,7 @@
         "now": "现在",
         "downtime": "停机维护",
         "downtimeHidden": "较长时间跨度不标示停机维护",
-        "more": "另有 {{count}}"
+        "more": "另有 {{count}} 项"
       },
       "calendar": {
         "less": "较少",
@@ -7546,38 +7547,38 @@
     "industry": {
       "ring": {
         "inUse": "使用中的槽位",
-        "noJobs_other": "{{count}} 个没有运行中的工作",
-        "summary_other": "{{max}} 个工作槽位中 {{busy}} 个在使用；{{count}} 个角色没有运行中的工作。"
+        "noJobs_other": "{{count}} 个没有运行中的任务",
+        "summary_other": "{{max}} 个任务槽位中 {{busy}} 个在使用；{{count}} 个角色没有运行中的任务。"
       },
       "lanes": {
         "free_other": "{{count}} 个空闲",
-        "freeNoJobs_other": "无工作 · {{count}} 个空闲",
+        "freeNoJobs_other": "无任务 · {{count}} 个空闲",
         "poolFree_other": "{{pool}} · {{count}} 个空闲",
         "moreCharacters_other": "另有 {{count}} 个角色",
-        "note": "每个角色一条轨道，没有运行任务的角色在前。每根柱条从工作开始到交付。",
-        "notePools": "每个角色和槽位池一条轨道，没有运行任务的角色在前。每根柱条从工作开始到交付。",
-        "summary_other": "未来 {{days}} 天内有 {{count}} 项工作交付。",
-        "characters_other": "显示 {{count}} 个角色；{{idle}} 个没有运行中的工作。"
+        "note": "每个角色一条轨道，没有运行任务的角色在前。每根柱条从任务开始到交付。",
+        "notePools": "每个角色和槽位池一条轨道，没有运行任务的角色在前。每根柱条从任务开始到交付。",
+        "summary_other": "未来 {{days}} 天内有 {{count}} 项任务交付。",
+        "characters_other": "显示 {{count}} 个角色；{{idle}} 个没有运行中的任务。"
       },
       "slots": {
         "running": "运行中",
         "free": "空闲",
-        "note": "共 {{max}} 个工作槽位。",
-        "ready_other": "{{count}} 项工作可交付；已完成的工作不再占用槽位。",
-        "summary": "{{max}} 个工作槽位中 {{busy}} 个在使用，{{free}} 个空闲。"
+        "note": "共 {{max}} 个任务槽位。",
+        "ready_other": "{{count}} 项任务可交付；已完成的任务不再占用槽位。",
+        "summary": "{{max}} 个任务槽位中 {{busy}} 个在使用，{{free}} 个空闲。"
       },
       "bars": {
-        "moreInTable": "显示 {{shown}} / {{count}} 项工作；表格列出全部。",
-        "note": "每项工作的进度，可交付的在前；末尾为剩余时间。"
+        "moreInTable": "显示 {{shown}} / {{count}} 项任务；表格列出全部。",
+        "note": "每项任务的进度，可交付的在前；末尾为剩余时间。"
       },
       "pool": {
-        "note": "每个槽位池一条轨道，旁边为空闲槽位。每根柱条从工作开始到交付。",
+        "note": "每个槽位池一条轨道，旁边为空闲槽位。每根柱条从任务开始到交付。",
         "more_other": "另有 {{count}} 条轨道",
         "free_other": "{{count}} 个槽位空闲。",
-        "noteNoSlots": "每个槽位池一条轨道。每根柱条从工作开始到交付。"
+        "noteNoSlots": "每个槽位池一条轨道。每根柱条从任务开始到交付。"
       },
       "activity": {
-        "note": "每种活动一条轨道，按槽位池着色。每根柱条从工作开始到交付。",
+        "note": "每种活动一条轨道，按槽位池着色。每根柱条从任务开始到交付。",
         "more_other": "另有 {{count}} 种活动"
       }
     },
@@ -7610,7 +7611,7 @@
     },
     "mercenaryDens": {
       "event": {
-        "reinforced": "增强结束",
+        "reinforced": "增援结束",
         "available": "行动到期",
         "started": "行动结束"
       },
@@ -7622,7 +7623,7 @@
         "summary_other": "即将到来 {{count}} 个巢穴计时，按天列出。"
       },
       "timeline": {
-        "note": "菱形表示增强或行动结束；ESI 不提供起点。",
+        "note": "菱形表示增援或行动结束；ESI 不提供起点。",
         "moreLanes_other": "另有 {{count}} 个巢穴",
         "summary_other": "未来 {{days}} 天内有 {{count}} 个巢穴计时，涉及 {{dens}} 个巢穴。"
       }
@@ -7633,22 +7634,22 @@
         "day": "在最后 24 小时内填满",
         "minable": "已过的采矿窗口比例",
         "summary": {
-          "elapsed": "下一个矿体：{{name}}，{{when}}后。开采已完成 {{percent}}%。",
-          "day": "下一个矿体：{{name}}，{{when}}后。圆环在最后 24 小时内填满，当前已满 {{percent}}%。",
-          "minable": "{{name}} 的矿带可开采，将在 {{when}}后到期。从矿体到达到矿带到期的采矿窗口已过 {{percent}}%。"
+          "elapsed": "下一个矿块：{{name}}，{{when}}后。开采已完成 {{percent}}%。",
+          "day": "下一个矿块：{{name}}，{{when}}后。圆环在最后 24 小时内填满，当前已满 {{percent}}%。",
+          "minable": "{{name}} 的矿带可开采，将在 {{when}}后到期。从矿块到达到矿带到期的采矿窗口已过 {{percent}}%。"
         }
       },
       "agenda": {
         "minable": "{{name}} · 可开采至 {{time}}",
-        "summary_other": "{{count}} 个开采，各自的矿体到达或矿带到期按天列出。"
+        "summary_other": "{{count}} 个开采，各自的矿块到达或矿带到期按天列出。"
       },
       "timeline": {
         "extracting": "开采中",
-        "arrives": "矿体到达",
+        "arrives": "矿块到达",
         "minable": "可开采",
-        "note": "每条轨道为一座精炼厂：“开采中”从开始到矿体到达（开始时间未知时为菱形），然后“可开采”从到达到矿带到期：即爆破后精炼厂的到期时间，或矿带标记为已采完时。自动爆破和到期时间见下表。截至 {{date}}。",
+        "note": "每条轨道为一座精炼厂：“开采中”从开始到矿块到达（开始时间未知时为菱形），然后“可开采”从到达到矿带到期：即爆破后精炼厂的到期时间，或矿带标记为已采完时。自动爆破和到期时间见下表。截至 {{date}}。",
         "moreLanes_other": "另有 {{count}} 座精炼厂",
-        "summary_other": "未来 {{days}} 天内有 {{count}} 次矿体到达或矿带到期，涉及 {{refineries}} 座精炼厂。"
+        "summary_other": "未来 {{days}} 天内有 {{count}} 次矿块到达或矿带到期，涉及 {{refineries}} 座精炼厂。"
       },
       "below": {
         "arrives": "就绪（EVE）",
@@ -7700,8 +7701,8 @@
         "sovRaid": "主权突袭与枢纽",
         "structureFuel": "燃料",
         "sovHubFuel": "枢纽试剂",
-        "moonExtraction": "卫星矿体",
-        "jobDelivery": "军团工作",
+        "moonExtraction": "月矿块",
+        "jobDelivery": "军团任务",
         "serviceOffline": "服务"
       },
       "agenda": {
@@ -7752,16 +7753,16 @@
       "stack": {
         "running": "运行中",
         "ready": "可交付",
-        "note_other": "共 {{count}} 项军团工作。",
-        "summary_other": "{{count}} 项军团工作中，{{running}} 项运行中，{{ready}} 项可交付。"
+        "note_other": "共 {{count}} 项军团任务。",
+        "summary_other": "{{count}} 项军团任务中，{{running}} 项运行中，{{ready}} 项可交付。"
       },
       "lanes": {
         "running_other": "{{count}} 项运行中",
         "ready_other": "{{count}} 项就绪",
         "readyOf_other": "{{count}} 项中 {{ready}} 项就绪",
-        "pool_other": "{{pool}} · {{count}} 项工作",
-        "note": "每个安装者一条轨道，有可交付工作的在前。每根柱条从工作开始到交付。",
-        "notePools": "每个安装者和槽位池一条轨道，有可交付工作的在前。每根柱条从工作开始到交付。",
+        "pool_other": "{{pool}} · {{count}} 项任务",
+        "note": "每个安装者一条轨道，有可交付任务的在前。每根柱条从任务开始到交付。",
+        "notePools": "每个安装者和槽位池一条轨道，有可交付任务的在前。每根柱条从任务开始到交付。",
         "more_other": "另有 {{count}} 位安装者",
         "shown_other": "显示 {{count}} 位安装者。"
       }
@@ -7809,7 +7810,7 @@
       "title": "警报",
       "bellNone": "警报，没有待处理",
       "bellDanger_other": "警报，{{count}} 条待处理，其中一条为危险",
-      "heading_other": "警报，{{count}} 条新",
+      "heading_other": "警报，{{count}} 条新警报",
       "headingAllRead": "警报，全部已读",
       "markAllRead": "全部标为已读",
       "close": "关闭",
@@ -7865,23 +7866,23 @@
     },
     "modal": {
       "title_other": "已宣战 {{count}} 场",
-      "against": "对 {{name}}",
+      "against": "对阵 {{name}}",
       "active": "进行中",
       "startsIn": "{{time}}后开始",
       "pendingUnknown": "未开始",
       "declaredOnYou": "对你宣战",
       "declaredOnAlly": "对你的盟友 {{name}} 宣战",
-      "declared": "宣战",
-      "starts": "开始",
-      "started": "已开始",
-      "ends": "结束",
-      "mutual": "互相",
+      "declared": "宣战时间",
+      "starts": "开始时间",
+      "started": "开始时间",
+      "ends": "结束时间",
+      "mutual": "双方互战",
       "noEnd": "未设置结束时间",
       "allies": "盟友",
       "noAllies": "无",
       "theyDestroyed": "他们击毁了",
       "ships_other": "{{count}} 艘舰船",
-      "zkill": "zKillboard 上的战争",
+      "zkill": "在 zKillboard 查看战争",
       "youDestroyed": "你击毁了"
     },
     "atWar": {
@@ -7892,7 +7893,7 @@
       "one": "{{part}}：",
       "more_other": "另有 {{count}} 场",
       "fewer": "显示更少",
-      "listAge": "公开战争列表更新于{{age}}"
+      "listAge": "进行中的战争列表更新于{{age}}"
     }
   },
   "common": {
@@ -7935,7 +7936,7 @@
     "discardInputKeep": "继续编辑",
     "discardInputConfirm": "放弃",
     "needsInput": "请填写必填项以继续。",
-    "nothingToDo": "暂无可做的事。",
+    "nothingToDo": "暂时没有需要处理的内容。",
     "nothingSelected": "请先至少选择一项。",
     "save": "保存",
     "cancel": "取消",
@@ -7992,7 +7993,7 @@
     "loadFailedTitle": "无法加载",
     "loadFailedHint": "加载时出了问题。请尝试刷新。",
     "couldntLoad": "无法加载",
-    "contractIndexUnreachableTitle": "合同搜索已停用",
+    "contractIndexUnreachableTitle": "合同搜索暂时不可用",
     "contractIndexUnreachableHint": "恢复后，公开合同会显示在这里。",
     "retry": "重试",
     "loadFailedRetryHint": "加载时出了问题。请重试。",
@@ -8207,20 +8208,20 @@
       "697660": "扫描 2 个战斗地点",
       "697661": "扫描 2 个数据地点",
       "697662": "扫描 2 个遗迹地点",
-      "697664": "击毁 10 个天使或叛变无人机",
-      "697665": "击毁 10 个古斯塔斯或叛变无人机",
-      "697666": "击毁 10 个蛇之主或叛变无人机",
+      "697664": "击毁 10 个天使或自由无人机",
+      "697665": "击毁 10 个古斯塔斯或自由无人机",
+      "697666": "击毁 10 个天蛇或自由无人机",
       "697667": "击毁 25 个非克隆飞行员",
-      "697668": "采集 100 单位 Scordite、Dark Ochre 或 Bistot",
-      "697669": "采集 100 单位 Veldspar、Jaspet 或 Arkonor",
-      "697670": "采集 2000 单位矿石",
+      "697668": "开采 100 单位 Scordite、Dark Ochre 或 Bistot",
+      "697669": "开采 100 单位 Veldspar、Jaspet 或 Arkonor",
+      "697670": "开采 2000 单位矿石",
       "697671": "制造一件物品",
       "697674": "对其他克隆飞行员造成伤害",
       "697675": "为其他克隆飞行员提供护盾增益",
       "697676": "为其他克隆飞行员修复装甲",
-      "697677": "击毁 10 个萨沙或叛变无人机",
-      "697678": "击毁 10 个督察者或叛变无人机",
-      "697679": "击毁 10 个血袭者或叛变无人机",
+      "697677": "击毁 10 个萨沙或自由无人机",
+      "697678": "击毁 10 个冬眠者或自由无人机",
+      "697679": "击毁 10 个血袭者或自由无人机",
       "697680": "占领争夺中的势力战争复合体",
       "697681": "防守争夺中的势力战争复合体",
       "699211": "每日完成奖励",
@@ -8273,7 +8274,7 @@
         "watch": "留意",
         "notChecked": "未检查"
       },
-      "fixOrders": "在未完成订单中处理"
+      "fixOrders": "在“未完成订单”中处理"
     },
     "goal": {
       "needsAmount": "请输入金额",
@@ -8475,7 +8476,7 @@
       "paste": "回到这里，按 Ctrl+V。"
     },
     "minedPercent": "已开采 {{percent}}%",
-    "seenOf": "共见到 {{volume}} m³",
+    "seenOf": "已观测总量 {{volume}} m³",
     "statLeft": "剩余 m³",
     "statPace": "速度（m³/s）",
     "statDone": "完成于",
@@ -8544,36 +8545,36 @@
     "paceProgress": "本次扫描开采了矿场的 {{percent}}%",
     "pacePercentOf": "{{ore}} 的 {{percent}}%",
     "paceTableCell": "{{share}}%（{{percent}}%）",
-    "tableProgress": "已开采的矿场",
+    "tableProgress": "矿场开采进度",
     "chartDone": "完成 {{time}}",
     "chartTotal": "总计",
     "chartMined": "本次扫描 −{{amount}} m³",
     "chartScan": "扫描",
     "chartView": "图表视图",
     "viewOre": "剩余矿石",
-    "viewDepletion": "按矿石的消耗",
+    "viewDepletion": "各矿石消耗",
     "viewIsk": "剩余 ISK",
-    "chartDepletion": "按百分比的剩余矿石",
+    "chartDepletion": "各矿石剩余百分比",
     "chartIsk": "剩余 ISK",
     "chartAllOre": "所有矿石",
     "chartPercentLeft": "剩余 {{percent}}%",
     "chartIskMined": "本次扫描 −{{amount}} ISK",
     "chartIskAmount": "{{amount}} ISK",
     "chartNoPrice": "无价格",
-    "tableMined": "自上次扫描以来开采的",
+    "tableMined": "自上次扫描以来的开采量",
     "tableFrom": "从",
     "tableTo": "到",
     "tableRate": "采矿速率",
     "tableIskTotal": "剩余 ISK",
     "tableIskMined": "已开采 ISK",
-    "oresTitle": "每种矿石的剩余",
+    "oresTitle": "各矿石剩余量",
     "oreRocks_other": "{{count}} 块岩石",
     "oreRow": "{{rocks}} · {{volume}} m³ · 剩余 {{percent}}%",
     "oreRowIsk": "{{rocks}} · {{volume}} m³ · <isk/> ISK · 剩余 {{percent}}%",
     "valueRamp": "柱条颜色为单个单位的价格 · {{hub}} 买价，{{form}}",
     "moonTax": {
       "label": "卫星税",
-      "to": "给",
+      "to": "交给",
       "payee": "谁收税",
       "payeePlaceholder": "军团或飞行员",
       "rate": "税率，百分比",
@@ -8701,7 +8702,7 @@
       "waiting": "等待第二次扫描",
       "left": "剩余：{ores}",
       "more": "另外 {count} 种",
-      "cleared": "矿场在 {duration} 内清空",
+      "cleared": "矿场已清空，用时 {duration}",
       "location": "{place}",
       "pace": "速度：{pace} m³/s",
       "percent": "{percent}%",
@@ -8767,12 +8768,12 @@
         "showAgain": "重新显示",
         "showAgainNamed": "重新显示 {{item}}",
         "dayLabel": "{{corp}} · {{date}}",
-        "uncreditedLabel": "{{corp}} · 捐款未入账"
+        "uncreditedLabel": "{{corp}} · 捐赠未入账"
       },
       "title": {
         "overdue": "{{corp}} 逾期通知 {{period}}",
-        "uncredited": "捐款未入账",
-        "inReview": "捐款待审核",
+        "uncredited": "捐赠未入账",
+        "inReview": "捐赠待审核",
         "figure": "{{date}}：账簿数字不一致",
         "conflict": "{{date}}：你的记录与 {{corp}} 的账簿不一致",
         "billed": "{{date}}：{{corp}} 对这一天计费",
@@ -8802,7 +8803,7 @@
         },
         "notOwed": {
           "hint_kept": "{{corp}} 会再看一次。这一天不会被第二次搁置：在对方答复期间仍保持计费。",
-          "title_kept": "我不欠这笔 — 再说一次",
+          "title_kept": "我不欠这笔 — 再次申明",
           "title": "我不欠这笔 — 请对方更改",
           "title_payee": "它付给了 {{payee}} — 告知 {{corp}}",
           "hint": "对方会免除它，或保留账单并告诉你下一步怎么做。对方答复期间，这一天最多搁置 14 天。",
@@ -8823,7 +8824,7 @@
       "noteLabel": "添加备注（可选）",
       "hiddenNote": "隐藏的日子保留在此标签页的“不付款”下，点一下即可恢复。",
       "sendsTo": "会发送到 {{corp}} 的“需要你处理”列表，并作为 EVE 邮件发给负责其税务问题的人。在对方答复前它会从你的列表中消失。对方的答复会显示在这里。",
-      "noNotice": "还没有逾期通知要求这样做：{{corp}} 的账簿会在下次同步时为你的捐款入账。如果逾期通知发出时仍未入账，再发送证明。",
+      "noNotice": "还没有逾期通知要求这样做：{{corp}} 的账簿会在下次同步时为你的捐赠入账。如果逾期通知发出时仍未入账，再发送证明。",
       "countsHeld": "{{corp}} 的账簿已有这些记录。它们会立即计为已付，其审计日志会记录这是你的说法。",
       "failed": "这没有送达账簿。请检查网络连接后重试。",
       "done": "完成",
@@ -9095,11 +9096,11 @@
       "rateScope": {
         "corp": "军团税率",
         "guest": "访客税率",
-        "miner": "按矿工税率",
-        "moon": "按卫星税率",
-        "structure": "按精炼厂税率",
-        "feeder": "按卫星所有者税率",
-        "feeder-member": "卫星所有者自家成员的税率",
+        "miner": "矿工专属税率",
+        "moon": "卫星专属税率",
+        "structure": "精炼厂专属税率",
+        "feeder": "卫星所有者专属税率",
+        "feeder-member": "卫星所有者自家成员税率",
         "record": "对这一天的更正"
       },
       "refineryNotRecorded": "尚未记录精炼厂",
@@ -9110,9 +9111,9 @@
         "bookTitle": "军团税簿",
         "estimateOwn": "尚未计费。在 {{corp}} 对这一天计费之前，它是你自己的条目：可以编辑它，或拆分出属于另一位收款人的矿石。",
         "lockedShort": "{{corp}} 保管这些数字，所以无法在此编辑。",
-        "unlinkedDonation": "你在 {{time}} 发送的 {{amount}} ISK 捐款抵扣了这一天，但 {{corp}} 从未入账，所以又变成欠款。请处理它，以把这笔钱包日志中的转账发给 {{corp}}。",
+        "unlinkedDonation": "你在 {{time}} 发送的 {{amount}} ISK 捐赠抵扣了这一天，但 {{corp}} 从未入账，所以又变成欠款。请处理它，以把这笔钱包日志中的转账发给 {{corp}}。",
         "factBilling": "计费",
-        "factBillingNext": "在其日期",
+        "factBillingNext": "到期当天",
         "factSynced": "已同步",
         "factNotice": "逾期通知",
         "factNoticeSent": "已发送。付款会先抵扣你最早的未付日子，包括这一天。",
@@ -9122,7 +9123,7 @@
         "corrected": "已由军团更正：{{before}} → {{after}}。",
         "reason": "对方的理由：{{reasons}}",
         "forgiven": "军团免除了 {{amount}} ISK。这是它结清的一笔小额差额（市场调整），或是在它记为已付的日子中仍显示的金额。",
-        "reversedTag": "已被官员撤销"
+        "reversedTag": "已被官员冲销"
       },
       "line": {
         "corrected": "已由军团更正，原为 {{before}}。",
@@ -9141,9 +9142,9 @@
         "bookEntry": "{{corp}} 的账簿：记录在 {{place}}",
         "alsoContested": "这一天还有冲突：{{list}}。",
         "alsoContestedItem": "{{corp}}（{{amount}} ISK）",
-        "headerNotOwed": "尚不欠款 · 除非官员更改账簿，否则 {{corp}} 的账簿将在其日期计费",
+        "headerNotOwed": "尚不欠款 · 除非官员更改账簿，否则 {{corp}} 的账簿将在到期当天计费",
         "countsFrom": "自 {{date}} 起，我们也会把它计为欠 {{corp}}。",
-        "cardBills": "在其日期",
+        "cardBills": "到期当天",
         "fixTitle": "如何修正",
         "bookRightLater": "如果账簿是对的：待 {{corp}} 的账簿结算整天且没有任何搁置后，“修正我的记录”会纠正你的记录。",
         "entryRight": "如果你的条目是对的：告知 {{corp}}，其官员会更正账簿，或保留账单并说明下一步怎么做。",
@@ -9202,27 +9203,27 @@
         "codeOf": "{{character}} · 代码：",
         "accountLabel": "账户",
         "orAccounts": "或 {{accounts}}",
-        "recordHint": "在 EVE 中发送，然后在这里记录。账簿会自行根据你的钱包日志统计捐款；在它出现之前，由记录的付款代替。",
+        "recordHint": "在 EVE 中发送，然后在这里记录。账簿会自行根据你的钱包日志统计捐赠；在它出现之前，由记录的付款代替。",
         "codeInReason": "“原因”以你自己的代码开头，告诉账簿这笔钱是你的，然后是这笔付款所抵扣的日子（月-日）。付款会先抵扣你最早的未付日子。"
       },
       "attention": {
         "overdueTitle": "{{corp}} 逾期通知 {{period}}，{{date}} 发出，尚未付款",
         "overdueDetail": "代码 {{code}}。付款会先抵扣你最早的未付日子。",
-        "uncreditedTitle": "{{corp}} 未将你 {{date}} 的 {{amount}} ISK 捐款入账 — 请检查钱包分部",
-        "uncreditedDetail": "{{corp}} 此后已更新但仍未显示，所以它在这里不再计为已付。其账簿从这些钱包分部读取捐款：{{accounts}}。",
-        "uncreditedEveryTitle": "{{corp}} 未将你 {{date}} 的 {{amount}} ISK 捐款入账",
-        "uncreditedEveryDetail": "你的钱包日志显示这笔 ISK 已到达 {{corp}}，且其账簿读取所有钱包分部。但它最新的更新没有显示这笔捐款，所以它在这里不再计为已付。请处理：重新付款、向 {{corp}} 发送证明，或不再提醒。",
+        "uncreditedTitle": "{{corp}} 未将你 {{date}} 的 {{amount}} ISK 捐赠入账 — 请检查钱包分部",
+        "uncreditedDetail": "{{corp}} 此后已更新但仍未显示，所以它在这里不再计为已付。其账簿从这些钱包分部读取捐赠：{{accounts}}。",
+        "uncreditedEveryTitle": "{{corp}} 未将你 {{date}} 的 {{amount}} ISK 捐赠入账",
+        "uncreditedEveryDetail": "你的钱包日志显示这笔 ISK 已到达 {{corp}}，且其账簿读取所有钱包分部。但它最新的更新没有显示这笔捐赠，所以它在这里不再计为已付。请处理：重新付款、向 {{corp}} 发送证明，或不再提醒。",
         "uncreditedCovered": "它原本抵扣了 {{days}}；没有它，这些日子又变成欠款。",
-        "uncreditedDispute": "请处理，以把钱包日志中的这笔捐款发给 {{corp}}：{{amount}} ISK，{{time}}发送。",
-        "uncreditedTitleMany": "{{corp}} 未将你的 {{n}} 笔捐款（{{amount}} ISK）入账 — 请检查钱包分部",
-        "uncreditedEveryTitleMany": "{{corp}} 未将你的 {{n}} 笔捐款（{{amount}} ISK）入账",
-        "uncreditedDisputeMany": "请处理，以把钱包日志中的这些捐款发给 {{corp}}：",
+        "uncreditedDispute": "请处理，以把钱包日志中的这笔捐赠发给 {{corp}}：{{amount}} ISK，{{time}}发送。",
+        "uncreditedTitleMany": "{{corp}} 未将你的 {{n}} 笔捐赠（{{amount}} ISK）入账 — 请检查钱包分部",
+        "uncreditedEveryTitleMany": "{{corp}} 未将你的 {{n}} 笔捐赠（{{amount}} ISK）入账",
+        "uncreditedDisputeMany": "请处理，以把钱包日志中的这些捐赠发给 {{corp}}：",
         "uncreditedRef": "你的钱包日志引用：{{ref}}。",
         "uncreditedItem": "{{amount}} ISK，{{time}}发送",
         "uncreditedItemCovered": "原本抵扣了 {{days}} — 没有它又变成欠款",
-        "inReviewTitle": "{{corp}} 扣留了你 {{date}} 的 {{amount}} ISK 捐款，尚未计入",
-        "inReviewTitleMany": "{{corp}} 扣留了你的 {{n}} 笔捐款，尚未计入（{{amount}} ISK）",
-        "inReviewDetail": "你付款时账簿显示没有欠款，所以需要官员审核这笔捐款。它抵扣的日子仍显示为已计费。请处理，把它计为你的税款。",
+        "inReviewTitle": "{{corp}} 扣留了你 {{date}} 的 {{amount}} ISK 捐赠，尚未计入",
+        "inReviewTitleMany": "{{corp}} 扣留了你的 {{n}} 笔捐赠，尚未计入（{{amount}} ISK）",
+        "inReviewDetail": "你付款时账簿显示没有欠款，所以需要官员审核这笔捐赠。它抵扣的日子仍显示为已计费。请处理，把它计为你的税款。",
         "inReviewItem": "{{amount}} ISK，{{time}}发送",
         "inReviewReason": "“{{reason}}”",
         "alsoBilledTitle": "{{corp}} 也对你为 {{payees}} 列出的矿石计费",
@@ -9230,7 +9231,7 @@
         "openDay": "打开这一天"
       },
       "claim": {
-        "title": "一笔付给 {{corp}} 的捐款未与你匹配",
+        "title": "一笔付给 {{corp}} 的捐赠未与你匹配",
         "detail": "{{date}} 从 {{character}} 发送的 {{amount}} ISK。认领后会计入你名下；只有你和 {{corp}} 的官员能看到。",
         "action": "认领",
         "failed": "认领未成功。请重试。"
@@ -9281,7 +9282,7 @@
     "settleUpPaidOnLabel": "付款日期",
     "settleUpMethodLabel": "方式",
     "settleUpMethod": {
-      "donation": "捐款",
+      "donation": "捐赠",
       "contract": "合同",
       "other": "其他"
     },
@@ -9290,7 +9291,7 @@
     "balancesLabel": "你欠",
     "balancesNothing": "没有未结清的卫星采矿税",
     "conflictsTitle": "冲突",
-    "conflictsHint_other": "{{count}} 天，尚不欠款。除非官员更改账簿，否则每天都会在其日期计费。",
+    "conflictsHint_other": "{{count}} 天，尚不欠款。除非官员更改账簿，否则每一天都会在到期当天计费。",
     "conflictsHintClosed_other": "{{count}} 天，你的记录与账簿不一致，且款项已到账，所以没有为你更改。",
     "conflictsHintMixed_other": "{{count}} 天，你的记录与账簿不一致：有些尚不欠款，有些已付。请逐个审核，查看哪里不一致。",
     "conflictsReview": "审核",
@@ -9305,7 +9306,7 @@
     "unlinkedPaymentsHint": "你发送的、这里没有任何记录对应的 ISK。",
     "linkPaymentAction": "审核",
     "linkPaymentTitle": "关联你已付过的款项",
-    "linkPaymentHint": "你钱包中尚无收款人对应的捐款和合同，并附上每笔最可能对应的对象。关联一笔会抵扣该收款人最早的未付日子。",
+    "linkPaymentHint": "你钱包中尚无收款人对应的捐赠和合同，并附上每笔最可能对应的对象。关联一笔会抵扣该收款人最早的未付日子。",
     "linkPaymentInKind": "以实物支付",
     "linkPaymentUntitledContract": "物品交换",
     "linkConfidence": {
@@ -9434,7 +9435,7 @@
         "refineCard": "精炼后出售",
         "refineCardHint": "产出率 {{efficiency}}%，税 {{tax}}%",
         "refineGainCard": "精炼更划算",
-        "refineLossCard": "精炼更亏",
+        "refineLossCard": "精炼亏损",
         "refineEvenCard": "精炼持平",
         "refineUnknownCard": "精炼与矿石对比",
         "deltaPercentGain": "比作为矿石出售高 {{percent}}%",
@@ -9662,7 +9663,7 @@
     },
     "rowMenu": {
       "view": "查看详情",
-      "name": "{{system}} 的 {{date}}"
+      "name": "{{date}}，{{system}}"
     },
     "combined": {
       "showDays": "显示 {{date}} 的每一天",
@@ -9704,7 +9705,7 @@
       "breakdown": {
         "summary": "{{hub}} 买价 · {{form}}矿石",
         "compressed": "压缩",
-        "raw": "原矿",
+        "raw": "未压缩",
         "edited": "已手动编辑",
         "copy": "以文本复制估价",
         "toBuyAtLeast_other": "至少购买 {{blocks}} 块 · {{volume}} m³",
@@ -9796,7 +9797,7 @@
         "late": "已发送逾期通知",
         "final": "已发送最终通知",
         "opening": "截至 {{date}} 的余额",
-        "reversal": "撤销",
+        "reversal": "冲销",
         "openingBalance": "期初余额",
         "recordChange": {
           "tolerance": "在容差内结清",
@@ -9812,7 +9813,7 @@
         "noDetail": "这笔计费没有记录矿石或地点。",
         "paidDays": "它抵扣的日子",
         "source": {
-          "donation": "一笔捐款",
+          "donation": "一笔捐赠",
           "manual": "手动记录"
         },
         "marked": "你在可以关联付款之前把这一天标记为已付。它只结清这一天，且只结清真实付款剩余的部分：它不是钱，也不会产生余额。",
@@ -9862,7 +9863,7 @@
       "emptyHint": "某一天被计费后会显示在这里。",
       "filteredTitle": "没有符合这些筛选的条目",
       "openFor": "打开 {{payee}} 的账本",
-      "reversedTag": "已撤销",
+      "reversedTag": "已冲销",
       "minerPicker": "谁的账户",
       "summary": {
         "tolerance": "{{date}}：计费 {{billed}}，已付 {{paid}}，核销 {{writtenOff}}（容差 {{tolerance}}）",
@@ -9913,7 +9914,7 @@
       "ownedJumpsUnknown": "已拥有 · 跳数未知",
       "ownedJumpsAria_other": "已拥有，距 {{character}} {{count}} 跳",
       "ownedJumpsUnknownAria": "已拥有，距 {{character}} 的距离未知",
-      "ownedFirst": "优先已拥有",
+      "ownedFirst": "已拥有优先",
       "fewestTrips": "趟数最少",
       "haulerOrder": "运输舰排序",
       "tripsLabel_other": "趟",
@@ -9979,7 +9980,7 @@
         "waypointAllDone": "设置全部路径点",
         "waypointTrip": "设置本趟路径点",
         "waypointTripDone": "设置本趟路径点",
-        "routeSafetyAll": "路线安全，完整路线",
+        "routeSafetyAll": "路线安全（全程）",
         "routeSafetyCut": "路线安全仅检查这条路线的前 {{max}} 个停靠点。",
         "condition_highsec": "仅高安",
         "condition_lowsec_other": "{{count}} 个低安星系",
@@ -10249,7 +10250,7 @@
       "emptyTitle": "未找到舰船",
       "showAllCharacters": "显示所有角色",
       "packaged": "已打包",
-      "csvClass": "级别",
+      "csvClass": "舰船类别",
       "csvHeldInside": "存放于",
       "quantity": "×{{count}}",
       "inside": "在 {{holder}} 内",
@@ -10313,7 +10314,7 @@
       "volume": "m³",
       "cost": "成本基准",
       "costAria": "关于成本基准",
-      "costHelp": "你购入这件物品所花的价格。按先买先卖计算，最早购入的单位最先售出。仅当你的钱包和生产记录涵盖你持有的每一件时才会显示。",
+      "costHelp": "你购入这件物品所花的价格。按先进先出计算：最早购入的单位视为最先售出。仅当你的钱包和生产记录涵盖你持有的每一件时才会显示。",
       "asc": "升序",
       "desc": "降序",
       "sortAria": "按{{label}}排序",
@@ -10385,7 +10386,7 @@
     "from": "发件人：",
     "to": "收件人：",
     "date": "日期：",
-    "recipientMore": "{{name}} 等另外 {{count}} 人",
+    "recipientMore": "{{name}} 及另外 {{count}} 人",
     "mailingList": "邮件列表",
     "unread": "未读",
     "unreadCount": "{{count}} 封未读",
@@ -10616,16 +10617,16 @@
       "none": "隐藏军团活动"
     },
     "sharingCorpFilter": {
-      "title": "共享卫星爆裂来自",
+      "title": "共享卫星爆破来源",
       "all": "所有共享军团"
     },
     "sharedPop": {
       "popTime": {
         "ready": "就绪",
-        "autoFracture": "自动爆裂"
+        "autoFracture": "自动爆破"
       },
-      "arrived": "矿块已到达，等待爆裂",
-      "fractured": "已爆裂，矿带已开放",
+      "arrived": "矿块已到达，等待爆破",
+      "fractured": "已爆破，矿带已开放",
       "moon": "卫星",
       "expires": "矿带到期",
       "taxedBy": "征税方",
@@ -10637,7 +10638,7 @@
       "orePercent": "{{percent}}%",
       "synced": "已同步",
       "syncedStale": "{{age}}，可能已过期",
-      "unavailable": "这条共享爆裂已不可用",
+      "unavailable": "这条共享爆破已不可用",
       "units_other": "{{count, number}} 个",
       "startSurvey": "在此开始勘测",
       "openSurvey": "打开勘测",
@@ -10646,7 +10647,7 @@
       "mining": "采矿",
       "fullyMinedBy": "{{name}} 于 {{date}} 记录了 100%",
       "fullyMined": "已全部采完",
-      "likelyMinedOut": "可能已采空：矿块大部分已记录，且采矿已趋于平静",
+      "likelyMinedOut": "可能已采空：矿块大部分已记录，且采矿活动已基本停止",
       "notMarkedFullyMined": "未标记为已全部采完",
       "survey": "勘测",
       "surveyFinished": "已完成",
@@ -10666,7 +10667,7 @@
     "important": "高",
     "overdue": "已逾期",
     "fullyMined": "已全部采完",
-    "popped": "已爆裂",
+    "popped": "已爆破",
     "started": "已开始",
     "due": "{{duration}}后",
     "prevFortnight": "上两周",
@@ -10676,14 +10677,14 @@
       "calendarEvent": "日历活动",
       "skillTraining": "技能队列",
       "accelerator": "加速器到期",
-      "industryJob": "工业作业",
+      "industryJob": "工业任务",
       "planetExtraction": "行星",
       "mercenaryDen": "雇佣兵巢穴",
       "structureTimer": "建筑计时器",
       "structureFuel": "建筑燃料",
       "moonChunk": "卫星矿块",
-      "sharedMoonPop": "共享卫星爆裂",
-      "corpJob": "军团工业作业",
+      "sharedMoonPop": "共享卫星爆破",
+      "corpJob": "军团工业任务",
       "skyhookRaid": "天钩劫掠",
       "contractExpiry": "合同",
       "orderExpiry": "市场订单"
@@ -10691,11 +10692,11 @@
     "detail": {
       "moonChunk": {
         "arrival": "到达",
-        "decay": "若不爆裂则会衰减"
+        "decay": "若不爆破则会衰减"
       },
       "sharedMoonPop": {
         "ready": "就绪",
-        "autoFracture": "自动爆裂",
+        "autoFracture": "自动爆破",
         "expires": "矿带到期",
         "expired": "矿带已到期",
         "fullyMined": "已全部采完",
@@ -10708,8 +10709,8 @@
         "armor_vulnerable": "装甲脆弱期结束",
         "deploy_vulnerable": "部署脆弱期结束",
         "fitting_invulnerable": "装配无敌期结束",
-        "hull_reinforce": "船体增强结束",
-        "hull_vulnerable": "船体脆弱期结束",
+        "hull_reinforce": "结构增强结束",
+        "hull_vulnerable": "结构脆弱期结束",
         "onlining_vulnerable": "上线脆弱期结束",
         "reinforced": "增强结束",
         "shield_vulnerable": "护盾脆弱期结束",
@@ -10790,7 +10791,7 @@
     "rail": {
       "sharedBy": "由 {{name}} 共享",
       "title": "即将到来",
-      "overdueBeforeToday_other": "今天之前已逾期 · 最早 {{count}} 天",
+      "overdueBeforeToday_other": "今天之前已逾期 · 最早 {{count}} 天前",
       "count_other": "还有 {{count}} 项",
       "countForDay_other": "当天还有 {{count}} 项",
       "empty": "没有即将到来的事项",
@@ -10951,7 +10952,7 @@
     "yield": {
       "bankedColumn": "已储备",
       "bankedValue": "{{amount}}（{{percent}}%）",
-      "resetGainColumn": "立即重置",
+      "resetGainColumn": "立即重置的收益",
       "resetGainValue": "+{{amount}} 个/天"
     },
     "altColonies": {
@@ -10961,7 +10962,7 @@
       "noColonies": "没有殖民地：{{names}}。",
       "skipped": "已跳过，无行星权限：{{names}}。",
       "summaryStopped": "{{count}} 个已停止",
-      "summaryNext": "下一个 {{duration}}",
+      "summaryNext": "下次到期 {{duration}}",
       "makes": "每天产出约 <isk/>",
       "notInPlan": "不在你的计划中",
       "notInPlanLabel": "为何这些数字是分开的",
@@ -11096,7 +11097,7 @@
       "samePlanet": "在同一颗行星上，然后制造：",
       "chainText": "简述：{{planets}} → {{steps}}。",
       "pickRebuild": "这是你在计划中的第 {{rank}} 个推荐。",
-      "pickRecipe": "这是计划中最佳的单行星配方之一（第 {{rank}}）。",
+      "pickRecipe": "这是计划中最佳的单行星配方之一（第 {{rank}} 名）。",
       "anyPlanet": "任意行星类型",
       "facility": {
         "extractor": "在{{types}}上用提取控制单元提取。",
@@ -11113,7 +11114,7 @@
       "notRanked": "没有单行星的 ISK 数字。计划只对在一颗行星上制造的 P1 和 P2 产品排序。",
       "coloniesHeading": "你的殖民地",
       "makingIt": "已在 {{colonies}} 上生产。",
-      "ownInputs": "已在生产生产链的部分环节：",
+      "ownInputs": "已在生产该生产链中的部分产品：",
       "ownNone": "你的殖民地目前都没有生产这条生产链中的任何产品。"
     },
     "add": {
@@ -11129,10 +11130,10 @@
       "nothingAlone": "没有新的产品可单独在上面制造：它产出的原始资源你的行星已经能产出。",
       "slotsHeading": "行星名额",
       "close": "关闭",
-      "chainsHeading": "有了它可做的更大生产链",
-      "chainsPricing": "正在为它能实现的更大生产链定价…",
+      "chainsHeading": "有了它可做的更大的生产链",
+      "chainsPricing": "正在为它能实现的更大的生产链定价…",
       "chainsNone": "在你的空闲行星名额内，它无法实现更大的生产链。",
-      "chainsNoSlot_other": "这些行星需要 {{count}} 个空闲行星名额，而你有 {{free}} 个。请先放弃一个殖民地，才能使用它们的更大生产链。",
+      "chainsNoSlot_other": "这些行星需要 {{count}} 个空闲行星名额，而你有 {{free}} 个。请先放弃一个殖民地，才能使用它们的更大的生产链。",
       "chainsTip": "它的行星、运输和跳数见添加行星面板。"
     },
     "slots": {
@@ -11164,7 +11165,7 @@
     "phone": {
       "tierSwitcher": "产品等级",
       "tierHeading": "{{name}}（P{{tier}}）· {{sub}}",
-      "hidden_other": "另有 {{count}} 种需要被隐藏的行星类型。",
+      "hidden_other": "另有 {{count}} 种产品所需的行星类型已被隐藏。",
       "newSr": "由你正在尝试的行星解锁",
       "showFull": "显示完整地图",
       "hideFull": "隐藏完整地图"
@@ -11198,7 +11199,7 @@
         "better": "优于出售该行星上最简单的产品",
         "same": "大致相当，或它本身就是最简单的产品",
         "worse": "更差：收入低于直接出售更简单的产品",
-        "pick": "第 1 到第 3：计划选项卡为你的行星给出的推荐",
+        "pick": "第 1 至第 3 名：计划选项卡为你的行星给出的推荐",
         "chain": "所追踪产品的生产链",
         "whatIf": "由你没有的行星类型解锁（+ 标记）",
         "ghost": "列中的空缺：你勾选的行星无法制造它",
@@ -11259,7 +11260,7 @@
       "noneBeat_other": "你的行星能制造的 {{count}} 条生产链都不优于它们的单行星推荐，因此没有推荐。",
       "others_other": "{{count}} 条不优于单行星推荐的生产链",
       "onColonies": "在 {planets} 上制造 {item}，工厂设在 {host} 上。",
-      "onNewPlanets_other": "在 {{count}} 颗新行星（{{types}}）上制造 {item}，工厂设在{{host}}上。占用你 {{free}} 个空闲行星名额中的 {{count}} 个。",
+      "onNewPlanets_other": "在 {{count}} 颗新行星（{{types}}）上制造 {item}，工厂设在其中的{{host}}行星上。占用你 {{free}} 个空闲行星名额中的 {{count}} 个。",
       "beatsColonies_other": "比这 {{count}} 颗行星各自最佳单行星推荐（{versus}）的收益多 {gain}。",
       "shortColonies_other": "比这 {{count}} 颗行星各自最佳单行星推荐（{versus}）的收益少 {gain}。",
       "beatsNew_other": "比你在 {{count}} 个空闲名额上的最佳单行星推荐（{versus}）多 {gain}。",
@@ -11519,8 +11520,8 @@
       "saves": "可避免损失约",
       "win": {
         "restart_stopped_other": "重启 {{planet}} 上 {{count}} 个 {{item}} 提取器：它们已停止。",
-        "restart_decayed_other": "重启 {{planet}} 上 {{count}} 个 {{item}} 提取器：它们已衰减得太慢，不值得再等。",
-        "storage_other": "{{planet}} 的发射台将在 {{hours}} 小时后装满，早于你每 {{count}} 天一次的运输。请提前运输或增加仓储单元。",
+        "restart_decayed_other": "重启 {{planet}} 上 {{count}} 个 {{item}} 提取器：它们的产出已下降太多，不值得再等。",
+        "storage_other": "{{planet}} 的发射台将在 {{hours}} 小时后装满，早于你每 {{count}} 天一次的运输。请提前运输或增加仓储设施。",
         "idle_other": "{{planet}} 有 {{count}} 个没有输入的工厂。请移除它们以腾出空间。",
         "idleFeed_other": "{{planet}} 有 {{count}} 个没有输入的工厂。请移除它们，并为 {{item}} 增加 {{heads}} 个提取钻头。",
         "extractors_other": "{{planet}} 还有空间再放 {{count}} 个 {{item}} 提取器。",
@@ -11555,12 +11556,12 @@
       "to": "至",
       "tagRebuild": "重建",
       "alternative_other": "{{count}} 个替代方案",
-      "altP2": "在这里建一个单行星 {{item}} 工厂{{delta}}{{hauls}}。",
-      "altP2_nohaul": "在这里建一个单行星 {{item}} 工厂{{delta}}。",
-      "altP1": "在这里制造 {{item}}{{delta}}{{hauls}}。",
-      "altP1_nohaul": "在这里制造 {{item}}{{delta}}。",
-      "altMore": "收益更多",
-      "altLess": "收益更少",
+      "altP2": "在这里建一个单行星 {{item}} 工厂：{{delta}}{{hauls}}。",
+      "altP2_nohaul": "在这里建一个单行星 {{item}} 工厂：{{delta}}。",
+      "altP1": "在这里制造 {{item}}：{{delta}}{{hauls}}。",
+      "altP1_nohaul": "在这里制造 {{item}}：{{delta}}。",
+      "altMore": "收益更高",
+      "altLess": "收益更低",
       "altSame": "收益大致相同",
       "altHaulSame": "，运输量大致相同",
       "altHaulLess": "，但运输量减少到 1/{{x}}",
@@ -11595,7 +11596,7 @@
       "shipNoFit": "（装不下）",
       "steps": {
         "toggle": "游戏内步骤",
-        "forName": "{{name}}",
+        "forName": "（{{name}}）",
         "count_other": "{{count}} 个步骤",
         "done": "已完成 {{done}} / {{count}}",
         "region": "{{name}} 的游戏内步骤"
@@ -11605,14 +11606,14 @@
         "remove": "移除",
         "place": "放置",
         "set": "设置",
-        "route": "路由"
+        "route": "设定路线"
       },
       "pin": {
         "extractor_other": "提取器",
         "basic_other": "基础工厂",
         "advanced_other": "高级工厂",
         "highTech_other": "高科技工厂",
-        "storage_other": "仓储单元",
+        "storage_other": "仓储设施",
         "launchpad_other": "发射台"
       },
       "step": {
@@ -11660,7 +11661,7 @@
       "launchpad": "发射台",
       "launchpadBody": "把产品送上海关办公室的仓储设施。",
       "customs": "海关办公室",
-      "customsBody": "位于轨道上的空间站，你在那里提取产品。其所有者会抽取一部分税。",
+      "customsBody": "位于轨道上的设施，你在那里取回产品。其所有者会抽取一部分税。",
       "skyhook": "天钩（仅零安）",
       "skyhookBody": "部分零安行星在海关办公室旁拥有的主权建筑。它不属于你的殖民地；做 PI 时可以忽略。",
       "onePlanet": "单行星配置在一颗行星上完成所有工作：提取器 → 基础工厂 →（高级工厂）。无需在行星之间运输。",
@@ -11891,7 +11892,7 @@
     "colonyColumn": "殖民地",
     "actionColumn": "下一步",
     "extractors": "提取器",
-    "storageFull": "储存装满还需",
+    "storageFull": "仓储装满还需",
     "attentionFirst": "需优先处理",
     "toggleColony": "显示 {{name}} 的详情",
     "noExtractors": "没有提取器",
@@ -11900,7 +11901,7 @@
     "slowedTo": "已降至第一天的 {{percent}}%",
     "stopsAt": "{{clock}} 停止",
     "storageUnknown": "暂时无法判断",
-    "notFilling": "不在填充",
+    "notFilling": "未在增加",
     "storageStopped": "提取器已停止",
     "afterHaul": "在你的运输（{{haul}}）之后 ✓",
     "stalls": "在你的运输前 {{span}} 就会停滞",
@@ -11965,10 +11966,10 @@
       "inGame": "在 PI 窗口中约 {{minutes}} 分钟",
       "restartBy": "在 {{clock}} 前重启",
       "restartByNote": "保持产出不断",
-      "keeps": "保持每天 <isk/>{{perDay}} 的产出",
+      "keeps": "保持 <isk/>{{perDay}} 的产出",
       "haul": "立即运输",
       "haulSaves": "立即运输：可避免损失约 {{gain}}{{perDay}}",
-      "haulNote": "或增加一个仓储单元 · 约 {{minutes}} 分钟",
+      "haulNote": "或增加一个仓储设施 · 约 {{minutes}} 分钟",
       "fixFactories_other": "修复 {{count}} 个工厂",
       "fixFactoriesGain_other": "修复 {{count}} 个工厂：+{{gain}}{{perDay}}",
       "addExtractors_other": "添加 {{count}} 个提取器",
@@ -12016,7 +12017,7 @@
       "restartDecayed_other": "重启 {{product}} 的 {{count}} 个提取器：它们已慢到重启也不划算的程度。",
       "idle_other": "{{count}} 个工厂没有输入。请移除它们。",
       "idleWithHeads_other": "{{count}} 个工厂没有输入。请移除它们，并增加 {{heads}} 个提取钻头来供给其余工厂。",
-      "storage": "发射台将在 {{in}}后装满，早于你的运输。请立即运输或增加一个仓储单元。",
+      "storage": "发射台将在 {{in}}后装满，早于你的运输。请立即运输或增加一个仓储设施。",
       "roomExtractors_other": "再放 {{count}} 个提取器。",
       "roomFactories_other": "再放 {{count}} 个制造 {{product}} 的工厂。"
     },
@@ -12055,7 +12056,7 @@
       "storedTotal": "在集散中心的价值",
       "fullIn": "{{in}}后装满；你每 {{haul}} 运输一次。",
       "fullUnknown": "暂时无法读取装满所需的时间。",
-      "notFilling": "不在填充：所有提取器都已停止。",
+      "notFilling": "未在增加：所有提取器都已停止。",
       "storageUnknown": "暂时无法读取这个殖民地的仓储。",
       "asOfOpened": "截至你上次在游戏中打开该殖民地时。",
       "lastUpdateValue": "{{local}} · {{eve}} EVE",
@@ -12101,15 +12102,15 @@
       "figure_other": "多行星估算，需要运输：跨 {{count}} 颗行星每天约 {{isk}} ISK",
       "perDayAcross_other": "跨 {{count}} 颗行星的 ISK/天",
       "label": "多行星，需要运输。这是整条生产链的估算，从不与单行星数字一起排名。",
-      "assumesPlanets_other": "假设有 {{count}} 颗新行星（{{types}}），工厂设在{{host}}上。",
+      "assumesPlanets_other": "假设有 {{count}} 颗新行星（{{types}}），工厂设在其中的{{host}}行星上。",
       "assumesCc": "每颗都有 {{level}} 级指挥中心。",
       "assumesCcGuess": "每颗都有 {{level}} 级指挥中心（假设值：你的技能尚未加载）。",
       "assumesRateMeasured": "{{heads}} 个钻头的提取器每个每小时约提取 {{rate}} 个单位，依据你自己的提取器。",
       "assumesRateAssumed": "{{heads}} 个钻头的提取器每个每小时约提取 {{rate}} 个单位，为你设置中的默认速率。",
       "assumesSale": "在你的出售市场扣除海关税和销售税后出售；不购买任何东西。",
       "assumesHaul_other": "每周运输约 {{m3}} m³：按你每 {{count}} 天运输一次，每趟 {{perHaul}} m³。行星之间的跳数不计算在内。",
-      "whatIfFigure_other": "添加{{aType}}行星后，你的行星上的更大生产链（多行星估算，需要运输）：跨 {{count}} 颗行星每天约 {{isk}} ISK",
-      "whatIfFigureMany_other": "添加{{types}}行星后，你的行星上的更大生产链（多行星估算，需要运输）：跨 {{count}} 颗行星每天约 {{isk}} ISK"
+      "whatIfFigure_other": "添加{{aType}}行星后，你的行星上的更大的生产链（多行星估算，需要运输）：跨 {{count}} 颗行星每天约 {{isk}} ISK",
+      "whatIfFigureMany_other": "添加{{types}}行星后，你的行星上的更大的生产链（多行星估算，需要运输）：跨 {{count}} 颗行星每天约 {{isk}} ISK"
     },
     "pinKind": {
       "extractorControlUnit": "提取控制单元",
@@ -12201,8 +12202,8 @@
     "csvCourierDeadline": "快递送达期限",
     "issuer": "发布者",
     "receiver": "接收者",
-    "offeredTag": "（已提供）",
-    "offeredToHint": "尚未被接受 — 已提供给这一方。",
+    "offeredTag": "（待接受）",
+    "offeredToHint": "尚未被接受 — 已指定给这一方。",
     "searchPlaceholder": "搜索发布者、接收者或标题…",
     "noFilterMatches": "没有符合筛选条件的合同。",
     "noFilterMatchesHint": "清除搜索或重置状态/类型筛选，即可查看所有合同。",
@@ -12332,8 +12333,8 @@
     "priceCheckSavingGain": "低于{{side}}。你能省钱。",
     "priceCheckSavingLoss": "高于{{side}}。你会多付钱。",
     "priceCheckSavingLevel": "与{{side}}持平。没有节省。",
-    "priceCheckSwapGain": "包含的内容更值钱。你有赚。",
-    "priceCheckSwapLoss": "包含的内容更不值钱。你会亏。",
+    "priceCheckSwapGain": "包含的物品价值更高。你能赚。",
+    "priceCheckSwapLoss": "包含的物品价值更低。你会亏。",
     "priceCheckSwapLevel": "等价交换。没有节省。",
     "priceCheckPriced": "已为 {{total}} 件物品中的 {{priced}} 件定价",
     "priceCheckOtherContracts": "其他合同",
@@ -12550,7 +12551,7 @@
     "memberCount_other": "{{count}} 名成员",
     "adminBadge": "管理员",
     "asOf": "截至 {{age}}",
-    "staleBadge": "已过期",
+    "staleBadge": "已过时",
     "sharing": {
       "open": "我的共享",
       "title": "我的共享",
@@ -12569,7 +12570,7 @@
       "plansNone": "你在这里还没有共享任何技能计划。"
     },
     "header": {
-      "more_other": "{{names}}等另外 {{count}} 人"
+      "more_other": "{{names}} 及另外 {{count}} 人"
     },
     "everyone": {
       "fittingsLoading": "正在加载共享的装配…",
@@ -12595,7 +12596,7 @@
       "transferNobodyHint": "你是唯一的成员。请先邀请其他人。"
     },
     "library": {
-      "legend": "BPO：共享原件。BPC：仅共享副本。列表已过期的成员显示为灰色。",
+      "legend": "BPO：共享原版。BPC：仅共享拷贝。列表已过时的成员显示为灰色。",
       "filterLabel": "显示蓝图",
       "viewOption": "{{label}} · {{count}}",
       "shared": "社群中共享的",
@@ -12609,7 +12610,7 @@
         "runs": "运行次数"
       },
       "jumpsUnavailable": "从你所在星系到此星系没有星门路线，或找不到该星系。",
-      "openInSourcing": "在 BPC 采购中打开",
+      "openInSourcing": "在 BPC 货源中打开",
       "viewRouteChecking": "查看路线（检查中…）",
       "systemUnknown": "找不到此蓝图所在的星系。",
       "runs_other": "{{count}} 次运行",
@@ -12622,14 +12623,14 @@
       "other": "其他",
       "holders_other": "{{count}} 名成员持有",
       "nobody": "无人",
-      "holdsOriginal": "{{name}} 共享原件",
-      "holdsCopies": "{{name}} 共享副本",
+      "holdsOriginal": "{{name}} 共享原版",
+      "holdsCopies": "{{name}} 共享拷贝",
       "bpo": "BPO",
       "bpc": "BPC",
       "sharingCount": "{{n}} 人共享",
-      "staleCount": "{{n}} 人已过期",
-      "staleAbout": "列表已过期的成员",
-      "stale": "{{name}}（已过期，截至 {{age}}）",
+      "staleCount": "{{n}} 人已过时",
+      "staleAbout": "列表已过时的成员",
+      "stale": "{{name}}（已过时，截至 {{age}}）",
       "count_other": "{{count}} 个蓝图"
     },
     "removeSharedOption_other": "同时移除这些角色与社群共享的蓝图和装配",
@@ -12678,7 +12679,7 @@
     "deleteTitle": "删除 {{name}}？",
     "deleteBody": "所有成员共享的蓝图和装配都会被删除，社群也将消失。此操作无法撤销。",
     "fittings": {
-      "hint": "成员可以用自己的技能打开你的装配并保存一份副本。备注保持私密。已保存的装配会跟随你之后的修改。游戏内装配按当前状态共享。",
+      "hint": "成员可以用自己的技能打开你的装配并保存一份拷贝。备注保持私密。已保存的装配会跟随你之后的修改。游戏内装配按当前状态共享。",
       "shareAll": "共享我的所有装配",
       "allShared": "已共享全部 {{count}} 个，包括之后保存的",
       "count": "已共享 {{count}} / {{total}} 个装配",
@@ -12790,7 +12791,7 @@
         "yourPilot": "飞行员：{{name}}",
         "sentInGame": "已在游戏内发送 · {{when}}",
         "received": "已到达你的钱包 · {{when}}",
-        "kept": "你的份额，已保留",
+        "kept": "你的份额，自留",
         "noShare": "你不在此分账的名单中。",
         "remove": "移除分账",
         "removed": "已移除分账 {{name}}",
@@ -12896,8 +12897,8 @@
     "blueprints": {
       "shareAll": "共享我的所有蓝图",
       "allShared": "已共享全部 {{count}} 个，包括之后获得的",
-      "browse": "在 BPC 采购中浏览",
-      "browseAbout": "关于 BPC 采购",
+      "browse": "在 BPC 货源中浏览",
+      "browseAbout": "关于 BPC 货源",
       "browseHint": "仅限你的蓝图和你所在社群共享的蓝图，不含市场、合同或 LP 商店的报价。",
       "filter": "搜索你共享的蓝图",
       "add": "添加蓝图",
@@ -13064,7 +13065,7 @@
         "listLabel": "你的承诺",
         "for": "给 {{name}}",
         "pledgedDelivered": "已承诺 {{pledged}} · 已交付 {{delivered}}",
-        "stale": "已过期：{{days}} 天内没有交付",
+        "stale": "已停滞：{{days}} 天内没有交付",
         "openRequest": "打开请求",
         "openRequestOf": "打开 {{name}} 的请求"
       },
@@ -13073,7 +13074,7 @@
         "location": "交付至（可选）",
         "terms": "给成员的备注（可选）",
         "termsPlaceholder": "预算、价格基准、可商议付款方式…",
-        "paste": "粘贴列表（估价或库存复制）",
+        "paste": "粘贴列表（估价结果或库存复制内容）",
         "pasteOpen": "粘贴列表",
         "modeLabel": "你要发布什么",
         "modeItems": "我需要的物品",
@@ -13091,9 +13092,9 @@
         "removeLine": "移除 {{name}}",
         "remove": "移除",
         "removed": "已移除 {{name}}",
-        "kindOf": "{{name}}：副本或原件",
-        "kindBpc": "副本",
-        "kindBpo": "原件",
+        "kindOf": "{{name}}：拷贝或原版",
+        "kindBpc": "拷贝",
+        "kindBpo": "原版",
         "runs": "运行次数",
         "me": "ME",
         "te": "TE",
@@ -13145,8 +13146,8 @@
         "subject": "{{pledger}} 对你在 {{community}} 中的请求做出了承诺",
         "intro": "你好 {{requester}}，{{pledger}} 对你在 Neocom Desk 社群“{{community}}”中的请求做出了承诺。对方可以提供：",
         "line": "{{quantity}} × {{name}}{{spec}}",
-        "copy": "蓝图副本",
-        "original": "原件（借出）",
+        "copy": "蓝图拷贝",
+        "original": "原版（借出）",
         "outro": "在公告板上查看请求：\n<a href=\"{{link}}\">{{link}}</a>",
         "sent": "已就你的承诺给 {{name}} 发送邮件。",
         "unsure": "给 {{name}} 发送邮件可能未成功。游戏没有回应。",
@@ -13159,7 +13160,7 @@
         "title": "新建回购",
         "editTitle": "编辑回购",
         "rate": "比例（%）",
-        "rateInvalid": "比例必须为 1 到 200 个百分点，最多一位小数。",
+        "rateInvalid": "比例必须在 1% 到 200% 之间，最多一位小数。",
         "basis": "贸易中心价格的百分比",
         "hub": "贸易中心",
         "buyer": "合同发送给",
@@ -13167,8 +13168,8 @@
         "buys": "你购买的物品",
         "payTitle": "比例",
         "payLead": "支付",
-        "payOf": "% 的",
-        "payTail": "价格",
+        "payOf": "%，按",
+        "payTail": "计算",
         "group": {
           "ore": "所有矿石",
           "ice": "所有冰矿",
@@ -13187,7 +13188,7 @@
         "basisWordSell": "卖价",
         "contractsTo": "合同发送给 {{name}}",
         "termsLabel": "回购条款",
-        "noExpiry": "开放至关闭",
+        "noExpiry": "持续开放，直至关闭",
         "buysLabel": "收购",
         "buyerUnknown": "角色 {{id}}",
         "contractStatus": {
@@ -13210,7 +13211,7 @@
       "sellTo": {
         "label": "出售给此回购",
         "title": "出售给 {{name}}",
-        "paste": "粘贴你想出售的物品（估价或库存复制）",
+        "paste": "粘贴你想出售的物品（估价结果或库存复制内容）",
         "pasteAgain": "再次粘贴以替换你的报价",
         "getQuote": "获取报价",
         "clear": "清除报价",
@@ -13226,7 +13227,9 @@
         "failed": "无法获取报价。请重试。",
         "clearFailed": "无法清除报价。请重试。",
         "stale": "自你报价后回购已变更，因此此价格可能已过时。请重新粘贴以获取最新报价。"
-      }
+      },
+      "summary_zero": "你没有未处理的请求。",
+      "summaryRequests_zero": "没有未处理的请求"
     }
   },
   "contacts": {
@@ -13331,21 +13334,21 @@
       "accessOpen": "可用",
       "accessNeeds": "需要 {{standing}}",
       "accessBlocked": "已屏蔽",
-      "accessAtLeastShort": "{{level}} 级以上"
+      "accessAtLeastShort": "{{level}} 级及以上"
     },
     "standingsUnavailableHint": "你的声望尚未加载。EVE 响应后会显示。",
     "standingsEmptyTitle": "暂无声望",
     "standingsEmptyHint": "当你与某势力、军团或代理人获得或失去声望后，EVE 才会列出该声望。",
     "standingsNoResultsHint": "清除搜索或筛选条件以查看所有声望。",
     "acrossLabel": "所有角色的联系人",
-    "acrossCharacters": "共有",
+    "acrossCharacters": "拥有角色",
     "acrossCharactersHeaderTooltip": "在此设备上登录的所有角色中，有多少个角色拥有此联系人。",
     "acrossCharactersCount": "{{count}} / {{total}}",
     "acrossStandings": "声望",
     "csvAlliance": "联盟",
     "csvAcrossTotal": "角色总数",
-    "csvAcrossHolders": "拥有者",
-    "csvAcrossMissing": "缺少于",
+    "csvAcrossHolders": "拥有的角色",
+    "csvAcrossMissing": "缺少的角色",
     "csvAcrossDisagrees": "不一致",
     "acrossMissingOn": "不是以下角色的联系人：{{names}}",
     "acrossHeldBy": "是以下角色的联系人：{{names}}",
@@ -13446,7 +13449,7 @@
     "iskPerLpUnit": "ISK/LP",
     "colIskPerLp": "ISK / LP",
     "emptyTitle": "没有兑换项",
-    "emptyHint": "此军团没有 LP 商店。其代理人发布任务的军团才设有 LP 商店。",
+    "emptyHint": "此军团没有 LP 商店。只有其代理人发布任务的军团才设有 LP 商店。",
     "errorTitle": "无法加载此 LP 商店",
     "errorHint": "EVE 服务器没有响应，且之前访问时没有保存任何内容。这不是一个空商店。",
     "retry": "重试",
@@ -13704,14 +13707,14 @@
       "marketOrderUndercut": {
         "title": "订单被压价",
         "sellBody": "{{character}} 以 {{price}} ISK 挂出的 {{item}} 卖单被压价。其所在空间站的最低价：{{rival}} ISK。",
-        "buyBody": "{{character}} 以 {{price}} ISK 挂出的 {{item}} 买单被超过。其所在空间站的最高出价：{{rival}} ISK。"
+        "buyBody": "{{character}} 以 {{price}} ISK 挂出的 {{item}} 买单出价被超过。其所在空间站的最高出价：{{rival}} ISK。"
       },
       "structureFuelLow": {
         "title": "建筑燃料不足",
         "body": "{{character}}：{{structure}} 的剩余燃料不足 {{days}} 天。"
       },
       "courierDeliveryDue": {
-        "title": "快递交付将到期",
+        "title": "快递交付即将到期",
         "body": "{{character}} 的快递合同必须在 {{hours}} 小时内送达。"
       },
       "contractExpiring": {
@@ -13784,12 +13787,12 @@
         }
       },
       "skyhookRaidableNearby": {
-        "windowOpen": "现在，还将持续 {{duration}}",
+        "windowOpen": "现在起 {{duration}} 内",
         "windowIn": "{{duration}}后",
         "title_other": "可突袭的天钩位于 {{count}} 跳外",
         "whereNamed": "{{system}} 中的 {{planet}}",
         "whereUnnamed": "{{system}} 中的一座天钩",
-        "body_other": "{{where}} 可在{{window}}被突袭，距你当前星系 {{count}} 跳。"
+        "body_other": "{{where}} {{window}}可被突袭，距你当前星系 {{count}} 跳。"
       },
       "fleetOpStarting": {
         "title": "舰队行动即将开始",
@@ -13842,10 +13845,10 @@
         "body": "{{character}} 需要重新登录。其提醒已停止。"
       },
       "shipLost": {
-        "title": "损失舰船",
+        "title": "舰船损失",
         "lostShip": "你的 {{ship}} 已损失",
         "lostShipUnknown": "损失了一艘舰船",
-        "inSystem": "{{lost}}，于 {{system}}",
+        "inSystem": "{{lost}}，位于 {{system}}",
         "withValue": "{{where}} · {{value}} ISK"
       },
       "priceAlertTriggered": {
@@ -14401,7 +14404,7 @@
       "itemDetail": {
         "lane": "{{from}} 到 {{to}}",
         "payAtMost": "最高支付",
-        "payAtMostHow": "每个，在 {{hub}}，以保持 {{pct}}% 的利润率",
+        "payAtMostHow": "{{hub}} 单价，可保持 {{pct}}% 的利润率",
         "noPayAtMost": "按今天的价格，{{hub}} 没有任何单位能保持 {{pct}}% 的利润率。",
         "profitEach": "每个利润 {{isk}}",
         "margin": "利润率 {{pct}}",
@@ -14410,7 +14413,7 @@
         "sellsIn": "售出时间",
         "sellsInDays_other": "约 {{days}} 天",
         "soldPerDay": "日销量 {{units}}",
-        "listedNear": "{{units}} 挂在你的价格附近",
+        "listedNear": "你的价格附近挂有 {{units}}",
         "buyOrdersNote": "价格最高的在前。带阴影的行是你这批货会卖给的订单。",
         "showMath": "显示计算过程",
         "profitEachLine": "每个利润",
@@ -14485,7 +14488,7 @@
         "added_other": "已添加 {{count}} 个物品 · +{{m3}} m³ · 仍空闲 {{free}} m³",
         "listLabel": "适合空闲空间的物品",
         "add": "添加 {{count}} · +{{m3}} m³",
-        "addDetail": "+{{spend}} 花费 · {{profit}} 利润",
+        "addDetail": "花费 +{{spend}} · 利润 {{profit}}",
         "holdAfter": "之后的货舱：已使用 {{used}} / {{total}} m³，仍空闲 {{free}} m³。"
       },
       "tripBar": {
@@ -14741,7 +14744,7 @@
       "minusOwnedGrantTitle": "已拥有库存需要“资产”权限",
       "recentPlaceholder": "加载最近的清单",
       "recentLabel": "{{names}} · {{age}}",
-      "recentLabelMore": "{{names}} 等另外 {{count}} 项 · {{age}}",
+      "recentLabelMore": "{{names}} 及另外 {{count}} 项 · {{age}}",
       "clearRecent": "清除最近的清单",
       "holdTitle": "货舱",
       "holdBarLabel": "货舱 · {{ship}}",
@@ -14849,11 +14852,11 @@
         "columnRefinedOn": "精炼后（{{basis}}）",
         "columnRefinedWithLeftoverOn": "精炼后 + 矿石（{{basis}}）",
         "lopsided_other": "有 {{count}} 个物品的卖价超过买价的 {{ratio}} 倍，这会推高“卖出”和“折中”。",
-        "breakEvenAt": "在{{basis}}上，产出率高于 {{breakEven}} 时精炼更划算。你目前是 {{yours}}。",
-        "breakEvenNever": "在{{basis}}上，产出率最高到 100% 也无法让精炼更划算。你目前是 {{yours}}。",
-        "mineralsTitleOn": "你得到的矿物，按{{basis}}",
-        "mineralsTitleItemOn": "此物品精炼后得到的东西，按{{basis}}",
-        "perItemTitleOn": "按物品，按{{basis}}",
+        "breakEvenAt": "按{{basis}}计，产出率高于 {{breakEven}} 时精炼更划算。你目前是 {{yours}}。",
+        "breakEvenNever": "按{{basis}}计，产出率即使达到 100% 精炼也不划算。你目前是 {{yours}}。",
+        "mineralsTitleOn": "你得到的矿物（按{{basis}}）",
+        "mineralsTitleItemOn": "此物品精炼后的产物（按{{basis}}）",
+        "perItemTitleOn": "按物品（按{{basis}}）",
         "open": "显示精炼数字是如何计算的",
         "atEfficiency": "@ {{efficiency}}",
         "openRow": "{{name}} 的精炼明细",
@@ -14864,21 +14867,21 @@
         "assumingNpc": "按 NPC 空间站 50% 的基础产出率计算。在建筑中，请输入其基础产出率，或输入你的 EVE 客户端显示的精炼产出率，下面的一切都会随之更新。",
         "skillsRangeNote": "有些物品使用不同的技能系数，因此“技能”和“精炼产出率”显示的是一个范围。",
         "assumingNpcShared": "这些数字使用 NPC 空间站 50% 的基础产出率，这可能与分享者精炼的地点不同。",
-        "neverWins": "在{{basis}}上，产出率最高到 100% 也无法让精炼更划算。你目前是 {{yours}}。",
+        "neverWins": "按{{basis}}计，产出率即使达到 100% 精炼也不划算。你目前是 {{yours}}。",
         "topOfBook": "数字使用中心的最佳价格，因此数量很大的一堆会卖得更低。",
         "mineralsTitle": "你得到的矿物",
         "columnMineral": "矿物",
         "columnQuantity": "数量",
-        "columnValue": "{{percent}}% 时的价值",
+        "columnValue": "按 {{percent}}% 计的价值",
         "subtotal": "矿物",
         "taxLine": "精炼税（{{percent}}%）",
         "leftoverLine_other": "剩余 {{count}} 个单位，原样出售",
         "total": "精炼总计",
         "refineFigure": "精炼矿物，扣税后",
         "totalWithLeftover": "含剩余的总计",
-        "unbuyable_other": "有 {{count}} 个物品在{{basis}}上没有价格，因此原样出售按 0 计算。",
-        "nothingToCompare": "这里没有人在{{basis}}上按原样收购此物品，因此没有可对比的盈亏平衡点。",
-        "unpriced": "有一种矿物在{{basis}}上没有价格，因此实际总计更高。",
+        "unbuyable_other": "有 {{count}} 个物品按{{basis}}计没有价格，因此原样出售按 0 计算。",
+        "nothingToCompare": "按{{basis}}计，这里没有人按原样收购此物品，因此没有可对比的盈亏平衡点。",
+        "unpriced": "有一种矿物按{{basis}}计没有价格，因此实际总计更高。",
         "perItemTitle": "按物品",
         "columnAsIs": "原样",
         "columnRefined": "精炼后",
@@ -15094,7 +15097,7 @@
       },
       "vsPaid": {
         "label": "对比你为 {{name}} 支付的价格",
-        "tooltip_other": "对比成本：现价 {{price}}，对比你为仍持有的 {{units}} 个单位平均每单位支付的 {{paid}}，未计费用。"
+        "tooltip_other": "对比成本：现价 {{price}}；你仍持有的 {{units}} 个单位平均每单位支付 {{paid}}，未计费用。"
       }
     },
     "priceAlert": {
@@ -15193,7 +15196,7 @@
       "bestSellOpen": "最佳卖价 {{price}} — 在市场浏览器中打开",
       "bestBuyOpen": "最佳买价 {{price}} — 在市场浏览器中打开",
       "planetaryTitle": "行星生产",
-      "planetaryCycle": "每 {{duration}} 周期 {{quantity}}",
+      "planetaryCycle": "每个 {{duration}} 周期产出 {{quantity}}",
       "planetaryInput": "{{quantity}} × {{name}}",
       "planetaryRaw": "用萃取控制单元直接从行星上获取。没有任何配方能制造它。",
       "madeFromManufacturing": "来源 · 制造",
@@ -15267,7 +15270,7 @@
         "expiring": "即将到期",
         "expiringHelp": "此订单即将到期，且仍有存货未售出。",
         "expiringAction": "重新挂单，或把存货转移到好卖的地方。",
-        "outbid": "被超过",
+        "outbid": "出价被超过",
         "outbidHelp": "这是一个买单，有人出价更高，因此卖家会先找他们。",
         "outbidAction": "提高出价以优先成交，或等待。",
         "turnIn": "上交",
@@ -15315,7 +15318,7 @@
         "best": "此订单所在位置没有人更便宜",
         "topBid": "此订单所在位置没有人出价更高"
       },
-      "offHub": "不在中心",
+      "offHub": "非贸易中心",
       "offHubHelp": "此订单不在 NPC 贸易中心之一，因此路过的买家较少。",
       "legendColourRule": "颜色只表示距离：空间站、星系或星域。其他一律为灰色。每个标记也都有文字标签。",
       "group": {
@@ -15324,7 +15327,7 @@
         "undercutSystem": "在我的星系被压价",
         "undercutRegion": "在我的星域被压价",
         "expiringOrStale": "即将到期或已过时",
-        "outbid": "被超过的买单",
+        "outbid": "出价被超过的买单",
         "turnInPays": "上交收益更高",
         "healthy": "状况良好",
         "notChecked": "未检查"
@@ -15347,7 +15350,7 @@
       "sellsOutNoSales": "过去 30 天没有成交",
       "fillsIn": "买满需要",
       "fillsInHelp": "还需购买的数量除以该物品在星域内的日均销量，并根据你在队列中的位置调整。",
-      "sellsOutPastExpiry": "超过此订单到期的日期",
+      "sellsOutPastExpiry": "将超过此订单的到期日",
       "details": "详情",
       "cheapestSeller": "你是这里最便宜的卖家",
       "raiseRoom": "这里的下一个卖家要价 {{nextAsk}} ISK。你可以提价到 <price/> ISK，若其余部分卖出，扣除费用和税后可多赚 <gain/> ISK。",
@@ -15365,7 +15368,7 @@
       "scopeCheapestSeller": "最便宜的卖家",
       "scopeTightestBites": "最近的最重要：先看同一空间站，再看同一星系，最后看同一星域",
       "verdict": {
-        "letGo": "不要追这个",
+        "letGo": "不必跟价",
         "letGoDetail": "压价到 {{price}} 仍会让你每单位亏损 {{amount}} ISK。",
         "matchThem": "压价到 {{price}}",
         "matchThemDetail": "扣除费用后仍有利润。",
@@ -15398,7 +15401,7 @@
       "exitShortReprocess": "精炼",
       "exitHold": "按 {{price}} 持有",
       "exitHoldSellsIn": "按 {{price}} 持有，{{days}} 天售出",
-      "exitUndercutStation": "按 {{price}} 压过空间站",
+      "exitUndercutStation": "以 {{price}} 在本空间站压价",
       "exitDumpToBuyOrder": "抛售给能到达你空间站的最佳买单，{{price}}",
       "exitDumpWalked": "抛售：均价 {{price}}，最高出价 {{topBid}} 收购 {{units}} 中的 {{takes}}",
       "exitDumpWalkedUnsold": "抛售：均价 {{price}}，最高出价 {{topBid}} 收购 {{units}} 中的 {{takes}}，{{unsold}} 未售出",
@@ -15474,7 +15477,7 @@
         "trailingFillsIn_other": "{{count}} 天买满",
         "trailingFloor": "底价 {{price}}",
         "rankLabel": "在此空间站的排名",
-        "rankValue": "第 {{rank}} / {{total}}"
+        "rankValue": "第 {{rank}} 名，共 {{total}} 名"
       },
       "whoBidsHigher": "谁出价更高",
       "copyPrice": "复制 {{price}}",
@@ -15525,7 +15528,7 @@
           "raisePriceTo": "提高价格：{{price}}",
           "undercutTo": "压价到 {{price}}",
           "bid": "出价 {{price}}",
-          "doNotChase": "不要追这个",
+          "doNotChase": "不必跟价",
           "relist": "重新挂单",
           "leaveItAlone": "不要动它",
           "nothingYet": "暂时无需操作",
@@ -15534,11 +15537,12 @@
         "healthy_other": "{{count}} 个状况良好的订单",
         "showHealthy": "显示",
         "standingsAssumed": "费用按 {{name}} 的基础声望计算",
-        "notShared": "{{name}} 尚未共享其订单"
+        "notShared": "{{name}} 尚未共享其订单",
+        "headline_zero": "没有需要你处理的事项"
       },
       "assumesBaseStandingsHint": "此角色卖单的“切勿低于此价出售”价格按 0 声望计算。授予“角色详情”权限后，可使用此角色真实的势力和军团声望。"
     },
-    "emptySellBlueprintHint": "此蓝图的副本通过合同交易，不在市场上交易。",
+    "emptySellBlueprintHint": "此蓝图的拷贝通过合同交易，不在市场上交易。",
     "searchBpcContracts": "搜索 BPC 合同",
     "jumpsWord_other": "跳",
     "rangeAffix": "范围 ",
@@ -15559,7 +15563,8 @@
       "clearRange": "清除范围",
       "noteLabel": "还涵盖了什么",
       "hubStationOnly": "仅 {{hub}} 空间站",
-      "anywhereIn": "{{region}} 内任何位置"
+      "anywhereIn": "{{region}} 内任何位置",
+      "jumpsAway_zero": "在 {{system}}，你所在的星系"
     },
     "summary": {
       "bestSell": "最佳卖价",
@@ -15573,7 +15578,8 @@
       "sells": "{{place}} 卖价 {{price}}",
       "buys": "买价 {{price}}",
       "jumps_other": "{{count}} 跳",
-      "view": "查看 {{place}}"
+      "view": "查看 {{place}}",
+      "jumps_zero": "在你所在的星系"
     },
     "sideToggle": {
       "label": "订单簿方向",
@@ -15866,7 +15872,7 @@
       "travel_other": "{{preference}}，{{count}} 个规避星系"
     },
     "industryBlueprintTitle": "蓝图假设",
-    "lpValueLabel": "你的忠诚点价值（每点忠诚点的 ISK）",
+    "lpValueLabel": "你的 LP 价值（每 LP 的 ISK）",
     "lpValueHint": "保持为 0 则使用各商店的市场汇率。输入一个汇率则对所有商店使用该汇率。",
     "lpValueUseMarket": "使用市场汇率",
     "avoidedSystems": {
@@ -15890,20 +15896,20 @@
       "preferenceLabel": "默认路线偏好",
       "preferenceHint": "规划哪种路线，与游戏自动导航中的选项一致。",
       "penaltyLabel": "安全等级惩罚",
-      "penaltyHint": "0 到 100，与游戏中的滑块一致。数值越高，路线越会避开低安星系。设为 50 时，宁可绕很远，也不愿多走一跳不想走的星系。",
+      "penaltyHint": "0 到 100，与游戏中的滑块一致。数值越高，路线越会避开低安星系。设为 50 时，宁可绕一大段远路，也不愿多经过一个不想去的星系。",
       "penaltyShorterHint": "最短路线只计算跳数，因此没有安全等级惩罚。",
       "avoidTitle": "同时规避",
       "avoidSummary": "已开启 {{count}} / {{total}}",
       "avoidEdencom_other": "伊甸联合防御阵线星系（{{count}} 个星系）",
       "avoidTriglavian_other": "三神裔小胜星系（{{count}} 个星系）",
       "avoidPodKills": "近期有太空舱被击毁的星系",
-      "avoidLawless": "无法星系（叛乱腐败达到最高等级）",
+      "avoidLawless": "无法无天星系（叛乱腐败达到最高等级）",
       "podKillThresholdLabel": "过去一小时内多少次太空舱击毁算作近期",
       "podKillsAtLeast": "至少",
       "podKillsSuffix_other": "次太空舱击毁（过去一小时内）",
-      "avoidHint": "路线会避开这些星系，除非行程别无他路。太空舱击毁数据来自 EVE 的最近一小时报告，无法星系来自 EVE 的叛乱地图。",
+      "avoidHint": "路线会避开这些星系，除非行程别无他路。太空舱击毁数据来自 EVE 的最近一小时报告，无法无天星系来自 EVE 的叛乱地图。",
       "podKillsUnavailable": "EVE 的击毁报告暂时不可用，因此路线没有避开太空舱击毁星系。",
-      "lawlessUnavailable": "无法星系列表暂时不可用，因此路线没有避开无法星系。"
+      "lawlessUnavailable": "无法无天星系列表暂时不可用，因此路线没有避开无法无天星系。"
     },
     "miningTaxCompressedOreLabel": "按压缩矿石估价并显示",
     "miningTaxCompressedOreHint": "价格和名称使用各矿石的压缩版本（若存在）。未支付的条目采用新价格；已支付的保持原有 ISK。",
@@ -16007,7 +16013,7 @@
         "eveTerms": "这些 EVE 术语是什么意思？",
         "makeIsk": "新手飞行员如何赚取 ISK？",
         "firstShip": "我能驾驶什么舰船，应该训练什么？",
-        "securitySpace": "高安、低安、00 和虫洞对我的安全意味着什么？",
+        "securitySpace": "高安、低安、零安和虫洞对我的安全意味着什么？",
         "learnMore": "在哪里可以学习游戏的其余内容？",
         "permissions": "为什么登录时要求这么多权限？",
         "dataLag": "为什么我的数字与游戏不一致或有延迟？",
@@ -16020,7 +16026,7 @@
         "synced": "哪些内容会在我的设备之间同步？",
         "local": "哪些内容只保留在这台设备上？",
         "communityData": "社群会共享什么？",
-        "corpRecords": "SRP 和军团税册存储什么？",
+        "corpRecords": "SRP 和军团税簿存储什么？",
         "retention": "我的数据会保存多久？",
         "writes": "Neocom Desk 会更改 EVE 中的任何内容吗？",
         "delete": "如何删除我的数据？",
@@ -16049,12 +16055,12 @@
               "definition": "阿尔法是免费玩法：可用技能有限，技能队列在 500 万 SP 处停止。欧米伽是付费订阅：所有技能都可训练，没有此限制。"
             },
             "lp": {
-              "term": "忠诚点",
-              "definition": "通过 NPC 军团的任务获得，只能在该军团的忠诚点商店花费。"
+              "term": "LP（忠诚点）",
+              "definition": "通过 NPC 军团的任务获得，只能在该军团的 LP 商店花费。"
             },
             "security": {
               "term": "安全等级",
-              "definition": "星系的安全等级从 1.0 到 -1.0：高安为 1.0 到 0.5，低安为 0.4 到 0.1，00 为 0.0 及以下。只能通过虫洞抵达的虫洞空间为 -1.0。飞行员自己也有安全状态，在高安或低安攻击其他飞行员时会下降。"
+              "definition": "星系的安全等级从 1.0 到 -1.0：高安为 1.0 到 0.5，低安为 0.4 到 0.1，零安为 0.0 及以下。只能通过虫洞抵达的虫洞空间为 -1.0。飞行员自己也有安全状态，在高安或低安攻击其他飞行员时会下降。"
             },
             "jumpClone": {
               "term": "跳跃克隆体",
@@ -16082,7 +16088,7 @@
             },
             "dscan": {
               "term": "方向扫描仪",
-              "definition": "每艘舰船都有的定向扫描仪。它能显示你所指方向上约 14 AU 以内的舰船和物体。"
+              "definition": "每艘舰船都有的方向扫描仪。它能显示你所指方向上约 14 AU 以内的舰船和物体。"
             },
             "local": {
               "term": "本地频道",
@@ -16090,26 +16096,26 @@
             }
           },
           "makeIskIntro": "阿尔法克隆体可以走的路子，以及 Neocom Desk 能提供的帮助：",
-          "makeIskMissions": "任务。新手代理人会教你基础知识，并支付 ISK，另有舰船、装备或技能书。NPC 军团的安全任务会支付 ISK 和忠诚点；<lp>钱包 › 忠诚点商店</lp>会显示这些忠诚点能买到什么。",
-          "makeIskMining": "挖矿。在高安小行星带中采矿并出售。<mining>挖矿</mining>会根据 EVE 的每日挖矿记录显示你的采矿量。",
+          "makeIskMissions": "任务。新手代理人会教你基础知识，并支付 ISK，另有舰船、装备或技能书。NPC 军团的安全任务会支付 ISK 和 LP；<lp>钱包 › LP 商店</lp>会显示这些 LP 能买到什么。",
+          "makeIskMining": "采矿。在高安小行星带中采矿并出售。<mining>采矿</mining>会根据 EVE 的每日采矿记录显示你的采矿量。",
           "makeIskLoot": "战利品。出售任务和残骸掉落的物品：把它们粘贴到<appraisal>市场 › 估价</appraisal>，查看价值。",
           "makeIskCourier": "运输。快递合同付钱请你运货，前提是你先押上抵押金。<courier>合同 › 快递</courier>列出了公开的合同。",
           "firstShip": "这取决于你的角色已训练的技能。<tree>舰船 › 树状图</tree>展示了各个船体：打开一个，“技能与精通”会显示它的需求，并可加入你的计划。",
           "firstShipPlan": "想要一份别人已经想好的计划，可以按 CCP 的职业路线走：<plans>技能 › 计划</plans> › 新建计划旁的箭头 › 从认证计划导入。",
           "securityHighsec": "高安（1.0 到 0.5）：NPC 警察 CONCORD 会摧毁无故攻击他人的飞行员。它在攻击发生后数秒内抵达，在 0.5 星系比在 0.9 星系来得更晚。",
           "securityLowsec": "低安（0.4 到 0.1）：没有 CONCORD。星门和空间站的哨戒炮会向攻击者开火；星系中的其他地方没有 NPC 响应。",
-          "securityNullsec": "00（0.0 及以下）：攻击发生时没有 NPC 响应。玩家占据其中大部分区域，并可部署阻止舰船跃迁的泡泡。",
+          "securityNullsec": "零安（0.0 及以下）：攻击发生时没有 NPC 响应。玩家占据其中大部分区域，并可部署阻止舰船跃迁的泡泡。",
           "securityWormhole": "虫洞空间：没有星门，通往此处的虫洞会开启和关闭。攻击发生时没有 NPC 响应，允许使用泡泡，本地频道只在飞行员发言后才会列出他们。",
           "securityRoute": "<route>旅行 › 路线安全</route>会列出路线上每个星系的安全等级，以及过去一小时在那里被摧毁的舰船。在其路线规则中，路线偏好“{{preference}}”会选择安全等级更高的星系，即使路线更长。",
           "learnMore": "<uni>EVE 大学新手索引</uni>讲解了游戏的核心概念，其<money>赚钱</money>页面比较了各种赚取 ISK 的方式。账号、计费和游戏内问题请联系 <ccp>CCP 支持网站</ccp>，而不是 Neocom Desk。"
         },
-        "delete": "设置 › 登出与删除 › 删除所有数据，会从我们的服务器移除每个角色的已同步数据以及记录哪些角色属于你的记录，然后清除此设备。另一台已登录的设备保留自己的副本，并可将其同步回来。“登出所有角色”只清除此设备。“删除所有数据”还会提供退出你的社群的选项（默认勾选），这会立即删除你在其中共享的内容，以及你的请求和承诺；取消勾选则留在其中。社群管理员无法退出，因此你管理的社群会被跳过：请移交或删除它，删除会对每位成员生效。连续 90 天没有同步的角色会被自动移出其社群。SRP 申请和军团税册条目属于军团的记录，会随军团保留；“我的数据会保存多久？”说明了它们何时删除。你为联盟或某个链接创建的共享舰队行动也会被删除。为军团或社群创建的行动会保留，你在他人行动中的报名和出勤记录也一样，直到行动结束后 30 天。",
+        "delete": "设置 › 登出与删除 › 删除所有数据，会从我们的服务器移除每个角色的已同步数据以及记录哪些角色属于你的记录，然后清除此设备。另一台已登录的设备保留自己的副本，并可将其同步回来。“登出所有角色”只清除此设备。“删除所有数据”还会提供退出你的社群的选项（默认勾选），这会立即删除你在其中共享的内容，以及你的请求和承诺；取消勾选则留在其中。社群管理员无法退出，因此你管理的社群会被跳过：请移交或删除它，删除会对每位成员生效。连续 90 天没有同步的角色会被自动移出其社群。SRP 申请和军团税簿条目属于军团的记录，会随军团保留；“我的数据会保存多久？”说明了它们何时删除。你为联盟或某个链接创建的共享舰队行动也会被删除。为军团或社群创建的行动会保留，你在他人行动中的报名和出勤记录也一样，直到行动结束后 30 天。",
         "install": "<link>设置 › 应用与备份 › 安装此应用</link>会显示适用于你浏览器的步骤，如果浏览器支持，还会显示安装按钮。在 iPhone 和 iPad 上，安装也是通知能够工作的前提。",
         "update": "应用会在后台自动更新。若要立即获取新版本，请前往设置 › 应用与备份，点击“立即更新”或“检查更新”。它会检查并重新加载。",
         "pushKinds": "已知时间的警报：技能等级完成、训练停止或队列结束、工业作业完成（你的或你军团的）、快递送达到期、合同或市场订单即将到期、克隆体跳跃就绪、行星开发采集完成或采集器到期、日历事件开始、建筑燃料不足，以及 EVE 计时器，如增援结束。“关闭应用时警报”会加入 EVE 自己的通知，如建筑遭到攻击、附近的入侵和可突袭的天钩，以及（如果你添加了邮件）新邮件，对你为其开启的每个角色生效。其他一切，包括社群警报，都需要应用保持打开。静默时段（每日不推送的时间窗口，按设备设置）会让所有应用关闭时的推送静音；这些警报仍会出现在你的警报列表中。请在设置 › 通知中开启。",
-        "permissions": "EVE 只在登录时授予权限，因此普通登录会请求页面读取的所有内容，包括军团数据、建筑市场和跳跃疲劳。军团数据只会在角色的军团职务允许的范围内读取。想要更少？在登录页面选择<custom>使用自定义权限登录</custom>，取消勾选你不想分享的内容；只有技能、技能队列和建筑查询是必需的。之后为某个角色再次登录时，会一次性请求它缺少的权限，你取消勾选的除外。可在设置 › 权限中添加更多；在 <ccp>EVE 的已授权应用页面</ccp>撤销。写入 EVE 的权限会在你首次使用相关功能时请求。“关闭应用时警报”为每个角色单独设有权限，仅限通知，以及（如果你添加）位置（附近警报）和邮件头（新邮件警报）。服务器舰船追踪还需要一项权限，即舰队读取，在你首次为某次行动开启时请求，并保留你已授予的权限。",
+        "permissions": "EVE 只在登录时授予权限，因此普通登录会请求页面读取的所有内容，包括军团数据、建筑市场和跳跃疲劳。军团数据只会在角色的军团职务允许的范围内读取。想要更少？在登录页面选择<custom>使用自定义权限登录</custom>，取消勾选你不想分享的内容；只有技能、技能队列和建筑查询是必需的。之后为某个角色再次登录时，会一次性请求它缺少的权限，你取消勾选的除外。可在设置 › 权限中添加更多；在 <ccp>EVE 的已授权应用页面</ccp>撤销。写入 EVE 的权限会在你首次使用相关功能时请求。“关闭应用时警报”为每个角色单独设有权限，仅限通知，以及（如果你添加）位置（附近警报）和邮件头（新邮件警报）。服务器舰队追踪还需要一项权限，即舰队读取，在你首次为某次行动开启时请求，并保留你已授予的权限。",
         "dataLag": "EVE 的数据不是实时的。Neocom Desk 会将角色自己的数据复用 10 分钟（物品名称等游戏常量为一天），或直到 EVE 表示可能变化，以较晚者为准，因此在页面之间切换时不会重复请求。EVE 还会把部分数据延迟几分钟，军团数据约延迟一小时，所以较短的计时器可能已经结束。页面标题旁的时效标记显示其数据有多旧：超过一小时显示琥珀色，超过一天显示红色。窄屏幕上会隐藏它；<data>设置 › 缓存数据</data>列出了每个数据源。“刷新”按钮会立即再次向 EVE 请求。",
-        "alerts": "警报就是铃铛面板（按 A）。应用打开时，它会检查每个角色，并针对你在设置 › 通知中启用的事件发出警报。应用关闭时，技能完成等已知时间的警报会提前最多 72 小时安排，并推送到开启了通知的设备。“关闭应用时警报”默认关闭，需要你按角色启用：你要为该角色再授权一次，权限在登录前列出（通知，以及你选择包含的位置和邮件），我们的服务器大约每 15 分钟检查一次 EVE 的通知和该角色所在的星系，并通过 Google 的推送服务推送你所选类型的警报及其文字，以及你跃迁范围内的任何入侵或可突袭的天钩。任何登录之前，Neocom Desk 都会列出它将请求的权限及原因，包括邮件，你可以不包含邮件或位置。如果你包含邮件，我们的服务器只读取你的邮件头，从不读取邮件内容，并通过 Google 的推送服务把每封新邮件的发件人和主题推送到你的设备。发件人和主题会经过该服务，并显示在弹窗中，因此可能出现在锁屏上。我们的服务器只保留它处理过的最新一封邮件的编号，不保留任何邮件。关闭“关闭应用时警报”会删除该令牌。静默时段按设备设置，会在每天的一个时间窗口内暂停推送（你可以让遭受攻击的警报通过）；其时间和时区会随设备注册一并存储。在 iPhone 和 iPad 上，请先安装应用。",
+        "alerts": "警报就是铃铛面板（按 A）。应用打开时，它会检查每个角色，并针对你在设置 › 通知中启用的事件发出警报。应用关闭时，技能完成等已知时间的警报会提前最多 72 小时安排，并推送到开启了通知的设备。“关闭应用时警报”默认关闭，需要你按角色启用：你要为该角色再授权一次，权限在登录前列出（通知，以及你选择包含的位置和邮件），我们的服务器大约每 15 分钟检查一次 EVE 的通知和该角色所在的星系，并通过 Google 的推送服务推送你所选类型的警报及其文字，以及你设定的跳数范围内的任何入侵或可突袭的天钩。任何登录之前，Neocom Desk 都会列出它将请求的权限及原因，包括邮件，你可以不包含邮件或位置。如果你包含邮件，我们的服务器只读取你的邮件头，从不读取邮件内容，并通过 Google 的推送服务把每封新邮件的发件人和主题推送到你的设备。发件人和主题会经过该服务，并显示在弹窗中，因此可能出现在锁屏上。我们的服务器只保留它处理过的最新一封邮件的编号，不保留任何邮件。关闭“关闭应用时警报”会删除该令牌。静默时段按设备设置，会在每天的一个时间窗口内暂停推送（你可以让遭受攻击的警报通过）；其时间和时区会随设备注册一并存储。在 iPhone 和 iPad 上，请先安装应用。",
         "characters": "可以。每个角色单独登录：角色 › 添加角色（按 C）。在切换器中切换；在角色页面可对它们排序或分组。警报、“关闭应用时警报”和社群成员身份都按角色设置。联系人等部分页面可以同时显示所有角色。",
         "rowMenus": "每行有多个操作的表格，末尾会显示 ⋮（更多操作）按钮。右键点击该行，或在手机上长按，可打开同样的菜单。总览小组件和装配图块也有菜单。没有 ⋮ 就说明该行只有一个操作，直接点击即可。",
         "phone": "可以。手机浏览器或主屏幕安装版会使用带底部导航的更窄布局。它以桌面优先设计，用于配合游戏使用，因此密集的表格和编辑器在大屏幕上更方便。手机上会隐藏时效标记。在 iPhone 和 iPad 上，通知需要已安装的应用。",
@@ -16144,27 +16150,27 @@
             "notifications": "通知：你的通知偏好。",
             "defaults": "默认值：贸易中心（默认值、每个角色的贸易中心、你为各页面单独设置的贸易中心（包括已切回你的贸易中心的页面）、各页面的价格百分比，以及是否使用最近的贸易中心）、工业设施、反应设施、假设的 ME/TE、行星开发即将到期窗口、军团沉寂阈值、默认显示的角色。",
             "industry": "工业：建造分组，以及 BPC 采购的隐藏拍卖 / 隐藏 PLEX。",
-            "market": "市场：估价价格百分比、每点忠诚点的 ISK 价值、快递抵押警告、物品合同标记倍数，以及你输入的建筑中介费。",
+            "market": "市场：估价价格百分比、每 LP 的 ISK 价值、快递抵押警告、物品合同标记倍数，以及你输入的建筑中介费。",
             "skills": "技能：每个角色的阿尔法/欧米伽、目标技能计划、SP 提取监控及其阈值，以及你标记为 SP 农场的角色。克隆体：你给跳跃克隆体起的名字。",
             "fittings": "装配：你的伤害和目标配置，以及哪些处于启用状态。",
-            "pi": "行星开发和月矿税：关税率覆盖、你标记的矿石类型、矿石是否按压缩矿石估价、分配表单如何编辑矿石价值、你通过分配税款与收款人关联的月球勘测，以及你取消分配的账本日期（让收款人的默认星系不再处理它们）。资产：你为自己的建筑输入的精炼率及其精炼税，以及你给空间站和建筑起的昵称（仅在资产页面显示）。市场：你备货的市场及其库存目标。挖矿勘测：你创建或打开的勘测链接、你给它们起的名字、你的勘测信息模板，以及你在“添加我的其他军团”中隐藏的军团。",
+            "pi": "行星开发和月矿税：关税率覆盖、你标记的矿石类型、矿石是否按压缩矿石估价、分配表单如何编辑矿石价值、你通过分配税款与收款人关联的月球勘测，以及你取消分配的账本日期（让收款人的默认星系不再处理它们）。资产：你为自己的建筑输入的精炼率及其精炼税，以及你给空间站和建筑起的昵称（仅在资产页面显示）。市场：你备货的市场及其库存目标。采矿勘测：你创建或打开的勘测链接、你给它们起的名字、你的勘测信息模板，以及你在“添加我的其他军团”中隐藏的军团。",
             "layout": "布局：你的军团看板布局、你的总览布局的旧副本（仅用于让新设备以此为起点；现在每台设备各自保留自己的布局）、你在军团资产上设置的库存目标、小组件网格之前的已隐藏和重新排序的总览卡片、导航中隐藏的页面，以及你给页面设置的颜色。权限：你表示不再询问的权限。",
-            "travel": "旅行：路线偏好、安全等级惩罚、规避星系（以及该列表是否开启），以及规避伊甸联合防御阵线、三神裔、近期太空舱击毁（含你的阈值）和无法星系。路线安全：是否经过 Thera / Turnur、你的舰船体型、虫洞最短剩余寿命和哪些中心。你在星系上写的备注（每条最多 500 个字符，所以不要写任何私密内容）。地点信息：你的游戏时间。",
+            "travel": "旅行：路线偏好、安全等级惩罚、规避星系（以及该列表是否开启），以及规避伊甸联合防御阵线、三神裔、近期太空舱击毁（含你的阈值）和无法无天星系。路线安全：是否经过 Thera / Turnur、你的舰船体型、虫洞最短剩余寿命和哪些中心。你在星系上写的备注（每条最多 500 个字符，所以不要写任何私密内容）。地点信息：你的游戏时间。",
             "fleets": "舰队：你的舰队分成默认值（分配规则、留存、战利品估价中心和价格基准）以及你的补偿规则集。"
           }
         },
         "local": {
           "title": "仅保留在此设备上",
-          "description": "从 EVE 读取的所有内容都保存在此处，不会上传，但你选择与社群共享的内容、为警报开启的内容，以及你军团的 SRP 申请和军团税册（SRP 和军团税册存储什么？）除外。",
+          "description": "从 EVE 读取的所有内容都保存在此处，不会上传，但你选择与社群共享的内容、为警报开启的内容，以及你军团的 SRP 申请和军团税簿（SRP 和军团税簿存储什么？）除外。",
           "esi": "你角色的 EVE 数据：资产、钱包、合同、邮件、联系人、克隆体、日历、技能、技能队列、工业作业和殖民地。",
           "corp": "军团数据：钱包、成员、建筑、资产和月球开采。",
-          "market": "市场价格、订单簿和忠诚点商店。",
-          "miningHistory": "一年的挖矿记录，比 EVE 返回的 30 天更长。",
+          "market": "市场价格、订单簿和 LP 商店。",
+          "miningHistory": "一年的采矿记录，比 EVE 返回的 30 天更长。",
           "walletHistory": "一年的钱包日志和交易，比 EVE 返回的 30 天更长。不包含在备份中。",
           "contractHistory": "你自己一年的合同，比 EVE 返回的 30 天更长。会随角色一起移除。不包含在备份中。",
           "jobHistory": "已交付的工业作业，在 EVE 不再列出后仍保留。会随角色一起移除。",
           "login": "你的 EVE 登录令牌。",
-          "loginNote": "它绝不会离开此设备。少数需自行开启的功能会改在我们的服务器上保存一个独立的加密令牌。“关闭应用时警报”会为你开启它的每个角色保存一个令牌，仅限通知，如果你添加了，还包括位置和邮件头，在你关闭它或移除角色时删除。服务器舰队追踪会为开启它的舰队指挥官在同一令牌上增加一项权限，即舰队读取，或创建只含该权限的令牌；它每分钟读取一次舰队，12 小时后或行动结束时自动停止，只含该权限的令牌届时会被删除。军团税册的自动同步会为开启它的军官保存一个令牌，带有少数几项军团读取权限，在他们或 CEO 关闭它或他们失去职务时删除。以月球所有者身份加入军团税册会保存一个令牌，仅限该军团的挖矿记录和建筑位置以及所连接角色的通知，在月球所有者离开该册或被移除时删除。",
+          "loginNote": "它绝不会离开此设备。少数需自行开启的功能会改在我们的服务器上保存一个独立的加密令牌。“关闭应用时警报”会为你开启它的每个角色保存一个令牌，仅限通知，如果你添加了，还包括位置和邮件头，在你关闭它或移除角色时删除。服务器舰队追踪会为开启它的舰队指挥官在同一令牌上增加一项权限，即舰队读取，或创建只含该权限的令牌；它每分钟读取一次舰队，12 小时后或行动结束时自动停止，只含该权限的令牌届时会被删除。军团税簿的自动同步会为开启它的军官保存一个令牌，带有少数几项军团读取权限，在他们或 CEO 关闭它或他们失去职务时删除。以月球所有者身份加入军团税簿会保存一个令牌，仅限该军团的采矿记录和建筑位置以及所连接角色的通知，在月球所有者离开该账簿或被移除时删除。",
           "preferences": "显示设置（文字大小、时间格式），以及每个页面记住的排序、筛选和分区。",
           "ansiblex": "路线安全的 Ansiblex 跳跃门列表，以及路线安全是否使用它。建筑权限属于联盟的私密信息，因此绝不会离开此设备。"
         },
@@ -16182,9 +16188,9 @@
         },
         "corp": {
           "title": "为你的军团保留",
-          "description": "仅在你的军团使用 SRP 或军团税册，或你向军团分享了审查报告时。这些是军团的记录，不是你的：它们存放在我们的服务器（Google Firebase）上，按军团 ID 归档，“删除所有数据”不会动它们。审查报告是例外：飞行员可以在其状态页面删除自己的报告。",
+          "description": "仅在你的军团使用 SRP 或军团税簿，或你向军团分享了审查报告时。这些是军团的记录，不是你的：它们存放在我们的服务器（Google Firebase）上，按军团 ID 归档，“删除所有数据”不会动它们。审查报告是例外：飞行员可以在其状态页面删除自己的报告。",
           "srp": "SRP 申请：击毁报告、角色的名称和 ID、船体、星系和损失价值、你填写的舰队或舰队指挥官及备注、补偿以及申请的状态。还包括军团的 SRP 设置、其标准装配和 SRP 日志：每次提交（含飞行员的名字、击毁报告、船体和金额）以及军官的每次操作。CEO、董事和会计可读取全部内容；飞行员只能读取自己的申请。",
-          "corpTaxBook": "军团税册：每个角色在其覆盖的精炼厂挖了多少矿（军团成员、访客，以及它代为收取的月球所有者精炼厂上的矿工）、发出的逾期通知、用于冲抵每位矿工最早欠款日的付款、核销和更正（军官可以撤销，撤销后仍保留记录并标记为已撤销）、每位矿工的付款截止日、军官对不足一天的欠款可免除多少的上限、矿工自己的“我已通过其他方式付款”声明和对某一行的争议以及军官的答复、谁做了每项操作的日志，以及哪些账册向每个角色计费（保存在该角色的 ID 下）、军官设立或移除的角色分组（矿工的各个角色，以及军官按名字从军团外添加的任何角色，在其所有者以该角色登录之前，它们看不到该分组的任何内容）。以多个角色登录还能让应用证明它们属于同一位玩家：为每个角色保存一个单向所有者哈希和证明时间（绝不保存令牌），仅由我们的服务器读取，军团只会看到自己账册中角色的关联。CEO、董事、会计和初级会计可读取整个账册；军团成员只能读取自己的行；月球所有者只能读取自己的采矿量、费率、应付金额和支出，绝不能看到每位矿工欠多少。逾期通知通过邮件发送的链接，会向任何持有该链接的人显示该通知以及矿工当前欠款。开启“Pop 共享”后，每个共享月球的 Pop（精炼厂、月球、Pop 时间、若共享则含矿石构成、备注和费率，绝不含 ISK）会保留给军官选定的受众中的飞行员，直到矿带过期；社群管理员对共享军团的屏蔽记录保存在该社群中。",
+          "corpTaxBook": "军团税簿：每个角色在其覆盖的精炼厂挖了多少矿（军团成员、访客，以及它代为收取的月球所有者精炼厂上的矿工）、发出的逾期通知、用于冲抵每位矿工最早欠款日的付款、核销和更正（军官可以撤销，撤销后仍保留记录并标记为已撤销）、每位矿工的付款截止日、军官对不足一天的欠款可免除多少的上限、矿工自己的“我已通过其他方式付款”声明和对某一行的争议以及军官的答复、谁做了每项操作的日志，以及哪些账簿向每个角色计费（保存在该角色的 ID 下）、军官设立或移除的角色分组（矿工的各个角色，以及军官按名字从军团外添加的任何角色，在其所有者以该角色登录之前，它们看不到该分组的任何内容）。以多个角色登录还能让应用证明它们属于同一位玩家：为每个角色保存一个单向所有者哈希和证明时间（绝不保存令牌），仅由我们的服务器读取，军团只会看到自己账簿中角色的关联。CEO、董事、会计和初级会计可读取整个账簿；军团成员只能读取自己的行；月球所有者只能读取自己的采矿量、费率、应付金额和支出，绝不能看到每位矿工欠多少。逾期通知通过邮件发送的链接，会向任何持有该链接的人显示该通知以及矿工当前欠款。开启“爆矿分享”后，每个共享月球的爆矿信息（精炼厂、月球、爆矿时间、若共享则含矿石构成、备注和费率，绝不含 ISK）会保留给军官选定的受众中的飞行员，直到矿带过期；社群管理员对共享军团的屏蔽记录保存在该社群中。",
           "vetting": "审查：对于向军团提出申请或与其分享评估的飞行员，一次读取其角色所得结果的报告。它包含每个角色的名称、军团、年龄和技能点，所触发的标记，每个标记最多附 10 行依据（钱包、合同、联系人或邮件的对方是谁、何时、涉及多少 ISK），以及读取返回的每一行，按读取时的原样保存：过去 30 天的钱包日志和合同、每个联系人、邮件头（谁写给谁，绝不含主题或正文）、每项已训练技能、军团历史，以及来自 zKillboard 的击毁历史（过去 12 个月的击杀和损失，以及参与者），军团的军官可以浏览这些内容，还有飞行员的备注及其对军团问题的回答、它所源自的邀请链接，以及谁打开或决定了它。不保存邮件主题或正文，也不保存登录信息。军团的 CEO、董事和人事经理可读取它；飞行员能看到谁打开了它，并可将其删除。此外还有军团的观察名单、问题、邀请链接和设置，以及其审查员在过去 30 天内是否打开过审查页面，仅用于发送新报告的警报。"
         },
         "notes": {
@@ -16203,7 +16209,7 @@
           "title": "在此设备上",
           "moonTax": "月矿开采条目和付款：",
           "moonTaxKept": "直到你删除它们或移除角色。",
-          "ledger": "挖矿记录：",
+          "ledger": "采矿记录：",
           "ledgerKept": "一年。",
           "wallet": "钱包日志和交易：",
           "walletKept": "一年。会随角色一起移除。",
@@ -16252,8 +16258,8 @@
           "fleetOpsKept": "行动结束后 30 天。删除行动会立即移除其内容，并留下一个空标记 30 天。已开始但从未结束的行动，在 24 小时内没有新的出勤读数后视为已结束。",
           "srp": "SRP 申请：",
           "srpKept": "已支付或已拒绝的申请在关闭后 365 天删除（每天检查），其在 SRP 日志中的条目（提交及军官对其的每次操作）一并删除。待处理或已批准的申请、SRP 设置和日志中的其他条目没有过期时间；标准装配会保留，直到董事或 CEO 删除它们。",
-          "corpTaxBook": "军团税册：",
-          "corpTaxBookKept": "没有过期时间。其条目、逾期通知、付款、验证链接和日志会一直保留，直到开启该账册的人或 CEO 删除账册，删除会清除其中的一切，包括它在记录哪些账册向每个角色计费的记录中的位置。",
+          "corpTaxBook": "军团税簿：",
+          "corpTaxBookKept": "没有过期时间。其条目、逾期通知、付款、验证链接和日志会一直保留，直到开启该账簿的人或 CEO 删除账簿，删除会清除其中的一切，包括它在记录哪些账簿向每个角色计费的记录中的位置。",
           "vetting": "审查报告：",
           "vettingKept": "军团作出决定 30 天后删除；若无人决定，则在分享 90 天后删除（每天检查）；飞行员删除时则立即删除。飞行员仍在添加角色期间，读取到的行保留 24 小时，并由每日清理移除；报告发送后，它们会随报告一起保留，直到上述同样的日期。"
         }
@@ -16314,7 +16320,7 @@
           "onNeedsSignIn": "已开启，需要登录"
         },
         "turnOff": "关闭",
-        "turnOffFor": "为 {{name}} 关闭关闭应用时警报",
+        "turnOffFor": "为 {{name}} 停用关闭应用时警报",
         "reauthorize": "重新授权",
         "reauthorizeFor": "为 {{name}} 重新授权关闭应用时警报",
         "result": {
@@ -16322,7 +16328,7 @@
           "mismatch": "你授权的是 {{authorized}}，而不是 {{expected}}。未保存任何内容。请再次点击为 {{expected}} 开启，并在 EVE 页面上选择 {{expected}}。",
           "failed": "无法为 {{name}} 开启关闭应用时警报。请重试。",
           "cancelled": "授权已取消。未保存任何内容。",
-          "offFailed": "无法为 {{name}} 关闭关闭应用时警报。请检查网络连接后重试。"
+          "offFailed": "无法为 {{name}} 停用关闭应用时警报。请检查网络连接后重试。"
         },
         "needsSignInCount_other": "{{count}} 个需要登录",
         "needsNone": "每个已开启的角色都已具备其设备警报所需的登录。",
@@ -16400,7 +16406,7 @@
         "skillQueueEnding": "技能队列即将结束",
         "acceleratorExpiring": "加速器即将到期",
         "acceleratorEnded": "加速器已结束",
-        "sharedMoonPop": "共享月球 Pop",
+        "sharedMoonPop": "共享月球爆矿",
         "omegaLapsed": "欧米伽可能已结束",
         "spExtractionReady": "SP 提取就绪",
         "industryJobComplete": "工业作业完成",
@@ -16408,8 +16414,8 @@
         "newMail": "新邮件",
         "planetaryExtractionDone": "行星采集完成",
         "planetaryExtractorExpiring": "行星采集器即将到期",
-        "mercenaryDenReinforced": "雇佣兵巢穴进入增援状态",
-        "mercenaryDenAnarchy": "雇佣兵巢穴陷入无政府状态",
+        "mercenaryDenReinforced": "佣兵巢穴进入增援状态",
+        "mercenaryDenAnarchy": "佣兵巢穴陷入无政府状态",
         "skyhookRaidable": "天钩可突袭",
         "marketOrderFilled": "出售订单已成交",
         "marketOrderUndercut": "市场订单被压价",
@@ -16436,7 +16442,7 @@
         "communityMemberJoined": "社群成员加入",
         "communityRequestPledged": "你的请求收到承诺",
         "vettingShared": "新审查报告",
-        "corpTaxBookSyncStopped": "军团税册自动同步已停止",
+        "corpTaxBookSyncStopped": "军团税簿自动同步已停止",
         "claimFiled": "新 SRP 或损失申请",
         "priceAlertTriggered": "快捷栏价格警报",
         "shipLost": "舰船损失",
@@ -16444,7 +16450,7 @@
       },
       "vettingSharedHint": "飞行员向你的军团分享报告时发送。会送达过去 30 天内打开过审查页面的审查员。",
       "claimFiledHint": "飞行员提交 SRP 申请，或对你创建的舰队行动提交损失申请时发送。SRP 申请会送达过去 30 天内打开过 SRP 的 SRP 军官。",
-      "corpTaxBookSyncStoppedHint": "我们的服务器停止你军团的自动同步时发送。会送达过去 30 天内打开过军团税册的账册编辑者。",
+      "corpTaxBookSyncStoppedHint": "我们的服务器停止你军团的自动同步时发送。会送达过去 30 天内打开过军团税簿的账簿编辑者。",
       "extractorExpiringHint": "最多提前 72 小时送达，即使应用已关闭。请至少以这个频率打开应用以保持最新。行星开发始终显示真实的到期时间。",
       "mercenaryDenReinforcedHint": "最多提前 72 小时送达，即使应用已关闭。请至少以这个频率打开应用以保持最新。提前结束增援的巢穴仍可能发出该警报。",
       "skyhookRaidableHint": "最多提前 72 小时送达，即使应用已关闭。请至少以这个频率打开应用以保持最新。需要空间站管理员职务。",
@@ -16476,10 +16482,10 @@
       "skillQueueEndingLeadTimeOption_other": "{{count}} 小时",
       "acceleratorExpiringLeadTimeLabel": "在加速器耗尽前提前提醒：",
       "acceleratorExpiringLeadTimeOption_other": "{{count}} 小时",
-      "sharedMoonPopLeadTimeLabel": "在共享月球 Pop 前提前通知我：",
-      "sharedMoonPopLeadTimeOption_zero": "Pop 时",
+      "sharedMoonPopLeadTimeLabel": "在共享月球爆矿前提前通知我：",
+      "sharedMoonPopLeadTimeOption_zero": "爆矿时",
       "sharedMoonPopLeadTimeOption_other": "提前 {{count}} 分钟",
-      "sharedMoonPopMutes": "与你共享月球 Pop 的军团",
+      "sharedMoonPopMutes": "与你共享月球爆矿的军团",
       "sharedMoonPopMuteLabel": "静音 {{corporation}}",
       "shipLostMinimumIskLabel": "最低损失价值（ISK）：",
       "shipLostMinimumIskHint": "保持为 0 则每次损失都会提醒。可使用简写：500m、1.5b（b 表示十亿，m 表示百万，t 表示千）。在应用打开时从 zKillboard 读取。",
@@ -16624,8 +16630,8 @@
       "monday": "星期一",
       "sunday": "星期日"
     },
-    "sharedPopTimeLabel": "共享月球 Pop 时间",
-    "sharedPopTimeHint": "军团共享的月球 Pop 在日历上显示哪个时间。通知保持军团选定的时间。",
+    "sharedPopTimeLabel": "共享月球爆矿时间",
+    "sharedPopTimeHint": "军团共享的月球爆矿在日历上显示哪个时间。通知保持军团选定的时间。",
     "sharedPopTime": {
       "asShared": "按共享时间",
       "ready": "就绪",
@@ -16658,19 +16664,19 @@
     "pageHubRemoved": "{{page}}再次使用你的贸易中心",
     "pageHubRemovedParked": "已移除{{page}}中心",
     "pageHubUndo": "撤销",
-    "courierCollateralLabel": "标记快递抵押，当达到",
+    "courierCollateralLabel": "快递抵押金标记阈值",
     "courierCollateralHint": "当快递合同的抵押金达到其报酬的这么多倍或更多时，显示“高抵押”警告。",
     "courierCollateralOption": "{{count}}× 报酬",
-    "itemContractFlagLabel": "标记物品合同，当达到",
+    "itemContractFlagLabel": "物品合同标记阈值",
     "itemContractFlagHint": "在物品看板上，标记索价达到中心即时购买价这么多倍的物品合同。蓝图副本索价高于原版时，无论此处如何设置都会被标记。",
     "itemContractFlagOption": "{{count}}× 中心价格",
     "bpcMarketHubLabel": "市场中心",
-    "bpcMarketHubHint": "BPC 采购在哪里查看 BPO 价格和忠诚点报价。即工业中心：你的贸易中心，除非工业在设置 › 页面中心中有自己的中心。",
+    "bpcMarketHubHint": "BPC 采购在哪里查看 BPO 价格和 LP 报价。即工业中心：你的贸易中心，除非工业在设置 › 页面中心中有自己的中心。",
     "bpcHideAuctionsLabel": "隐藏拍卖",
     "bpcHidePlexLabel": "隐藏 PLEX 合同",
     "bpcHideAuctionsHint": "BPC 采购打开时隐藏拍卖合同。你可以在筛选栏中按每次搜索更改。",
     "bpcHideHint": "BPC 采购打开时隐藏 PLEX 合同。你可以在筛选栏中按每次搜索更改。",
-    "tradeHubHint": "用于忠诚点报价和物品查询，并作为运输机会的起始中心。月矿税使用每位收款人自己的中心。",
+    "tradeHubHint": "用于 LP 报价和物品查询，并作为运输机会的起始中心。月矿税使用每位收款人自己的中心。",
     "reprocessingYieldLabel": "精炼产出率",
     "reprocessingYieldHint": "输入你的 EVE 客户端在精炼窗口中显示的产出率。我们会除去你的技能（x{{multiplier}}：精炼、精炼效率以及你矿石技能的平均值）来得出设施的基础产出率，目前为 {{base}}。若要得到你所粘贴矿石的精确数字，请在精炼明细中输入。",
     "refiningYieldLabel": "设施基础产出率",
@@ -16700,7 +16706,7 @@
     "spExtractionEnabledHint": "标记被设为 SP 农场的角色，并在其持有足够用于技能提取器的多余 SP 时提醒你。",
     "spExtractionThresholdLabel": "SP 提取阈值",
     "spExtractionThresholdHint": "超出 5,000,000 下限的多余 SP 达到多少算“就绪”。一个技能提取器提取 500,000 SP。",
-    "darkThresholdLabel": "成员沉寂的时间",
+    "darkThresholdLabel": "成员沉寂判定时长",
     "darkThresholdHint": "你军团的不活跃政策。决定名册的“沉寂”筛选及其数量。",
     "hours_other": "{{count}} 小时",
     "days_other": "{{count}} 天",
@@ -16734,13 +16740,13 @@
       "corpRolesUnknown": "授予后会显示军团职务。",
       "notAsked": "其他页面不会请求。",
       "askAgain": "再次询问",
-      "askAgainAria": "再次请求 {{permission}}",
+      "askAgainAria": "再次询问 {{permission}}",
       "unlocks": {
         "fleets": "在你担任舰队指挥官时解锁舰队追踪",
         "corp": "解锁军团看板、成员、军团钱包、军团资产、月球、SRP 军官视图",
         "corpProjects": "在建造机会中解锁军团项目",
         "killmails": "解锁 SRP 损失舰船列表",
-        "mercenaryDens": "解锁雇佣兵巢穴总览小组件和巢穴警报",
+        "mercenaryDens": "解锁佣兵巢穴总览小组件和巢穴警报",
         "militaryCampaigns": "显示上交是否向你付款，并解锁军事战役总览小组件",
         "factionWarfare": "解锁势力战争总览小组件"
       }
@@ -16765,7 +16771,7 @@
     "resultsCount_other": "{{count}} 个结果",
     "activeCharacter": "当前",
     "contactStanding": "{{standing}} {{character}}",
-    "lpBalance": "{{lp}} 忠诚点",
+    "lpBalance": "{{lp}} LP",
     "pilotLookupHint": "飞行员查询",
     "assetHolder": "{{character}} ×{{quantity}}",
     "assetQuantity": "×{{quantity}}",
@@ -16775,7 +16781,7 @@
       "characters": "角色",
       "assets": "资产",
       "contacts": "联系人",
-      "lpStores": "忠诚点商店",
+      "lpStores": "LP 商店",
       "ships": "舰船",
       "places": "地点",
       "pilots": "飞行员",
@@ -16798,7 +16804,7 @@
     "goToWallet": "前往钱包",
     "goToPlanetaryIndustry": "前往行星开发",
     "goToAlerts": "前往警报",
-    "goToMiningTax": "前往挖矿税",
+    "goToMiningTax": "前往采矿税",
     "openSettings": "打开设置",
     "showShortcuts": "显示此快捷键列表",
     "focusSearch": "跳到页面的搜索框",
@@ -16821,7 +16827,7 @@
     "pasteDestinations": {
       "survey": {
         "label": "勘测扫描",
-        "opens": "添加到你的挖矿勘测"
+        "opens": "添加到你的采矿勘测"
       },
       "fitting": {
         "label": "EFT 装配",
@@ -16903,7 +16909,7 @@
         "services": "服务",
         "unanchoring": "解锚",
         "blocks": "燃料块",
-        "needed": "需要",
+        "needed": "需补充",
         "inHangar": "在机库中"
       },
       "fuelPlan": {
@@ -16957,13 +16963,13 @@
       },
       "stackAffix": {
         "blocks": " 个燃料块",
-        "needed": " 需要",
+        "needed": " 需补充",
         "inHangar": " 在机库中",
         "timer": "计时器 "
       }
     },
     "rolesUnavailable": "暂时无法检查你的军团职务",
-    "rolesUnavailableHint": "你的职务尚未加载，且此设备上没有保存。请重试，或在离线时联网。恢复在线后会自动重试。",
+    "rolesUnavailableHint": "你的职务尚未加载，且此设备上没有保存。请重试；如果处于离线状态，请联网。恢复在线后会自动重试。",
     "title": "军团",
     "dataAgeNote": "EVE 大约每小时更新一次军团数据，因此较短的计时器可能已经结束。操作前请在游戏中核实。",
     "officerPagesTitle": "军团军官页面",
@@ -17123,7 +17129,7 @@
       "historyHint": "过去 {{days}} 天",
       "grantedChip": "+ {{role}}",
       "removedChip": "− {{role}}",
-      "byIssuer": "由",
+      "byIssuer": "变更者",
       "historyLabel": "职务变更",
       "historyEmpty": "{{days}} 天内没有敏感职务变更",
       "historyUnavailable": "无法读取职务历史",
@@ -17244,7 +17250,7 @@
       "itemTableLabel": "按物品统计的军团资产",
       "locationTableLabel": "按位置统计的军团资产",
       "noneOwned": "没有持有",
-      "morePlacements": "另有 +{{count}} 处",
+      "morePlacements": "另有 {{count}} 处",
       "noStacks": "军团目前没有持有此物品。",
       "assembled": "已组装",
       "packaged": "已打包",
@@ -17301,8 +17307,8 @@
     "moons": {
       "title": "月球",
       "noAccessTitle": "月球需要会计职务",
-      "noAccessHint": "EVE 只向会计、董事或 CEO 显示精炼厂账本，因此你的职务无法使用军团税册。",
-      "roleLine": "军团税册需要会计、董事或 CEO 职务。"
+      "noAccessHint": "EVE 只向会计、董事或 CEO 显示精炼厂账本，因此你的职务无法使用军团税簿。",
+      "roleLine": "军团税簿需要会计、董事或 CEO 职务。"
     },
     "grid": {
       "customize": {
@@ -17396,7 +17402,7 @@
     "corp": {
       "mining": {
         "title": "{{date}} 的采矿",
-        "detail": "税 {{tax}}"
+        "detail": "税额 {{tax}}"
       },
       "notice": {
         "title": "{{from}} 至 {{to}} 的逾期通知",
@@ -17422,7 +17428,7 @@
         "toThem": "发给对方的合同"
       },
       "kill": {
-        "weLost": "一名军团飞行员与对方一同出现在击毁报告上并阵亡",
+        "weLost": "一名军团飞行员阵亡，对方在该击毁报告上",
         "weKilled": "一名军团飞行员出现在击杀对方的击毁报告上"
       }
     },
@@ -17442,8 +17448,8 @@
       "memberSince": "加入军团时间",
       "standing": "与军团的声望",
       "hostile": "敌对",
-      "ourLosses": "我们对其的损失",
-      "theirLosses": "其对我们的损失",
+      "ourLosses": "我方被其击毁",
+      "theirLosses": "对方被我方击毁",
       "lastHostile": "最近敌对",
       "opsTogether": "共同行动"
     },
@@ -17458,7 +17464,7 @@
       "contract": "合同",
       "mail": "邮件",
       "kill": "击毁报告",
-      "book": "军团账册",
+      "book": "军团账簿",
       "fleet": "舰队行动"
     },
     "type": {
@@ -17473,7 +17479,7 @@
       "auction": "拍卖",
       "mail": "邮件",
       "lateNotice": "逾期通知",
-      "mining": "挖矿",
+      "mining": "采矿",
       "adjustment": "调整",
       "sameSide": "同一阵营",
       "youKilled": "你击杀了",
@@ -17604,7 +17610,7 @@
       "loyalty": {
         "title": "忠诚点",
         "none": "暂无",
-        "openStore": "打开忠诚点商店"
+        "openStore": "打开 LP 商店"
       }
     }
   },
@@ -17755,7 +17761,7 @@
     "reverseLaneUnplaceable_other": "另有 {{count}} 个从 {{region}} 出发，前往我们无法定位的送达点。",
     "volumeValue": "{{volume}} m³",
     "iskPerVolumeNote": "{{rate}} ISK/m³",
-    "collateralRatioNote": "报酬的 {{ratio}}×",
+    "collateralRatioNote": "报酬的 {{ratio}} 倍",
     "noCollateralNote": "无抵押要求",
     "timeToDeliverLabel": "送达时限",
     "daysValue_other": "{{count}} 天",
@@ -17767,13 +17773,13 @@
     "routePreference": {
       "prefer-highsec": "偏好更安全",
       "shortest": "偏好更短",
-      "avoid-highsec": "偏好更不安全"
+      "avoid-highsec": "偏好安全性较低"
     },
     "courierEmptyTitle": "尚未同步任何公开快递合同",
     "courierEmptyHint": "公开合同列表会自动更新。请稍后再来看看。",
     "destinationSpaceLabel": "目的地空域",
     "hideUncompletableLabel": "隐藏高风险路线",
-    "hideUncompletableTooltip": "隐藏在你付出抵押金后可能让货物卡住的运输：从玩家所有的建筑取货（你可能无权停靠），或取货点或送达点没有星门路线可达。\n00 运输仍会列出：这是正常的有偿工作，不是死胡同。",
+    "hideUncompletableTooltip": "隐藏在你付出抵押金后可能让货物卡住的运输：从玩家所有的建筑取货（你可能无权停靠），或取货点或送达点没有星门路线可达。\n零安运输仍会列出：这是正常的有偿工作，不是死胡同。",
     "riskHeading": "接受之前",
     "riskNoteHeading": "值得了解",
     "goingRateMultiple": "通行价的 {{multiple}} 倍",
@@ -17793,7 +17799,7 @@
       "floorShare": "支付其 {{percent}}%",
       "cargoLabel": "货物大小",
       "freighterOnly": "仅限货舰",
-      "chokepointLabel": "蹲杀咽喉要道",
+      "chokepointLabel": "劫杀咽喉点",
       "routeLabel": "安全等级 0.5 或以下的路线星系",
       "routeTip": "此路线上有多少个星系的安全等级为 0.5 或以下。",
       "routeClear": "无",
@@ -17808,7 +17814,7 @@
     },
     "goingRateUnavailable": "无法比较价格。此运输没有已知的距离或货物体积，或者可比较的合同不够多。",
     "communityFloorVsGoingRate": "上面的通行价将报酬与货物大小比较。此最低标准则将报酬与运输者押上的 ISK 比较。一份工作可能在一项上显得大方，在另一项上显得吝啬。",
-    "freighterVolumeNote": "超过 {{volume}} m³，只有货舰能运载：速度慢、无法隐身，而且是游戏中最容易被蹲杀的舰船。",
+    "freighterVolumeNote": "超过 {{volume}} m³，只有货舰能运载：速度慢、无法隐身，而且是游戏中最容易被劫杀的舰船。",
     "risk": {
       "structureShort": "建筑",
       "structureDetail": "所有者控制谁能停靠，而我们无法核实。如果你无法停靠，就无法取走货物，发布者会保留你的抵押金。",
@@ -17817,10 +17823,10 @@
       "overRateShort": "高于通行价",
       "overRateDetail": "报酬是下方所示通行价的 {{multiple}} 倍。押上抵押金前请再三确认。",
       "highCollateralShort": "高抵押",
-      "highCollateralDetail": "抵押金是报酬的 {{ratio}}×。如果没能送达，你会损失全部抵押金，而这份运输的报酬只是其一小部分。",
-      "nullsecShort": "00",
-      "nullsecDetail": "有一端在 00，因此前往那里可能需要主权、声望或我们看不到的跳跃网络。这是正常的有偿工作，不是警告。",
-      "chokepointShort": "蹲杀星门",
+      "highCollateralDetail": "抵押金是报酬的 {{ratio}} 倍。如果没能送达，你会损失全部抵押金，而这份运输的报酬只是其一小部分。",
+      "nullsecShort": "零安",
+      "nullsecDetail": "有一端在零安，因此前往那里可能需要主权、声望或我们看不到的跳跃网络。这是正常的有偿工作，不是警告。",
+      "chokepointShort": "劫杀星门",
       "chokepointDetail": "有一端位于运输者最常被击杀的星系。这关乎通行量，而非安全等级，也不是预测。"
     },
     "courierNoFilterMatchesUnplacedHint": "有些运输终点在我们无法定位的建筑，因此没有安全等级区间，“目的地空域”筛选会将它们隐藏。选择所有区间即可再次显示。",
@@ -17943,7 +17949,7 @@
       "reactions": "反应",
       "noReactionsHighsec": "不在高安",
       "stationsFailed": "无法加载空间站",
-      "yours": "你在此处的",
+      "yours": "你在此处的内容",
       "barsLabel_other": "过去 24 小时内共 {{count, number}} 艘舰船被摧毁，按小时统计",
       "shipKillsShort_other": "{{count, number}} 次击杀",
       "barsCapped": "zKillboard 只返回最新的 200 次击杀，因此最早的几个小时可能缺失。",
@@ -18040,7 +18046,7 @@
       "nextOpenNow": "{{subject}}现已开放",
       "nextOpensIn": "{{subject}}将在 {{duration}} 后开放",
       "jumps_other": "{{count}} 跳",
-      "routeRow": "可突袭的天钩：{{window}}，航线上 {{jumps}}",
+      "routeRow": "可突袭的天钩：{{window}}，路线上 {{jumps}}",
       "windowOpen": "已开放，剩余 {{duration}}",
       "windowIn": "{{duration}} 后",
       "underCacheWindow": "不到 {{duration}}",
@@ -18059,7 +18065,7 @@
       },
       "summary_other": "你联盟星域内有 {{count}} 个天钩现在或即将可被突袭。",
       "near": {
-        "unit_other": "{{radius}} 跳内可被突袭",
+        "unit_other": "个天钩在 {{radius}} 跳内可被突袭",
         "reach": "仅列出未来几小时内的突袭",
         "yourAlliance": "你的联盟",
         "beyond_other": "另有 {{count}} 个在 {{radius}} 跳之外",
@@ -18105,10 +18111,10 @@
       "onRoute": "在路线上",
       "stopsFull": "你的行程已达停靠点上限。请先移除一个。",
       "jumpBasis": "跳数按你的路线规则计算",
-      "jumpBasisHint": "从你当前所在的星系出发计算，使用你的路线偏好、避开的星系，以及航线安全使用的虫洞和跳跃桥。与航线安全绘制的路线相同。"
+      "jumpBasisHint": "从你当前所在的星系出发计算，使用你的路线偏好、避开的星系，以及路线安全使用的虫洞和跳跃桥。与路线安全绘制的路线相同。"
     },
     "title": "旅行",
-    "routeTab": "航线安全",
+    "routeTab": "路线安全",
     "mapTab": "地图",
     "starMap": {
       "applicationLabel": "星图。方向键移动，加号和减号缩放。",
@@ -18170,9 +18176,9 @@
         "fromSelected": "从所选星系 {{system}} 出发，按你的旅行设置计算。",
         "npcOnly": "仅限 NPC 空间站。",
         "noOrigin": "还没有当前星系。在地图上选择一个星系，即可从它开始搜索。",
-        "loading": "正在查找最近的",
+        "loading": "正在查找最近的目标",
         "failed": "无法加载此搜索。",
-        "none": "按你的旅行设置，没有可到达的。",
+        "none": "按你的旅行设置，没有可到达的目标。",
         "resultsLabel": "最近",
         "here": "此处",
         "jumps_other": "{{count}} 跳",
@@ -18186,7 +18192,7 @@
         "class": {
           "jumpFreighter": "跳跃货舰",
           "capital": "航母、无畏舰、FAX、Lancer",
-          "blackOps": "黑色行动",
+          "blackOps": "黑隐特勤舰",
           "superCapital": "超级航母、泰坦"
         },
         "yourShip": "你的 {{ship}}",
@@ -18207,19 +18213,19 @@
         "hop": "{{from}} → {{to}}",
         "hopFacts": "{{ly}} 光年 · 等待 {{wait}} · 疲劳 {{fatigue}}",
         "hopFactsNoWait": "{{ly}} 光年 · 疲劳 {{fatigue}}",
-        "isotopes_other": "{{isotopes}} 同位素",
+        "isotopes_other": "{{isotopes}} 单位同位素",
         "undo": "撤销上一次跳跃",
-        "send": "发送到航线安全",
-        "sendBlocked": "请先在航线安全中选择你的舰船，再发送此计划。"
+        "send": "发送到路线安全",
+        "sendBlocked": "请先在路线安全中选择你的舰船，再发送此计划。"
       },
       "myLocation": "前往我的位置",
       "myLocationHint": "选择当前角色的当前星系",
       "myLocationNone": "当前角色的当前星系未知或不在地图上",
       "zoomIn": "放大",
       "zoomOut": "缩小",
-      "fit": "适应",
+      "fit": "全览",
       "newEden": "新伊甸",
-      "fitHint": "适应行程，或以你的当前星系为中心",
+      "fitHint": "显示整个行程，或以你的当前星系为中心",
       "view": {
         "label": "地图视图",
         "twoD": "2D",
@@ -18230,7 +18236,7 @@
         "failed": "无法加载 3D 位置。",
         "regionFlat": "星域视图始终是平面的"
       },
-      "fitRegionHint": "适应整个星域",
+      "fitRegionHint": "显示整个星域",
       "loading": "正在加载星图",
       "loadFailed": "无法加载星图。",
       "layerLoading": "正在加载。数据到达前星系显示为灰色。",
@@ -18243,7 +18249,7 @@
       "lastHour": "最近一小时",
       "currentWindow": "当前",
       "fwWindow": "当前战况",
-      "podKill": "任意逃生舱击毁",
+      "podKill": "任意太空舱击毁",
       "noNpcIndustry": "没有 NPC 工业空间站",
       "noCostIndex": "没有成本指数",
       "highsecNoReactions": "高安：无反应",
@@ -18267,11 +18273,11 @@
         "minmatar": "米玛塔尔"
       },
       "layer": {
-        "plain": "无颜色",
+        "plain": "无着色",
         "security": "安全等级",
-        "shipKills": "舰船与逃生舱击毁",
+        "shipKills": "舰船与太空舱击毁",
         "npcKills": "NPC 击杀",
-        "jumps": "跳跃",
+        "jumps": "跳跃次数",
         "sov": "主权持有者",
         "factionWarfare": "势力战争",
         "incursions": "入侵",
@@ -18281,7 +18287,7 @@
       },
       "trip": {
         "jumps_other": "{{jumps}} 跳",
-        "editOnRoute": "在航线中编辑",
+        "editOnRoute": "在路线安全中编辑",
         "start": "起",
         "landingDock": "可停靠的跳跃落点"
       },
@@ -18300,14 +18306,14 @@
         "avoid": "避开",
         "avoided": "已避开",
         "avoidName": "避开 {{system}}",
-        "dotlanLabel": "{{system}} 在 DOTLAN 上（在新标签页打开）",
+        "dotlanLabel": "在 DOTLAN 上查看 {{system}}（在新标签页中打开）",
         "jumpsFromYou": "距你的跳数",
         "cheaperNearby": "附近更便宜：{{system}} · {{jumps}} · {{index}}",
         "here": "此处",
         "noRoute": "无路线",
         "none": "无",
-        "shipKills": "舰船击毁 1 小时",
-        "jumps": "跳跃 1 小时",
+        "shipKills": "1 小时舰船击毁",
+        "jumps": "1 小时跳跃",
         "tradeHub": "贸易中心",
         "incursion": "入侵",
         "hole": "{{hub}} 虫洞",
@@ -18320,10 +18326,10 @@
         "zkillboard": "zKillboard",
         "dotlan": "DOTLAN",
         "yoursHere": {
-          "title": "你在此处的",
+          "title": "你在此处的内容",
           "assets": "资产",
           "clones": "克隆体",
-          "jobs": "工作",
+          "jobs": "任务",
           "orders": "订单",
           "colonies": "殖民地",
           "openToLoad": "打开{{page}}以加载",
@@ -18335,11 +18341,11 @@
           "running_other": "{{count}} 个运行中",
           "nextDone": "下一个在 {{time}} 后完成",
           "ready_other": "{{count}} 个就绪",
-          "sell_other": "{{count}} 个出售",
-          "buy_other": "{{count}} 个求购",
+          "sell_other": "{{count}} 个卖单",
+          "buy_other": "{{count}} 个买单",
           "summary": {
             "assets": "资产",
-            "jobs_other": "{{count}} 项工作",
+            "jobs_other": "{{count}} 项任务",
             "orders_other": "{{count}} 个订单",
             "pilotHere": "飞行员在此"
           }
@@ -18352,13 +18358,13 @@
         },
         "structures": {
           "title": "已知建筑",
-          "corp": "你的军团的",
-          "seen": "上次见到可停靠"
+          "corp": "你的军团所有",
+          "seen": "上次见到时可停靠"
         }
       },
       "gateKills": {
         "title": "星门击毁",
-        "kills_other": "{{gate}}星门 {{km}} 公里内有 {{count}} 次击毁，最近 {{minutes}} 分钟。",
+        "kills_other": "最近 {{minutes}} 分钟内，{{gate}}星门 {{km}} 公里范围内有 {{count}} 次击毁。",
         "tripLeaves": "你的行程从该星门离开。",
         "unknown": "星门击毁情况未知：查询失败。",
         "source": "来自 zKillboard。没有击毁记录的星门仍可能有人在守候。"
@@ -18430,7 +18436,7 @@
         "lossesOnly_other": "最近 {{days}} 天无击杀。此期间有 {{count}} 次损失，最近一次在 {{age}}。",
         "summary_other": "最近 {{days}} 天有 {{count}} 次击杀。上次击杀在 {{age}}。",
         "gangs": "{{value}}% 为团伙作战",
-        "pods": "{{value}}% 的击杀是逃生舱",
+        "pods": "{{value}}% 的击杀是太空舱",
         "pending": "检查中",
         "chip": {
           "space": "{{space}}猎手",
@@ -18462,11 +18468,11 @@
         "clear": "清除",
         "pilot": "飞行员",
         "standing": "你的声望",
-        "flew": "击杀中使用的舰船",
+        "flew": "击杀所用舰船",
         "asOf": "击杀检查时间",
         "staleKills": "击杀检查时间",
         "staleNote": "来自你上次粘贴的此飞行员数据；正在重新读取。",
-        "killsLabel": "击杀，30 天",
+        "killsLabel": "30 天击杀",
         "mainSpace": "多在{{space}}",
         "progress": "正在加载 zKillboard，{{done}}/{{total}}",
         "newTag": "新",
@@ -18556,7 +18562,7 @@
           "463": "采矿驳船",
           "485": "无畏舰",
           "513": "货舰",
-          "540": "旗舰",
+          "540": "指挥舰",
           "541": "拦截舰",
           "543": "采掘者",
           "547": "航空母舰",
@@ -18570,7 +18576,7 @@
           "883": "旗舰级工业舰",
           "893": "电子攻击舰",
           "894": "重型拦截巡洋舰",
-          "898": "黑色行动战列舰",
+          "898": "黑隐特勤舰",
           "900": "劫掠舰",
           "902": "跳跃货舰",
           "906": "战斗侦察舰",
@@ -18592,7 +18598,7 @@
           "1406": "精炼厂",
           "1527": "后勤护卫舰",
           "1534": "指挥驱逐舰",
-          "1538": "力场辅助舰",
+          "1538": "战力辅助舰",
           "1657": "要塞",
           "4594": "枪骑兵无畏舰",
           "4902": "远征指挥舰"
@@ -18607,7 +18613,7 @@
           },
           "ev": {
             "cyno": "扫描中有一个诱导力场已点亮",
-            "blackOps_other": "扫描中有 {{count}} 艘黑色行动战列舰",
+            "blackOps_other": "扫描中有 {{count}} 艘黑隐特勤舰",
             "capitals_other": "扫描中有 {{count}} 艘旗舰级舰船",
             "scouts_other": "{{count}} 艘舰船，均为高速或隐形船体",
             "probes_other": "已放出 {{count}} 个战斗扫描探针：有人在扫描舰船",
@@ -18617,19 +18623,19 @@
             "doctrine": "{{count}} x {{hull}}，主力舰船（占输出舰船的 {{percent}}%）",
             "together": "{{count}} 艘战斗舰船彼此相距在 {{distance}} 以内",
             "logistics_other": "{{count}} 艘后勤舰船为它们提供续航",
-            "tackle": "{{count}} 艘拦截",
+            "tackle": "{{count}} 艘拉点舰船",
             "hulls": "{{count}} 艘舰船，共 {{hulls}} 种船体，没有共同战术",
             "spread": "分布在 {{distance}} 范围内"
           },
           "caveat": "扫描干净不等于星系为空。隐形舰船以及超过 14.3 AU 的目标不会显示。"
         },
         "worth": {
-          "title": "扫描价值，仅船体",
+          "title": "扫描中的价值（仅船体）",
           "total": "总计",
           "isk": "<isk/> ISK",
           "noPrice": "无价格",
           "unpriced_other": "{{count}} 艘舰船没有价格，已排除。",
-          "note": "无法看到装配和货物。为 {{hub}} 的即时买入价。",
+          "note": "无法看到装配和货物。价格按 {{hub}} 的即时买入价计算。",
           "holes": {
             "title": "每艘舰船所需的最小虫洞",
             "size": "{{size}} {{count}}",
@@ -18653,9 +18659,9 @@
         "laneNotes": "D-Scan 只给出距离，不给出方向。",
         "nameHint": "{{count}} 个名为 {{name}}",
         "holeSize": "{{size}}虫洞",
-        "leftOut_other": "另有 {{count}} 个项目未计入（逃生舱、探针、天体）。",
+        "leftOut_other": "另有 {{count}} 个项目未计入（太空舱、探针、天体）。",
         "emptyTitle": "此 D-Scan 中没有舰船、无人机或建筑",
-        "emptyHint": "逃生舱、探针和天体不计入。",
+        "emptyHint": "太空舱、探针和天体不计入。",
         "share": "复制分享链接",
         "shareCopied": "分享链接已复制 — 7 天内有效",
         "shareSaving": "正在创建分享链接…",
@@ -18736,7 +18742,7 @@
               "sub": "它们能将你困在原地。"
             },
             "more": {
-              "title": "增援：诱导、旗舰级、黑色行动战列舰",
+              "title": "增援：诱导力场、旗舰级舰船、黑隐特勤舰",
               "sub": "它们能叫来一支舰队。"
             },
             "kill": {
@@ -18783,8 +18789,8 @@
       "noHistoryHintAlliance": "zKillboard 没有记录此联盟的任何击杀或损失。",
       "kills": "击杀",
       "losses": "损失",
-      "iskDestroyed": "击毁 ISK",
-      "iskLost": "损失 ISK",
+      "iskDestroyed": "击毁的 ISK",
+      "iskLost": "损失的 ISK",
       "fightTitle": "他们的战斗方式",
       "dangerMeter": "危险度",
       "dangerMeterHelp": "zKillboard 的危险比率，从 0%（人畜无害）到 100%（危险）。",
@@ -18885,7 +18891,7 @@
       "dragInstructions": "按空格键拿起停靠点。用上下方向键移动，再按空格键放下，或按 Esc 取消。",
       "dragStart": "已拿起 {{name}}。",
       "dragOver": "{{name}} 现在是第 {{position}} 站，共 {{total}} 站。",
-      "dragEnd": "{{name}} 已放为第 {{position}} 站，共 {{total}} 站。",
+      "dragEnd": "{{name}} 已放到第 {{position}} 站，共 {{total}} 站。",
       "dragCancel": "已取消移动 {{name}}。",
       "orderLegend": "停靠点顺序",
       "optimize": "优化停靠点顺序",
@@ -18931,7 +18937,7 @@
       "passes": "经过 {{names}}",
       "hole": "{{from}} → {{to}}",
       "bridge": "Ansiblex · {{from}} → {{to}}",
-      "noBridges": "未知任何 Ansiblex",
+      "noBridges": "没有已知的 Ansiblex",
       "findBridges": "用角色查找",
       "or": "或",
       "pasteBridges": "粘贴列表",
@@ -18946,7 +18952,7 @@
         "no-route": "固定的方式无法到达 {{to}}，因此这一段使用规划器推荐的路线。",
         "no-list-off": "“经由 Thera / Turnur 路线”已关闭，因此无法检查固定的方式。这一段使用规划器推荐的路线。",
         "no-list-unavailable": "无法连接 EVE-Scout，因此无法检查固定的方式。这一段使用规划器推荐的路线。",
-        "no-bridge": "“使用跳跃桥”已关闭，或未知任何 Ansiblex，因此这一段使用规划器推荐的路线。"
+        "no-bridge": "“使用跳跃桥”已关闭，或没有已知的 Ansiblex，因此这一段使用规划器推荐的路线。"
       },
       "pickDestination": "添加一个停靠点，即可通过固定的虫洞飞往那里。"
     },
@@ -18973,16 +18979,16 @@
       "security": "安等",
       "region": "星域",
       "lastHour": "最近一小时",
-      "lastHourHint": "舰船击毁 · 逃生舱击毁 · 最近一小时的跳跃。",
+      "lastHourHint": "最近一小时的舰船击毁 · 太空舱击毁 · 跳跃。",
       "lastDay": "最近 24 小时",
-      "lastDayHint": "来自 zKillboard 的最近 24 小时舰船击毁 · 逃生舱击毁。跳跃仅报告最近一小时。",
+      "lastDayHint": "来自 zKillboard 的最近 24 小时舰船击毁 · 太空舱击毁。跳跃仅报告最近一小时。",
       "recentKills": "zKillboard（{{window}}）",
       "recentKillsToggle": "zKillboard（<toggle/>）",
       "avoid": "避开"
     },
     "lastHour": {
       "ships": "舰船击毁",
-      "pods": "逃生舱击毁",
+      "pods": "太空舱击毁",
       "jumps": "跳跃"
     },
     "detail": {
@@ -19024,13 +19030,13 @@
         "avoid": "避开",
         "edencom": "EDENCOM",
         "triglavian": "三神裔",
-        "podKills": "≥ {{count}} 次逃生舱击毁",
+        "podKills": "≥ {{count}} 次太空舱击毁",
         "lawless": "无法无天",
         "avoided": "避开的星系"
       }
     },
     "zkillboard": "zKillboard",
-    "zkillboardLabel": "{{system}} 在 zKillboard 上（在新标签页打开）",
+    "zkillboardLabel": "在 zKillboard 上查看 {{system}}（在新标签页中打开）",
     "note": {
       "add": "添加备注",
       "edit": "编辑备注",
@@ -19102,8 +19108,8 @@
     "dock": {
       "single": "停靠：{{name}}",
       "many_other": "停靠：{{name}}以及另外 {{count}} 处",
-      "seenStructure": "{{name}}（上次见到可停靠）",
-      "corpStructure": "{{name}}（你的军团的）",
+      "seenStructure": "{{name}}（上次见到时可停靠）",
+      "corpStructure": "{{name}}（你的军团所有）",
       "unnamedStructure": "一座建筑",
       "noneAtLanding": "此处没有已知适用于这艘舰船的停靠点。你需要停在太空中，或系留在某座建筑上，直到可以再次跳跃。",
       "folded_other": "这一段中有 {{count}} 个星系设有停靠点"
@@ -19115,19 +19121,19 @@
       "jumpsLabel": "跳数",
       "byGateLabel": "经星门",
       "holesLabel": "虫洞",
-      "massLine_other": "按 {{ship}} 的质量，有 {{count}} 次跃迁可能无法通过。",
+      "massLine_other": "按 {{ship}} 的质量，有 {{count}} 段虫洞可能无法通过。",
       "bridgesLabel": "Ansiblex",
       "driveLabel": "跳跃引擎",
       "fuelLabel": "燃料",
       "arriveLabel": "到达",
       "lowestLabel": "最低",
-      "killsLabel": "击杀 1 小时",
+      "killsLabel": "1 小时击杀",
       "chokepointsLabel": "咽喉点"
     },
     "tripTime": {
       "noShip": "选择路线舰船以估算时间",
       "minutes": "{{count}} 分钟",
-      "line": "跃迁至 0 共 {{warp}} · 自动驾驶约 {{autopilot}}",
+      "line": "跃迁至 0：{{warp}} · 自动驾驶约 {{autopilot}}",
       "gateLegsOnly": "自动驾驶时间仅计算星门航段。",
       "assumption": "按路线舰船、技能 V 级、基础船体且无装配估算。",
       "ruleHint": "行程时间假定技能 V 级、基础船体且无装配。"
@@ -19143,9 +19149,9 @@
       "range": "最长单次跳跃",
       "short": "较短，{{ly}} 光年",
       "max": "最大 {{ly}} 光年",
-      "fuelValue_other": "{{fuel}} 同位素",
+      "fuelValue_other": "{{fuel}} 单位同位素",
       "fuelNamed": "{{fuel}} {{name}}",
-      "fuelAllOnHand": "全部现有",
+      "fuelAllOnHand": "已全部备齐",
       "fuelShort": "缺 {{short}}",
       "fuelBayFits": "可放入燃料舱（{{bay}} m³ 中的 {{need}} m³）",
       "fuelBayOver": "需要 {{need}} m³；燃料舱容量为 {{bay}} m³。请在货柜舱中携带 {{over}} m³。",
@@ -19169,8 +19175,8 @@
       "arriveByFieldHint": "使用 EVE 时间 (UTC)。显示跳跃引擎行程需要何时出发才能准时到达。该时间过去后会自动清除。",
       "arriveByLeave": "最迟 EVE {{time}} 出发",
       "arriveByLate": "EVE {{arrive}} 抵达，晚 {{late}}",
-      "arriveByTip": "EVE {{eve}} 是你的{{local}}。现在出发会在 EVE {{arrive}} 抵达，早 {{early}}，疲劳 {{fatigueNow}}。在 {{eve}} 出发会准时抵达，疲劳 {{fatigueLater}}。",
-      "arriveByLateTip": "即使现在出发也赶不上 EVE {{target}}。届时抵达时疲劳为 {{fatigue}}。",
+      "arriveByTip": "EVE 时间 {{eve}} 即你当地时间 {{local}}。现在出发会在 EVE {{arrive}} 抵达，提早 {{early}}，疲劳 {{fatigueNow}}。在 EVE {{eve}} 出发会准时抵达，疲劳 {{fatigueLater}}。",
+      "arriveByLateTip": "即使现在出发也赶不上 EVE {{target}}。按那时抵达，疲劳为 {{fatigue}}。",
       "arriveByAssumesNone": "时间假定没有跳跃疲劳。"
     },
     "bridges": {
@@ -19209,7 +19215,7 @@
         "not-nullsec": "第 {{line}} 行：{{names}} 不在 0.0 星系，而 Ansiblex 只能建在 0.0。"
       },
       "known_other": "已知 {{count}} 个 Ansiblex",
-      "none": "尚未知任何 Ansiblex。",
+      "none": "尚无已知的 Ansiblex。",
       "pasted": "已粘贴",
       "foundBy": "由 {{names}} 找到",
       "unknownCharacter": "角色 {{id}}",
@@ -19285,7 +19291,7 @@
     "notApplicable": "不适用",
     "wormholeSpace": "ESI 不报告虫洞空间",
     "holes": {
-      "group": "仅适用于航线安全。这是你的默认设置；分享链接可以更改它。",
+      "group": "仅适用于路线安全。这是你的默认设置；分享链接可以更改它。",
       "enabled": "经由 Thera / Turnur 路线",
       "browse": "浏览开放的虫洞",
       "shipSize": "我的舰船可通过",
@@ -19375,7 +19381,7 @@
         "signatures": "在 {{hub}} 的 {{hubSignature}} 进入，在 {{exitSignature}} 离开"
       },
       "noGateRoute": "无星门路线",
-      "noOrigin": "来自 EVE-Scout 的开放虫洞。请在航线安全中选择“起点”星系以计算跳数。",
+      "noOrigin": "来自 EVE-Scout 的开放虫洞。请在路线安全中选择“起点”星系以计算跳数。",
       "originUngated": "{{system}} 没有星门，因此无法从它出发通过星门到达任何出口。",
       "jumpsLoading": "正在根据星门地图计算跳数…",
       "jumpsUnknown": "无法计算跳数，因此显示为 —。",
@@ -19402,7 +19408,7 @@
       "stocked": "库存充足"
     },
     "emptyTitle": "还没有市场",
-    "emptyHint": "选择你出售物品的空间站或建筑，设置每种物品应挂单多少，并查看哪些物品快要不够了。",
+    "emptyHint": "选择你出售物品的空间站或建筑，设置每种物品应挂单多少，并查看哪些物品库存偏低。",
     "listEmptyTitle": "这个市场还没有物品",
     "listEmptyHint": "逐个添加物品、粘贴列表，或从市场菜单中添加你在此出售的所有物品。",
     "filteredEmpty": "没有符合这些筛选条件的物品",
@@ -19464,9 +19470,9 @@
       "locationOptions": "空间站和建筑",
       "sellingNow": "你当前出售的位置",
       "otherPlaces": "其他空间站和建筑",
-      "sellOrders_other": "{{count}} 个出售订单",
+      "sellOrders_other": "{{count}} 个卖单",
       "itemsHere": "你的物品在这里",
-      "locationTaken": "你已将此地点设为“{{name}}”的库存。",
+      "locationTaken": "此地点已是你的市场“{{name}}”。",
       "seed_other": "从我在此出售的 {{count}} 个物品开始",
       "seedHint": "每个物品都以其当前挂单数量作为库存目标起点。之后可随时修改。"
     },
@@ -19492,7 +19498,7 @@
     "summary": {
       "readyHint": "你可以从此空间站的机库补货的物品，无需运输或制造。",
       "toSource": "需购买或制造",
-      "toSourceHint": "此处机库和你正在运行的工作无法覆盖的部分的成本，按 {{hub}} 的即时买入价计算。该处没有价格的物品不计入。"
+      "toSourceHint": "此处机库和你正在运行的任务无法覆盖的部分的成本，按 {{hub}} 的即时买入价计算。该处没有价格的物品不计入。"
     },
     "view": {
       "label": "视图",
@@ -19511,19 +19517,19 @@
       "onContract": "其中 {{count}} 在合同中",
       "inHangar": "机库中",
       "inHangarAffix": "在机库中",
-      "inJobs": "工作中",
-      "inJobsAffix": "在工作中",
-      "inJobsHint": "来自你自己正在运行的制造和反应工作、将交付到此市场的数量。不计入军团工作。它们会减少剩余需要购买或制造的数量，但不会改变状态。",
+      "inJobs": "任务中",
+      "inJobsAffix": "在任务中",
+      "inJobsHint": "来自你自己正在运行的制造和反应任务、将交付到此市场的数量。不计入军团任务。它们会减少剩余需要购买或制造的数量，但不会改变状态。",
       "inJobsEnds": "最早 {{when}} 后完成",
       "inJobsReady": "可交付",
-      "jobsElsewhere_other": "有 {{count}} 项工作交付到别处，不计入。",
-      "fromJobs": "工作中 {{n}}",
-      "csvFromJobs": "工作中（覆盖）",
+      "jobsElsewhere_other": "有 {{count}} 项任务交付到别处，不计入。",
+      "fromJobs": "任务中 {{n}}",
+      "csvFromJobs": "任务中（抵扣）",
       "fromHangar": "来自机库",
       "fromHangarAffix": "从机库上架",
       "toSource": "购买或制造",
       "toSourceAffix": "需购买或制造",
-      "toSourceHint": "扣除机库和你正在运行的工作后仍然缺少的部分，按你在“成本”中设置的贸易中心估价。",
+      "toSourceHint": "扣除机库和你正在运行的任务后仍然缺少的部分，按你在“成本”中设置的贸易中心估价。",
       "costToFill": "成本",
       "csvGroup": "市场分组",
       "csvListedBy": "挂单者",
@@ -19532,7 +19538,7 @@
       "csvFromHangar": "从机库上架",
       "csvToSource": "购买或制造",
       "csvUnitPrice": "单价",
-      "costHint": "机库和正在运行的工作无法覆盖的部分的成本，按该中心的即时买入价计算。",
+      "costHint": "机库和正在运行的任务无法覆盖的部分的成本，按该中心的即时买入价计算。",
       "noPrice": "无价格",
       "status": "状态",
       "remove": "从列表中移除",
@@ -19544,7 +19550,7 @@
       "removedMany_other": "已移除 {{count}} 个物品",
       "legendListed": "已挂单（按状态着色）",
       "legendHangar": "在机库中，可上架",
-      "legendJobs": "在运行的工作中",
+      "legendJobs": "在运行的任务中",
       "fill": "补足",
       "targetInvalid": "请输入大于 0 的整数。"
     },
@@ -19576,7 +19582,7 @@
       "canBuildLabel": "你持有蓝图的待制造物品",
       "needs": "需要蓝图或购买 · {{count}}",
       "needsLabel": "没有蓝图的待制造物品",
-      "noneBuildable": "没有一个",
+      "noneBuildable": "一个也没有",
       "noneBuildableHint": "扣除你的机库后，此市场仍需要的物品中，你当前的角色没有任何一个的蓝图。",
       "nothingShort": "这里没有需要制造或购买的物品：你的挂单和机库已经覆盖。",
       "blueprint": "你的蓝图",
@@ -19624,7 +19630,7 @@
       "minedMeta": "{{hub}}买入价，{{form}}矿石，按采矿当日的价格计算",
       "oreForm": {
         "compressed": "压缩",
-        "raw": "原始"
+        "raw": "未压缩"
       },
       "linesLabel": "逾期通知明细",
       "correction": "更正",
@@ -19639,9 +19645,9 @@
       "paidUp": "你已与{{corp}}结清。",
       "paidUpThrough": "你已向{{corp}}付清至 {{date}}。",
       "stillOwed": "仍欠",
-      "oldestFirst": "最早的优先",
+      "oldestFirst": "最早的在前",
       "partOf": "共 {{tax}}",
-      "each": "每个 {{price}}",
+      "each": "单价 {{price}}",
       "tax": "税",
       "taxAt": "税 {{pct}}%",
       "ledger": {
@@ -19751,7 +19757,7 @@
       "notice": {
         "line_other": "EVE 允许角色每分钟发送约 5 封邮件，因此 {{count}} 封邮件大约需要 {{minutes}}。",
         "detail": "它们会在后台发送{{from}}。请继续使用应用：每个页面顶部的标签会显示进度。如果关闭标签页，则会在你下次打开应用时继续发送。",
-        "from": "，发件人 {{name}}"
+        "from": "（由 {{name}} 发出）"
       },
       "preview": {
         "title": "预览邮件",
@@ -19870,7 +19876,7 @@
       "scheduledBy": "定时同步（{{name}}）",
       "syncNow": "立即同步",
       "viewOnly": "你可以查看此账簿。同步需要会计角色，编辑需要董事或会计角色。",
-      "failed": "无法加载军团税账簿",
+      "failed": "无法加载军团税簿",
       "overdueDays_other": "逾期 {{count}} 天",
       "overduePaused": "已暂停",
       "moreCharacters_other": "+{{count}} 个角色",
@@ -19901,14 +19907,14 @@
       },
       "refineryPage": {
         "notFound": "此精炼厂不在账簿中。",
-        "moonUnknown": "卫星尚不明",
+        "moonUnknown": "卫星未知",
         "ownerOurs": "{{name}}（我们的军团）",
         "facts": {
           "extractions": "开采",
           "nextPop": "下次爆矿",
           "lastPop": "上次爆矿",
           "mined": "已开采（估）",
-          "minedTip": "每次开采期间，从爆破到矿场结束在此开采的矿石。这些时段之外的采矿不计入。按今日中心价格估值。",
+          "minedTip": "每次开采期间，从爆破到矿场结束在此开采的矿石。这些时段之外的采矿不计入。按今日贸易中心价格估值。",
           "tax": "已计税",
           "taxTip": "这些开采中的采矿应缴的税，按每位矿工的“运行中账户”计费。每次开采自己的页面会显示其天数。"
         },
@@ -20041,7 +20047,7 @@
         "status": "状态",
         "from": "来自",
         "amount": "金额",
-        "creditedTo": "计入",
+        "creditedTo": "入账至",
         "period": "期间",
         "billed": "已计费",
         "paid": "已付",
@@ -20074,7 +20080,7 @@
         "empty": "此时间段内没有矿块。",
         "legend": {
           "extracting": "开采中",
-          "ready": "就绪到过期",
+          "ready": "就绪至过期",
           "expired": "已过期",
           "laser": "提前激光爆破"
         },
@@ -20131,10 +20137,10 @@
         "mark": "标记为已全部开采",
         "clear": "清除",
         "markedBy": "由{{name}}于 {{at}} 标记为已全部开采。",
-        "why": "残渣是从岩石上剥离却从未送达的矿石（剥离采矿器的浪费，会变成太空尘埃）。在卫星被标记为已全部开采之前，它无法与尚未有人开采的矿石区分开。",
+        "why": "残渣是从岩石上剥离却从未送达的矿石（露天采矿器的损耗，会变成太空尘埃）。在卫星被标记为已全部开采之前，它无法与尚未有人开采的矿石区分开。",
         "noSource": "计算损失需要此矿块的矿石信息。请在上方关联勘测以查看。",
         "unknownLoss": "未知：此矿块没有通知或勘测。",
-        "tableLabel": "每种矿石损失的矿石",
+        "tableLabel": "按矿石的损失",
         "cols": {
           "ore": "矿石",
           "chunk": "在矿块中",
@@ -20189,7 +20195,7 @@
           "confirm": "确认已付",
           "reject": "保留账单",
           "transfer": "{{amount}} · {{time}} · 日志编号 {{ref}}",
-          "count": "统计分部 {{division}}"
+          "count": "计入分部 {{division}}"
         },
         "check": {
           "found": "已找到",
@@ -20224,16 +20230,16 @@
           "titleQuantity": "{{name}}称账簿在 {{date}} 记录的矿石过多",
           "titleRate": "{{name}}称 {{date}} 应为 {{claimed}}%，而不是 {{billed}}%",
           "titleRateUnknown": "{{name}}称 {{date}} 应为 {{claimed}}%",
-          "titleNotPaying": "{{name}}不支付 {{date}} · {{amount}}",
-          "titleNotPayingUnpriced": "{{name}}不支付 {{date}}",
+          "titleNotPaying": "{{name}}拒绝支付 {{date}} 的税款 · {{amount}}",
+          "titleNotPayingUnpriced": "{{name}}拒绝支付 {{date}} 的税款",
           "body": "{{ore}}。如果这些矿石的税不该由我们收取，请豁免；也可以保留账单并告诉他们下一步怎么做。",
           "bodyQuantity": "有争议：{{ore}}。",
           "lineQuantity": "{{quantity}} {{ore}}",
           "reason": "“{{reason}}”",
           "held": "搁置至 {{date}} — 在你答复期间，付款会跳过它",
           "heldAmount": "{{amount}} 已搁置至 {{date}}：付款会跳过有争议的那一天，用于支付之后的日期。",
-          "line": "{{quantity}} {{ore}} 给{{payee}}",
-          "dismiss": "豁免其矿石",
+          "line": "{{quantity}} {{ore}} 归{{payee}}",
+          "dismiss": "豁免其矿石的税款",
           "waive": "豁免",
           "waiveDifference": "豁免差额",
           "writeOff": "核销",
@@ -20261,8 +20267,8 @@
         },
         "uncounted": {
           "title": "来自{{name}}、存入{{division}}的 {{amount}} 捐赠 — 未计入",
-          "body": "{{date}}。账簿不读取该钱包分部，因此没有为它缴税。统计该分部即可入账，也可以标记为非税款。",
-          "count": "统计{{division}}",
+          "body": "{{date}}。账簿不读取该钱包分部，因此这笔款项未抵扣税款。将该分部计入即可入账，也可以标记为非税款。",
+          "count": "计入{{division}}",
           "notTax": "非税款",
           "counted": "账簿现在会读取{{division}}。下次同步会将在那里支付的款项入账。",
           "ignored": "已标记为非税款。不会再次列出。",
@@ -20509,7 +20515,7 @@
         "never": "从未同步",
         "neverDetail": "同步账簿以拉取精炼厂账本、开采和捐赠。",
         "syncedBy": "由{{name}}同步",
-        "stale": "由{{name}}于 {{age}} 同步 — 账簿正在过时",
+        "stale": "由{{name}}于 {{age}} 同步 — 账簿即将过时",
         "failed": "同步失败：{{message}}",
         "autoGroupFailed": "同步成功，但为此账户的角色分组失败：{{message}}",
         "couldNotRead": "上次同步无法读取{{sources}}。",
@@ -20517,10 +20523,10 @@
         "couldNotReadOre": "自动同步的角色需要空间站管理员职位，才能读取账簿的开采记录和每个矿块中的矿石。在此之前，它们只会在拥有该职位的管理人员打开此页面时更新。",
         "reassignFailed": "同步成功，但将之前未匹配的付款匹配给矿工失败：{{message}}",
         "scheduledStopped": "自动同步已停止：{{reason}}",
-        "scheduledStoppedDetail": "在有人于账簿设置（自动同步）中重新开启之前，账簿的新鲜程度仅取决于管理人员最近一次同步。",
+        "scheduledStoppedDetail": "在有人于账簿设置（自动同步）中重新开启之前，账簿只会停留在管理人员最近一次同步时的状态。",
         "skipped": {
           "missing-mining-scope": "此角色尚未授予采矿账本访问权限，因此没有同步任何内容。",
-          "no-book": "此军团没有可同步的军团税账簿。",
+          "no-book": "此军团没有可同步的军团税簿。",
           "not-an-editor": "只有会计或董事可以同步账簿。",
           "needs-reauth": "请重新登录以同步账簿。",
           "esi-unavailable": "EVE 的服务器没有响应，因此没有同步任何内容。"
@@ -20569,12 +20575,12 @@
         "dueLate_other": "{{date}} · 晚 {{count}} 天"
       },
       "scope": {
-        "title": "允许精炼厂账本",
-        "hint": "军团税账簿需要 EVE 的另一项权限，才能看到谁在你军团的精炼厂采过矿。你的军团职位本身已允许这一点。",
+        "title": "允许访问精炼厂账本",
+        "hint": "军团税簿需要 EVE 的另一项权限，才能看到谁在你军团的精炼厂采过矿。你的军团职位本身已允许这一点。",
         "action": "允许访问采矿账本"
       },
       "off": {
-        "title": "创建军团税账簿",
+        "title": "创建军团税簿",
         "intro": "跟踪整个军团的卫星采矿税：谁采了矿，欠多少，谁已付款。每位管理人员看到的都是同一本账簿。",
         "needsRefineries": "账簿读取你军团的精炼厂。只有军团拥有精炼厂，且会计或董事能读取它们时才有效。",
         "notDirector": "需要董事来开启账簿。请让董事打开此页面。",
@@ -20672,7 +20678,7 @@
             "failed": "无法连接",
             "needs-names": "无精炼厂名称",
             "names-not-shared": "无精炼厂名称",
-            "needs-ore": "无矿块矿石"
+            "needs-ore": "无矿块矿石信息"
           }
         },
         "needs": {
@@ -20798,7 +20804,7 @@
           "already-feeder": "此军团已由记账军团处理。",
           "feeder-active": "此军团已连接。",
           "token-mismatch": "该登录与你已登录的账户不匹配。请重试。",
-          "no-book": "此军团没有启用中的军团税账簿。",
+          "no-book": "此军团没有启用中的军团税簿。",
           "wrong-scopes": "EVE 没有给出我们所需的确切权限。请重试，并保持所有选项都已勾选。",
           "missing-scope": "该登录缺少一项权限。请重试，并保持所有选项都已勾选。",
           "not-signed-in": "请先登录，然后重试。",
@@ -21058,7 +21064,7 @@
           "left-corp": "{{name}}已离开军团",
           "token-revoked": "{{name}}的 EVE 访问权限已被移除或已过期",
           "esi-refused": "EVE 不再允许{{name}}的访问权限读取采矿账本",
-          "book-off": "军团税账簿已关闭",
+          "book-off": "军团税簿已关闭",
           "grant-unreadable": "无法读取其已保存的登录。请重新开启",
           "unknown": "无法继续"
         },
@@ -21070,7 +21076,7 @@
           "donations": "捐赠",
           "ore": "开采和每个矿块的矿石"
         },
-        "lastSkipped": "{{age}} 的上次运行被跳过：{{reason}}。",
+        "lastSkipped": "上次运行（{{age}}）被跳过：{{reason}}。",
         "skipped": {
           "esi-unavailable": "EVE 的服务器没有响应",
           "no-refineries": "军团没有账簿可以读取的精炼厂",
@@ -21093,14 +21099,14 @@
             "generic": "无法开启自动同步。请重试。",
             "not-an-editor": "只有 CEO、董事或会计可以开启自动同步。",
             "wrong-corp": "该角色不在此军团中。",
-            "no-book": "此军团没有启用中的军团税账簿。",
+            "no-book": "此军团没有启用中的军团税簿。",
             "wrong-scopes": "EVE 没有给出自动同步所需的确切权限。请重试，并保持所有选项都已勾选。"
           }
         }
       },
       "settings": {
-        "open": "军团税账簿设置",
-        "title": "军团税账簿设置",
+        "open": "军团税簿设置",
+        "title": "军团税簿设置",
         "ratesHint": "最具体的税率优先，顺序为：矿工、卫星、精炼厂、月球所有者、访客默认、军团默认。税率从其日期起生效。最多可以回溯 30 天，但不能落在已发出的逾期通知已计费的某一天。",
         "rateScope": {
           "corp": "军团默认",
@@ -21121,7 +21127,7 @@
         "oreForm": "矿石形态",
         "form": {
           "compressed": "压缩",
-          "raw": "原始"
+          "raw": "未压缩"
         },
         "startDate": "起始日期（EVE 时间）",
         "startBeforeLock": "起始日期不能提前到 {{date}} 之前：更早的历史已锁定。",
@@ -21216,7 +21222,7 @@
           "noticeWhen": "发送逾期通知的条件",
           "behind": "落后",
           "dayOfMonth": "每月某日",
-          "behindDays": "最早未付日期的天数（天）",
+          "behindDays": "最早未付日期的账龄（天）",
           "monthDay": "每月的哪一天 (1-28)",
           "noticeHint": "落后：当某位矿工最早未付的日期已有这么多天时发送。每月某日：每月在那一天发给所有在这一天之前就有欠款的矿工。",
           "minimum": "逾期通知最低金额",
@@ -21230,7 +21236,7 @@
       },
       "grouping": {
         "hint": "一笔付款即可涵盖全部；邮件发给主角色。",
-        "group": "与以下分组",
+        "group": "与其他矿工归组",
         "main": "主角色",
         "makeMain": "设为主角色",
         "unlink": "取消关联",
@@ -21248,7 +21254,7 @@
         "dialogIntro": "选择其角色应一并计费的矿工。",
         "listFailed": "无法加载其他矿工。请关闭后重试。",
         "mailMain": "邮件发给",
-        "confirm_other": "分组 {{count}} 位矿工",
+        "confirm_other": "将 {{count}} 位矿工归为一组",
         "effect": "从现在起，他们的日期、逾期通知和付款将作为一位矿工计费。",
         "claimEffect": "按名称添加的角色会与该分组一起计费。在其所有者以该角色登录之前，他们看不到这一点。",
         "count_other": "{{count}} 个角色",
@@ -21263,7 +21269,7 @@
         "findNone": "未找到角色。",
         "findAdded": "按名称添加",
         "findRemove": "移除{{name}}",
-        "menu": "与以下分组",
+        "menu": "与其他矿工归组",
         "badge": "{{count}} 人一组",
         "badgeTip": "与{{names}}分为一组",
         "conflictsTitle": "被两个分组同时认领的角色",
@@ -21289,7 +21295,7 @@
           "title": "更正{{name}}的账单",
           "intro": "作为单独带标签的一行，在账户上收费或入账，日期为其所更正的那一天。",
           "kind": "方向",
-          "credit": "记入其贷方",
+          "credit": "为其入账",
           "charge": "向其收费",
           "set": "设置余额",
           "openingLabel": "旧系统的期初余额",
@@ -21508,7 +21514,7 @@
           "theirRate": "其税率（你欠他们的）",
           "minerRate": "矿工税率（矿工支付的）",
           "minerHint": "绝不会显示给他们",
-          "margin": "你的利润率",
+          "margin": "你的利差",
           "marginHint": "矿工税率 − 其税率",
           "asked": "他们请求了 {{pct}}%。以你的为准。",
           "askedSame": "他们请求了 {{pct}}%。",
@@ -21661,7 +21667,7 @@
         "oreLine": "{{amount}} · 估值 {{value}} · 税 {{tax}}",
         "affix": {
           "units": " 单位",
-          "est": " 估"
+          "est": "（估）"
         },
         "otherOre": "其他",
         "total": "总计",
@@ -21682,8 +21688,8 @@
         "forgiven": "已免除",
         "writtenOff": "已核销（少量余额）",
         "coversRange_other": "{{from}} – {{through}} · {{count}} 行",
-        "issued": "发出",
-        "issuedBy": "由{{name}}",
+        "issued": "发出时间",
+        "issuedBy": "由{{name}}发出",
         "covers": "其列出的日期",
         "due": "到期",
         "paid": "已付",
@@ -21693,7 +21699,7 @@
         "mailedLast": "{{what}} · 最近 {{date}}",
         "manualReminders_other": "手动提醒 {{count}} 次",
         "stopped": "矿工已停止提醒",
-        "code": "其打印的原因代码",
+        "code": "通知中的备注代码",
         "copyLink": "复制验证链接",
         "copied": "已复制",
         "copyFailed": "无法复制链接",
@@ -21716,9 +21722,9 @@
         "payments": "付款",
         "adjustments": "调整",
         "writeOffs": "核销",
-        "dismissals": "驳回",
+        "dismissals": "免除",
         "declarations": "声明",
-        "rebills": "重新结算",
+        "rebills": "重新计费",
         "miners": "矿工",
         "groupingAnswers": "归组答复",
         "extractions": "开采",
@@ -21777,7 +21783,7 @@
         "by": "管理人员",
         "byId": "管理人员 ID",
         "writeOffId": "核销 ID",
-        "dismissalId": "驳回 ID",
+        "dismissalId": "免除 ID",
         "scope": "范围",
         "target": "对象",
         "reversedBy": "撤销人",
@@ -21803,8 +21809,8 @@
         "resolvedBy": "处理人",
         "resolvedById": "处理人 ID",
         "resolutionReason": "处理原因",
-        "rebillId": "重新结算 ID",
-        "fromDate": "重新结算起始日",
+        "rebillId": "重新计费 ID",
+        "fromDate": "重新计费起始日",
         "memberRebill": "涉及军团成员",
         "answer": "答复",
         "started": "开始时间",
@@ -21846,7 +21852,7 @@
         "finalNoticeId": "最终逾期通知 ID",
         "through": "结账截至",
         "balance": "余额",
-        "credit": "贷方余额",
+        "credit": "可抵扣余额",
         "paidThrough": "已付至",
         "owedDays": "欠款天数",
         "owedAmount": "欠款",
@@ -21854,7 +21860,7 @@
       },
       "lineKind": {
         "mined": "已开采",
-        "late-ore": "逾期矿石",
+        "late-ore": "迟报矿石",
         "correction": "更正"
       },
       "priceSource": {
@@ -21891,7 +21897,7 @@
       },
       "groupingAnswer": {
         "confirmed": "已确认",
-        "declined": "已婉拒"
+        "declined": "已拒绝"
       },
       "answerVia": {
         "character": "该角色",
@@ -21908,14 +21914,14 @@
         "extraction": "开采"
       },
       "setting": {
-        "active": "活跃",
+        "active": "已启用",
         "startDate": "开始日期",
         "hub": "贸易中心",
         "oreForm": "矿石形态",
         "graceHours": "宽限期（小时）",
-        "overdueDays": "逾期天数（天）",
+        "overdueDays": "逾期期限（天）",
         "divisions": "钱包部门",
-        "approvalLimit": "超过此金额的驳回需由董事处理 (ISK)",
+        "approvalLimit": "超过此金额的免除需董事批准 (ISK)",
         "chunkM3PerHour": "月矿块（m³/小时）",
         "owner": "所有者",
         "createdBy": "启用人",
@@ -21944,7 +21950,7 @@
   },
   "srpKillmail": {
     "file": "提交申请",
-    "covered": "已覆盖",
+    "covered": "可赔付",
     "officerWillReview": "管理人员将审核你的申请",
     "previewFailed": "无法检查这次损失，你仍可提交。",
     "openFailed": "无法打开这份击毁报告。请关闭后重试。",
@@ -21955,7 +21961,7 @@
     "hull": "舰体",
     "fit": "配装",
     "mark": {
-      "doctrine": "标准配装",
+      "doctrine": "符合标准",
       "off": "偏离标准",
       "offSome": "{{quantity}} 个中有 {{off}} 个偏离标准"
     },
@@ -21986,7 +21992,7 @@
       "pasteTitle": "粘贴击毁报告链接",
       "pasteInstead": "改为粘贴击毁报告链接",
       "link": "击毁报告链接",
-      "linkNote": "你自己{{days}}天内损失的舰船的 zKillboard 或 ESI 击毁报告链接。",
+      "linkNote": "你自己在 {{days}} 天内损失的舰船的 zKillboard 或 ESI 击毁报告链接。",
       "linkPlaceholder": "https://zkillboard.com/kill/…",
       "fleet": "舰队或 FC",
       "fleetOptional": "舰队或 FC（选填）",
@@ -22012,7 +22018,7 @@
       "file": "提交",
       "fileShip": "为 {{hull}} 提交申请",
       "claimed": "已申请",
-      "notCovered": "不在覆盖范围",
+      "notCovered": "不在赔付范围内",
       "ago": "{{count}} 天前",
       "empty": {
         "title": "近期无损失",
@@ -22021,8 +22027,8 @@
       "loadFailed": "无法加载你的损失"
     },
     "notCovered": {
-      "withHull": "{{hull}} 不在覆盖范围。",
-      "withoutHull": "该舰体不在覆盖范围。",
+      "withHull": "{{hull}} 不在赔付范围内。",
+      "withoutHull": "该舰体不在赔付范围内。",
       "body": "你军团的 SRP 不赔付此舰体，因此无需提交。如果你认为规则有误，请联系管理人员。"
     },
     "claims": {
@@ -22040,10 +22046,10 @@
       "reasonLabel": "原因：",
       "refile": "重新提交",
       "refileShip": "为 {{hull}} 重新提交申请",
-      "refiledFinal": "已重新提交一次，此为最终结果。",
+      "refiledFinal": "已重新提交过一次，此为最终结果。",
       "empty": {
         "title": "暂无申请",
-        "hint": "最近{{days}}天内损失了舰船？在上方提交，军团会赔付你。"
+        "hint": "最近 {{days}} 天内损失了舰船？在上方提交，军团会赔付你。"
       },
       "states": {
         "pending": "待处理",
@@ -22077,7 +22083,7 @@
       "lossInOtherCorp": "那艘舰船被击毁时，你在另一个军团。",
       "outsideWindow": "该损失已超出你军团的申请期限。",
       "alreadyClaimed": "该击毁报告已有申请。",
-      "notCovered": "你的军团不覆盖该舰体。",
+      "notCovered": "你的军团不赔付该舰体。",
       "fleetOrFcRequired": "你的军团要求填写舰队或 FC。",
       "noteRequired": "请给管理人员留言。",
       "hashUnavailable": "无法查询该击毁报告。请粘贴其 ESI 链接，或稍后重试。",
@@ -22130,7 +22136,7 @@
       "rowCaret": "行末的 CaretRight：前往另一页（RowCaret）",
       "disclosureCaret": "会旋转的前置箭头：就地展开",
       "traceBadge": "带边框的“用于”徽章：标出该项目出现的每个位置",
-      "skillLock": "已建造项目名称后的琥珀色锁：没有角色可以安装此工作",
+      "skillLock": "已建造项目名称后的琥珀色锁：没有角色能开始此项工作",
       "customPlaceholder": "选择框中不属于其选项的“自定义”：是一种状态，而非选项",
       "cardChevron": "手机卡片末尾的箭头：卡片就地展开，箭头随之翻转",
       "pagerCarets": "IconButton 中成对的箭头：翻页",
@@ -22185,7 +22191,7 @@
       "focus": "按 Tab：2px 强调色轮廓，带框控件和行内链接为外扩轮廓。",
       "disabled": "opacity-40。aria-disabled 让提示仍可访问。",
       "offlineStrip": "位于页面顶部的文档流中，绝不固定。礼貌型实时区域；重新联网后消失。",
-      "needsConnection": "用 NeedsConnection 包住任何会启动 EVE 登录的控件：离线时点击会让已安装的应用陷入困境。",
+      "needsConnection": "用 NeedsConnection 包住任何会启动 EVE 登录的控件：离线时点击会让已安装的应用卡住。",
       "selectedToggle": "开启时采用强调色着色。",
       "selectedSegment": "选中时采用强调色着色和 2px 强调色下划线。",
       "lockBoundary": "一条细行，其后的行变为只读：只显示一次，绝不在每行上放锁图标。",
@@ -22194,7 +22200,7 @@
     },
     "samples": {
       "markedLine": "Heavy Missile Launcher II x6",
-      "markedOutcome": "已丢弃 2 个",
+      "markedOutcome": "掉落 2 个",
       "plainLine": "Ballistic Control System II x3",
       "planItRow": "发明 · Parity Decryptor · 2 份 × 4 次",
       "altActionRow": "Jita IV - Moon 4",
@@ -22207,16 +22213,16 @@
       "option": "选项",
       "character": "角色名",
       "skill": "技能名",
-      "sentenceBefore": "一个",
+      "sentenceBefore": "句子里的",
       "inlineLink": "链接",
-      "sentenceAfter": "在句子中。",
+      "sentenceAfter": "示例。",
       "textAction": "清除筛选",
       "addToCalendar": "添加到 Google 日历",
       "hintText": "被截断的名称",
       "hintContent": "完整名称，显示在提示中。",
       "figureHistory": "4.4%",
       "figureBreakdown": "1.6M",
-      "hubMenuTitle": "公平吗？",
+      "hubMenuTitle": "公道吗？",
       "hubMenu": "Jita 4-4",
       "communityMark": "已在社区中分享",
       "channelOffLabel": "设备",
@@ -22300,12 +22306,12 @@
       "loadFailed": "无法加载 SRP 申请",
       "summary": {
         "pending_other": "{{count}} 项待处理",
-        "owed": "欠付 {{isk}} ISK"
+        "owed": "待支付 {{isk}} ISK"
       },
       "tabsLabel": "SRP 申请",
       "tabs": {
         "pending": "待处理",
-        "owed": "欠付",
+        "owed": "待支付",
         "history": "历史"
       },
       "title": {
@@ -22315,7 +22321,7 @@
       },
       "empty": {
         "pendingTitle": "没有等待中的申请",
-        "owedTitle": "无欠付",
+        "owedTitle": "没有待支付的申请",
         "owedHint": "已批准的申请会留在此处，直到你在游戏中支付并标记为已支付。",
         "historyTitle": "暂无已支付或已拒绝的申请",
         "historyHint": "已关闭的申请会在此保留一段时间，之后删除。"
@@ -22335,7 +22341,7 @@
       "approvedAt": "批准于 {{when}}",
       "iskAmount": "{{isk}} ISK",
       "phoneTab": "{{label}} {{count}}",
-      "by": "由 {{name}}",
+      "by": "操作人：{{name}}",
       "states": {
         "pending": "待处理",
         "approved": "已批准",
@@ -22468,7 +22474,7 @@
       "mail": {
         "approvedSubject_other": "SRP 已批准：{{count}} 项申请",
         "rejectedSubject_other": "SRP 已拒绝：{{count}} 项申请",
-        "greeting": "你好 {{pilot}}，",
+        "greeting": "{{pilot}}，你好：",
         "approvedIntro_other": "你的 SRP 申请已获批准。",
         "rejectedIntro_other": "你的 SRP 申请已被拒绝。",
         "approvedLine": "{{hull}}（击毁报告 {{id}}）：{{isk}} ISK",
@@ -22538,7 +22544,7 @@
       "costPreview": {
         "title": "成本预览",
         "hint": "按各项政策计算，军团近期来自 zKillboard 的损失将花费多少。会随你编辑设置而更新。逃生舱、穿梭机和新手船不计入。",
-        "windowLabel": "最近多久的损失",
+        "windowLabel": "统计范围",
         "d30": "30 天",
         "d90": "90 天",
         "loading": "正在从 zKillboard 读取军团损失",
@@ -22549,7 +22555,7 @@
         "scenario": "政策",
         "total": "{{days}} 天",
         "perMonth": "每月",
-        "covered": "已覆盖",
+        "covered": "可赔付",
         "current": "当前设置",
         "everyShip": "按击毁报告百分比赔付每艘舰船",
         "doctrineOnly": "仅限标准配装舰体（按舰体，不检查配装）",
@@ -22601,11 +22607,11 @@
           "noneHull": "无规则（沿用舰种）",
           "pay-fixed": "赔付：固定 ISK",
           "pay-percent": "赔付：军团百分比",
-          "not-covered": "不覆盖",
+          "not-covered": "不赔付",
           "officer-decides": "由管理人员决定",
           "pay-percent_fleet": "赔付：百分比",
           "officer-decides_fleet": "我来决定",
-          "not-covered_fleet": "不覆盖"
+          "not-covered_fleet": "不赔付"
         },
         "percentKillmail": "击毁报告价值的 {{pct}}%",
         "percentAppraisal": "Jita 估价的 {{pct}}%",
@@ -22633,7 +22639,7 @@
         "hull": "舰体",
         "contents": "配装",
         "contentsValue": "{{modules}} 个模块，{{rigs}} 个改装件",
-        "coverage": "中心库存（{{hub}}）",
+        "coverage": "贸易中心库存（{{hub}}）",
         "coverageShips_other": "{{count}} 艘完整舰船",
         "coverageShort": "{{name}} 不足",
         "coverageUnlisted": "{{name}} 未上架",
@@ -22652,7 +22658,7 @@
           "eftLabel": "EFT 文本",
           "eftPlaceholder": "[Hurricane, Doctrine]\nDamage Control II\n…",
           "eftNoHull": "未找到舰船。请粘贴完整配装，以 [舰体, 名称] 行开头。",
-          "eftNote": "模块、改装件和子系统计入配装检查。弹药、无人机和货柜内容会保留，供成员打开查看。",
+          "eftNote": "模块、改装件和子系统计入配装检查。弹药、无人机和货舱物品会保留，供成员打开查看。",
           "unresolvedTitle_other": "{{count}} 行无法识别",
           "unresolvedNote": "这些不属于标准配装。请修正后重新粘贴，或按原样添加。",
           "unresolvedLine": "第 {{line}} 行：{{text}}",
@@ -22700,7 +22706,7 @@
       "never": "从未开启",
       "amountSource": {
         "typed": "由管理人员填写",
-        "override": "管理人员覆盖"
+        "override": "管理人员修改"
       },
       "sheets": {
         "settings": "设置",
@@ -22797,7 +22803,7 @@
       "rule": {
         "pay-fixed": "赔付 {{isk, number}} ISK",
         "pay-percent": "赔付军团设定的百分比",
-        "not-covered": "不覆盖",
+        "not-covered": "不赔付",
         "officer-decides": "由管理人员决定"
       }
     }
@@ -22894,7 +22900,7 @@
         "decided": "决定时间"
       },
       "signed": "{{signed}} / {{needed}}",
-      "signedPhone": "{{signed}} / {{needed}} 项签批",
+      "signedPhone": "签批 {{signed}}/{{needed}}",
       "yoursNeeded": "需要你签批",
       "asked": "{{age}}提出",
       "invite": "邀请：{{label}}",
@@ -22929,7 +22935,7 @@
       "waitingBy": "由 {{name}} 在{{ago}}发起审查",
       "waitingAgo": "{{ago}}发起审查",
       "you": "你",
-      "seen": "{{ago}}在线",
+      "seen": "上次在线：{{ago}}",
       "change": "更改",
       "unreadable": "无法加载成员列表。请输入与游戏中完全一致的名字。你发起时我们会进行核对。"
     },
@@ -23003,7 +23009,7 @@
       "notify": {
         "title": "告知审查人员",
         "label": "有新报告时通知审查人员",
-        "note": "以通知形式发送到在“设置 › 提醒”中开启了此项的设备。"
+        "note": "以通知形式发送到在“设置 › 通知”中开启了此项的设备。"
       },
       "state": {
         "title": "背景审查",
@@ -23088,7 +23094,7 @@
       },
       "cynoNoCapital": {
         "title": "有诱导技能，但未声明旗舰飞行员",
-        "finding": "诱导力场理论 {{level}} 级，但已声明的角色中没有人驾驶旗舰或黑色隐秘行动舰。",
+        "finding": "诱导力场理论 {{level}} 级，但已声明的角色中没有人驾驶旗舰或黑隐特勤舰。",
         "looksAt": "诱导技能与已声明角色的旗舰技能的对照"
       },
       "thinCharacter": {
@@ -23114,7 +23120,7 @@
     },
     "what": {
       "player_donation": "玩家捐赠",
-      "player_trading": "面对面交易",
+      "player_trading": "直接交易",
       "mail": "邮件",
       "contact": "联系人",
       "member": "成员",
@@ -23140,8 +23146,8 @@
       "notAVerdict": "这不是结论。飞行员未声明的角色无法检查。",
       "reasonToAsk": "每项标记都是一个询问的理由。",
       "serious": "严重",
-      "ask": "可询问",
-      "onFrom": "在 {{characters}} 上 · 来自{{source}}",
+      "ask": "值得询问",
+      "onFrom": "角色：{{characters}} · 来源：{{source}}",
       "rowsBehind_other": "此项背后有 {{count}} 行记录",
       "evidenceCapped_other": "显示 {{count}} 行中最新的 {{shown}} 行。",
       "isk": "{{amount}} ISK",
@@ -23176,7 +23182,7 @@
         "orAfterDecision_other": "或决定后 {{count}} 天",
         "rowsKept": "保留的记录",
         "allOfThem": "全部",
-        "signInKept": "登录凭据",
+        "signInKept": "保留的登录凭据",
         "none": "无",
         "log": "记录"
       },
@@ -23193,7 +23199,7 @@
     },
     "decision": {
       "title": "决定",
-      "needed_other": "{{count}} 项签批中的 {{signed}} 项",
+      "needed_other": "签批 {{signed}}/{{count}}",
       "none": "没有记录任何签批。",
       "you": "你",
       "notDecided": "未决定",
@@ -23245,7 +23251,7 @@
       }
     },
     "mail": {
-      "greeting": "你好 {{pilot}}，",
+      "greeting": "{{pilot}}，你好：",
       "reason": "原因：{{reason}}",
       "application": {
         "acceptedSubject": "申请已接受：{{corp}}",
@@ -23334,7 +23340,7 @@
         "mail": "方向",
         "contract": "合同类型",
         "skills": "技能组",
-        "kills": "立场"
+        "kills": "身份"
       },
       "allKinds": "全部{{kind}}",
       "direction": {
@@ -23385,10 +23391,10 @@
       "searchSkills": "搜索技能",
       "dates": "日期",
       "datesRange": "{{from}} 至 {{to}}",
-      "start": "开始",
+      "start": "最早",
       "now": "现在",
-      "from": "从",
-      "to": "到",
+      "from": "起始",
+      "to": "截止",
       "flaggedOnly": "仅显示已标记的行",
       "allRows_other": "已读取全部 {{total}} 行。向下滚动查看其余内容。",
       "ofRows": "{{total}} 行中的 {{shown}} 行",
@@ -23609,7 +23615,7 @@
     },
     "requestMail": {
       "subject": "晋升为 {{role}} 前需要审查",
-      "asked": "我发起了一次审查，之后你将被任命为 {{corp}} 的 {{role}}。由其他管理人员决定，我不能签批。",
+      "asked": "在你被任命为 {{corp}} 的 {{role}} 之前，我发起了一次审查。由其他管理人员决定，我不能签批。",
       "what": "流程如下：你用自己的角色登录，并选择要分享哪些。Neocom Desk 会读取一次：军团历史、钱包、合同、联系人、技能，以及你与谁互发过邮件（绝不读取主题或正文）。读取的每一行都会与报告一并保留，仅限管理人员查看，直至被删除：决定后 30 天，或在你分享后 90 天（若无人决定），或在你删除时。不会保留登录凭据。",
       "rights": "你可以看到是谁打开了报告，可以随时删除，也可以婉拒。如果你婉拒，会通知审查人员，并且不读取任何内容。",
       "open": "打开：{{link}}\n请以 {{pilot}} 登录。"
@@ -23705,7 +23711,7 @@
       "subtitle_other": "来自 zKillboard，过去 12 个月，{{count}} 个角色",
       "killsLabel": "击杀",
       "lossesLabel": "损失",
-      "soloLabel": "单飞",
+      "soloLabel": "单人击杀",
       "soloNote": "占其击杀的比例",
       "lastLabel": "最近一次出现在击毁报告上",
       "mostFlown": "最常驾驶",
@@ -23730,7 +23736,7 @@
     "library": {
       "promo": {
         "name": "快速导览",
-        "summary": "一眼看遍按跳数搜索市场、配装升级、技能计划和提醒。"
+        "summary": "按跳数搜索市场、配装升级、技能计划和提醒，一览无余。"
       },
       "evening": {
         "name": "EVE 中的一个夜晚",
@@ -23750,7 +23756,7 @@
       },
       "moons": {
         "name": "月矿开采",
-        "summary": "从月矿爆出提醒到扫描、舰队的收获、出售，再到缴纳军团税。"
+        "summary": "从月矿爆破提醒到扫描、舰队的收获、出售，再到缴纳军团税。"
       },
       "undock": {
         "name": "装配一艘船并出港",
@@ -23758,7 +23764,7 @@
       },
       "skills": {
         "name": "规划你的技能",
-        "summary": "用优化、属性重映射和加速器加快长队列，并从舰船树规划精通。"
+        "summary": "用优化、属性重映射和加速器缩短长队列，并从舰船树规划精通。"
       },
       "moving": {
         "name": "搬家",
@@ -23790,7 +23796,7 @@
       },
       "improveFit": {
         "name": "在预算内改进配装",
-        "summary": "改进、翻新和植入体查找器：用你设定的 ISK 获得更好的配装。"
+        "summary": "优化、整体改造和植入体查找器：用你设定的 ISK 获得更好的配装。"
       },
       "compareFits": {
         "name": "比较装配",
@@ -23810,7 +23816,7 @@
       },
       "lpStore": {
         "name": "看看你的 LP 值多少",
-        "summary": "你在各个军团的 LP、它们的价值、每 LP 的最佳兑换，以及“花掉我的 LP”。"
+        "summary": "你在各个军团的 LP、它们的价值、每 LP 的最佳兑换，以及“花费我的 LP”。"
       },
       "appraisal": {
         "name": "给一堆战利品估价",
@@ -23834,11 +23840,11 @@
       },
       "starMap": {
         "name": "使用星图",
-        "summary": "按击杀、主权或入侵为星系着色，查找最近的服务或代理人，添加途经点并跟随一位飞行员。"
+        "summary": "按击杀、主权或入侵为星系着色，查找最近的服务或代理人，添加停靠点并跟随一位飞行员。"
       },
       "myContracts": {
         "name": "跟踪你的合同",
-        "summary": "查看你的合同还欠什么，用“是否公平”检查回购，并在游戏中打开任意合同。"
+        "summary": "查看你的合同还欠什么，用“公道吗？”检查回购，并在游戏中打开任意合同。"
       },
       "assetItems": {
         "name": "找到你的物品",
@@ -23862,7 +23868,7 @@
       },
       "pilotLookup": {
         "name": "查询一位飞行员",
-        "summary": "查看飞行员的威胁程度、活动区域和所驾驶的船，或在任意页面粘贴本地频道或扫描结果。"
+        "summary": "查看飞行员的威胁程度、活动区域和所驾驶的舰船，或在任意页面粘贴本地频道名单或扫描结果。"
       },
       "shipTree": {
         "name": "查看舰船树",
@@ -23877,7 +23883,7 @@
         "summary": "在军团舰队中损失了舰船？提交申请，看看配装是否符合标准配装，并在“我的申请”中跟进。"
       },
       "corpTaxBook": {
-        "name": "向军团的月矿矿工结算",
+        "name": "向军团的月矿矿工收税",
         "summary": "军团税账簿读取你的精炼厂账本，算出每位矿工欠多少，并发送逾期通知。"
       },
       "corpVetting": {
@@ -23949,7 +23955,7 @@
         "isk": "{{isk}} ISK",
         "window": "申请期限",
         "days_other": "{{count}} 天",
-        "notCovered": "不覆盖",
+        "notCovered": "不赔付",
         "ofAppraisal": "Jita 估价的 {{pct}}%",
         "either": "{{loss}}，无损失价值时为 {{appraisal}}",
         "decided": "逐项申请决定",
@@ -23995,7 +24001,7 @@
         "lost": "损失 {{isk}} ISK",
         "suggested": "规则建议 {{isk}} ISK",
         "suggestedCapped": "规则建议 {{isk}} ISK，即每项申请上限",
-        "notCovered": "规则不覆盖该舰体",
+        "notCovered": "规则不赔付该舰体",
         "enterAmount": "请输入金额",
         "amountFor": "{{name}} 的金额",
         "approve": "批准",
@@ -24013,7 +24019,7 @@
         "appraisal": "Jita 估价",
         "yourCall": "该舰体由你决定",
         "yourCallHint": "该舰体由你决定。按百分比：{{isk}} ISK",
-        "offDoctrine": "不是标准配装，因此规则不覆盖",
+        "offDoctrine": "不是标准配装，因此规则不赔付",
         "checkingFit": "正在检查配装",
         "fitUnchecked": "无法检查配装。请输入金额",
         "markPaid": "标记为已支付",
@@ -24147,7 +24153,7 @@
           "whatLabel": "服务器追踪的作用",
           "what": "我们的服务器每分钟读取一次你的舰队，因此你可以关闭应用。它会在 {{hours}} 小时后或行动结束时自动停止，除非你先停止它。它会额外请求一项 EVE 权限，即读取舰队，并将其加入你已授予的权限中。",
           "label": "服务器追踪中",
-          "detail": "你可以关闭此标签页。它会在 {{left}} 后自动停止，即满 {{hours}} 小时或行动结束时。你可以随时停止。",
+          "detail": "你可以关闭此标签页。它会在 {{left}} 后（满 {{hours}} 小时时）或行动结束时自动停止。你可以随时停止。",
           "failed": "服务器追踪没有改变。请重试。"
         },
         "label": {
@@ -24294,7 +24300,7 @@
       "empty": "没有舰队分账",
       "emptyHint": "分配已结束行动的战利品后，会显示在这里。",
       "split": {
-        "title": "分配分账",
+        "title": "分账",
         "defaultName": "{{name}} 战利品",
         "loot": "战利品价值 (ISK)",
         "lootAs": "战利品录入方式",
@@ -24362,7 +24368,7 @@
       "edit": "编辑",
       "duplicate": "复制",
       "copyLink": "复制链接",
-      "splitPayout": "分配分账",
+      "splitPayout": "分账",
       "trackMine": "追踪我的舰队"
     },
     "dialog": {
@@ -24463,7 +24469,7 @@
       "anyRole": "任意职责",
       "ship": "舰船",
       "inFleet": "在舰队中",
-      "notYet": "尚未",
+      "notYet": "尚未加入",
       "left": "{{time}}离开",
       "waitlisted": "候补第 {{position}} 位",
       "overLimit": "超出上限",
@@ -24579,7 +24585,7 @@
       "noSignUp": "未报名",
       "length": "时长",
       "minutes": "分钟",
-      "split": "分配分账",
+      "split": "分账",
       "srp": "SRP 申请",
       "openSrp": "打开你的 SRP 申请",
       "copy": "复制报告",
