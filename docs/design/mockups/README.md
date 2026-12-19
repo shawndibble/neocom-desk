@@ -33,3 +33,4 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [fleet-ops](fleet-ops/README.md) | Owner request (no issue yet) | Not chosen yet: a Fleets section (ops, sign-ups, waitlist, attendance, stats, public link) and how Calendar, Ctrl+K, Show Info, Community, Payouts, SRP, alerts and Settings change |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
+| [get-the-minerals](get-the-minerals/README.md) | Owner request (no issue) | Built: Get the minerals dialog (own ore, then buy the rest); screenshots in `implemented/` |
