@@ -1,5 +1,6 @@
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
-import type { CallableGroup } from './callableManifest.js';
+import { callerFromAuth, type Caller } from './actorAuth.js';
+import type { CallableAction, CallableGroup } from './callableManifest.js';
 import { trackServer } from './serverAnalytics.js';
 
 export type CallableHandler = (request: CallableRequest<unknown>) => unknown;
@@ -53,4 +54,40 @@ export function createActionGroup(group: CallableGroup): ActionGroup {
       }
     },
   };
+}
+
+export type ActionSpec =
+  | { auth: 'signedIn'; run: (call: { caller: Caller; data: unknown }) => unknown }
+  | { auth: 'optional'; run: (call: { caller: Caller | null; data: unknown }) => unknown }
+  | { auth: 'public'; run: (call: { data: unknown }) => unknown };
+
+export interface ActionGroupDefinition {
+  versioned: boolean;
+  route: CallableHandler;
+}
+
+function handlerFor(spec: ActionSpec): CallableHandler {
+  switch (spec.auth) {
+    case 'signedIn':
+      return (request) => spec.run({ caller: callerFromAuth(request.auth), data: request.data });
+    case 'optional':
+      return (request) =>
+        spec.run({
+          caller: request.auth ? callerFromAuth(request.auth) : null,
+          data: request.data,
+        });
+    case 'public':
+      return (request) => spec.run({ data: request.data });
+  }
+}
+
+export function defineActionGroup<G extends CallableGroup>(
+  group: G,
+  definition: { versioned: boolean; actions: Record<CallableAction<G>, ActionSpec> }
+): ActionGroupDefinition {
+  const router = createActionGroup(group);
+  for (const [name, spec] of Object.entries<ActionSpec>(definition.actions)) {
+    router.register(name, handlerFor(spec));
+  }
+  return { versioned: definition.versioned, route: router.route };
 }

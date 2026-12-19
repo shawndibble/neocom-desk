@@ -2,10 +2,8 @@ import { buildOpenOrderRows, type OpenOrderRow } from './openOrdersModel';
 import type { CharacterOpenOrders } from './openOrdersData';
 import type { OpenOrdersPageSnapshot } from './openOrdersPageSnapshot';
 import type { MarketOrder } from '@/esi/endpoints';
-import {
-  loadCorpOrdersFeed,
-  type CorpOrdersFeed,
-} from '@/features/overview/widgets/data/corpFeeds';
+import type { CorpOrdersFeed } from '@/features/overview/widgets/data/corpFeeds';
+import { CORP_FEED_SOURCES } from '@/features/overview/widgets/data/corpFeedSources';
 
 export function corpOrdersSnapshot(feed: CorpOrdersFeed, now: number): OpenOrdersPageSnapshot {
   const fetchedAt = feed.fetchedAt?.getTime() ?? 0;
@@ -56,7 +54,7 @@ export function corpOrderRows(feed: CorpOrdersFeed, now: number): OpenOrderRow[]
 export async function loadCorpOpenOrdersSnapshot(
   characterId: number
 ): Promise<OpenOrdersPageSnapshot> {
-  const feed = await loadCorpOrdersFeed(characterId);
+  const feed = await CORP_FEED_SOURCES.corpOrders.load(characterId);
   if (!feed.readable && !feed.needsReauth) throw new Error('Corporation orders are not readable');
   return corpOrdersSnapshot(feed, Date.now());
 }

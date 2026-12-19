@@ -66,38 +66,7 @@ import {
   loadSurveyWidget,
   loadSovRaidsWidget,
 } from './kindLoaders';
-import {
-  loadCorpAssetsAllFeed,
-  loadCorpAssetsFeed,
-  loadCorpMembersAllFeed,
-  loadCorpRoleAuditAllFeed,
-  loadCorpSrpAllFeed,
-  loadCorpCustomsFeed,
-  loadCorpJobsFeed,
-  loadCorpKillsFeed,
-  loadCorpKillmailsFeed,
-  loadCorpKillmailsAllFeed,
-  loadCorpMiningPricesFeed,
-  loadCorpMembersFeed,
-  loadCorpRoleAuditFeed,
-  loadCorpMiningFeed,
-  loadCorpSovereigntyFeed,
-  loadCorpDeadlinesAllFeed,
-  loadCorpWalletAllFeed,
-  loadCorpJobsAllFeed,
-  loadCorpKillsAllFeed,
-  loadCorpCustomsAllFeed,
-  loadCorpStarbasesAllFeed,
-  loadCorpSovereigntyAllFeed,
-  loadCorpContractsAllFeed,
-  loadCorpOrdersAllFeed,
-  loadCorpStarbasesFeed,
-  loadCorpContractsFeed,
-  loadCorpSrpFeed,
-  loadCorpOrdersFeed,
-  loadCorpWalletFeed,
-  loadCorpSpendingFeed,
-} from './corpFeeds';
+import { CORP_FEED_SOURCES } from './corpFeedSources';
 import { MarketTrendSource } from './marketTrendSource';
 import { useOverviewRefresh } from './refreshContext';
 import type { FeedId, FeedMap } from './types';
@@ -286,49 +255,8 @@ export const FEED_SOURCES: { readonly [K in FeedId]: FeedSource<K> } = {
   tradingProfit: snapshot(loadTradingProfitWidget, 'overview:trading-profit', {
     accountWide: true,
   }),
-  corpWallet: snapshot(loadCorpWalletFeed, 'corp:wallet'),
-  corpSpending: snapshot(loadCorpSpendingFeed, 'corp:spending'),
-  corpJobs: snapshot(loadCorpJobsFeed, 'corp:jobs'),
-  corpCustoms: snapshot(loadCorpCustomsFeed, 'corp:customs'),
-  corpAssets: snapshot(loadCorpAssetsFeed, 'corp:assets'),
   corpStockTargets: { type: 'hook', Component: CorpStockTargetsSource },
-  corpRoleAudit: snapshot(loadCorpRoleAuditFeed, 'corp:roleAudit'),
-  corpMembers: snapshot(loadCorpMembersFeed, 'corp:members'),
-  corpMining: snapshot(loadCorpMiningFeed, 'corp:mining'),
-  corpMiningPrices: snapshot(loadCorpMiningPricesFeed, 'corp:mining-prices'),
-  corpStarbases: snapshot(loadCorpStarbasesFeed, 'corp:starbases'),
-  corpSovereignty: snapshot(loadCorpSovereigntyFeed, 'corp:sovereignty'),
-  corpDeadlinesAll: snapshot(loadCorpDeadlinesAllFeed, 'corp:deadlines-all', {
-    accountWide: true,
-  }),
-  corpContracts: snapshot(loadCorpContractsFeed, 'corp:contracts'),
-  corpOrders: snapshot(loadCorpOrdersFeed, 'corp:orders'),
-  corpCustomsAll: snapshot(loadCorpCustomsAllFeed, 'corp:customs-all', { accountWide: true }),
-  corpStarbasesAll: snapshot(loadCorpStarbasesAllFeed, 'corp:starbases-all', {
-    accountWide: true,
-  }),
-  corpSovereigntyAll: snapshot(loadCorpSovereigntyAllFeed, 'corp:sovereignty-all', {
-    accountWide: true,
-  }),
-  corpContractsAll: snapshot(loadCorpContractsAllFeed, 'corp:contracts-all', {
-    accountWide: true,
-  }),
-  corpOrdersAll: snapshot(loadCorpOrdersAllFeed, 'corp:orders-all', { accountWide: true }),
-  corpAssetsAll: snapshot(loadCorpAssetsAllFeed, 'corp:assets-all', { accountWide: true }),
-  corpSrpAll: snapshot(loadCorpSrpAllFeed, 'corp:srp-all', { accountWide: true }),
-  corpMembersAll: snapshot(loadCorpMembersAllFeed, 'corp:members-all', { accountWide: true }),
-  corpRoleAuditAll: snapshot(loadCorpRoleAuditAllFeed, 'corp:role-audit-all', {
-    accountWide: true,
-  }),
-  corpKills: snapshot(loadCorpKillsFeed, 'corp:kills'),
-  corpKillmails: snapshot(loadCorpKillmailsFeed, 'corp:killmails'),
-  corpWalletAll: snapshot(loadCorpWalletAllFeed, 'corp:wallet-all', { accountWide: true }),
-  corpJobsAll: snapshot(loadCorpJobsAllFeed, 'corp:jobs-all', { accountWide: true }),
-  corpKillsAll: snapshot(loadCorpKillsAllFeed, 'corp:kills-all', { accountWide: true }),
-  corpKillmailsAll: snapshot(loadCorpKillmailsAllFeed, 'corp:killmails-all', {
-    accountWide: true,
-  }),
-  corpSrp: snapshot(loadCorpSrpFeed, 'corp:srp'),
+  ...CORP_FEED_SOURCES,
 };
 
 export function FeedSourceMount({ feed }: { feed: FeedId }) {
