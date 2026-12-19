@@ -117,6 +117,22 @@ describe('rebuildProjection', () => {
     expect(rows.get(CHAR_B.characterId)).toEqual([]);
   });
 
+  it('uploads a calendar event two Characters share once, on the lowest Character id', async () => {
+    const { deps: d, uploadProjection } = deps({
+      characters: async () => [CHAR_B, CHAR],
+      baselines: {
+        calendar: {
+          [CHAR.characterId]: calendarSnapshot,
+          [CHAR_B.characterId]: calendarSnapshot,
+        },
+      },
+    });
+    await rebuildProjection(d);
+    const rows = await uploaded(uploadProjection);
+    expect(rows.get(CHAR.characterId)).toHaveLength(1);
+    expect(rows.get(CHAR_B.characterId)).toEqual([]);
+  });
+
   it('uploads an empty Projection for a Character with no baseline yet', async () => {
     const { deps: d, uploadProjection } = deps({
       characters: async () => [CHAR, CHAR_B],

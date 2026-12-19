@@ -92,6 +92,18 @@ function dayBucket(nowMs: number): number {
   return Math.floor(nowMs / DAY_MS);
 }
 
+export const CHARACTER_SHARED_EVENT_IDS = ['newCalendarEvent', 'calendarEventStarting'] as const;
+
+export function acrossCharactersKey(
+  eventId: string,
+  characterId: number,
+  key: string
+): string | undefined {
+  return (CHARACTER_SHARED_EVENT_IDS as readonly string[]).includes(eventId)
+    ? key.slice(String(characterId).length + 1)
+    : undefined;
+}
+
 export function occurrenceKey(fire: OccurrenceFire, nowMs: number): string {
   const characterId = fire.characterId;
   switch (fire.eventId) {

@@ -13,6 +13,13 @@ const skyhook = (characterId: number, jumps: number): AnyNotificationFire => ({
   jumps,
 });
 
+const calendarStarting = (characterId: number): AnyNotificationFire => ({
+  eventId: 'calendarEventStarting',
+  characterId,
+  calendarEventId: 77,
+  title: 'Maw of Creation Moon',
+});
+
 const mail = (characterId: number): AnyNotificationFire => ({
   eventId: 'newMail',
   characterId,
@@ -59,5 +66,16 @@ describe('keepOneSharedFire', () => {
     );
     expect(out[0].fires).toHaveLength(2);
     expect(out[1].fires).toHaveLength(1);
+  });
+
+  it('keeps one Character’s copy of a calendar event two Characters share, the lowest id', () => {
+    const out = keepOneSharedFire(
+      [update(2, [calendarStarting(2)]), update(1, [calendarStarting(1)])],
+      BOTH
+    );
+    expect(out.map((u) => [u.characterId, u.fires.length])).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
   });
 });
