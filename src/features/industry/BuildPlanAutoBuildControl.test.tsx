@@ -89,6 +89,76 @@ describe('BuildPlanAutoBuildControl', () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
+  it('shows the strategy the plan was last built with', () => {
+    render(
+      <BuildPlanAutoBuildControl
+        maxDepth={2}
+        scope={['manufacturing']}
+        strategy="buy"
+        onApply={vi.fn()}
+      />
+    );
+
+    expect(strategySelect()).toHaveTextContent('Buy');
+  });
+
+  it('says nothing about manual choices until the player has made one', () => {
+    render(<BuildPlanAutoBuildControl maxDepth={2} scope={['manufacturing']} onApply={vi.fn()} />);
+
+    expect(screen.queryByText(/manual choice/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Reset/ })).not.toBeInTheDocument();
+  });
+
+  it('counts the manual choices and resets them with one press', async () => {
+    const user = userEvent.setup();
+    const onReset = vi.fn();
+    render(
+      <BuildPlanAutoBuildControl
+        maxDepth={2}
+        scope={['manufacturing']}
+        choiceCount={2}
+        onApply={vi.fn()}
+        onReset={onReset}
+      />
+    );
+
+    expect(screen.getByText('2 manual choices')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reset manual build and buy choices' }));
+
+    expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it('uses the singular for one manual choice', () => {
+    render(
+      <BuildPlanAutoBuildControl
+        maxDepth={2}
+        scope={['manufacturing']}
+        choiceCount={1}
+        onApply={vi.fn()}
+        onReset={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('1 manual choice')).toBeInTheDocument();
+  });
+
+  it('cannot reset while prices are not yet loaded, because the reset re-runs the strategy', () => {
+    render(
+      <BuildPlanAutoBuildControl
+        maxDepth={2}
+        scope={['manufacturing']}
+        choiceCount={1}
+        disabled
+        onApply={vi.fn()}
+        onReset={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Reset manual build and buy choices' })
+    ).toBeDisabled();
+  });
+
   it('disables the Build Strategy select when the plan has nothing to auto-build', () => {
     render(<BuildPlanAutoBuildControl maxDepth={0} scope={['manufacturing']} onApply={vi.fn()} />);
 

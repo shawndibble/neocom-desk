@@ -31,6 +31,7 @@ const PINNED = [
   'marketPriceHistoryRange',
   'marketPriceHistorySeries',
   'marketWideSalesShare',
+  'materialsLayout',
   'piColoniesShowAlts',
   'piPlanControls',
   'pilotLookupLocalGrouping',

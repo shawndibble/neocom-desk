@@ -95,8 +95,8 @@ here — they go one per file in `docs/context/decisions/`.
   of a **Build Group**: walk the material tree to its full depth, within the
   enabled **Craft Scope**, applying one **Build Strategy** to decide
   build-or-buy for every material reached. The choices are applied once and
-  never enforced afterward — running it again overwrites whatever craft/buy
-  choices, hand-picked ones included, were there before.
+  never enforced afterward. A **Manual Choice** is kept: Auto Build decides only
+  the materials the player has not picked by hand.
 - **Base Grant**: What the plain "Log in" button asks a Character for: the
   **Core Grant** plus every **Permission** that is on by default — every read
   one; only **Write to EVE** is left out. Distinct from the Core Grant, which
@@ -203,7 +203,7 @@ here — they go one per file in `docs/context/decisions/`.
 - **Build Strategy**: Which rule an **Auto Build** pass applies to every
   material it reaches within its **Craft Scope** — `buy` (force buy),
   `build` (force craft), or `cost-effective` (build only where cheaper —
-  the default).
+  the default). The last one applied is remembered on the plan.
 - **Build System**: The solar system a Build Plan's job runs in. Sets the
   **Cost Index** the job fee is charged at and the security band the rig bonus
   reads. Materials are still priced at the plan's trade hub. Empty means "the
@@ -630,9 +630,14 @@ here — they go one per file in `docs/context/decisions/`.
 - **Load**: Bringing a **Fitting** into the Ships section's Fittings tab from any outside source — EFT text, a DNA or in-game chat link, an exported fittings file, an **In-game Fitting**, a share link, another site's fit link, a killmail, a **Popular fit**, or an **EVE Workbench fit**. Loading stores nothing; only an explicit save does. Distinct from **Fit Import**, which turns fit text into Build Plans.
 - **Local Draw**: What a PI colony's own factories take an hour off the products that colony makes, by input typeID. The subtrahend of the **Exportable Rate**.
 - **Location Mode**: The Market Browser's one location control, in one of two mutually exclusive modes: **Region** (every station in that region) or **Trade Hub** (that hub's region, filtered to the hub's station). Region mode can also be **All regions**: the selected item's order book merged from every Market Region.
+- **Manual Choice**: A build or buy the player made by hand on one material
+  of a **Build Plan**. It outranks the **Build Strategy**: a strategy decides
+  only the materials with no Manual Choice. It stays on the plan until the
+  player resets it, and shows as "your choice" on its row.
 - **Market Browser**: General item price lookup page (any item, prices at chosen Trade Hub). Separate from a character's own **Market Orders** (open + history).
 - **Market Group**: A node in EVE's own market browse tree (`Ships → Frigates → Standard Frigates`). Distinct from an item's **Group**, a taxonomy that is not the market's. Only some nodes hold items; the rest are branches.
 - **Market-Wide Build Opportunities**: The Opportunities tab's second panel: ranks manufacturable products across the whole SDE by ISK/hour, not limited to blueprints the chosen Characters hold the way **Build Opportunities** is, but only products whose blueprint is obtainable (owned by any account Character, or buyable on the NPC market, a public contract, or an LP store). Reactions and PI excluded. Opt-in. Each row is priced at the ME/TE a Build Plan opened from it starts at (the owned copy's, else the assumed ME/TE), by the same pricing a Build Plan uses (its Blueprint Acquisition included), so a plan's figures match the row's at the Character's defaults; a row whose blueprint nothing prices is left out. The last scan is kept until its prices expire or an input changes, and its filters live in the URL; selecting a row opens a real Build Plan.
+- **Materials Layout**: How a **Build Plan**'s Materials panel lists its materials: Sections (grouped by what to do), Tree (each part under the build that uses it) or Run order (builds grouped into stages that can run together). One choice per browser, for every plan; all three show the same builds and buys, so a change in one shows in the others.
 - **LP Store**: An NPC corporation's loyalty-point store: offers that trade LP earned with that corporation (plus ISK and sometimes items) for goods. Every NPC corporation that runs one is searchable offline, not only those a Character already holds LP with.
 - **LP Value**: What one loyalty point is counted as worth, in ISK per LP, when an LP Store pick is priced as ISK cost + LP cost × LP Value. Defaults to each corporation's own market value; the pilot can type one figure instead, which applies to every store. LP no source prices is left unpriced, never counted free — except a blueprint's: with no LP Value of the pilot's own, a blueprint redeemed from an LP Store counts its LP as already earned and costs only its ISK and required items (scope decision 20261024-203120). Distinct from one offer's ISK/LP, what that offer earns per LP spent. An offer paid in a **Store currency** instead of LP has no ISK/LP; it is valued per item of that currency.
 - **Store host**: An NPC corporation whose stations carry another corporation's **LP Store** as a tab, as DED and the empire navies do for an event store (Nexus FreeNet). Listed by hand in `lpStoreHosts.json`; a hosted store's nearest station is the nearest host station (decision 20261217-002548).

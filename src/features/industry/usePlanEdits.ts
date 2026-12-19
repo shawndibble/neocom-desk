@@ -74,17 +74,24 @@ export function usePlanEdits(
 
   function toggleBuildHere(typeID: number) {
     const current = plan.buildHere ?? [];
+    const building = !current.includes(typeID);
     update({
-      buildHere: current.includes(typeID)
-        ? current.filter((id) => id !== typeID)
-        : [...current, typeID],
+      buildHere: building ? [...current, typeID] : current.filter((id) => id !== typeID),
+      buildChoices: { ...plan.buildChoices, [typeID]: building },
     });
   }
 
   function buildHereAll(typeIDs: readonly number[]) {
     const current = plan.buildHere ?? [];
     const added = typeIDs.filter((id) => !current.includes(id));
-    if (added.length > 0) update({ buildHere: [...current, ...added] });
+    if (added.length === 0) return;
+    update({
+      buildHere: [...current, ...added],
+      buildChoices: {
+        ...plan.buildChoices,
+        ...Object.fromEntries(typeIDs.map((id) => [id, true])),
+      },
+    });
   }
 
   function toggleIncludeReactions(next: boolean) {

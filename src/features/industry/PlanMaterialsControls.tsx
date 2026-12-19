@@ -6,6 +6,7 @@ import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { BuildPlanAutoBuildControl } from './BuildPlanAutoBuildControl';
 import type { CorpOwnedStockState } from './corpOwnedStock';
 import { GroupOwnedDiffersHint } from './GroupOwnedDiffersHint';
+import { MaterialsLayoutSwitch } from './MaterialsLayoutSwitch';
 import type { MaterialsTableHandle } from './MaterialsTable';
 import { PlanOwnedStockControl } from './PlanOwnedStockControl';
 import { groupOwnedDifference } from './planMaterialsView';
@@ -20,7 +21,10 @@ interface PlanMaterialsControlsProps {
   autoBuildMaxDepth: number;
   craftScopeList: ReturnType<typeof craftScope>;
   autoBuildDisabled: boolean;
+  strategy: BuildStrategy;
+  choiceCount: number;
   onApplyAutoBuild: (options: { strategy: BuildStrategy }) => void;
+  onResetChoices: () => void;
   corpOwnedStock: CorpOwnedStockState;
   ownedStock: ReturnType<typeof usePlanOwnedStock>;
   materialsTable: RefObject<MaterialsTableHandle | null>;
@@ -35,7 +39,10 @@ export function PlanMaterialsControls({
   autoBuildMaxDepth,
   craftScopeList,
   autoBuildDisabled,
+  strategy,
+  choiceCount,
   onApplyAutoBuild,
+  onResetChoices,
   corpOwnedStock,
   ownedStock,
   materialsTable,
@@ -49,7 +56,10 @@ export function PlanMaterialsControls({
           maxDepth={autoBuildMaxDepth}
           scope={craftScopeList}
           disabled={autoBuildDisabled}
+          strategy={strategy}
+          choiceCount={choiceCount}
           onApply={onApplyAutoBuild}
+          onReset={onResetChoices}
         />
         <PlanOwnedStockControl
           scope={plan.ownedStockScope}
@@ -62,6 +72,9 @@ export function PlanMaterialsControls({
           onFillAll={() => materialsTable.current?.fillAll()}
           onClearAll={() => materialsTable.current?.clearAll()}
         />
+        <div className="sm:ml-auto max-sm:w-full">
+          <MaterialsLayoutSwitch />
+        </div>
       </div>
       <GroupOwnedDiffersHint
         difference={

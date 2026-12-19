@@ -1,4 +1,5 @@
 import type { FleetOpRecord } from '@/engine/fleets/sync';
+import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { ComposeRecipientType } from '@/engine/mail/mailCompose';
 import type { CachedPage, EsiCacheMetaRecord } from './esiCacheMeta';
 import type { Attributes, Implants, PlanEntry, PlanMilestone } from '@/engine/types';
@@ -140,6 +141,8 @@ export interface BuildPlanRecord {
   ownedStockScope?: OwnedStockScope;
   includeCorpAssets?: boolean;
   buildHere?: number[];
+  buildStrategy?: BuildStrategy;
+  buildChoices?: Record<number, boolean>;
   buildGroupId?: string;
   includeReactions?: boolean;
   reactionFacility?: FacilityKind;

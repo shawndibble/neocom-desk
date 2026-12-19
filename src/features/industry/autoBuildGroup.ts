@@ -171,6 +171,7 @@ export async function applyGroupAutoBuild(
           runs: member.plan.runs,
           scope: craftScope(industryActivityOf(blueprint), member.plan.includeReactions ?? false),
           strategy: options.strategy,
+          choices: member.plan.buildChoices,
         })
       );
     })

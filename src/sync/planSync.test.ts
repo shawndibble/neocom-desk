@@ -824,6 +824,8 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
       locations: [{ characterId: 1, locationId: 60003760, locationType: 'station' }],
     },
     buildHere: [57478],
+    buildStrategy: 'cost-effective',
+    buildChoices: { 57478: true, 57486: false },
     buildGroupId: 'g1',
     includeCorpAssets: true,
     includeReactions: true,
@@ -866,10 +868,12 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
   it('pins the Build Plan fields, so a new one has to be routed deliberately', () => {
     expect(Object.keys(fullBuildPlan).sort()).toEqual([
       'blueprintTypeID',
+      'buildChoices',
       'buildGroupId',
       'buildHere',
       'buildLocationId',
       'buildLocationName',
+      'buildStrategy',
       'buildSystemId',
       'buildSystemName',
       'characterId',
@@ -1025,6 +1029,26 @@ describe('triggerSync: build plans', () => {
     await triggerSync(1);
 
     expect('buildHere' in (remoteStore.get(BUILD_PLANS_PATH)?.get('b1') ?? {})).toBe(false);
+  });
+
+  it("round-trips the strategy and the player's build choices through the pushed doc", async () => {
+    await db.buildPlans.put(
+      buildPlan({ buildStrategy: 'buy', buildChoices: { 57478: true, 57486: false } })
+    );
+    await triggerSync(1);
+
+    const doc = remoteStore.get(BUILD_PLANS_PATH)?.get('b1');
+    expect(doc?.buildStrategy).toBe('buy');
+    expect(doc?.buildChoices).toEqual({ 57478: true, 57486: false });
+  });
+
+  it('omits empty build choices and an unset strategy from the pushed doc', async () => {
+    await db.buildPlans.put(buildPlan({ buildChoices: {} }));
+    await triggerSync(1);
+
+    const doc = remoteStore.get(BUILD_PLANS_PATH)?.get('b1') ?? {};
+    expect('buildChoices' in doc).toBe(false);
+    expect('buildStrategy' in doc).toBe(false);
   });
 
   it('pulls buildHere from a remote build plan into Dexie', async () => {

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '@/components/ui';
 import { Well } from '@/components/ui/Well';
@@ -7,6 +7,7 @@ import type { UseTableExport } from '@/components/ui/useTableExport';
 import type { BuildPlanRecord } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { craftScope } from '@/engine/industry/craftScope';
+import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import { hasShoppingList } from '@/engine/industry/shoppingList';
 import type { BuildResult, IndustryActivity } from '@/engine/industry/types';
 import { ImplantsAssumedNote } from '@/features/character/ImplantsAssumedNote';
@@ -23,6 +24,7 @@ import { PlanMaterialsActions } from './PlanMaterialsActions';
 import { PlanMaterialsControls } from './PlanMaterialsControls';
 import { planSourcingPatches } from './planMaterialsView';
 import type { PlanPatch } from './planPatch';
+import type { MaterialsLayoutData } from './materialsLayoutKit';
 import type { MaterialTableRow } from './subBuildPlan';
 import type { useMaterialModals } from './useMaterialModals';
 import type { usePlanEdits } from './usePlanEdits';
@@ -48,11 +50,15 @@ interface PlanMaterialsPanelProps {
   corpOwnedStock: CorpOwnedStockState;
   group: PlanGroup | null;
   canBuildHere: (typeID: number) => boolean;
+  methodFor: (typeID: number) => MakeMethod | undefined;
   autoBuild: {
     maxDepth: number;
     craftScopeList: ReturnType<typeof craftScope>;
     disabled: boolean;
+    strategy: BuildStrategy;
+    choiceCount: number;
     onApply: (options: { strategy: BuildStrategy }) => void;
+    onReset: () => void;
   };
   shopping: ReturnType<typeof useShoppingListCopy>;
   materialsExport: UseTableExport<MaterialTableRow>;
@@ -84,6 +90,7 @@ export function PlanMaterialsPanel({
   corpOwnedStock,
   group,
   canBuildHere,
+  methodFor,
   autoBuild,
   shopping,
   materialsExport,
@@ -102,6 +109,7 @@ export function PlanMaterialsPanel({
   const { t } = useTranslation();
   const {
     visibleMaterials,
+    graph,
     boughtDepth,
     anySubBuilds,
     subBuildTimeSeconds,
@@ -110,6 +118,35 @@ export function PlanMaterialsPanel({
     subBuildTotal,
     buyInsteadTotal,
   } = materials;
+  const layoutData = useMemo<MaterialsLayoutData | undefined>(() => {
+    if (!graph || !result) return undefined;
+    const productTypeID = catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.productTypeID;
+    return {
+      graph,
+      methodFor,
+      chosen: (typeID) => plan.buildChoices?.[typeID] !== undefined,
+      root: {
+        typeID: productTypeID ?? plan.blueprintTypeID,
+        name:
+          productTypeID === null || productTypeID === undefined
+            ? nameForType(catalog, plan.blueprintTypeID)
+            : nameForType(catalog, productTypeID),
+        runs: plan.runs,
+        seconds: result.seconds,
+        total: result.materialCost,
+        method: activity === 'reaction' ? 'reaction' : 'manufacturing',
+      },
+    };
+  }, [
+    graph,
+    result,
+    catalog,
+    plan.blueprintTypeID,
+    plan.runs,
+    plan.buildChoices,
+    methodFor,
+    activity,
+  ]);
   return (
     <Panel
       title={t('industry.materials')}
@@ -144,7 +181,10 @@ export function PlanMaterialsPanel({
             autoBuildMaxDepth={autoBuild.maxDepth}
             craftScopeList={autoBuild.craftScopeList}
             autoBuildDisabled={autoBuild.disabled}
+            strategy={autoBuild.strategy}
+            choiceCount={autoBuild.choiceCount}
             onApplyAutoBuild={autoBuild.onApply}
+            onResetChoices={autoBuild.onReset}
             corpOwnedStock={corpOwnedStock}
             ownedStock={ownedStock}
             materialsTable={materialsTable}
@@ -201,6 +241,7 @@ export function PlanMaterialsPanel({
             onShowRecipe={modals.setRecipeTypeId}
             onShowUsedBy={anySubBuilds ? modals.setUsedByTypeId : undefined}
             onOpenAcquisitionPicker={modals.setAcquisitionPickerTypeId}
+            layoutData={layoutData}
             skillGates={ownedStock.skillGates}
             characterNameFor={ownedStock.detection.characterNameFor}
             depthFor={(typeID) => boughtDepth.get(typeID)}

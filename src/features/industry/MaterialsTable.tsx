@@ -77,6 +77,12 @@ import { SwapButton } from './SwapButton';
 import { ERRAND_GLYPH, ERRAND_LABEL_KEY, ERRAND_TONE, linkClassName } from './materialsTableStyle';
 import { formatCount } from '@/lib/formatCount';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { useHydratedStore } from '@/lib/useHydratedStore';
+import { YourChoice } from './BuildJobMeta';
+import { MaterialsRunOrder } from './MaterialsRunOrder';
+import { MaterialsTree } from './MaterialsTree';
+import { useMaterialsLayout } from './materialsLayout';
+import type { MaterialsLayoutData, MaterialsLayoutKit } from './materialsLayoutKit';
 
 interface MaterialsTableProps {
   materials: readonly MaterialTableRow[];
@@ -105,6 +111,7 @@ interface MaterialsTableProps {
   itemMenuFor?: ItemMenuFor;
   itemActionsFor?: (typeId: number, bordered?: boolean, extraItems?: ReactNode) => ReactElement;
   onShowUsedBy?: (typeID: number) => void;
+  layoutData?: MaterialsLayoutData;
 }
 
 export interface MaterialsTableHandle {
@@ -144,9 +151,13 @@ export function MaterialsTable({
   itemMenuFor,
   itemActionsFor,
   depthFor,
+  layoutData,
 }: MaterialsTableProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
+  const storedLayout = useMaterialsLayout((state) => state.value);
+  useHydratedStore(useMaterialsLayout);
+  const layout = layoutData ? storedLayout : 'sections';
   const volumeHidden = useMediaQuery(VOLUME_HIDDEN_QUERY);
   const idPrefix = useId();
 
@@ -317,6 +328,7 @@ export function MaterialsTable({
       ) : null;
     }
     const { advice, toggleable } = buildChoice(material);
+    const chosen = layoutData?.chosen(material.typeID) === true;
     if (isBuilt(material)) {
       const savings = withSavings ? buildSavingsOf(material) : null;
       if (!onShowRecipe && !toggleable && savings === null) return null;
@@ -346,21 +358,34 @@ export function MaterialsTable({
               onClick={() => toggleBuild(material)}
             />
           )}
+          {chosen && toggleable && <YourChoice />}
         </span>
       );
     }
-    return toggleable ? (
-      <SwapButton
-        material={material}
-        name={name}
-        kind="build"
-        advice={advice}
-        skillGate={skillGates?.get(material.typeID)}
-        nameForCharacter={characterNameFor}
-        nameForSkill={nameFor}
-        onClick={() => toggleBuild(material)}
-      />
-    ) : null;
+    if (!toggleable) {
+      return isLocked(material.typeID) ? (
+        <span className="text-[0.6875rem] text-text-dim">{t('industry.layout.reactionsOff')}</span>
+      ) : null;
+    }
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-2">
+        <SwapButton
+          material={material}
+          name={name}
+          kind="build"
+          advice={advice}
+          skillGate={skillGates?.get(material.typeID)}
+          nameForCharacter={characterNameFor}
+          nameForSkill={nameFor}
+          onClick={() => toggleBuild(material)}
+        />
+        {chosen && <YourChoice />}
+      </span>
+    );
+  }
+
+  function isLocked(typeID: number): boolean {
+    return layoutData?.methodFor(typeID) === 'reaction' && canBuildHere?.(typeID) !== true;
   }
 
   function renderOwnedHint(material: MaterialTableRow) {
@@ -703,6 +728,23 @@ export function MaterialsTable({
 
   const visible = MATERIAL_ERRANDS.filter((errand) => groups[errand].length > 0);
 
+  const layoutKit: MaterialsLayoutKit | null =
+    layoutData && layout !== 'sections'
+      ? {
+          ...layoutData,
+          nameFor,
+          rowFor: (typeID) => layoutData.graph.rows.get(typeID),
+          advice: (typeID) => makeOrBuy?.get(typeID),
+          canToggle: (typeID) => canBuildHere?.(typeID) === true && onToggleBuildHere !== undefined,
+          locked: isLocked,
+          toggle: toggleBuild,
+          haveCell: renderHaveCell,
+          priceCell: (row) => renderPrice(row),
+          action: (row) => renderAction(row),
+          showRecipe: onShowRecipe,
+        }
+      : null;
+
   const sortPicker = (
     <NativeSelect
       size="sm"
@@ -717,6 +759,26 @@ export function MaterialsTable({
       ))}
     </NativeSelect>
   );
+
+  if (layoutKit) {
+    return (
+      <div ref={containerRef} className="flex flex-col gap-3">
+        {layout === 'tree' ? (
+          <MaterialsTree kit={layoutKit} />
+        ) : (
+          <MaterialsRunOrder kit={layoutKit} />
+        )}
+        {toast && (
+          <Toast
+            message={toastText(toast.message)}
+            instance={toast}
+            undo={toast.undo ? { label: t('industry.errands.undo'), onUndo: undo } : undefined}
+            onClose={() => dispatch({ type: 'toastExpired' })}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div ref={containerRef} className="flex flex-col gap-3">

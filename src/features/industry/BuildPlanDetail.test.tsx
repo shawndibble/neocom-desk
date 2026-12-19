@@ -364,7 +364,7 @@ describe('BuildPlanDetail sub-builds', () => {
 
     await user.click(buildButton());
 
-    expect(onUpdate).toHaveBeenCalledWith({ buildHere: [34] });
+    expect(onUpdate).toHaveBeenCalledWith({ buildHere: [34], buildChoices: { 34: true } });
   });
 
   it('swaps the material for what its job consumes, sized in runs', async () => {
@@ -506,7 +506,7 @@ describe('BuildPlanDetail Auto Build (issue #695)', () => {
     expect(screen.queryByRole('combobox', { name: 'Depth' })).not.toBeInTheDocument();
   });
 
-  it('overwrites buildHere to match the chosen Build Strategy, applied immediately with no confirmation, reflected right away in the materials table', async () => {
+  it('sets buildHere from the chosen Build Strategy and remembers it, applied immediately with no confirmation, reflected right away in the materials table', async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     render(<Harness plan={{ runs: 10 }} onUpdate={onUpdate} />);
@@ -515,7 +515,7 @@ describe('BuildPlanDetail Auto Build (issue #695)', () => {
     await applyBuildStrategy(user, 'Build');
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34, 35] });
+    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34, 35], buildStrategy: 'build' });
     expect(await screen.findByText('Mexallon')).toBeInTheDocument();
   });
 
@@ -532,18 +532,27 @@ describe('BuildPlanDetail Auto Build (issue #695)', () => {
     expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [] });
   });
 
-  it('re-running Auto Build overwrites a hand-picked build/buy choice — expected, not a bug', async () => {
+  it('keeps a hand-picked build/buy choice when a Build Strategy is applied, until it is reset', async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     render(<Harness plan={{ runs: 10 }} onUpdate={onUpdate} />);
     await screen.findByText('Tritanium');
 
     await user.click(tritaniumBuildButton());
-    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34] });
+    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34], buildChoices: { 34: true } });
 
     await applyBuildStrategy(user, 'Buy');
 
-    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [] });
+    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34], buildStrategy: 'buy' });
+    expect(screen.getByText('1 manual choice')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Buy instead: Tritanium' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reset manual build and buy choices' }));
+
+    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [], buildStrategy: 'buy' });
+    expect(screen.queryByText('1 manual choice')).not.toBeInTheDocument();
     expect(
       await screen.findByRole('button', { name: 'Build instead: Tritanium' })
     ).toBeInTheDocument();

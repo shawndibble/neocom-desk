@@ -192,7 +192,15 @@ export function BuildPlanDetail({
     return found && { runs: found.runs, limitingTypeID: found.limiting };
   }, [result, plan, resolveQuantitiesAt, groupClaimsFor, detection]);
 
-  const { autoBuildMaxDepth, applyAutoBuild, strategyUndo, setStrategyUndo } = useAutoBuildPlan({
+  const {
+    autoBuildMaxDepth,
+    applyAutoBuild,
+    resetChoices,
+    strategy,
+    choiceCount,
+    strategyUndo,
+    setStrategyUndo,
+  } = useAutoBuildPlan({
     plan,
     blueprint,
     resolvedMe,
@@ -467,11 +475,15 @@ export function BuildPlanDetail({
           corpOwnedStock={corpOwnedStock}
           group={group}
           canBuildHere={canBuildHere}
+          methodFor={(typeID) => recipeFor(typeID)?.method}
           autoBuild={{
             maxDepth: autoBuildMaxDepth,
             craftScopeList,
             disabled: !makeOrBuyContext,
+            strategy,
+            choiceCount,
             onApply: applyAutoBuild,
+            onReset: resetChoices,
           }}
           shopping={shopping}
           materialsExport={materialsExport}
@@ -538,7 +550,7 @@ export function BuildPlanDetail({
           undo={{
             label: t('industry.errands.undo'),
             onUndo: () => {
-              update({ buildHere: strategyUndo.previous });
+              update(strategyUndo.previous);
               setStrategyUndo(null);
             },
           }}

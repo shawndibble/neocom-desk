@@ -83,14 +83,22 @@ export interface BuildRecipe {
   inputs: BuildRecipeInput[];
 }
 
+function recipeInputs(jobs: readonly (readonly ResolvedMaterial[])[]): BuildRecipeInput[] {
+  const merged = new Map<number, MaterialTableRow>();
+  for (const inputs of jobs) for (const input of inputs) mergeInto(merged, input);
+  return [...merged.values()].map((input) => ({
+    ...costLine(input),
+    built: input.subBuilds.length > 0,
+  }));
+}
+
+export function planRootInputs(materials: readonly ResolvedMaterial[]): BuildRecipeInput[] {
+  return recipeInputs([materials]);
+}
+
 export function buildRecipe(row: MaterialTableRow): BuildRecipe | null {
   const first = row.subBuilds[0];
   if (!first) return null;
-
-  const inputs = new Map<number, MaterialTableRow>();
-  for (const job of row.subBuilds) {
-    for (const input of job.inputs) mergeInto(inputs, input);
-  }
 
   const sum = (pick: (job: ResolvedSubBuild) => number) =>
     row.subBuilds.reduce((total, job) => total + pick(job), 0);
@@ -110,10 +118,7 @@ export function buildRecipe(row: MaterialTableRow): BuildRecipe | null {
     seconds: sum((job) => job.seconds),
     jobFees: sum((job) => job.jobFee.total),
     unitCost: poisoned || unitsMade === 0 ? null : sum((job) => job.totalCost) / unitsMade,
-    inputs: [...inputs.values()].map((input) => ({
-      ...costLine(input),
-      built: input.subBuilds.length > 0,
-    })),
+    inputs: recipeInputs(row.subBuilds.map((job) => job.inputs)),
   };
 }
 

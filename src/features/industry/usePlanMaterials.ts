@@ -4,6 +4,7 @@ import { totalVolume } from '@/engine/industry/materialVolume';
 import type { HubPrices, MaterialSourcingMap } from '@/engine/industry/types';
 import { volumeForType, type BlueprintCatalog } from './blueprintCatalog';
 import { buyPricedLine } from './materialRow';
+import { buildMaterialsGraph } from './materialsGraph';
 import type { ResolvedBuildPlan } from './resolveBuildPlan';
 import {
   hasSubBuilds,
@@ -37,6 +38,8 @@ export function usePlanMaterials({
     () => (result ? materialTableRows(result.materials) : []),
     [result]
   );
+
+  const graph = useMemo(() => (result ? buildMaterialsGraph(result.materials) : null), [result]);
 
   const materialVolume = useMemo(
     () =>
@@ -100,6 +103,7 @@ export function usePlanMaterials({
 
   return {
     visibleMaterials,
+    graph,
     materialVolume,
     shoppingMaterials,
     boughtDepth,
