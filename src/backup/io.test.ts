@@ -186,7 +186,13 @@ describe('restoring an existing-format backup file', () => {
     ],
     productionRuns: ['sourceJobId', 'invention'],
     productionSaleLinks: ['auto', 'ignored', 'contractId'],
-    buildPlans: ['costIndexOverridePct', 'productSalePrice', 'materialPricePct', 'invention'],
+    buildPlans: [
+      'costIndexOverridePct',
+      'productSalePrice',
+      'materialPricePct',
+      'invention',
+      'buildStrategy',
+    ],
     payees: ['entityKind', 'defaultSystems', 'archivedAt'],
   };
   const LEGACY_RESHAPES: Partial<Record<keyof typeof FULL_RECORDS, (record: unknown) => unknown>> =
