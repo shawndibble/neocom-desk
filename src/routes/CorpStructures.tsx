@@ -73,10 +73,8 @@ import {
   toBoardStarbases,
   toStructureSources,
 } from '@/features/overview/widgets/data/corpStarbaseModels';
-import {
-  loadCorpStarbasesAllFeed,
-  type CorpStarbasesFeed,
-} from '@/features/overview/widgets/data/corpFeeds';
+import type { CorpStarbasesFeed } from '@/features/overview/widgets/data/corpFeeds';
+import { CORP_FEED_SOURCES } from '@/features/overview/widgets/data/corpFeedSources';
 import {
   loadAllMoonChunksBoard,
   loadAllStructuresBoard,
@@ -144,7 +142,7 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
     loadAllStructuresBoard(),
     loadAllMoonChunksBoard().catch(() => null),
     loadStructureFuelBays().catch(() => new Map<number, CorpFuelBays>()),
-    loadCorpStarbasesAllFeed().catch(() => null),
+    CORP_FEED_SOURCES.corpStarbasesAll.load().catch(() => null),
   ]);
   const typeIds = (data.structures ?? [])
     .map((structure) => structure.typeId)
