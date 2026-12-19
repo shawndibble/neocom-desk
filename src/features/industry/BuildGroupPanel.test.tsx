@@ -616,6 +616,19 @@ describe('BuildGroupPanel — how much more building costs than buying', () => {
   });
 });
 
+describe('BuildGroupPanel — a product the group buys', () => {
+  it('lists the product to buy in place of its materials', () => {
+    const bought = row('a', [material(34, 100)]);
+    Object.assign(bought, { product: { typeID: 35, quantity: 2 } });
+    mockedUseComparedBuildResults.mockReturnValue([bought]);
+    renderPanel([plan('a', 'jita')], { group: { ...GROUP, boughtPlanIds: ['a'] } });
+
+    const table = within(screen.getByRole('table', { name: 'Everything this group needs' }));
+    expect(table.getByText('Pyerite')).toBeTruthy();
+    expect(table.queryByText('Tritanium')).toBeNull();
+  });
+});
+
 describe('BuildGroupPanel — one unpriced-materials warning (issue #3128)', () => {
   const WARNING = /At least one plan has a material with no price/;
 

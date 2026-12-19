@@ -91,6 +91,7 @@ export function BuildGroupPanel({
     pricingInputs,
     computeGroupResult: true,
     groupDepthPrices: true,
+    boughtPlanIds: group.boughtPlanIds,
   });
   const autoBuild = useGroupAutoBuild({
     plans,
