@@ -102,10 +102,7 @@ export function useMineralSourcing({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mineralKey, characterId]
   );
-  const ore = useKeyedLoad(
-    mineralKey === '' ? null : `${mineralKey}|${characterId}`,
-    oreLoader
-  );
+  const ore = useKeyedLoad(mineralKey === '' ? null : `${mineralKey}|${characterId}`, oreLoader);
   const data = ore.data;
 
   const priceLoader = useCallback(() => getHubPrices(hub, data?.ids ?? []), [hub, data?.ids]);
