@@ -12,14 +12,8 @@ export type PublicPaste =
 const UNREADABLE: PublicPaste = { kind: 'unreadable' };
 
 async function fittingCode(text: string): Promise<PublicPaste> {
-  const [{ loadFittingFromText }, { fittingShareCode }] = await Promise.all([
-    import('@/features/fittings/loadFittingFromText'),
-    import('@/features/fittings/fittingExportText'),
-  ]);
-  const outcome = await loadFittingFromText(text);
-  if (outcome.kind === 'share') return { kind: 'fitting', code: outcome.code };
-  if (outcome.kind === 'failed') return UNREADABLE;
-  const code = await fittingShareCode(outcome.fitting);
+  const { fittingShareCodeFromText } = await import('@/features/fittings/fittingShareCodeFromText');
+  const code = await fittingShareCodeFromText(text);
   return code === null ? UNREADABLE : { kind: 'fitting', code };
 }
 

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
 import { useTranslation } from 'react-i18next';
-import { onReconnect, useOnline } from '@/stores/network';
+import { useOnline } from '@/stores/network';
 import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import {
   Button,
@@ -20,7 +20,11 @@ import { writeToClipboard } from '@/lib/clipboard';
 import { typeNameOr } from '@/lib/typeNameOr';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { fittingEditLocation } from '@/features/fittings/fittingRoutes';
-import { resolveFittingShareView } from '@/features/fittings/resolveFittingShareView';
+import {
+  resolveFittingShareView,
+  type ResolveFittingShareViewResult,
+} from '@/features/fittings/resolveFittingShareView';
+import { useKeyedLoad, type AsyncLoad } from '@/lib/useAsyncLoad';
 import { FittingModuleList } from '@/features/fittings/FittingModuleList';
 import { FittingRing } from '@/features/fittings/FittingRing';
 import { FittingStatsSections } from '@/features/fittings/FittingStatsSections';
@@ -46,7 +50,78 @@ type TypeName = (typeId: number) => string;
 
 export function FittingShared() {
   const [searchParams] = useSearchParams();
-  return <FittingShareView code={searchParams.get('f') ?? ''} />;
+  const code = searchParams.get('f') ?? '';
+  const fitText = searchParams.get('fit') ?? '';
+  if (code === '' && fitText !== '') return <FittingTextRedirect text={fitText} />;
+  return <FittingShareView code={code} />;
+}
+
+function FittingTextRedirect({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const resolve = useCallback(
+    () =>
+      import('@/features/fittings/fittingShareCodeFromText').then((m) =>
+        m.fittingShareCodeFromText(text)
+      ),
+    [text]
+  );
+  const load = useKeyedLoad(text, resolve);
+  const [focusRef, , holdFocus] = useRetryFocus<HTMLDivElement>(
+    load.status === 'failed' ? 'failed' : 'busy',
+    text
+  );
+  if (load.status === 'ready') {
+    if (load.data === null) return <FittingShareView code="" />;
+    return <Navigate to={{ search: `?${new URLSearchParams({ f: load.data })}` }} replace />;
+  }
+  return (
+    <ShareShell title={t('fittingShare.title')} wide>
+      <div ref={focusRef} tabIndex={-1} className="focus:outline-none">
+        {load.status === 'failed' ? (
+          <FittingLoadFailed
+            onRetry={() => {
+              holdFocus();
+              load.retry();
+            }}
+          />
+        ) : (
+          <FittingLoading />
+        )}
+      </div>
+    </ShareShell>
+  );
+}
+
+function FittingLoading() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex justify-center py-10">
+      <Spinner label={t('common.loading')} />
+    </div>
+  );
+}
+
+function FittingLoadFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  const online = useOnline();
+  return (
+    <EmptyState
+      title={t('fittingShare.loadFailedTitle')}
+      hint={t(online ? 'fittingShare.loadFailedHint' : 'fittingShare.loadFailedOffline')}
+      action={<Button onClick={onRetry}>{t('common.retry')}</Button>}
+      className="py-10"
+    />
+  );
+}
+
+function loadStateOf(code: string, resolved: AsyncLoad<ResolveFittingShareViewResult>): LoadState {
+  if (code === '') return { status: 'invalid' };
+  if (resolved.status === 'failed') return { status: 'failed' };
+  if (resolved.status !== 'ready') return { status: 'loading' };
+  const result = resolved.data;
+  return result.ok
+    ? { status: 'ready', fitting: result.fitting, profile: result.profile }
+    : { status: result.reason };
 }
 
 export function FittingShareView({ code, expiresAt }: { code: string; expiresAt?: number }) {
@@ -55,53 +130,18 @@ export function FittingShareView({ code, expiresAt }: { code: string; expiresAt?
   const characterCount = useCharacterCountOrLoading();
   useResolvedTypeNames();
 
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
-  const online = useOnline();
-  const [typeName, setTypeName] = useState<TypeName | null>(null);
-  const [shipGroupId, setShipGroupId] = useState<number | undefined>(undefined);
   const mutaplasmids = useMutaplasmidLookup();
   const [copied, setCopied] = useState(false);
   const [copyCount, setCopyCount] = useState(0);
   const targetProfiles = useTargetProfiles();
   const [copyFailed, setCopyFailed] = useState(false);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset for a new code, not a render-time derivation
-    setTypeName(null);
-    setShipGroupId(undefined);
-  }, [code]);
-
-  useEffect(() => {
-    if (characterCount !== 0) return;
-    if (code === '') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a missing code needs no async work, not a render-time derivation
-      setState({ status: 'invalid' });
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      setState({ status: 'loading' });
-      try {
-        const result = await resolveFittingShareView(code);
-        if (cancelled) return;
-        setState(
-          result.ok
-            ? { status: 'ready', fitting: result.fitting, profile: result.profile }
-            : { status: result.reason }
-        );
-      } catch {
-        if (!cancelled) setState({ status: 'failed' });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [code, characterCount, attempt]);
+  const resolveCode = useCallback(() => resolveFittingShareView(code), [code]);
+  const resolved = useKeyedLoad(characterCount === 0 && code !== '' ? code : null, resolveCode);
+  const state = loadStateOf(code, resolved);
 
   const failed = state.status === 'failed';
   const [focusRef, , holdFocus] = useRetryFocus<HTMLDivElement>(failed ? 'failed' : 'busy', code);
-  useEffect(() => (failed ? onReconnect(() => setAttempt((n) => n + 1)) : undefined), [failed]);
 
   const readyFitting = state.status === 'ready' ? state.fitting : null;
   const readyProfile = state.status === 'ready' ? state.profile : null;
@@ -122,30 +162,23 @@ export function FittingShareView({ code, expiresAt }: { code: string; expiresAt?
   });
   const hardpoints = useFittingHardpoints(readyFitting);
 
-  useEffect(() => {
-    if (readyFitting === null) return;
-    let cancelled = false;
-    void (async () => {
-      const types = await loadTypes();
-      if (!cancelled) {
-        setShipGroupId(types[String(readyFitting.shipTypeId)]?.groupID);
-        setTypeName(
-          () => (typeId: number) =>
-            typeNameOr(t, types[String(typeId)]?.name ?? resolvedTypeNames().get(typeId), typeId)
-        );
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [readyFitting, t]);
+  const typesLoad = useKeyedLoad(readyFitting === null ? null : 'types', loadTypes);
+  const types = typesLoad.data;
+  const typeName = useMemo<TypeName | null>(
+    () =>
+      types === undefined
+        ? null
+        : (typeId) =>
+            typeNameOr(t, types[String(typeId)]?.name ?? resolvedTypeNames().get(typeId), typeId),
+    [types, t]
+  );
+  const shipGroupId =
+    readyFitting === null ? undefined : types?.[String(readyFitting.shipTypeId)]?.groupID;
 
   if (characterCount === undefined) {
     return (
       <ShareShell title={t('fittingShare.title')} wide>
-        <div className="flex justify-center py-10">
-          <Spinner label={t('common.loading')} />
-        </div>
+        <FittingLoading />
       </ShareShell>
     );
   }
@@ -229,27 +262,14 @@ export function FittingShareView({ code, expiresAt }: { code: string; expiresAt?
       }
     >
       <div ref={focusRef} tabIndex={-1} className="focus:outline-none">
-        {state.status === 'loading' && (
-          <div className="flex justify-center py-10">
-            <Spinner label={t('common.loading')} />
-          </div>
-        )}
+        {state.status === 'loading' && <FittingLoading />}
 
         {state.status === 'failed' && (
-          <EmptyState
-            title={t('fittingShare.loadFailedTitle')}
-            hint={t(online ? 'fittingShare.loadFailedHint' : 'fittingShare.loadFailedOffline')}
-            action={
-              <Button
-                onClick={() => {
-                  holdFocus();
-                  setAttempt((n) => n + 1);
-                }}
-              >
-                {t('common.retry')}
-              </Button>
-            }
-            className="py-10"
+          <FittingLoadFailed
+            onRetry={() => {
+              holdFocus();
+              resolved.retry();
+            }}
           />
         )}
       </div>

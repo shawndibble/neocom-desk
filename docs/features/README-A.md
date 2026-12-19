@@ -11,6 +11,7 @@ Each file: summary table, per-page behavior, persistence/sync, states, formulas,
 | employment-history.md | Corporation history per Character, CSV                                      |
 | auth-login.md         | Login, Callback, SSO scopes, Permissions dialog, auth-failure redirect      |
 | share-links.md        | /share links, TTL, snapshot sharing                                         |
+| deep-links.md         | Public URL templates built from EVE ids (killmail, item, fit, market)       |
 | help-faq.md           | Help page, FAQ, what-we-store copy                                          |
 | notfound.md           | NotFound                                                                    |
 | skills.md             | Skills: Plans, Plan editor, Trained, Compare, Certificates, remap optimizer |
