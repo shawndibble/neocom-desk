@@ -31,7 +31,7 @@ fills in the missing modifiers and derived attributes such as align time.
   precached with the app shell.
 - Both versions are pinned together and bumped when a game patch changes
   dogma. Pinned now: `@eveshipfit/dogma-engine` 16.0.0 with `@eveshipfit/sde`
-  14.3820848.2, game build 3820848 (the old pair knew none of the Cryonic
+  14.3857798.0, game build 3857798 (the old pair knew none of the Cryonic
   modules or the newest True Sansha ones, and could not adapt a Reactive
   Shield Hardener). From engine 14 a stack of
   drones projects as one effect with a `quantity`, which `ProjectedEffects`
