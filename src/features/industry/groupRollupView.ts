@@ -1,5 +1,6 @@
 import type { BuildPlanRecord } from '@/db';
 import {
+  boughtMember,
   rollUpBuildGroup,
   type BuildGroupMember,
   type BuildGroupRollup,
@@ -31,7 +32,7 @@ export interface GroupRollupView {
 }
 
 export function computeGroupRollup(
-  group: Pick<BuildGroup, 'ownedStock'>,
+  group: Pick<BuildGroup, 'ownedStock' | 'boughtPlanIds'>,
   memberPlans: readonly BuildPlanRecord[],
   rowByPlanId: ReadonlyMap<string, ComparedBuildRow>
 ): GroupRollupView {
@@ -41,6 +42,18 @@ export function computeGroupRollup(
     const row = rowByPlanId.get(plan.id);
     if (!row?.groupResult) continue;
     const flattened = flattenBuildResult(row.groupResult);
+    const member: BuildGroupMember = {
+      planId: row.planId,
+      planName: row.planName,
+      hubId: plan.hubId,
+      result: row.groupResult,
+      shoppingMaterials: flattened.shopping,
+      tableMaterials: flattened.table,
+    };
+    if (row.product && group.boughtPlanIds?.includes(plan.id)) {
+      members.push(boughtMember(member, row.product));
+      continue;
+    }
     for (const material of flattened.table) {
       if (material.subBuilds.length === 0) continue;
       builtQuantityByType.set(
@@ -48,14 +61,7 @@ export function computeGroupRollup(
         (builtQuantityByType.get(material.typeID) ?? 0) + material.quantity
       );
     }
-    members.push({
-      planId: row.planId,
-      planName: row.planName,
-      hubId: plan.hubId,
-      result: row.groupResult,
-      shoppingMaterials: flattened.shopping,
-      tableMaterials: flattened.table,
-    });
+    members.push(member);
   }
 
   const ownedStock = new Map(

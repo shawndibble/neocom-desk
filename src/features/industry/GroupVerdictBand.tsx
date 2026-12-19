@@ -31,6 +31,7 @@ export function GroupVerdictBand({ view, plans, catalog, groupVolume }: GroupVer
   const groupJobNodes = useMemo(() => {
     const byId = new Map(plans.map((p) => [p.id, p]));
     return members.flatMap((member, i) => {
+      if (member.bought) return [];
       const plan = byId.get(member.planId);
       const activity = plan
         ? (catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint.activity ??
@@ -64,13 +65,7 @@ export function GroupVerdictBand({ view, plans, catalog, groupVolume }: GroupVer
     if (groupProfit === null || rollup.buyCost === null) {
       return [material, jobFees, duration, volume].join(' · ');
     }
-    const pct = buildIsCheaper
-      ? rollup.buyCost > 0
-        ? (groupProfit / rollup.buyCost) * 100
-        : null
-      : rollup.totalCost > 0
-        ? (-groupProfit / rollup.totalCost) * 100
-        : null;
+    const pct = rollup.buyCost > 0 ? (Math.abs(groupProfit) / rollup.buyCost) * 100 : null;
     const hub = rollup.singleHub ? hubLabel(rollup.hubIds[0]) : null;
     const comparisonKey = buildIsCheaper
       ? hub
@@ -86,7 +81,6 @@ export function GroupVerdictBand({ view, plans, catalog, groupVolume }: GroupVer
     buildIsCheaper,
     groupVolume,
     rollup.buyCost,
-    rollup.totalCost,
     rollup.materialCost,
     rollup.topLevelJobFees,
     rollup.seconds,

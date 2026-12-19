@@ -168,6 +168,7 @@ describe('useComparedBuildResults', () => {
         planName: 'Plan A',
         productName: 'Widget',
         runs: 5,
+        product: { typeID: 1, quantity: 5 },
         loading: false,
         result: RESULT,
         groupResult: null,
@@ -178,6 +179,7 @@ describe('useComparedBuildResults', () => {
         planName: 'Plan B',
         productName: 'Widget',
         runs: 10,
+        product: { typeID: 1, quantity: 10 },
         loading: false,
         result: RESULT,
         groupResult: null,
@@ -546,6 +548,26 @@ describe('useComparedBuildResults', () => {
       expect(priced.length).toBeGreaterThan(0);
       for (const [args] of priced) expect(args.materialPrices?.[34]).toBeCloseTo(52 / 12);
       expect(result.current[0]?.depth?.get(34)).toMatchObject({ need: 12, covered: true });
+    });
+
+    it('walks no depth for the materials of a plan the group buys', async () => {
+      const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
+      const plans = [plan({ id: 'a' }), plan({ id: 'b' }), plan({ id: 'c' })];
+      const boughtPlanIds = ['c'];
+
+      const { result } = renderHook(() =>
+        useComparedBuildResults({
+          plans,
+          catalog,
+          ...baseArgs,
+          computeGroupResult: true,
+          groupDepthPrices: true,
+          boughtPlanIds,
+        })
+      );
+      await waitFor(() => expect(result.current.every((row) => !row.loading)).toBe(true));
+
+      expect(result.current[0]?.depth?.get(34)).toMatchObject({ need: 12 });
     });
 
     it('fetches no book for the plan list or Compare', async () => {

@@ -607,6 +607,30 @@ describe('BuildGroupPanel — verdict band wording when the verdict is unknown',
   });
 });
 
+describe('BuildGroupPanel — how much more building costs than buying', () => {
+  it('states the gap as a share of the buy price', () => {
+    const dear = row('a', [material(34, 100)]);
+    Object.assign(dear.groupResult as object, { materialCost: 230, totalCost: 235, buyCost: 100 });
+    mockedUseComparedBuildResults.mockReturnValue([dear]);
+    renderPanel([plan('a', 'jita')]);
+
+    expect(screen.getByText(/135\.0% more than buying/)).toBeTruthy();
+  });
+});
+
+describe('BuildGroupPanel — a product the group buys', () => {
+  it('lists the product to buy in place of its materials', () => {
+    const bought = row('a', [material(34, 100)]);
+    Object.assign(bought, { product: { typeID: 35, quantity: 2 } });
+    mockedUseComparedBuildResults.mockReturnValue([bought]);
+    renderPanel([plan('a', 'jita')], { group: { ...GROUP, boughtPlanIds: ['a'] } });
+
+    const table = within(screen.getByRole('table', { name: 'Everything this group needs' }));
+    expect(table.getByText('Pyerite')).toBeTruthy();
+    expect(table.queryByText('Tritanium')).toBeNull();
+  });
+});
+
 describe('BuildGroupPanel — one unpriced-materials warning (issue #3128)', () => {
   const WARNING = /At least one plan has a material with no price/;
 

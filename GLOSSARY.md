@@ -531,7 +531,7 @@ here — they go one per file in `docs/context/decisions/`.
   Rollup** total to show what's still needed. The group total ignores each
   member's own owned-stock entry; group-level ownership is the sole deduction
   it applies.
-- **Group Rollup**: What a **Build Group** shows when opened instead of one of its members: every member's materials merged by type, and the costs summed. A forward estimate only, never what a fit actually cost. A member's own page keeps netting its own owned stock and can disagree with the group total. Members on different trade hubs still total in ISK, and the multibuy paste is split into one list per hub.
+- **Group Rollup**: What a **Build Group** shows when opened instead of one of its members: every member's materials merged by type, and the costs summed. A member whose product the group buys contributes that product and its price instead, with no materials, job fee or time. A forward estimate only, never what a fit actually cost. A member's own page keeps netting its own owned stock and can disagree with the group total. Members on different trade hubs still total in ISK, and the multibuy paste is split into one list per hub.
 - **Growth Collector**: On a Mining Ledger Entry covered by two or more
   Assignments (a quantity split), the one Assignment that receives any ore
   ESI reports for that day _after_ the split. A sole Assignment always
