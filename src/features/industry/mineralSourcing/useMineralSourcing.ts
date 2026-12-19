@@ -240,12 +240,11 @@ export function useMineralSourcing({
       ore.retry();
       priceLoad.retry();
     },
-    ready: !!(data && sourcing && summary),
+    ready: !!(data && sourcing && summary) && snapshot !== EMPTY_OWNED_STOCK_SNAPSHOT,
     sourcing,
     summary,
     ownedOres,
     pricing,
-    readingStock: snapshot === EMPTY_OWNED_STOCK_SNAPSHOT,
     shortListed: (typeId: number) => depth?.get(typeId)?.covered === false,
     incompleteCharacters: detection.incompleteCharacters,
     name: (id: number) => data?.names.get(id) ?? `#${id}`,

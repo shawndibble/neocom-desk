@@ -205,9 +205,7 @@ export function MineralSourcingDialog({
               <CoverageTable coverage={option.coverage} name={name} />
 
               <Step title={t('industry.minerals.ownTitle')} controls={<RefiningSetupChips />}>
-                {model.readingStock ? (
-                  <Spinner size="sm" showLabel label={t('industry.minerals.readingStock')} />
-                ) : model.ownedOres.length === 0 ? (
+                {model.ownedOres.length === 0 ? (
                   <p className="text-text-dim">{t('industry.minerals.noOwnOre')}</p>
                 ) : (
                   <OwnOreTable

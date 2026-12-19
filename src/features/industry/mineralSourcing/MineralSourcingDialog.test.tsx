@@ -26,6 +26,13 @@ vi.mock('@/features/character/characterModifiers', () => ({
 const depth = vi.hoisted(() => ({ value: new Map<number, unknown>() }));
 vi.mock('../depthPriceLoader', () => ({ loadDepthPrices: async () => depth.value }));
 vi.mock('../useDetectedOwnedStock', () => ({ useOwnedStockSnapshot: () => ({}) }));
+vi.mock('@/features/loyalty/TradeHubSelect', () => ({
+  TradeHubSelect: ({ onValueChange }: { onValueChange: (id: string) => void }) => (
+    <button type="button" onClick={() => onValueChange('amarr')}>
+      switch hub
+    </button>
+  ),
+}));
 const detection = vi.hoisted(() => ({
   detectedStock: new Map(),
   detection: {
@@ -81,6 +88,21 @@ describe('MineralSourcingDialog', () => {
     renderDialog();
     expect(await screen.findByText(/lists fewer units than the ore route needs/)).toBeTruthy();
     expect(screen.queryByText('Compressed Veldspar')).toBeNull();
+  });
+
+  it('warns when the hub lists too few of a mineral being bought', async () => {
+    prices.set(34, { sellMin: 1, buyMax: 1 });
+    depth.value = new Map([[34, { need: 1000, filled: 10, avg: 1, covered: false }]]);
+    renderDialog();
+    expect(await screen.findByText(/lists fewer units than needed of Tritanium/)).toBeTruthy();
+  });
+
+  it('keeps the hub picker while another hub is being priced', async () => {
+    renderDialog();
+    await screen.findByRole('button', { name: 'Copy buy list' });
+    fireEvent.click(screen.getByRole('button', { name: 'switch hub' }));
+    expect(screen.getByRole('button', { name: 'switch hub' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Copy buy list' })).toBeTruthy();
   });
 
   it('reprocesses owned ore first, and buys it all again when unticked', async () => {
