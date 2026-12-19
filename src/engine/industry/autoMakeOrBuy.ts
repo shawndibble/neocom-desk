@@ -16,8 +16,6 @@ import type { SkillGateVerdict } from '@/engine/industry/skillGate';
 
 export type BuildStrategy = 'buy' | 'build' | 'cost-effective';
 
-export type BuildChoices = Readonly<Record<number, boolean>>;
-
 export interface AutoBuildHereOptions {
   recipeFor: (typeID: number) => MaterialRecipe | null;
   ctx: MakeOrBuyContext;
@@ -25,7 +23,6 @@ export interface AutoBuildHereOptions {
   runs: number;
   scope?: readonly MakeMethod[];
   strategy?: BuildStrategy;
-  choices?: BuildChoices;
   onSkillGated?: (typeID: number, verdict: Extract<SkillGateVerdict, { gated: true }>) => void;
 }
 
@@ -102,7 +99,7 @@ export function autoBuildHere(
       { recipeFor: opts.recipeFor, ctx: opts.ctx, maxDepth },
       (material, recipe) => {
         const inScope = scope.includes(recipe.method);
-        const decision = inScope ? decide(material, recipe) : decideOutOfScope(material, recipe);
+        const decision = !inScope ? 'buy' : decide(material, recipe);
         if (decision === 'build') {
           buildHere.add(material.typeID);
         }
@@ -112,14 +109,7 @@ export function autoBuildHere(
   } catch {}
   return buildHere;
 
-  function decideOutOfScope(material: EffectiveMaterial, recipe: MaterialRecipe): 'build' | 'buy' {
-    const keptChoice = recipe.method !== 'planetary' && opts.choices?.[material.typeID] === true;
-    return keptChoice ? 'build' : 'buy';
-  }
-
   function decide(material: EffectiveMaterial, recipe: MaterialRecipe): 'build' | 'buy' {
-    const chosen = opts.choices?.[material.typeID];
-    if (chosen !== undefined) return chosen ? 'build' : 'buy';
     if (strategy === 'build') return 'build';
     if (strategy === 'buy') return 'buy';
     const unitPrice = opts.ctx.materialPrices[material.typeID] ?? null;

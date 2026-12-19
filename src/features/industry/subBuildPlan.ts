@@ -10,13 +10,18 @@ export interface MaterialTableRow extends MaterialCostLine {
   acquisitionTier?: AcquisitionTier;
 }
 
-function mergeInto(rows: Map<number, MaterialTableRow>, material: ResolvedMaterial): void {
+export function materialRow(material: ResolvedMaterial): MaterialTableRow {
   const { subBuild, ...line } = material;
+  return { ...line, subBuilds: subBuild ? [subBuild] : [] };
+}
+
+function mergeInto(rows: Map<number, MaterialTableRow>, material: ResolvedMaterial): void {
   const existing = rows.get(material.typeID);
   if (!existing) {
-    rows.set(material.typeID, { ...line, subBuilds: subBuild ? [subBuild] : [] });
+    rows.set(material.typeID, materialRow(material));
     return;
   }
+  const { subBuild, ...line } = material;
   rows.set(material.typeID, {
     ...mergeCostLines(existing, line),
     subBuilds: subBuild ? [...existing.subBuilds, subBuild] : existing.subBuilds,

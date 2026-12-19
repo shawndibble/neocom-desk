@@ -24,6 +24,7 @@ function useBuildStrategyLabels(): Record<BuildStrategy, string> {
 
 interface BuildStrategySelectProps {
   strategy: BuildStrategy;
+  custom?: boolean;
   onChange: (strategy: BuildStrategy) => void;
   size?: ControlSize;
   disabled?: boolean;
@@ -31,6 +32,7 @@ interface BuildStrategySelectProps {
 
 export function BuildStrategySelect({
   strategy,
+  custom = false,
   onChange,
   size,
   disabled,
@@ -39,12 +41,12 @@ export function BuildStrategySelect({
   const label = useBuildStrategyLabels();
   return (
     <Select
-      value={strategy}
+      value={custom ? '' : strategy}
       onValueChange={(value) => onChange(value as BuildStrategy)}
       disabled={disabled}
     >
       <SelectTrigger size={size} aria-label={t('industry.buildStrategyLabel')}>
-        <SelectValue />
+        <SelectValue placeholder={t('industry.buildStrategyCustom')} />
       </SelectTrigger>
       <SelectContent>
         {BUILD_STRATEGIES.map((option) => (

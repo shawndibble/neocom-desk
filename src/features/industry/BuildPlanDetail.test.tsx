@@ -400,9 +400,8 @@ describe('BuildPlanDetail sub-builds', () => {
     expect(mexallon.querySelector('[data-label="Need"]')).toHaveTextContent('2,500');
     expect(within(mexallon).queryByRole('button', { name: /Build|Buy/ })).not.toBeInTheDocument();
 
-    expect(
-      screen.getByText(/Building 1 of this plan's own material\(s\) here/)
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/of this plan's own material/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sub-jobs take/)).not.toBeInTheDocument();
   });
 
   it('lists a material once, wherever the build tree reached it', async () => {
@@ -532,27 +531,27 @@ describe('BuildPlanDetail Auto Build (issue #695)', () => {
     expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [] });
   });
 
-  it('keeps a hand-picked build/buy choice when a Build Strategy is applied, until it is reset', async () => {
+  it('shows Custom once a build/buy is picked by hand, and picking a Build Strategy resets it', async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     render(<Harness plan={{ runs: 10 }} onUpdate={onUpdate} />);
     await screen.findByText('Tritanium');
+    expect(screen.queryByText('Custom')).not.toBeInTheDocument();
 
     await user.click(tritaniumBuildButton());
     expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34], buildChoices: { 34: true } });
+    expect(screen.getByRole('combobox', { name: 'Build Strategy' })).toHaveTextContent('Custom');
+    expect(screen.queryByText(/manual choice/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Reset/ })).not.toBeInTheDocument();
 
     await applyBuildStrategy(user, 'Buy');
 
-    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34], buildStrategy: 'buy' });
-    expect(screen.getByText('1 manual choice')).toBeInTheDocument();
-    expect(
-      await screen.findByRole('button', { name: 'Buy instead: Tritanium' })
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Reset manual build and buy choices' }));
-
-    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [], buildStrategy: 'buy' });
-    expect(screen.queryByText('1 manual choice')).not.toBeInTheDocument();
+    expect(onUpdate).toHaveBeenLastCalledWith({
+      buildHere: [],
+      buildStrategy: 'buy',
+      buildChoices: undefined,
+    });
+    expect(screen.getByRole('combobox', { name: 'Build Strategy' })).toHaveTextContent('Buy');
     expect(
       await screen.findByRole('button', { name: 'Build instead: Tritanium' })
     ).toBeInTheDocument();

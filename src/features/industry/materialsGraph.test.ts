@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ROOT, buildMaterialsGraph, runStages, treeSections } from './materialsGraph';
+import { ROOT, buildMaterialsGraph, runStages, treeEntries } from './materialsGraph';
 import {
   ACID,
   BP,
@@ -66,18 +66,22 @@ describe('buildMaterialsGraph', () => {
   });
 });
 
-describe('treeSections', () => {
-  it('nests a build under its only parent and points to a shared one', () => {
-    const { plan } = treeSections(buildMaterialsGraph(sample()));
+describe('treeEntries', () => {
+  const flat = (entries: ReturnType<typeof treeEntries>) =>
+    entries.map((e) => `${'.'.repeat(e.depth)}${e.kind}:${e.typeID}`);
 
-    const summary = plan.map((e) => `${'.'.repeat(e.depth)}${e.kind}:${e.typeID}`);
-    expect(summary).toEqual([
+  it('nests every build under each parent that uses it, builds first, then parts, then blueprints', () => {
+    const entries = treeEntries(buildMaterialsGraph(sample()));
+
+    expect(flat(entries)).toEqual([
       `.built:${SEAL}`,
-      `..pointer:${FIBER}`,
+      `..built:${FIBER}`,
+      `...bought:${GAS}`,
       `..bought:${ORE}`,
       `..bought:${BP}`,
       `.built:${UNIT}`,
-      `..pointer:${FIBER}`,
+      `..built:${FIBER}`,
+      `...bought:${GAS}`,
       `..bought:${ORE}`,
       `.built:${ACID}`,
       `..bought:${GAS}`,
@@ -85,35 +89,37 @@ describe('treeSections', () => {
     ]);
   });
 
-  it('lists a shared build once in its own section, with its parts nested', () => {
-    const { shared } = treeSections(buildMaterialsGraph(sample()));
+  it('gives each parent its own copy of a shared build, sized for that parent alone', () => {
+    const fibers = treeEntries(buildMaterialsGraph(sample())).filter(
+      (e) => e.typeID === FIBER && e.kind === 'built'
+    );
 
-    expect(shared.map((e) => `${'.'.repeat(e.depth)}${e.kind}:${e.typeID}`)).toEqual([
-      `built:${FIBER}`,
-      `.bought:${GAS}`,
-    ]);
-    expect(shared[0]).toMatchObject({ kind: 'built', feeds: 2 });
+    expect(fibers.map((e) => e.line.quantity)).toEqual([5, 7]);
+    expect(fibers.map((e) => e.recipe?.runs)).toEqual([5, 7]);
+    expect(fibers.map((e) => e.recipe?.inputs.map((i) => i.quantity))).toEqual([[5], [7]]);
   });
 
-  it('shows the numbers each parent uses on the line under it, and the merged ones on the shared build', () => {
-    const { plan, shared } = treeSections(buildMaterialsGraph(sample()));
+  it('keys a row by its path, so the same build under two parents is two rows', () => {
+    const keys = treeEntries(buildMaterialsGraph(sample())).map((e) => e.key);
 
-    const pointers = plan.filter((e) => e.kind === 'pointer');
-    expect(pointers.map((e) => e.line.quantity)).toEqual([5, 7]);
-    expect(shared[0]?.line.quantity).toBe(12);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain(`root/${SEAL}/${FIBER}`);
+    expect(keys).toContain(`root/${UNIT}/${FIBER}`);
   });
 
-  it('marks a bought item that several parents use', () => {
-    const { plan } = treeSections(buildMaterialsGraph(sample()));
+  it('counts the parents that use an item, for the used in marker', () => {
+    const entries = treeEntries(buildMaterialsGraph(sample()));
 
-    const ore = plan.filter((e) => e.typeID === ORE);
-    expect(ore.every((e) => e.usedIn === 3)).toBe(true);
+    expect(entries.filter((e) => e.typeID === ORE).every((e) => e.usedIn === 3)).toBe(true);
+    expect(entries.filter((e) => e.typeID === FIBER).every((e) => e.usedIn === 2)).toBe(true);
+    expect(entries.find((e) => e.typeID === SEAL)?.usedIn).toBe(1);
   });
 
-  it('has no shared section when nothing is shared', () => {
-    const { shared } = treeSections(buildMaterialsGraph([built(ACID, 1, [bought(GAS, 1)])]));
+  it('has a recipe only on a built row', () => {
+    const entries = treeEntries(buildMaterialsGraph(sample()));
 
-    expect(shared).toEqual([]);
+    expect(entries.filter((e) => e.recipe).every((e) => e.kind === 'built')).toBe(true);
+    expect(entries.filter((e) => e.kind === 'built').every((e) => e.recipe)).toBe(true);
   });
 });
 

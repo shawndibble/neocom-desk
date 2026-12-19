@@ -171,7 +171,7 @@ describe('applyGroupAutoBuild', () => {
     expect(picks.get('b')).toEqual(new Set([602]));
   });
 
-  it("keeps each member's own build choices when it re-runs a strategy", async () => {
+  it("ignores each member's own build choices, because picking a strategy resets them", async () => {
     const catalog = catalogWith(CHAIN_CATALOG_ENTRIES);
     const plans = [
       plan({ id: 'a', blueprintTypeID: 100, buildChoices: { 601: false } }),
@@ -183,7 +183,7 @@ describe('applyGroupAutoBuild', () => {
       depth: 1,
     });
 
-    expect(picks.get('a')).toEqual(new Set());
+    expect(picks.get('a')).toEqual(new Set([601]));
     expect(picks.get('b')).toEqual(new Set([602]));
   });
 

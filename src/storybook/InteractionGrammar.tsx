@@ -6,8 +6,6 @@ import {
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import { Pill } from '@/components/ui/Pill';
-import { CaretToggle } from '@/components/ui/Disclosure';
-import { YourChoice } from '@/features/industry/BuildJobMeta';
 import { TraceBadge } from '@/features/industry/TraceBadge';
 import { AddPreviewReadout } from '@/features/fittings/AddPreviewReadout';
 import { NeedsLoginAction } from '@/features/character/NeedsLoginAction';
@@ -320,7 +318,6 @@ export function InteractionGrammar() {
   const { t } = useTranslation();
   const k = (key: string) => t(`interactionGrammar.${key}`);
   const [expanded, setExpanded] = useState(false);
-  const [built, setBuilt] = useState(true);
   const [traced, setTraced] = useState(false);
   const [selected, setSelected] = useState<number | null>(2);
   const [fly, setFly] = useState('all');
@@ -597,14 +594,6 @@ export function InteractionGrammar() {
             {k('samples.disclosure')}
           </button>
         </Cue>
-        <Cue rule={k('rules.buildCaret')}>
-          <CaretToggle
-            expanded={built}
-            label={k('samples.buildCaretLabel')}
-            onClick={() => setBuilt((v) => !v)}
-          />
-          <span>{k('samples.disclosure')}</span>
-        </Cue>
         <Cue rule={k('rules.traceBadge')}>
           <span>{k('samples.disclosure')}</span>
           <TraceBadge
@@ -614,12 +603,6 @@ export function InteractionGrammar() {
           >
             {t('industry.layout.usedIn', { count: 3 })}
           </TraceBadge>
-        </Cue>
-        <Cue rule={k('rules.ownChoice')}>
-          <button type="button" className={plainTextActionClassName()}>
-            {k('samples.buildAction')}
-          </button>
-          <YourChoice />
         </Cue>
         <Cue rule={k('rules.cardChevron')} note={k('notes.cardChevron')}>
           <div className="w-72 max-w-full">

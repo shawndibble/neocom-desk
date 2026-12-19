@@ -5,7 +5,6 @@ import type { IndustryBlueprint } from '@/engine/industry/types';
 import {
   autoBuildHere,
   maxAutoBuildDepth,
-  type BuildChoices,
   type BuildStrategy,
 } from '@/engine/industry/autoMakeOrBuy';
 import type { craftScope } from '@/engine/industry/craftScope';
@@ -52,7 +51,7 @@ export function useAutoBuildPlan({
 }: AutoBuildPlanInput) {
   const [strategyUndo, setStrategyUndo] = useState<StrategyUndo | null>(null);
   const strategy = plan.buildStrategy ?? DEFAULT_BUILD_STRATEGY;
-  const choiceCount = Object.keys(plan.buildChoices ?? {}).length;
+  const custom = Object.keys(plan.buildChoices ?? {}).length > 0;
 
   const autoBuildMaxDepth = useMemo(() => {
     if (!blueprint) return 0;
@@ -71,7 +70,7 @@ export function useAutoBuildPlan({
     reactionPlanFacilityContext,
   ]);
 
-  function runAutoBuild(chosen: BuildStrategy, choices: BuildChoices | undefined, reset: boolean) {
+  function applyAutoBuild(options: { strategy: BuildStrategy }) {
     if (!blueprint || !makeOrBuyContext) return;
     const picked = autoBuildHere(blueprint, resolvedMe, {
       recipeFor,
@@ -79,8 +78,7 @@ export function useAutoBuildPlan({
       depth: autoBuildMaxDepth,
       runs: plan.runs,
       scope: craftScopeList,
-      strategy: chosen,
-      ...(choices ? { choices } : {}),
+      strategy: options.strategy,
     });
     setStrategyUndo({
       previous: {
@@ -92,25 +90,16 @@ export function useAutoBuildPlan({
     });
     update({
       buildHere: [...picked],
-      buildStrategy: chosen,
-      ...(reset ? { buildChoices: undefined } : {}),
+      buildStrategy: options.strategy,
+      buildChoices: undefined,
     });
-  }
-
-  function applyAutoBuild(options: { strategy: BuildStrategy }) {
-    runAutoBuild(options.strategy, plan.buildChoices, false);
-  }
-
-  function resetChoices() {
-    runAutoBuild(strategy, undefined, true);
   }
 
   return {
     autoBuildMaxDepth,
     applyAutoBuild,
-    resetChoices,
     strategy,
-    choiceCount,
+    custom,
     strategyUndo,
     setStrategyUndo,
   };

@@ -6,12 +6,7 @@ import { volumeForType, type BlueprintCatalog } from './blueprintCatalog';
 import { buyPricedLine } from './materialRow';
 import { buildMaterialsGraph } from './materialsGraph';
 import type { ResolvedBuildPlan } from './resolveBuildPlan';
-import {
-  hasSubBuilds,
-  materialTableRows,
-  shoppingListMaterials,
-  subBuildSeconds as computeSubBuildSeconds,
-} from './subBuildPlan';
+import { hasSubBuilds, materialTableRows, shoppingListMaterials } from './subBuildPlan';
 import type { DepthPrices } from './depthPriceLoader';
 import type { recipeForLookup } from './recipes';
 
@@ -61,11 +56,6 @@ export function usePlanMaterials({
 
   const anySubBuilds = useMemo(() => (result ? hasSubBuilds(result.materials) : false), [result]);
 
-  const subBuildTimeSeconds = useMemo(
-    () => (result ? computeSubBuildSeconds(result.materials) : 0),
-    [result]
-  );
-
   const materialAdvice = useMemo(() => {
     const verdicts = new Map<number, MakeOrBuy>();
     if (!makeOrBuyContext) return verdicts;
@@ -108,7 +98,6 @@ export function usePlanMaterials({
     shoppingMaterials,
     boughtDepth,
     anySubBuilds,
-    subBuildTimeSeconds,
     materialAdvice,
     builtTopLevel,
     subBuildTotal,

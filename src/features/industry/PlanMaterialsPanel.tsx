@@ -11,7 +11,6 @@ import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import { hasShoppingList } from '@/engine/industry/shoppingList';
 import type { BuildResult, IndustryActivity } from '@/engine/industry/types';
 import { ImplantsAssumedNote } from '@/features/character/ImplantsAssumedNote';
-import { formatDuration } from '@/lib/duration';
 import { formatIsk } from '@/lib/isk';
 import { formatVolume } from './format';
 import type { TradeHub } from '@/market/hubs';
@@ -56,9 +55,8 @@ interface PlanMaterialsPanelProps {
     craftScopeList: ReturnType<typeof craftScope>;
     disabled: boolean;
     strategy: BuildStrategy;
-    choiceCount: number;
+    custom: boolean;
     onApply: (options: { strategy: BuildStrategy }) => void;
-    onReset: () => void;
   };
   shopping: ReturnType<typeof useShoppingListCopy>;
   materialsExport: UseTableExport<MaterialTableRow>;
@@ -107,24 +105,13 @@ export function PlanMaterialsPanel({
   onSearchBpcSourcing,
 }: PlanMaterialsPanelProps) {
   const { t } = useTranslation();
-  const {
-    visibleMaterials,
-    graph,
-    boughtDepth,
-    anySubBuilds,
-    subBuildTimeSeconds,
-    materialAdvice,
-    builtTopLevel,
-    subBuildTotal,
-    buyInsteadTotal,
-  } = materials;
+  const { visibleMaterials, graph, boughtDepth, anySubBuilds, materialAdvice } = materials;
   const layoutData = useMemo<MaterialsLayoutData | undefined>(() => {
     if (!graph || !result) return undefined;
     const productTypeID = catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.productTypeID;
     return {
       graph,
       methodFor,
-      chosen: (typeID) => plan.buildChoices?.[typeID] !== undefined,
       root: {
         typeID: productTypeID ?? plan.blueprintTypeID,
         name:
@@ -137,16 +124,7 @@ export function PlanMaterialsPanel({
         method: activity === 'reaction' ? 'reaction' : 'manufacturing',
       },
     };
-  }, [
-    graph,
-    result,
-    catalog,
-    plan.blueprintTypeID,
-    plan.runs,
-    plan.buildChoices,
-    methodFor,
-    activity,
-  ]);
+  }, [graph, result, catalog, plan.blueprintTypeID, plan.runs, methodFor, activity]);
   return (
     <Panel
       title={t('industry.materials')}
@@ -182,9 +160,8 @@ export function PlanMaterialsPanel({
             craftScopeList={autoBuild.craftScopeList}
             autoBuildDisabled={autoBuild.disabled}
             strategy={autoBuild.strategy}
-            choiceCount={autoBuild.choiceCount}
+            custom={autoBuild.custom}
             onApplyAutoBuild={autoBuild.onApply}
-            onResetChoices={autoBuild.onReset}
             corpOwnedStock={corpOwnedStock}
             ownedStock={ownedStock}
             materialsTable={materialsTable}
@@ -259,19 +236,6 @@ export function PlanMaterialsPanel({
             update={update}
             onSearchBpcSourcing={onSearchBpcSourcing}
           />
-          {anySubBuilds && (
-            <p className="mt-3 border-t border-line pt-2 text-[0.6875rem] text-text-dim">
-              {t('industry.subBuildSummary', {
-                count: builtTopLevel.length,
-                total: formatIsk(subBuildTotal),
-              })}{' '}
-              {buyInsteadTotal !== null &&
-                t('industry.subBuildSummaryComparison', {
-                  planned: formatIsk(buyInsteadTotal),
-                })}{' '}
-              {t('industry.subBuildTimeNote', { time: formatDuration(subBuildTimeSeconds) })}
-            </p>
-          )}
         </>
       )}
     </Panel>

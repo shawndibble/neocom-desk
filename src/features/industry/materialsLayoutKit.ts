@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { MakeMethod, MakeOrBuy } from '@/engine/industry/makeOrBuy';
 import type { MaterialsGraph } from './materialsGraph';
+import type { SkillGateMarkerProps } from './SkillGateMarker';
 import type { MaterialTableRow } from './subBuildPlan';
 
 export interface MaterialsRoot {
@@ -16,18 +17,22 @@ export interface MaterialsLayoutData {
   graph: MaterialsGraph;
   root: MaterialsRoot;
   methodFor: (typeID: number) => MakeMethod | undefined;
-  chosen: (typeID: number) => boolean;
 }
+
+export type KitSkillGate = Pick<
+  SkillGateMarkerProps,
+  'verdict' | 'nameForSkill' | 'nameForCharacter'
+>;
 
 export interface MaterialsLayoutKit extends MaterialsLayoutData {
   nameFor: (typeID: number) => string;
   rowFor: (typeID: number) => MaterialTableRow | undefined;
   advice: (typeID: number) => MakeOrBuy | undefined;
+  skillGate: (typeID: number) => KitSkillGate | undefined;
   canToggle: (typeID: number) => boolean;
   locked: (typeID: number) => boolean;
   toggle: (row: MaterialTableRow) => void;
   haveCell: (row: MaterialTableRow) => ReactNode;
   priceCell: (row: MaterialTableRow) => ReactNode;
   action: (row: MaterialTableRow) => ReactNode;
-  showRecipe?: (typeID: number) => void;
 }

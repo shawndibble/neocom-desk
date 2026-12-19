@@ -192,27 +192,20 @@ export function BuildPlanDetail({
     return found && { runs: found.runs, limitingTypeID: found.limiting };
   }, [result, plan, resolveQuantitiesAt, groupClaimsFor, detection]);
 
-  const {
-    autoBuildMaxDepth,
-    applyAutoBuild,
-    resetChoices,
-    strategy,
-    choiceCount,
-    strategyUndo,
-    setStrategyUndo,
-  } = useAutoBuildPlan({
-    plan,
-    blueprint,
-    resolvedMe,
-    modifiers,
-    recipeFor,
-    facilityContext,
-    reactionPlanFacilityContext,
-    craftScopeList,
-    makeOrBuyContext,
-    accountSkills: ownedStock.accountSkills,
-    update,
-  });
+  const { autoBuildMaxDepth, applyAutoBuild, strategy, custom, strategyUndo, setStrategyUndo } =
+    useAutoBuildPlan({
+      plan,
+      blueprint,
+      resolvedMe,
+      modifiers,
+      recipeFor,
+      facilityContext,
+      reactionPlanFacilityContext,
+      craftScopeList,
+      makeOrBuyContext,
+      accountSkills: ownedStock.accountSkills,
+      update,
+    });
 
   const materialsTable = useRef<MaterialsTableHandle>(null);
 
@@ -481,9 +474,8 @@ export function BuildPlanDetail({
             craftScopeList,
             disabled: !makeOrBuyContext,
             strategy,
-            choiceCount,
+            custom,
             onApply: applyAutoBuild,
-            onReset: resetChoices,
           }}
           shopping={shopping}
           materialsExport={materialsExport}
@@ -526,6 +518,15 @@ export function BuildPlanDetail({
             onSaleBasisChange={setSaleBasis}
             cheaperNearby={cheaperNearbyLine}
             planSeconds={planSeconds}
+            builtParts={
+              materials.buyInsteadTotal === null
+                ? null
+                : {
+                    count: materials.builtTopLevel.length,
+                    buildCost: materials.subBuildTotal,
+                    buyCost: materials.buyInsteadTotal,
+                  }
+            }
             totalVolume={materialVolume}
           />
         )}

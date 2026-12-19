@@ -64,39 +64,26 @@ describe('useAutoBuildPlan', () => {
     vi.mocked(autoBuildHere).mockClear();
   });
 
-  it('applies a strategy with the player’s choices and saves the strategy on the plan', () => {
+  it('applies a strategy to the whole plan, dropping the player’s choices, and saves it', () => {
     const { result, update } = setup(plan({ buildHere: [1], buildChoices: { 5: false } }));
 
     act(() => result.current.applyAutoBuild({ strategy: 'build' }));
 
-    expect(vi.mocked(autoBuildHere).mock.calls[0]?.[2]).toMatchObject({
-      strategy: 'build',
-      choices: { 5: false },
-    });
-    expect(update).toHaveBeenCalledWith({ buildHere: [7, 8], buildStrategy: 'build' });
-  });
-
-  it('reports the saved strategy, defaulting to Cost-effective, and counts the choices', () => {
-    expect(setup(plan()).result.current.strategy).toBe('cost-effective');
-    const saved = setup(plan({ buildStrategy: 'buy', buildChoices: { 5: false, 6: true } }));
-    expect(saved.result.current.strategy).toBe('buy');
-    expect(saved.result.current.choiceCount).toBe(2);
-  });
-
-  it('resets the choices by re-running the saved strategy without them', () => {
-    const { result, update } = setup(
-      plan({ buildHere: [1], buildStrategy: 'buy', buildChoices: { 5: true } })
-    );
-
-    act(() => result.current.resetChoices());
-
-    expect(vi.mocked(autoBuildHere).mock.calls[0]?.[2]).toMatchObject({ strategy: 'buy' });
-    expect(vi.mocked(autoBuildHere).mock.calls[0]?.[2]?.choices).toBeUndefined();
+    expect(vi.mocked(autoBuildHere).mock.calls[0]?.[2]).toMatchObject({ strategy: 'build' });
     expect(update).toHaveBeenCalledWith({
       buildHere: [7, 8],
-      buildStrategy: 'buy',
+      buildStrategy: 'build',
       buildChoices: undefined,
     });
+  });
+
+  it('reports the saved strategy, defaulting to Cost-effective, and whether the plan is custom', () => {
+    expect(setup(plan()).result.current.strategy).toBe('cost-effective');
+    expect(setup(plan()).result.current.custom).toBe(false);
+    expect(setup(plan({ buildChoices: {} })).result.current.custom).toBe(false);
+    const saved = setup(plan({ buildStrategy: 'buy', buildChoices: { 5: false, 6: true } }));
+    expect(saved.result.current.strategy).toBe('buy');
+    expect(saved.result.current.custom).toBe(true);
   });
 
   it('remembers what a strategy replaced, choices included, so one undo restores all of it', () => {
@@ -104,7 +91,7 @@ describe('useAutoBuildPlan', () => {
       plan({ buildHere: [1], buildStrategy: 'buy', buildChoices: { 5: true } })
     );
 
-    act(() => result.current.resetChoices());
+    act(() => result.current.applyAutoBuild({ strategy: 'build' }));
 
     expect(result.current.strategyUndo).toEqual({
       previous: { buildHere: [1], buildStrategy: 'buy', buildChoices: { 5: true } },

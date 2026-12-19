@@ -26,10 +26,10 @@ function kitFor(overrides: Partial<MaterialsLayoutKit> = {}): MaterialsLayoutKit
     graph,
     root: { typeID: 99, name: 'Ship', runs: 1, seconds: 600, total: 1000, method: 'manufacturing' },
     methodFor: (typeID) => (typeID === FIBER || typeID === ACID ? 'reaction' : 'manufacturing'),
-    chosen: () => false,
     nameFor: (typeID) => NAMES[typeID] ?? String(typeID),
     rowFor: (typeID) => graph.rows.get(typeID),
     advice: () => undefined,
+    skillGate: () => undefined,
     canToggle: () => true,
     locked: () => false,
     toggle: vi.fn(),
@@ -44,32 +44,67 @@ function renderWith(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
 }
 
+const GATED_KIT = {
+  verdict: {
+    gated: true as const,
+    shortfall: [{ typeID: 3380, haveLevel: 2, needLevel: 5 }],
+    bestCharacterId: 7,
+  },
+  nameForSkill: () => 'Industry',
+  nameForCharacter: () => 'Vex Kado',
+};
+const LOCK = /No character on this account can install this job: Industry V/;
+
 describe('MaterialsTree', () => {
-  it('shows the plan on top, each build under its only parent, and shared builds once at the end', () => {
+  it('shows each parent with its own copy of a build several parents use, with no shared section', () => {
     renderWith(<MaterialsTree kit={kitFor()} />);
 
     expect(screen.getByRole('table', { name: 'Build tree' })).toBeInTheDocument();
-    expect(screen.getByText('Shared builds · 1 item')).toBeInTheDocument();
-    expect(screen.getAllByText('built below')).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'Buy instead: Fiber' })).toHaveLength(3);
+    expect(screen.queryByText(/shared builds/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('built below')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Buy instead: Fiber' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Collapse Fiber' })).toHaveLength(2);
   });
 
-  it('closing an open build buys it instead, through the same toggle the other views use', async () => {
+  it('collapses and expands what is under a build without changing whether it is built', async () => {
+    const user = userEvent.setup();
+    const kit = kitFor();
+    renderWith(<MaterialsTree kit={kit} />);
+    const gasRows = () => screen.getAllByRole('link', { name: 'Gas' }).length;
+    expect(gasRows()).toBe(3);
+
+    await user.click(screen.getByRole('button', { name: 'Collapse Seal' }));
+
+    expect(gasRows()).toBe(2);
+    const closed = screen.getByRole('button', { name: 'Expand Seal' });
+    expect(closed).toHaveAttribute('aria-expanded', 'false');
+    expect(kit.toggle).not.toHaveBeenCalled();
+
+    await user.click(closed);
+
+    expect(gasRows()).toBe(3);
+    expect(kit.toggle).not.toHaveBeenCalled();
+  });
+
+  it('buys a build instead through the same toggle the other views use', async () => {
     const user = userEvent.setup();
     const kit = kitFor();
     renderWith(<MaterialsTree kit={kit} />);
 
-    await user.click(screen.getAllByRole('button', { name: 'Buy instead: Acid' })[0]!);
+    await user.click(screen.getByRole('button', { name: 'Buy instead: Acid' }));
 
     expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(ACID));
   });
 
-  it('offers to build a bought part that has a recipe, and none for a raw material', () => {
+  it('offers to build a bought part that has a recipe, and none for a raw material', async () => {
+    const user = userEvent.setup();
     const kit = kitFor({ canToggle: (typeID) => typeID === GAS });
     renderWith(<MaterialsTree kit={kit} />);
 
-    expect(screen.getAllByRole('button', { name: 'Build instead: Gas' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Build instead: Ore' })).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Build instead: Gas' })[0]!);
+
+    expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(GAS));
   });
 
   it('says why a locked reaction stays bought', () => {
@@ -80,10 +115,77 @@ describe('MaterialsTree', () => {
     expect(screen.getAllByText('Reactions are off, so it is bought').length).toBeGreaterThan(0);
   });
 
-  it('marks a manual pick as your choice', () => {
-    renderWith(<MaterialsTree kit={kitFor({ chosen: (typeID) => typeID === SEAL })} />);
+  it('draws no guide for the plan row’s own children, and one more per level below them', () => {
+    renderWith(<MaterialsTree kit={kitFor()} />);
 
-    expect(screen.getByText('your choice')).toBeInTheDocument();
+    const guides = (name: string) => {
+      const row = screen.getAllByRole('link', { name })[0]!.closest('tr') as HTMLElement;
+      return row.querySelectorAll('span[aria-hidden="true"] > span.border-l').length;
+    };
+    expect(guides('Seal')).toBe(0);
+    expect(guides('Fiber')).toBe(1);
+    expect(guides('Gas')).toBe(2);
+  });
+
+  it('prints advice inline only when it recommends the other choice, and leaves the rest to the swap tooltip', () => {
+    const advise =
+      (verdict: 'build' | 'buy'): MaterialsLayoutKit['advice'] =>
+      () => ({
+        method: 'manufacturing',
+        verdict,
+        makeUnitPrice: 1,
+        buyUnitPrice: 2,
+        savings: 5_000_000,
+        me: 0,
+        blueprintCost: 0,
+      });
+
+    const { unmount } = renderWith(<MaterialsTree kit={kitFor({ advice: advise('build') })} />);
+    expect(screen.queryByText(/saves .* vs buying/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/building (saves|costs)/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/buying saves/)).not.toBeInTheDocument();
+    unmount();
+
+    renderWith(<MaterialsTree kit={kitFor({ advice: advise('buy') })} />);
+    expect(screen.getAllByText('buying saves 5M ISK').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/building (saves|costs)/)).not.toBeInTheDocument();
+  });
+
+  it('keeps left-over units out of the row and in a tooltip on the runs and makes text', async () => {
+    const user = userEvent.setup();
+    const materials = sample();
+    const seal = materials.find((m) => m.typeID === SEAL)!;
+    seal.subBuild!.unitsMade = seal.subBuild!.needed + 10;
+    seal.subBuild!.spare = 10;
+    const graph = buildMaterialsGraph(materials);
+    renderWith(<MaterialsTree kit={kitFor({ graph, rowFor: (id) => graph.rows.get(id) })} />);
+
+    expect(screen.queryByText(/left over/)).not.toBeInTheDocument();
+    const hint = screen.getAllByText(/makes/).find((el) => el.classList.contains('cursor-help'))!;
+    await user.hover(hint);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/10 are left over/);
+  });
+
+  it('puts a lock on a build the character cannot install, and on its Build instead line when bought', () => {
+    renderWith(
+      <MaterialsTree
+        kit={kitFor({
+          skillGate: (typeID) => (typeID === SEAL || typeID === ORE ? GATED_KIT : undefined),
+        })}
+      />
+    );
+
+    const seal = screen.getAllByRole('link', { name: 'Seal' })[0]!.closest('tr') as HTMLElement;
+    expect(within(seal).getByRole('button', { name: LOCK })).toHaveTextContent('');
+    const fiber = screen.getAllByRole('link', { name: 'Fiber' })[0]!.closest('tr') as HTMLElement;
+    expect(within(fiber).queryByRole('button', { name: LOCK })).not.toBeInTheDocument();
+  });
+
+  it('has no recipe link and no your-choice marker', () => {
+    renderWith(<MaterialsTree kit={kitFor()} />);
+
+    expect(screen.queryByRole('button', { name: /^Recipe/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('your choice')).not.toBeInTheDocument();
   });
 
   it('marks every place an item appears when its used in count is pressed', async () => {
@@ -110,6 +212,26 @@ describe('MaterialsRunOrder', () => {
     ]);
   });
 
+  it('lays the stages out as one list that scrolls sideways, so a late stage is never wrapped away', () => {
+    renderWith(<MaterialsRunOrder kit={kitFor()} />);
+
+    const board = screen.getAllByRole('heading', { level: 3 })[0]!.closest('ol') as HTMLElement;
+    expect(within(board).getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    expect(board.parentElement).toHaveClass('overflow-x-auto');
+    expect(board).toHaveClass('@3xl:flex-row');
+  });
+
+  it('puts what a stage buys after its time, split by a dot, with no lines about where it starts', () => {
+    renderWith(<MaterialsRunOrder kit={kitFor()} />);
+
+    expect(screen.queryByText(/starts from buys/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Uses parts from earlier stages/)).not.toBeInTheDocument();
+    for (const heading of screen.getAllByRole('heading', { level: 3 })) {
+      const stage = heading.closest('li')!;
+      expect(within(stage).getByText('·')).toBeInTheDocument();
+    }
+  });
+
   it('says where each part comes from and what the job buys', () => {
     renderWith(<MaterialsRunOrder kit={kitFor()} />);
 
@@ -117,11 +239,10 @@ describe('MaterialsRunOrder', () => {
     expect(screen.getAllByText('Buy for this job').length).toBe(5);
   });
 
-  it('lets a bought input be built instead, marks a hand pick, and says when it is locked', async () => {
+  it('lets a bought input be built instead, and says when it is locked', async () => {
     const user = userEvent.setup();
     const kit = kitFor({
       canToggle: (typeID) => typeID === GAS || typeID === ORE,
-      chosen: (typeID) => typeID === GAS,
       locked: (typeID) => typeID === ORE,
     });
     renderWith(<MaterialsRunOrder kit={kit} />);
@@ -129,8 +250,26 @@ describe('MaterialsRunOrder', () => {
     await user.click(screen.getAllByRole('button', { name: 'Build instead: Gas' })[0]!);
 
     expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(GAS));
-    expect(screen.getAllByText('your choice').length).toBeGreaterThan(0);
+    expect(screen.queryByText('your choice')).not.toBeInTheDocument();
     expect(screen.getAllByText('Reactions are off, so it is bought').length).toBeGreaterThan(0);
+  });
+
+  it('has no recipe link, because the card already lists what the job uses', () => {
+    renderWith(<MaterialsRunOrder kit={kitFor()} />);
+
+    expect(screen.queryByRole('button', { name: /^Recipe/ })).not.toBeInTheDocument();
+  });
+
+  it('puts a lock on a job the character cannot install', () => {
+    renderWith(
+      <MaterialsRunOrder
+        kit={kitFor({ skillGate: (typeID) => (typeID === SEAL ? GATED_KIT : undefined) })}
+      />
+    );
+
+    const seal = screen.getAllByRole('link', { name: 'Seal' })[0]!.closest('li') as HTMLElement;
+    expect(within(seal).getByRole('button', { name: LOCK })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: LOCK })).toHaveLength(1);
   });
 
   it('lets a job be bought instead from its card', async () => {

@@ -95,8 +95,7 @@ here — they go one per file in `docs/context/decisions/`.
   of a **Build Group**: walk the material tree to its full depth, within the
   enabled **Craft Scope**, applying one **Build Strategy** to decide
   build-or-buy for every material reached. The choices are applied once and
-  never enforced afterward. A **Manual Choice** is kept: Auto Build decides only
-  the materials the player has not picked by hand.
+  never enforced afterward. Applying one clears every **Manual Choice**.
 - **Base Grant**: What the plain "Log in" button asks a Character for: the
   **Core Grant** plus every **Permission** that is on by default — every read
   one; only **Write to EVE** is left out. Distinct from the Core Grant, which
@@ -631,9 +630,9 @@ here — they go one per file in `docs/context/decisions/`.
 - **Local Draw**: What a PI colony's own factories take an hour off the products that colony makes, by input typeID. The subtrahend of the **Exportable Rate**.
 - **Location Mode**: The Market Browser's one location control, in one of two mutually exclusive modes: **Region** (every station in that region) or **Trade Hub** (that hub's region, filtered to the hub's station). Region mode can also be **All regions**: the selected item's order book merged from every Market Region.
 - **Manual Choice**: A build or buy the player made by hand on one material
-  of a **Build Plan**. It outranks the **Build Strategy**: a strategy decides
-  only the materials with no Manual Choice. It stays on the plan until the
-  player resets it, and shows as "your choice" on its row.
+  of a **Build Plan**. A plan with any Manual Choice no longer follows one
+  **Build Strategy**, so its Build Strategy select reads "Custom". Applying a
+  Build Strategy clears every Manual Choice.
 - **Market Browser**: General item price lookup page (any item, prices at chosen Trade Hub). Separate from a character's own **Market Orders** (open + history).
 - **Market Group**: A node in EVE's own market browse tree (`Ships → Frigates → Standard Frigates`). Distinct from an item's **Group**, a taxonomy that is not the market's. Only some nodes hold items; the rest are branches.
 - **Market-Wide Build Opportunities**: The Opportunities tab's second panel: ranks manufacturable products across the whole SDE by ISK/hour, not limited to blueprints the chosen Characters hold the way **Build Opportunities** is, but only products whose blueprint is obtainable (owned by any account Character, or buyable on the NPC market, a public contract, or an LP store). Reactions and PI excluded. Opt-in. Each row is priced at the ME/TE a Build Plan opened from it starts at (the owned copy's, else the assumed ME/TE), by the same pricing a Build Plan uses (its Blueprint Acquisition included), so a plan's figures match the row's at the Character's defaults; a row whose blueprint nothing prices is left out. The last scan is kept until its prices expire or an input changes, and its filters live in the URL; selecting a row opens a real Build Plan.

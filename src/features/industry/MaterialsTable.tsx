@@ -78,7 +78,6 @@ import { ERRAND_GLYPH, ERRAND_LABEL_KEY, ERRAND_TONE, linkClassName } from './ma
 import { formatCount } from '@/lib/formatCount';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { YourChoice } from './BuildJobMeta';
 import { MaterialsRunOrder } from './MaterialsRunOrder';
 import { MaterialsTree } from './MaterialsTree';
 import { useMaterialsLayout } from './materialsLayout';
@@ -328,7 +327,6 @@ export function MaterialsTable({
       ) : null;
     }
     const { advice, toggleable } = buildChoice(material);
-    const chosen = layoutData?.chosen(material.typeID) === true;
     if (isBuilt(material)) {
       const savings = withSavings ? buildSavingsOf(material) : null;
       if (!onShowRecipe && !toggleable && savings === null) return null;
@@ -358,7 +356,6 @@ export function MaterialsTable({
               onClick={() => toggleBuild(material)}
             />
           )}
-          {chosen && toggleable && <YourChoice />}
         </span>
       );
     }
@@ -379,7 +376,6 @@ export function MaterialsTable({
           nameForSkill={nameFor}
           onClick={() => toggleBuild(material)}
         />
-        {chosen && <YourChoice />}
       </span>
     );
   }
@@ -735,13 +731,18 @@ export function MaterialsTable({
           nameFor,
           rowFor: (typeID) => layoutData.graph.rows.get(typeID),
           advice: (typeID) => makeOrBuy?.get(typeID),
+          skillGate: (typeID) => {
+            const verdict = skillGates?.get(typeID);
+            return verdict?.gated && characterNameFor
+              ? { verdict, nameForSkill: nameFor, nameForCharacter: characterNameFor }
+              : undefined;
+          },
           canToggle: (typeID) => canBuildHere?.(typeID) === true && onToggleBuildHere !== undefined,
           locked: isLocked,
           toggle: toggleBuild,
           haveCell: renderHaveCell,
           priceCell: (row) => renderPrice(row),
           action: (row) => renderAction(row),
-          showRecipe: onShowRecipe,
         }
       : null;
 

@@ -154,6 +154,25 @@ describe('ResultsSummary: the ledger', () => {
     expect(screen.getByText('Main job time').nextElementSibling).toHaveTextContent('1h');
   });
 
+  it('compares the parts built here with buying them ready-made, worded like the product row', () => {
+    renderSummary({ builtParts: { count: 2, buildCost: 1000, buyCost: 600 } });
+    expect(
+      screen.getByText('Buying the 2 parts built here instead').nextElementSibling
+    ).toHaveTextContent('400 less');
+  });
+
+  it('says more when buying the built parts costs more, and names a single part', () => {
+    renderSummary({ builtParts: { count: 1, buildCost: 600, buyCost: 1000 } });
+    expect(
+      screen.getByText('Buying the part built here instead').nextElementSibling
+    ).toHaveTextContent('+400 more');
+  });
+
+  it('has no parts row when nothing is built here or the parts cannot all be priced', () => {
+    renderSummary({ builtParts: null });
+    expect(screen.queryByText(/built here instead/)).not.toBeInTheDocument();
+  });
+
   it("says where the product is priced, and the whole plan's time when it differs", () => {
     renderSummary({ planSeconds: 7200 });
     expect(screen.getByText('Rifter priced at').nextElementSibling).toHaveTextContent(

@@ -22,9 +22,8 @@ interface PlanMaterialsControlsProps {
   craftScopeList: ReturnType<typeof craftScope>;
   autoBuildDisabled: boolean;
   strategy: BuildStrategy;
-  choiceCount: number;
+  custom: boolean;
   onApplyAutoBuild: (options: { strategy: BuildStrategy }) => void;
-  onResetChoices: () => void;
   corpOwnedStock: CorpOwnedStockState;
   ownedStock: ReturnType<typeof usePlanOwnedStock>;
   materialsTable: RefObject<MaterialsTableHandle | null>;
@@ -40,9 +39,8 @@ export function PlanMaterialsControls({
   craftScopeList,
   autoBuildDisabled,
   strategy,
-  choiceCount,
+  custom,
   onApplyAutoBuild,
-  onResetChoices,
   corpOwnedStock,
   ownedStock,
   materialsTable,
@@ -57,9 +55,8 @@ export function PlanMaterialsControls({
           scope={craftScopeList}
           disabled={autoBuildDisabled}
           strategy={strategy}
-          choiceCount={choiceCount}
+          custom={custom}
           onApply={onApplyAutoBuild}
-          onReset={onResetChoices}
         />
         <PlanOwnedStockControl
           scope={plan.ownedStockScope}

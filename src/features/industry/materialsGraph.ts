@@ -3,6 +3,7 @@ import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import type { AcquisitionTier, MaterialCostLine } from '@/engine/industry/types';
 import {
   buildRecipe,
+  materialRow,
   materialTableRows,
   planRootInputs,
   type BuildRecipe,
@@ -30,6 +31,7 @@ export interface BuiltNode {
 }
 
 export interface MaterialsGraph {
+  resolved: readonly ResolvedMaterial[];
   rootInputs: readonly GraphEdge[];
   nodes: ReadonlyMap<number, BuiltNode>;
   rootStage: number;
@@ -37,7 +39,7 @@ export interface MaterialsGraph {
   rows: ReadonlyMap<number, MaterialTableRow>;
 }
 
-function lineOf(row: MaterialTableRow | BuildRecipeInput): GraphLine {
+function lineOf(row: MaterialCostLine & { acquisitionTier?: AcquisitionTier }): GraphLine {
   return {
     typeID: row.typeID,
     baseQuantity: row.baseQuantity,
@@ -106,23 +108,17 @@ export function buildMaterialsGraph(materials: readonly ResolvedMaterial[]): Mat
   for (const [typeID, node] of nodes) {
     withConsumers.set(typeID, { ...node, consumers: consumers.get(typeID) ?? [] });
   }
-  return { rootInputs, nodes: withConsumers, rootStage, consumersOf, rows };
+  return { resolved: materials, rootInputs, nodes: withConsumers, rootStage, consumersOf, rows };
 }
 
 export interface TreeEntry {
   key: string;
   depth: number;
-  kind: 'built' | 'pointer' | 'bought';
+  kind: 'built' | 'bought';
   typeID: number;
   line: GraphLine;
-  node?: BuiltNode;
-  feeds: number;
+  recipe?: BuildRecipe;
   usedIn: number;
-}
-
-export interface TreeSections {
-  plan: TreeEntry[];
-  shared: TreeEntry[];
 }
 
 function ordered(edges: readonly GraphEdge[]): GraphEdge[] {
@@ -130,74 +126,32 @@ function ordered(edges: readonly GraphEdge[]): GraphEdge[] {
   return [...edges].sort((a, b) => rank(a) - rank(b));
 }
 
-export function treeSections(graph: MaterialsGraph): TreeSections {
-  const isShared = (typeID: number) => (graph.nodes.get(typeID)?.consumers.length ?? 0) > 1;
-  const usedIn = (typeID: number) => graph.consumersOf.get(typeID)?.size ?? 0;
+function treeRank(material: ResolvedMaterial): number {
+  return material.subBuild ? 0 : material.acquisitionTier ? 2 : 1;
+}
 
-  function emit(edges: readonly GraphEdge[], depth: number, path: string, out: TreeEntry[]): void {
-    for (const edge of ordered(edges)) {
-      const { typeID } = edge.line;
+export function treeEntries(graph: MaterialsGraph): TreeEntry[] {
+  const usedIn = (typeID: number) => graph.consumersOf.get(typeID)?.size ?? 0;
+  const entries: TreeEntry[] = [];
+
+  function emit(materials: readonly ResolvedMaterial[], depth: number, path: string): void {
+    const ordered = [...materials].sort((a, b) => treeRank(a) - treeRank(b));
+    for (const material of ordered) {
+      const { typeID } = material;
       const key = `${path}/${typeID}`;
-      const node = graph.nodes.get(typeID);
-      if (edge.built && node && isShared(typeID)) {
-        out.push({
-          key,
-          depth,
-          kind: 'pointer',
-          typeID,
-          line: edge.line,
-          node,
-          feeds: node.consumers.length,
-          usedIn: usedIn(typeID),
-        });
-      } else if (edge.built && node) {
-        out.push({
-          key,
-          depth,
-          kind: 'built',
-          typeID,
-          line: edge.line,
-          node,
-          feeds: 1,
-          usedIn: usedIn(typeID),
-        });
-        emit(node.inputs, depth + 1, key, out);
+      const base = { key, depth, typeID, line: lineOf(material), usedIn: usedIn(typeID) };
+      const recipe = material.subBuild ? buildRecipe(materialRow(material)) : null;
+      if (material.subBuild && recipe) {
+        entries.push({ ...base, kind: 'built', recipe });
+        emit(material.subBuild.inputs, depth + 1, key);
       } else {
-        out.push({
-          key,
-          depth,
-          kind: 'bought',
-          typeID,
-          line: edge.line,
-          feeds: 0,
-          usedIn: usedIn(typeID),
-        });
+        entries.push({ ...base, kind: 'bought' });
       }
     }
   }
 
-  const plan: TreeEntry[] = [];
-  emit(graph.rootInputs, 1, 'root', plan);
-
-  const shared: TreeEntry[] = [];
-  const sharedNodes = [...graph.nodes.values()]
-    .filter((node) => isShared(node.typeID))
-    .sort((a, b) => b.stage - a.stage);
-  for (const node of sharedNodes) {
-    const key = `shared/${node.typeID}`;
-    shared.push({
-      key,
-      depth: 0,
-      kind: 'built',
-      typeID: node.typeID,
-      line: node.line,
-      node,
-      feeds: node.consumers.length,
-      usedIn: usedIn(node.typeID),
-    });
-    emit(node.inputs, 1, key, shared);
-  }
-  return { plan, shared };
+  emit(graph.resolved, 1, 'root');
+  return entries;
 }
 
 export interface RunJob {

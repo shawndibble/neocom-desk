@@ -108,7 +108,9 @@ export function IndustryGroupPage() {
     if (picks.size === 0) return 0;
     await patchBuildPlans([...picks.keys()], (p) => {
       const picked = picks.get(p.id);
-      return picked ? { buildHere: [...picked], buildStrategy: options.strategy } : null;
+      return picked
+        ? { buildHere: [...picked], buildStrategy: options.strategy, buildChoices: undefined }
+        : null;
     });
     return picks.size;
   }

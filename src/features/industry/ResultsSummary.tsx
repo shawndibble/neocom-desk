@@ -92,6 +92,7 @@ interface ResultsSummaryProps {
   totalVolume: MaterialVolumeTotals;
   hubName: string;
   planSeconds?: number;
+  builtParts?: { count: number; buildCost: number; buyCost: number } | null;
 }
 
 const COST_INDEX_ROUNDING_STEP = 0.00005;
@@ -120,6 +121,7 @@ export function ResultsSummary({
   totalVolume,
   hubName,
   planSeconds,
+  builtParts,
 }: ResultsSummaryProps) {
   const { t } = useTranslation();
   const pricesUnavailableLabel = usePricesUnavailableLabel();
@@ -356,6 +358,22 @@ export function ResultsSummary({
                   })
                 : t('industry.ledger.buyCostsLess', {
                     amount: formatIsk(result.totalCost - result.buyCost),
+                  })}
+            </dd>
+          </>
+        )}
+        {builtParts && (
+          <>
+            <dt className="text-text-dim">
+              {t('industry.ledger.buyPartsInstead', { count: builtParts.count })}
+            </dt>
+            <dd className="text-right tabular-nums">
+              {builtParts.buyCost >= builtParts.buildCost
+                ? t('industry.ledger.buyCostsMore', {
+                    amount: formatIsk(builtParts.buyCost - builtParts.buildCost),
+                  })
+                : t('industry.ledger.buyCostsLess', {
+                    amount: formatIsk(builtParts.buildCost - builtParts.buyCost),
                   })}
             </dd>
           </>

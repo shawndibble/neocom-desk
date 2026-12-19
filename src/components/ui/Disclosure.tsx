@@ -35,11 +35,13 @@ export function CaretToggle({
   label,
   onClick,
   toggleRef,
+  dense = false,
 }: {
   expanded: boolean;
   label: string;
   onClick: () => void;
   toggleRef?: Ref<HTMLButtonElement>;
+  dense?: boolean;
 }) {
   return (
     <button
@@ -48,7 +50,11 @@ export function CaretToggle({
       aria-label={label}
       aria-expanded={expanded}
       onClick={onClick}
-      className={`flex size-9 shrink-0 items-center justify-center ${focusRingClassName}`}
+      className={cx(
+        'flex shrink-0 items-center justify-center',
+        dense ? 'size-9 md:size-6 touch:size-9' : 'size-9',
+        focusRingClassName
+      )}
     >
       <Caret expanded={expanded} />
     </button>

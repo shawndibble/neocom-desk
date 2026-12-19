@@ -102,61 +102,53 @@ describe('BuildPlanAutoBuildControl', () => {
     expect(strategySelect()).toHaveTextContent('Buy');
   });
 
-  it('says nothing about manual choices until the player has made one', () => {
+  it('shows the strategy, with no placeholder and no reset link, until the player makes a choice', () => {
     render(<BuildPlanAutoBuildControl maxDepth={2} scope={['manufacturing']} onApply={vi.fn()} />);
 
+    expect(strategySelect()).toHaveTextContent('Cost-effective');
+    expect(screen.queryByText('Custom')).not.toBeInTheDocument();
     expect(screen.queryByText(/manual choice/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reset/ })).not.toBeInTheDocument();
   });
 
-  it('counts the manual choices and resets them with one press', async () => {
+  it('shows Custom in place of the strategy once the plan has manual choices, and Custom cannot be picked', async () => {
     const user = userEvent.setup();
-    const onReset = vi.fn();
     render(
       <BuildPlanAutoBuildControl
         maxDepth={2}
         scope={['manufacturing']}
-        choiceCount={2}
+        strategy="build"
+        custom
         onApply={vi.fn()}
-        onReset={onReset}
       />
     );
 
-    expect(screen.getByText('2 manual choices')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Reset manual build and buy choices' }));
-
-    expect(onReset).toHaveBeenCalledOnce();
+    expect(strategySelect()).toHaveTextContent('Custom');
+    await user.click(strategySelect());
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Cost-effective',
+      'Build',
+      'Buy',
+    ]);
   });
 
-  it('uses the singular for one manual choice', () => {
+  it('picking one of the three from Custom applies it, which is how the manual choices are reset', async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
     render(
       <BuildPlanAutoBuildControl
         maxDepth={2}
         scope={['manufacturing']}
-        choiceCount={1}
-        onApply={vi.fn()}
-        onReset={vi.fn()}
+        strategy="build"
+        custom
+        onApply={onApply}
       />
     );
 
-    expect(screen.getByText('1 manual choice')).toBeInTheDocument();
-  });
+    await user.click(strategySelect());
+    await user.click(screen.getByRole('option', { name: 'Build' }));
 
-  it('cannot reset while prices are not yet loaded, because the reset re-runs the strategy', () => {
-    render(
-      <BuildPlanAutoBuildControl
-        maxDepth={2}
-        scope={['manufacturing']}
-        choiceCount={1}
-        disabled
-        onApply={vi.fn()}
-        onReset={vi.fn()}
-      />
-    );
-
-    expect(
-      screen.getByRole('button', { name: 'Reset manual build and buy choices' })
-    ).toBeDisabled();
+    expect(onApply).toHaveBeenCalledWith({ strategy: 'build' });
   });
 
   it('disables the Build Strategy select when the plan has nothing to auto-build', () => {
