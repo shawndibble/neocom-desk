@@ -6,6 +6,7 @@ import { formatCount } from '@/lib/formatCount';
 
 interface OwnedStockHintProps {
   scopedQuantity: number;
+  fromOre?: number;
   detection: OwnedStockDetection;
   materialName: string;
   suggestion: number;
@@ -16,6 +17,7 @@ interface OwnedStockHintProps {
 
 export function OwnedStockHint({
   scopedQuantity,
+  fromOre = 0,
   detection,
   materialName,
   suggestion,
@@ -49,7 +51,9 @@ export function OwnedStockHint({
           quantity: formatCount(reduction.quantity),
           jobs: reduction.blueprintNames.join(', '),
         });
-  const owned = [detected, claim, reducedNote].filter((part) => part !== null).join(' · ');
+  const oreNote =
+    fromOre > 0 ? t('industry.detectedFromOre', { quantity: formatCount(fromOre) }) : null;
+  const owned = [detected, oreNote, claim, reducedNote].filter((part) => part !== null).join(' · ');
 
   const offer = (
     <Tooltip content={owned}>
@@ -63,13 +67,13 @@ export function OwnedStockHint({
         })}
         className={textActionClassName('justify-end whitespace-nowrap')}
       >
-        {claim === null && reducedNote === null
+        {claim === null && reducedNote === null && oreNote === null
           ? t('industry.useDetected')
           : t('industry.useDetectedQuantity', { quantity: formatCount(suggestion) })}
       </button>
     </Tooltip>
   );
-  const note = [claim, reducedNote].filter((part) => part !== null).join(' · ');
+  const note = [oreNote, claim, reducedNote].filter((part) => part !== null).join(' · ');
   if (note === '') return offer;
   return (
     <span className="flex flex-wrap items-baseline justify-end gap-x-1">

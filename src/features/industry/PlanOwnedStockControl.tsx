@@ -11,11 +11,13 @@ import type { OwnedStockDetection } from './ownedStockDetection';
 interface PlanOwnedStockControlProps {
   scope: OwnedStockScope | undefined;
   includeCorpAssets: boolean;
+  countOwnedOre?: boolean;
   corpAvailable: boolean;
   detectedStock: DetectedOwnedStockMap;
   detection: OwnedStockDetection;
   onScopeChange: (scope: OwnedStockScope | undefined) => void;
   onIncludeCorpAssetsChange: (include: boolean) => void;
+  onCountOwnedOreChange?: (count: boolean) => void;
   onFillAll: () => void;
   onClearAll: () => void;
 }
@@ -23,11 +25,13 @@ interface PlanOwnedStockControlProps {
 export function PlanOwnedStockControl({
   scope,
   includeCorpAssets,
+  countOwnedOre = false,
   corpAvailable,
   detectedStock,
   detection,
   onScopeChange,
   onIncludeCorpAssetsChange,
+  onCountOwnedOreChange,
   onFillAll,
   onClearAll,
 }: PlanOwnedStockControlProps) {
@@ -70,6 +74,16 @@ export function PlanOwnedStockControl({
                     : t('industry.includeCorpAssetsUnavailable')}
                 </p>
               </div>
+              {onCountOwnedOreChange && (
+                <div className="space-y-1">
+                  <FilterChip
+                    label={t('industry.countOwnedOre')}
+                    selected={countOwnedOre}
+                    onToggle={() => onCountOwnedOreChange(!countOwnedOre)}
+                  />
+                  <p className="text-xs text-text-dim">{t('industry.countOwnedOreHint')}</p>
+                </div>
+              )}
               <div className="flex items-center gap-2 border-t border-line pt-3 text-xs">
                 <span className="flex-1 text-text-dim">{t('industry.ownedControl.fill')}</span>
                 <Button size="sm" onClick={onFillAll}>

@@ -81,6 +81,7 @@ export function useMineralSourcing({
   excluded,
   plan,
   corpOwnedStock,
+  priced = true,
 }: {
   needs: Readonly<Record<number, number>>;
   hub: TradeHub;
@@ -88,6 +89,7 @@ export function useMineralSourcing({
   excluded: ReadonlySet<number>;
   plan: Pick<BuildPlanRecord, 'includeCorpAssets' | 'ownedStockScope'>;
   corpOwnedStock: CorpOwnedStockState;
+  priced?: boolean;
 }) {
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
   const { setup } = useRefiningSetup();
@@ -100,7 +102,7 @@ export function useMineralSourcing({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mineralKey, characterId]
   );
-  const ore = useKeyedLoad(`${mineralKey}|${characterId}`, oreLoader);
+  const ore = useKeyedLoad(mineralKey === '' ? null : `${mineralKey}|${characterId}`, oreLoader);
   const data = ore.data;
 
   const priceLoader = useCallback(() => getHubPrices(hub, data?.ids ?? []), [hub, data?.ids]);
@@ -178,7 +180,10 @@ export function useMineralSourcing({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hub, wantedKey]
   );
-  const depthLoad = useKeyedLoad(wanted.size > 0 ? `${hub.id}|${wantedKey}` : null, depthLoader);
+  const depthLoad = useKeyedLoad(
+    priced && wanted.size > 0 ? `${hub.id}|${wantedKey}` : null,
+    depthLoader
+  );
   const depth = depthLoad.data;
   const pricing = depthLoad.status === 'loading';
 

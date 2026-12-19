@@ -22,6 +22,7 @@ export type PlanPatch = Partial<
     | 'productSalePrice'
     | 'ownedStockScope'
     | 'includeCorpAssets'
+    | 'countOwnedOre'
     | 'buildHere'
     | 'buildStrategy'
     | 'includeReactions'
