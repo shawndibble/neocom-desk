@@ -47,7 +47,7 @@ describe('groupCostBreakdown', () => {
 });
 
 describe('biggestLosses', () => {
-  it('ranks the members that cost more to build than to buy, with the share of the whole build', () => {
+  it('ranks the members that cost more to build than to buy', () => {
     expect(
       biggestLosses([
         { planId: 'a', buildCost: 110, buyCost: 100 },
@@ -55,16 +55,9 @@ describe('biggestLosses', () => {
         { planId: 'c', buildCost: 50, buyCost: 90 },
         { planId: 'd', buildCost: 40, buyCost: null },
       ])
-    ).toEqual({
-      losses: [
-        { planId: 'b', buildCost: 200, buyCost: 40, loss: 160 },
-        { planId: 'a', buildCost: 110, buyCost: 100, loss: 10 },
-      ],
-      topShare: 0.5,
-    });
-  });
-
-  it('has no share when nothing loses', () => {
-    expect(biggestLosses([])).toEqual({ losses: [], topShare: null });
+    ).toEqual([
+      { planId: 'b', buildCost: 200, buyCost: 40, loss: 160 },
+      { planId: 'a', buildCost: 110, buyCost: 100, loss: 10 },
+    ]);
   });
 });

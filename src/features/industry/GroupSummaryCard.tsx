@@ -2,33 +2,13 @@ import { useTranslation } from 'react-i18next';
 import * as Icon from '@/components/ui/icons';
 import { iskToneClass } from '@/features/character/format';
 import { cx } from '@/lib/cx';
-import { formatIsk } from '@/lib/isk';
-import { formatPercent } from './format';
-import { hubLabel } from './groupHubLabel';
+import { formatIskCompact } from '@/lib/isk';
 import type { GroupRollupView } from './groupRollupView';
 
-export function GroupSummaryCard({
-  view,
-  planCount,
-}: {
-  view: GroupRollupView;
-  planCount: number;
-}) {
+export function GroupSummaryCard({ view }: { view: GroupRollupView }) {
   const { t } = useTranslation();
-  const { members, rollup, savings, verdict } = view;
+  const { rollup, savings, verdict } = view;
   const buildIsCheaper = savings !== null && (verdict === 'build' || savings > 0);
-  const pct =
-    savings !== null && rollup.buyCost !== null && rollup.buyCost > 0
-      ? (Math.abs(savings) / rollup.buyCost) * 100
-      : null;
-  const hub = rollup.singleHub ? hubLabel(rollup.hubIds[0]) : null;
-  const comparisonKey = buildIsCheaper
-    ? hub
-      ? 'industry.groupVerdictCheaperAt'
-      : 'industry.groupVerdictCheaper'
-    : hub
-      ? 'industry.groupVerdictMoreAt'
-      : 'industry.groupVerdictMore';
 
   return (
     <div
@@ -42,13 +22,6 @@ export function GroupSummaryCard({
             : 'border-warning/50 bg-warning/10'
       )}
     >
-      <p className="text-xs text-text-dim">
-        {t('industry.groupAgainstBuyingAll', { count: planCount })}
-        {rollup.buyCost !== null && ` (${formatIsk(rollup.buyCost)})`}
-      </p>
-      <p className="text-xs text-text-dim">
-        {t('industry.groupAsPicked', { count: members.filter((m) => !m.bought).length })}
-      </p>
       <p
         className={cx(
           'flex items-center gap-1.5 font-semibold tabular-nums',
@@ -68,16 +41,21 @@ export function GroupSummaryCard({
         )}
         {savings === null
           ? t('industry.verdictUnknown')
-          : verdict === 'build'
-            ? t('industry.verdictBuild', { amount: formatIsk(savings) })
-            : buildIsCheaper
-              ? t('industry.verdictBuildCheaper', { amount: formatIsk(savings) })
-              : t('industry.verdictBuy', { amount: formatIsk(-savings) })}
+          : buildIsCheaper
+            ? t('industry.groupVerdictBuild', { amount: formatIskCompact(savings) })
+            : t('industry.groupVerdictBuy', { amount: formatIskCompact(-savings) })}
       </p>
       <p className="text-xs tabular-nums text-text-dim">
         {[
-          t('industry.groupCosts', { amount: formatIsk(rollup.totalCost) }),
-          pct === null ? null : t(comparisonKey, { percent: formatPercent(pct), hub }),
+          t(
+            view.members.some((member) => member.bought)
+              ? 'industry.groupCostPicked'
+              : 'industry.groupCostBuild',
+            { amount: formatIskCompact(rollup.totalCost) }
+          ),
+          rollup.buyCost === null
+            ? null
+            : t('industry.groupCostBuy', { amount: formatIskCompact(rollup.buyCost) }),
         ]
           .filter(Boolean)
           .join(' · ')}

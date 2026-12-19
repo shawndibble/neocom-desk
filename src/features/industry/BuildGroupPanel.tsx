@@ -22,7 +22,7 @@ import type { CharacterBlueprint } from '@/esi/endpoints';
 import { writeToClipboard } from '@/lib/clipboard';
 import { iskToneClass } from '@/features/character/format';
 import { cx } from '@/lib/cx';
-import { formatIsk } from '@/lib/isk';
+import { formatIskCompact } from '@/lib/isk';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useStickyClearance } from '@/lib/useStickyClearance';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
@@ -312,7 +312,7 @@ export function BuildGroupPanel({
               <Spinner label={t('common.loading')} />
             </div>
           ) : (
-            <GroupSummaryCard view={view} planCount={plans.length} />
+            <GroupSummaryCard view={view} />
           )}
           {!narrow && breakdown}
         </aside>
@@ -358,7 +358,7 @@ export function BuildGroupPanel({
                   view.savings !== null && iskToneClass(view.savings)
                 )}
               >
-                {view.savings === null ? '—' : formatIsk(view.savings)}
+                {view.savings === null ? '—' : formatIskCompact(view.savings)}
               </span>
             </p>
             <Button onClick={() => setBreakdownOpen(true)}>{t('industry.groupBreakdown')}</Button>

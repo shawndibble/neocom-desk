@@ -6,7 +6,7 @@ import { groupCostBreakdown, type MadeMaterialKind } from '@/engine/industry/gro
 import type { MaterialVolumeTotals } from '@/engine/industry/materialVolume';
 import { isP0 } from '@/engine/pi/chain';
 import { formatDuration } from '@/lib/duration';
-import { formatIsk } from '@/lib/isk';
+import { formatIskCompact } from '@/lib/isk';
 import type { PiData } from '@/sde/types';
 import type { BlueprintCatalog } from './blueprintCatalog';
 import { formatVolume } from './format';
@@ -82,24 +82,24 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
         {lines.map(
           ([key, amount]) =>
             Math.round(amount) !== 0 && (
-              <ValueRow key={key} label={t(key)} value={formatIsk(amount)} />
+              <ValueRow key={key} label={t(key)} value={formatIskCompact(amount)} />
             )
         )}
       </ValueList>
       <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
         <ValueRow
           label={<strong>{t('industry.groupCostMaterials')}</strong>}
-          value={<strong>{formatIsk(rollup.materialCost)}</strong>}
+          value={<strong>{formatIskCompact(rollup.materialCost)}</strong>}
         />
         <ValueRow
           label={t('industry.groupCostJobFees')}
-          value={formatIsk(rollup.topLevelJobFees)}
+          value={formatIskCompact(rollup.topLevelJobFees)}
         />
       </ValueList>
       <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
         <ValueRow
           label={<strong>{t('industry.groupCostTotal')}</strong>}
-          value={<strong>{formatIsk(rollup.totalCost)}</strong>}
+          value={<strong>{formatIskCompact(rollup.totalCost)}</strong>}
         />
         {rollup.buyCost !== null && (
           <ValueRow
@@ -108,13 +108,13 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
                 ? t('industry.groupCostBuyAt', { hub: hubLabel(rollup.hubIds[0]) })
                 : t('industry.groupCostBuy')
             }
-            value={formatIsk(rollup.buyCost)}
+            value={formatIskCompact(rollup.buyCost)}
           />
         )}
         {savings !== null && (
           <ValueRow
             label={t('industry.groupCostDifference')}
-            value={formatIsk(savings)}
+            value={formatIskCompact(savings)}
             tone={savings < 0 ? 'danger' : 'success'}
           />
         )}

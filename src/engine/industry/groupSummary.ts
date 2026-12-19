@@ -44,7 +44,7 @@ export interface MemberPrices {
 const LOSSES_SHOWN = 3;
 
 export function biggestLosses<T extends MemberPrices>(members: readonly T[]) {
-  const losses = members
+  return members
     .flatMap((member) =>
       member.buyCost !== null && member.buildCost > member.buyCost
         ? [{ ...member, loss: member.buildCost - member.buyCost }]
@@ -52,7 +52,4 @@ export function biggestLosses<T extends MemberPrices>(members: readonly T[]) {
     )
     .sort((a, b) => b.loss - a.loss)
     .slice(0, LOSSES_SHOWN);
-  const totalBuild = members.reduce((sum, m) => sum + m.buildCost, 0);
-  const top = losses[0];
-  return { losses, topShare: top && totalBuild > 0 ? top.buildCost / totalBuild : null };
 }

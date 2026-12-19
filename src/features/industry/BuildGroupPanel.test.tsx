@@ -597,26 +597,14 @@ describe('BuildGroupPanel — bulk owned-stock actions', () => {
 });
 
 describe('BuildGroupPanel — verdict band wording when the verdict is unknown', () => {
-  it('says BUILD is cheaper, with a positive amount and percent, when building is cheaper but a price is missing', () => {
+  it('says Build is cheaper, with a positive amount, when building is cheaper but a price is missing', () => {
     const unpriced = row('a', [material(34, 100)]);
     (unpriced.groupResult as { unpriceable: boolean }).unpriceable = true;
     mockedUseComparedBuildResults.mockReturnValue([unpriced]);
     renderPanel([plan('a', 'jita')]);
 
-    expect(screen.getByText(/BUILD is cheaper by/)).toBeTruthy();
-    expect(screen.queryByText(/BUY is cheaper by -/)).toBeNull();
-    expect(screen.queryByText(/-\d+(\.\d+)?% more than buying/)).toBeNull();
-  });
-});
-
-describe('BuildGroupPanel — how much more building costs than buying', () => {
-  it('states the gap as a share of the buy price', () => {
-    const dear = row('a', [material(34, 100)]);
-    Object.assign(dear.groupResult as object, { materialCost: 230, totalCost: 235, buyCost: 100 });
-    mockedUseComparedBuildResults.mockReturnValue([dear]);
-    renderPanel([plan('a', 'jita')]);
-
-    expect(screen.getByText(/135\.0% more than buying/)).toBeTruthy();
+    expect(screen.getByText(/Build: \S+ ISK cheaper/)).toBeTruthy();
+    expect(screen.queryByText(/Buy: \S+ ISK cheaper/)).toBeNull();
   });
 });
 
