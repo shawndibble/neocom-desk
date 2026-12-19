@@ -8,6 +8,7 @@ import {
   SelectValue,
   type ControlSize,
 } from '@/components/ui';
+import type { PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 
@@ -23,8 +24,7 @@ function useBuildStrategyLabels(): Record<BuildStrategy, string> {
 }
 
 interface BuildStrategySelectProps {
-  strategy: BuildStrategy;
-  custom?: boolean;
+  strategy: PlanBuildStrategy;
   onChange: (strategy: BuildStrategy) => void;
   size?: ControlSize;
   disabled?: boolean;
@@ -32,7 +32,6 @@ interface BuildStrategySelectProps {
 
 export function BuildStrategySelect({
   strategy,
-  custom = false,
   onChange,
   size,
   disabled,
@@ -41,11 +40,11 @@ export function BuildStrategySelect({
   const label = useBuildStrategyLabels();
   return (
     <Select
-      value={custom ? '' : strategy}
+      value={strategy === 'custom' ? '' : strategy}
       onValueChange={(value) => onChange(value as BuildStrategy)}
       disabled={disabled}
     >
-      <SelectTrigger size={size} aria-label={t('industry.buildStrategyLabel')}>
+      <SelectTrigger size={size} aria-label={t('industry.buildStrategyLabel')} className="min-w-32">
         <SelectValue placeholder={t('industry.buildStrategyCustom')} />
       </SelectTrigger>
       <SelectContent>

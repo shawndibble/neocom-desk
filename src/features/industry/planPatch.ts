@@ -24,7 +24,6 @@ export type PlanPatch = Partial<
     | 'includeCorpAssets'
     | 'buildHere'
     | 'buildStrategy'
-    | 'buildChoices'
     | 'includeReactions'
     | 'reactionFacility'
     | 'reactionRigFit'

@@ -62,7 +62,6 @@ export const FULL_BUILD_PLAN: Required<Omit<BuildPlanRecord, 'rigLevel'>> = {
   },
   buildHere: [57478],
   buildStrategy: 'cost-effective',
-  buildChoices: { 57478: true, 57486: false },
   buildGroupId: 'g1',
   includeCorpAssets: true,
   includeReactions: true,

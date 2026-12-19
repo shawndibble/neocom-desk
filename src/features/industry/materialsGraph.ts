@@ -1,19 +1,21 @@
 import type { ResolvedMaterial } from '@/engine/industry/materialResolution';
 import type { MakeMethod } from '@/engine/industry/makeOrBuy';
-import type { AcquisitionTier, MaterialCostLine } from '@/engine/industry/types';
+import type { AcquisitionTier } from '@/engine/industry/types';
 import {
   buildRecipe,
+  costLine,
   materialRow,
   materialTableRows,
   planRootInputs,
   type BuildRecipe,
   type BuildRecipeInput,
+  type CostLine,
   type MaterialTableRow,
 } from './subBuildPlan';
 
 export const ROOT = 0;
 
-export type GraphLine = MaterialCostLine & { acquisitionTier?: AcquisitionTier };
+export type GraphLine = CostLine;
 
 export interface GraphEdge {
   line: GraphLine;
@@ -24,10 +26,8 @@ export interface BuiltNode {
   typeID: number;
   row: MaterialTableRow;
   recipe: BuildRecipe;
-  line: GraphLine;
   inputs: readonly GraphEdge[];
   stage: number;
-  consumers: readonly number[];
 }
 
 export interface MaterialsGraph {
@@ -37,20 +37,6 @@ export interface MaterialsGraph {
   rootStage: number;
   consumersOf: ReadonlyMap<number, ReadonlySet<number>>;
   rows: ReadonlyMap<number, MaterialTableRow>;
-}
-
-function lineOf(row: MaterialCostLine & { acquisitionTier?: AcquisitionTier }): GraphLine {
-  return {
-    typeID: row.typeID,
-    baseQuantity: row.baseQuantity,
-    quantity: row.quantity,
-    ownedQuantity: row.ownedQuantity,
-    remainingQuantity: row.remainingQuantity,
-    unitPrice: row.unitPrice,
-    lineCost: row.lineCost,
-    unpriced: row.unpriced,
-    ...(row.acquisitionTier !== undefined ? { acquisitionTier: row.acquisitionTier } : {}),
-  };
 }
 
 export function buildMaterialsGraph(materials: readonly ResolvedMaterial[]): MaterialsGraph {
@@ -66,7 +52,7 @@ export function buildMaterialsGraph(materials: readonly ResolvedMaterial[]): Mat
 
   function edgesOf(inputs: readonly BuildRecipeInput[]): GraphEdge[] {
     return inputs.map((input) => ({
-      line: lineOf(input),
+      line: costLine(input),
       built: input.built && recipes.has(input.typeID) && !open.has(input.typeID),
     }));
   }
@@ -81,7 +67,7 @@ export function buildMaterialsGraph(materials: readonly ResolvedMaterial[]): Mat
       1 + Math.max(0, ...inputs.filter((e) => e.built).map((e) => visit(e.line.typeID)));
     open.delete(typeID);
     const row = rows.get(typeID)!;
-    nodes.set(typeID, { typeID, row, recipe, line: lineOf(row), inputs, stage, consumers: [] });
+    nodes.set(typeID, { typeID, row, recipe, inputs, stage });
     return stage;
   }
 
@@ -90,25 +76,18 @@ export function buildMaterialsGraph(materials: readonly ResolvedMaterial[]): Mat
     1 + Math.max(0, ...rootInputs.filter((e) => e.built).map((e) => visit(e.line.typeID)));
   for (const typeID of recipes.keys()) visit(typeID);
 
-  const consumers = new Map<number, number[]>();
   const consumersOf = new Map<number, Set<number>>();
   function note(parent: number, edges: readonly GraphEdge[]) {
     for (const edge of edges) {
       const set = consumersOf.get(edge.line.typeID) ?? new Set<number>();
       set.add(parent);
       consumersOf.set(edge.line.typeID, set);
-      if (edge.built)
-        consumers.set(edge.line.typeID, [...(consumers.get(edge.line.typeID) ?? []), parent]);
     }
   }
   note(ROOT, rootInputs);
   for (const node of nodes.values()) note(node.typeID, node.inputs);
 
-  const withConsumers = new Map<number, BuiltNode>();
-  for (const [typeID, node] of nodes) {
-    withConsumers.set(typeID, { ...node, consumers: consumers.get(typeID) ?? [] });
-  }
-  return { resolved: materials, rootInputs, nodes: withConsumers, rootStage, consumersOf, rows };
+  return { resolved: materials, rootInputs, nodes, rootStage, consumersOf, rows };
 }
 
 export interface TreeEntry {
@@ -121,13 +100,13 @@ export interface TreeEntry {
   usedIn: number;
 }
 
-function ordered(edges: readonly GraphEdge[]): GraphEdge[] {
-  const rank = (edge: GraphEdge) => (edge.built ? 0 : edge.line.acquisitionTier ? 2 : 1);
-  return [...edges].sort((a, b) => rank(a) - rank(b));
+function rank(built: boolean, acquisitionTier: AcquisitionTier | undefined): number {
+  return built ? 0 : acquisitionTier ? 2 : 1;
 }
 
-function treeRank(material: ResolvedMaterial): number {
-  return material.subBuild ? 0 : material.acquisitionTier ? 2 : 1;
+function ordered(edges: readonly GraphEdge[]): GraphEdge[] {
+  const byRank = (edge: GraphEdge) => rank(edge.built, edge.line.acquisitionTier);
+  return [...edges].sort((a, b) => byRank(a) - byRank(b));
 }
 
 export function treeEntries(graph: MaterialsGraph): TreeEntry[] {
@@ -135,11 +114,12 @@ export function treeEntries(graph: MaterialsGraph): TreeEntry[] {
   const entries: TreeEntry[] = [];
 
   function emit(materials: readonly ResolvedMaterial[], depth: number, path: string): void {
-    const ordered = [...materials].sort((a, b) => treeRank(a) - treeRank(b));
-    for (const material of ordered) {
+    const byRank = (material: ResolvedMaterial) =>
+      rank(material.subBuild !== undefined, material.acquisitionTier);
+    for (const material of [...materials].sort((a, b) => byRank(a) - byRank(b))) {
       const { typeID } = material;
       const key = `${path}/${typeID}`;
-      const base = { key, depth, typeID, line: lineOf(material), usedIn: usedIn(typeID) };
+      const base = { key, depth, typeID, line: costLine(material), usedIn: usedIn(typeID) };
       const recipe = material.subBuild ? buildRecipe(materialRow(material)) : null;
       if (material.subBuild && recipe) {
         entries.push({ ...base, kind: 'built', recipe });

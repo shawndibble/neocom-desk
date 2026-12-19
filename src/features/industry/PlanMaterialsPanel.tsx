@@ -4,7 +4,7 @@ import { Panel } from '@/components/ui';
 import { Well } from '@/components/ui/Well';
 import { GAS_DECOMPRESSION_YIELD } from '@/engine/industry/compressedGas';
 import type { UseTableExport } from '@/components/ui/useTableExport';
-import type { BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { craftScope } from '@/engine/industry/craftScope';
 import type { MakeMethod } from '@/engine/industry/makeOrBuy';
@@ -54,8 +54,7 @@ interface PlanMaterialsPanelProps {
     maxDepth: number;
     craftScopeList: ReturnType<typeof craftScope>;
     disabled: boolean;
-    strategy: BuildStrategy;
-    custom: boolean;
+    strategy: PlanBuildStrategy;
     onApply: (options: { strategy: BuildStrategy }) => void;
   };
   shopping: ReturnType<typeof useShoppingListCopy>;
@@ -114,10 +113,7 @@ export function PlanMaterialsPanel({
       methodFor,
       root: {
         typeID: productTypeID ?? plan.blueprintTypeID,
-        name:
-          productTypeID === null || productTypeID === undefined
-            ? nameForType(catalog, plan.blueprintTypeID)
-            : nameForType(catalog, productTypeID),
+        name: nameForType(catalog, productTypeID ?? plan.blueprintTypeID),
         runs: plan.runs,
         seconds: result.seconds,
         total: result.materialCost,
@@ -160,7 +156,6 @@ export function PlanMaterialsPanel({
             craftScopeList={autoBuild.craftScopeList}
             autoBuildDisabled={autoBuild.disabled}
             strategy={autoBuild.strategy}
-            custom={autoBuild.custom}
             onApplyAutoBuild={autoBuild.onApply}
             corpOwnedStock={corpOwnedStock}
             ownedStock={ownedStock}

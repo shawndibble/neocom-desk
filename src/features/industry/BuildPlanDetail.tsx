@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, Panel, Toast, useSlideOverRoom } from '@/components/ui';
 import { FACILITY_PRESETS, industryActivityOf } from '@/engine/industry/types';
@@ -168,6 +168,7 @@ export function BuildPlanDetail({
   });
   useFacilityMemoryRecall(plan, costIndexMissing, latestPlan, latestOnChange);
   const { result, error, makeOrBuyContext, resolvedMe, resolvedTe, bpcCoverage } = resolved;
+  const methodFor = useCallback((typeID: number) => recipeFor(typeID)?.method, [recipeFor]);
   const { visibleMaterials, materialVolume, shoppingMaterials, boughtDepth, materialAdvice } =
     materials;
 
@@ -192,7 +193,7 @@ export function BuildPlanDetail({
     return found && { runs: found.runs, limitingTypeID: found.limiting };
   }, [result, plan, resolveQuantitiesAt, groupClaimsFor, detection]);
 
-  const { autoBuildMaxDepth, applyAutoBuild, strategy, custom, strategyUndo, setStrategyUndo } =
+  const { autoBuildMaxDepth, applyAutoBuild, strategy, strategyUndo, setStrategyUndo } =
     useAutoBuildPlan({
       plan,
       blueprint,
@@ -468,13 +469,12 @@ export function BuildPlanDetail({
           corpOwnedStock={corpOwnedStock}
           group={group}
           canBuildHere={canBuildHere}
-          methodFor={(typeID) => recipeFor(typeID)?.method}
+          methodFor={methodFor}
           autoBuild={{
             maxDepth: autoBuildMaxDepth,
             craftScopeList,
             disabled: !makeOrBuyContext,
             strategy,
-            custom,
             onApply: applyAutoBuild,
           }}
           shopping={shopping}

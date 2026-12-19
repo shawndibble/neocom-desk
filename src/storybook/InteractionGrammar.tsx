@@ -6,6 +6,7 @@ import {
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import { Pill } from '@/components/ui/Pill';
+import { BuildStrategySelect } from '@/features/industry/autoBuildShared';
 import { TraceBadge } from '@/features/industry/TraceBadge';
 import { AddPreviewReadout } from '@/features/fittings/AddPreviewReadout';
 import { NeedsLoginAction } from '@/features/character/NeedsLoginAction';
@@ -853,6 +854,9 @@ export function InteractionGrammar() {
               <Tooltip content={t('common.needsConnection')}>
                 <Button aria-disabled="true">{k('samples.signInOffline')}</Button>
               </Tooltip>
+            </Cue>
+            <Cue rule={k('rules.customPlaceholder')}>
+              <BuildStrategySelect strategy="custom" onChange={() => undefined} size="sm" />
             </Cue>
             <Cue rule={k('rules.stateLoading')}>
               <Button loading>{k('samples.saving')}</Button>

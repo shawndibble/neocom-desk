@@ -81,7 +81,9 @@ export function usePlanMaterials({
   );
 
   const buyInsteadTotal = useMemo(() => {
-    if (builtTopLevel.length === 0) return null;
+    if (builtTopLevel.length === 0 || builtTopLevel.some((material) => material.unpriced)) {
+      return null;
+    }
     let total = 0;
     for (const material of builtTopLevel) {
       const { unitPrice } = buyPricedLine(material, materialSourcing, materialPrices);

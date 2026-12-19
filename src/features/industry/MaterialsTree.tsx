@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
+import { DataTable, Eyebrow, IskAmount, type DataTableColumn } from '@/components/ui';
 import { CaretToggle } from '@/components/ui/Disclosure';
 import * as Icon from '@/components/ui/icons';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -11,10 +11,8 @@ import { BuildJobMeta } from './BuildJobMeta';
 import { treeEntries, type TreeEntry } from './materialsGraph';
 import type { MaterialsLayoutKit } from './materialsLayoutKit';
 import { BUILD_GLYPH } from './makeOrBuyText';
-import type { MaterialTableRow } from './subBuildPlan';
 import { NotApplicable } from './NotApplicable';
 import { SkillGateMarker } from './SkillGateMarker';
-import { SwapButton } from './SwapButton';
 import { TraceBadge } from './TraceBadge';
 
 type TreeRow = { key: string; kind: 'root' } | { key: string; kind: 'entry'; entry: TreeEntry };
@@ -64,12 +62,11 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
     });
   }
 
-  function swap(row: MaterialTableRow) {
+  function unfold(typeID: number) {
     setCollapsed((current) => {
-      const next = new Set([...current].filter((key) => !key.endsWith(`/${row.typeID}`)));
+      const next = new Set([...current].filter((key) => !key.endsWith(`/${typeID}`)));
       return next.size === current.size ? current : next;
     });
-    kit.toggle(row);
   }
 
   function badge(entry: TreeEntry, name: string): ReactNode {
@@ -77,7 +74,7 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
     return (
       <TraceBadge
         pressed={traced === entry.typeID}
-        label={t('industry.layout.traceFor', { material: name })}
+        label={t('industry.layout.traceFor', { count: entry.usedIn, material: name })}
         onClick={() => trace(entry.typeID)}
       >
         {t('industry.layout.usedIn', { count: entry.usedIn })}
@@ -92,7 +89,6 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
     const blueprint = entry.line.acquisitionTier !== undefined;
     const built = entry.kind === 'built';
     const swappable = flat !== undefined && kit.canToggle(typeID) && !blueprint;
-    const lockedBuy = !built && !blueprint && kit.locked(typeID);
     const method = kit.methodFor(typeID) ?? 'manufacturing';
     const Glyph = blueprint
       ? Icon.Blueprint
@@ -133,51 +129,21 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
               />
             )}
             <span className="min-w-0">
-              <ItemInfoLink typeId={typeID}>{name}</ItemInfoLink> {badge(entry, name)}
-              {built && gate && <SkillGateMarker {...gate} lockOnly />}
+              <span className="inline-flex max-w-full min-w-0 items-start gap-1">
+                <ItemInfoLink typeId={typeID}>{name}</ItemInfoLink>
+                {built && gate && <SkillGateMarker {...gate} lockOnly />}
+              </span>{' '}
+              {badge(entry, name)}
             </span>
           </span>
           {entry.recipe && (
             <BuildJobMeta
               recipe={entry.recipe}
               advice={kit.advice(typeID)}
-              action={
-                swappable && (
-                  <SwapButton
-                    material={flat}
-                    name={name}
-                    kind="buy"
-                    advice={kit.advice(typeID)}
-                    onClick={() => swap(flat)}
-                  />
-                )
-              }
+              action={kit.swap(typeID, true, () => unfold(typeID))}
             />
           )}
-          {!built && !blueprint && (lockedBuy || swappable) && (
-            <span className="flex flex-wrap items-center gap-x-2">
-              {lockedBuy ? (
-                <span className="text-[0.6875rem] text-text-dim">
-                  {t('industry.layout.reactionsOff')}
-                </span>
-              ) : (
-                swappable && (
-                  <>
-                    <SwapButton
-                      material={flat}
-                      name={name}
-                      kind="build"
-                      advice={kit.advice(typeID)}
-                      skillGate={gate?.verdict}
-                      nameForCharacter={gate?.nameForCharacter}
-                      nameForSkill={gate?.nameForSkill}
-                      onClick={() => swap(flat)}
-                    />
-                  </>
-                )
-              )}
-            </span>
-          )}
+          {!built && kit.swap(typeID, false, () => unfold(typeID))}
           {blueprint && flat && kit.action(flat)}
         </span>
       </span>
@@ -239,7 +205,7 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
         if (row.kind === 'root') return dash;
         if (row.kind !== 'entry') return null;
         const flat = kit.rowFor(row.entry.typeID);
-        return flat ? kit.haveCell(flat) : dash;
+        return flat ? kit.haveCell(flat, row.entry.key) : dash;
       },
     },
     {
@@ -267,14 +233,15 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
         if (row.kind !== 'entry') return row.kind === 'root' ? dash : null;
         if (row.entry.kind === 'bought') {
           const flat = kit.rowFor(row.entry.typeID);
-          return flat ? kit.priceCell(flat) : dash;
+          return flat ? kit.priceCell(flat, row.entry.key) : dash;
         }
         const unit = unitCostOf(row.entry);
         return unit === null ? (
           dash
         ) : (
-          <span className="text-text-dim">
+          <span className="inline-flex items-center gap-1 border border-transparent px-1 text-text-dim">
             <IskAmount value={unit} decimals={0} />
+            <Icon.Rename size={Icon.ICON_SIZE.sm} aria-hidden="true" className="invisible" />
           </span>
         );
       },
@@ -301,9 +268,9 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
   return (
     <section aria-label={t('industry.layout.treeTitle')} className="flex flex-col gap-2">
       <p className="px-2 text-[0.6875rem] text-text-dim">
-        <span className="mr-2 font-semibold tracking-widest uppercase">
+        <Eyebrow as="span" className="mr-2">
           {t('industry.layout.treeTitle')}
-        </span>
+        </Eyebrow>
         {t('industry.layout.treeHint')}
       </p>
       <TableScroll>
@@ -324,9 +291,6 @@ export function MaterialsTree({ kit }: { kit: MaterialsLayoutKit }) {
           }
         />
       </TableScroll>
-      <p className="border-t border-line px-2 pt-2 text-[0.6875rem] text-text-dim">
-        {t('industry.layout.treeNote', { name: root.name })}
-      </p>
     </section>
   );
 }

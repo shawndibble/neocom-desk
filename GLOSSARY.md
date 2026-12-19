@@ -95,7 +95,8 @@ here — they go one per file in `docs/context/decisions/`.
   of a **Build Group**: walk the material tree to its full depth, within the
   enabled **Craft Scope**, applying one **Build Strategy** to decide
   build-or-buy for every material reached. The choices are applied once and
-  never enforced afterward. Applying one clears every **Manual Choice**.
+  never enforced afterward. Applying one replaces every build or buy decision
+  on the plan, hand picks included.
 - **Base Grant**: What the plain "Log in" button asks a Character for: the
   **Core Grant** plus every **Permission** that is on by default — every read
   one; only **Write to EVE** is left out. Distinct from the Core Grant, which
@@ -403,12 +404,16 @@ here — they go one per file in `docs/context/decisions/`.
   a Region, from ESI's market history. Drawn on **Price History** as a shaded
   band behind the average line, labelled "Traded range" in the chart. Distinct from the **Order Book**'s spread,
   which is what is being asked for right now; this is what was actually paid.
-- **Craft Scope**: Which **Industry Activity** types an **Auto Build** pass
-  is allowed to mark buildable — a multi-select. Only Manufacturing is
+- **Craft Scope**: Which **Industry Activity** types a **Build Plan** builds
+  and an **Auto Build** pass may mark buildable — a multi-select. Only Manufacturing is
   functional today; Reactions and Planetary (PI) are reserved. A material
   outside the enabled scope is priced as bought, but the pass still looks into
   that material's own inputs for further in-scope materials. See **Include
   Reactions** and **Reaction Location**.
+- **Custom**: What a **Build Plan**'s **Build Strategy** reads once the player
+  has built or bought a material by hand, because the plan no longer follows
+  one strategy. Not a strategy the player can pick; picking a real one
+  replaces every hand pick.
 - **CSPA**: CONCORD Spam Prevention Act — a per-character charge (in ISK) a
   pilot can set to require from anyone outside their contact list who mails
   them. This app does not read, display, or pay it; a rejected send surfaces
@@ -629,10 +634,6 @@ here — they go one per file in `docs/context/decisions/`.
 - **Load**: Bringing a **Fitting** into the Ships section's Fittings tab from any outside source — EFT text, a DNA or in-game chat link, an exported fittings file, an **In-game Fitting**, a share link, another site's fit link, a killmail, a **Popular fit**, or an **EVE Workbench fit**. Loading stores nothing; only an explicit save does. Distinct from **Fit Import**, which turns fit text into Build Plans.
 - **Local Draw**: What a PI colony's own factories take an hour off the products that colony makes, by input typeID. The subtrahend of the **Exportable Rate**.
 - **Location Mode**: The Market Browser's one location control, in one of two mutually exclusive modes: **Region** (every station in that region) or **Trade Hub** (that hub's region, filtered to the hub's station). Region mode can also be **All regions**: the selected item's order book merged from every Market Region.
-- **Manual Choice**: A build or buy the player made by hand on one material
-  of a **Build Plan**. A plan with any Manual Choice no longer follows one
-  **Build Strategy**, so its Build Strategy select reads "Custom". Applying a
-  Build Strategy clears every Manual Choice.
 - **Market Browser**: General item price lookup page (any item, prices at chosen Trade Hub). Separate from a character's own **Market Orders** (open + history).
 - **Market Group**: A node in EVE's own market browse tree (`Ships → Frigates → Standard Frigates`). Distinct from an item's **Group**, a taxonomy that is not the market's. Only some nodes hold items; the rest are branches.
 - **Market-Wide Build Opportunities**: The Opportunities tab's second panel: ranks manufacturable products across the whole SDE by ISK/hour, not limited to blueprints the chosen Characters hold the way **Build Opportunities** is, but only products whose blueprint is obtainable (owned by any account Character, or buyable on the NPC market, a public contract, or an LP store). Reactions and PI excluded. Opt-in. Each row is priced at the ME/TE a Build Plan opened from it starts at (the owned copy's, else the assumed ME/TE), by the same pricing a Build Plan uses (its Blueprint Acquisition included), so a plan's figures match the row's at the Character's defaults; a row whose blueprint nothing prices is left out. The last scan is kept until its prices expire or an input changes, and its filters live in the URL; selecting a row opens a real Build Plan.

@@ -171,10 +171,10 @@ describe('applyGroupAutoBuild', () => {
     expect(picks.get('b')).toEqual(new Set([602]));
   });
 
-  it("ignores each member's own build choices, because picking a strategy resets them", async () => {
+  it('decides every member afresh, even one a hand pick made Custom, because picking a strategy resets it', async () => {
     const catalog = catalogWith(CHAIN_CATALOG_ENTRIES);
     const plans = [
-      plan({ id: 'a', blueprintTypeID: 100, buildChoices: { 601: false } }),
+      plan({ id: 'a', blueprintTypeID: 100, buildHere: [], buildStrategy: 'custom' }),
       plan({ id: 'b', blueprintTypeID: 101 }),
     ];
 

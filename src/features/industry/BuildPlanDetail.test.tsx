@@ -364,7 +364,7 @@ describe('BuildPlanDetail sub-builds', () => {
 
     await user.click(buildButton());
 
-    expect(onUpdate).toHaveBeenCalledWith({ buildHere: [34], buildChoices: { 34: true } });
+    expect(onUpdate).toHaveBeenCalledWith({ buildHere: [34], buildStrategy: 'custom' });
   });
 
   it('swaps the material for what its job consumes, sized in runs', async () => {
@@ -539,18 +539,14 @@ describe('BuildPlanDetail Auto Build (issue #695)', () => {
     expect(screen.queryByText('Custom')).not.toBeInTheDocument();
 
     await user.click(tritaniumBuildButton());
-    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34], buildChoices: { 34: true } });
+    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [34], buildStrategy: 'custom' });
     expect(screen.getByRole('combobox', { name: 'Build Strategy' })).toHaveTextContent('Custom');
     expect(screen.queryByText(/manual choice/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reset/ })).not.toBeInTheDocument();
 
     await applyBuildStrategy(user, 'Buy');
 
-    expect(onUpdate).toHaveBeenLastCalledWith({
-      buildHere: [],
-      buildStrategy: 'buy',
-      buildChoices: undefined,
-    });
+    expect(onUpdate).toHaveBeenLastCalledWith({ buildHere: [], buildStrategy: 'buy' });
     expect(screen.getByRole('combobox', { name: 'Build Strategy' })).toHaveTextContent('Buy');
     expect(
       await screen.findByRole('button', { name: 'Build instead: Tritanium' })

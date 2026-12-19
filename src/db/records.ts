@@ -115,6 +115,8 @@ export interface InventionPlanSettings {
   feedsPlanId?: string;
 }
 
+export type PlanBuildStrategy = BuildStrategy | 'custom';
+
 export interface BuildPlanRecord {
   id: string;
   characterId: number;
@@ -141,8 +143,7 @@ export interface BuildPlanRecord {
   ownedStockScope?: OwnedStockScope;
   includeCorpAssets?: boolean;
   buildHere?: number[];
-  buildStrategy?: BuildStrategy;
-  buildChoices?: Record<number, boolean>;
+  buildStrategy?: PlanBuildStrategy;
   buildGroupId?: string;
   includeReactions?: boolean;
   reactionFacility?: FacilityKind;

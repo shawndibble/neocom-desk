@@ -2,7 +2,6 @@ import { formatCount } from '@/lib/formatCount';
 import type { Translate } from '@/lib/translate';
 import { mergeCostLines } from '@/engine/industry/mergeCostLines';
 import type { ResolvedMaterial, ResolvedSubBuild } from '@/engine/industry/materialResolution';
-import { resolvedSubBuildSeconds } from '@/engine/industry/materialResolution';
 import type { AcquisitionTier, MaterialCostLine } from '@/engine/industry/types';
 
 export interface MaterialTableRow extends MaterialCostLine {
@@ -28,9 +27,9 @@ function mergeInto(rows: Map<number, MaterialTableRow>, material: ResolvedMateri
   });
 }
 
-function costLine(
-  row: MaterialTableRow
-): MaterialCostLine & { acquisitionTier?: MaterialTableRow['acquisitionTier'] } {
+export type CostLine = MaterialCostLine & { acquisitionTier?: AcquisitionTier };
+
+export function costLine(row: CostLine): CostLine {
   return {
     typeID: row.typeID,
     baseQuantity: row.baseQuantity,
@@ -142,8 +141,6 @@ export function shoppingListMaterials(materials: readonly ResolvedMaterial[]): M
   visit(materials);
   return [...merged.values()].map(costLine);
 }
-
-export const subBuildSeconds = resolvedSubBuildSeconds;
 
 export function hasSubBuilds(materials: readonly ResolvedMaterial[]): boolean {
   return materials.some((material) => material.subBuild !== undefined);

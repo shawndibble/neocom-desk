@@ -825,7 +825,6 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
     },
     buildHere: [57478],
     buildStrategy: 'cost-effective',
-    buildChoices: { 57478: true, 57486: false },
     buildGroupId: 'g1',
     includeCorpAssets: true,
     includeReactions: true,
@@ -868,7 +867,6 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
   it('pins the Build Plan fields, so a new one has to be routed deliberately', () => {
     expect(Object.keys(fullBuildPlan).sort()).toEqual([
       'blueprintTypeID',
-      'buildChoices',
       'buildGroupId',
       'buildHere',
       'buildLocationId',
@@ -1031,23 +1029,21 @@ describe('triggerSync: build plans', () => {
     expect('buildHere' in (remoteStore.get(BUILD_PLANS_PATH)?.get('b1') ?? {})).toBe(false);
   });
 
-  it("round-trips the strategy and the player's build choices through the pushed doc", async () => {
-    await db.buildPlans.put(
-      buildPlan({ buildStrategy: 'buy', buildChoices: { 57478: true, 57486: false } })
-    );
+  it('round-trips the strategy, and the Custom marker, through the pushed doc', async () => {
+    await db.buildPlans.put(buildPlan({ buildStrategy: 'buy' }));
     await triggerSync(1);
+    expect(remoteStore.get(BUILD_PLANS_PATH)?.get('b1')?.buildStrategy).toBe('buy');
 
-    const doc = remoteStore.get(BUILD_PLANS_PATH)?.get('b1');
-    expect(doc?.buildStrategy).toBe('buy');
-    expect(doc?.buildChoices).toEqual({ 57478: true, 57486: false });
+    await db.buildPlans.put(buildPlan({ buildStrategy: 'custom' }));
+    await triggerSync(1);
+    expect(remoteStore.get(BUILD_PLANS_PATH)?.get('b1')?.buildStrategy).toBe('custom');
   });
 
-  it('omits empty build choices and an unset strategy from the pushed doc', async () => {
-    await db.buildPlans.put(buildPlan({ buildChoices: {} }));
+  it('omits an unset strategy from the pushed doc', async () => {
+    await db.buildPlans.put(buildPlan());
     await triggerSync(1);
 
     const doc = remoteStore.get(BUILD_PLANS_PATH)?.get('b1') ?? {};
-    expect('buildChoices' in doc).toBe(false);
     expect('buildStrategy' in doc).toBe(false);
   });
 

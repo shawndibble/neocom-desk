@@ -35,7 +35,7 @@ export function BuildJobMeta({
     <>
       {recipe.split
         ? jobsOfRuns(t, recipe.jobRuns)
-        : t('industry.subBuildRuns', { runs: formatCount(recipe.runs) })}
+        : t('industry.layout.runs', { count: recipe.runs, formatted: formatCount(recipe.runs) })}
       {' · '}
       {t('industry.layout.makes', { formatted: formatCount(recipe.unitsMade) })}
     </>

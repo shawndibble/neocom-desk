@@ -8,7 +8,7 @@ Owner request (no issue). The Build Plan Materials panel keeps its Sections layo
 | ![Tree](implemented/tree_1440.png) | ![Tree](implemented/tree_390.png) |
 | ![Run order](implemented/run-order_1440.png) | ![Run order](implemented/run-order_390.png) |
 
-One manual choice, shown in each view:
+One hand pick, shown in each view (the Build Strategy select reads Custom):
 
 | Desktop | Phone |
 |---|---|

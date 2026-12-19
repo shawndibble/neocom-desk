@@ -7,10 +7,10 @@ import { maskIsk, roundIsk } from '@/lib/isk';
 import { unmaskCount, unmaskNumber } from '@/lib/numberMask';
 import { whenFocusLeaves } from './focusLeaves';
 import { SourcingInput } from './SourcingInput';
-import type { EditedCell } from './useEditedCell';
+import type { EditedCell, EditId } from './useEditedCell';
 
 interface EditableCellProps {
-  id: number;
+  id: EditId;
   cell: EditedCell;
   label: string;
   className?: string;
@@ -77,7 +77,7 @@ export function HaveInput({
 }
 
 interface HaveCellProps {
-  id: number;
+  id: EditId;
   name: string;
   owned: number | undefined;
   cell: EditedCell;
@@ -113,7 +113,7 @@ export function HaveCell({ id, name, owned, cell, hint, onCommit }: HaveCellProp
 }
 
 interface PriceCellProps {
-  id: number;
+  id: EditId;
   name: string;
   cell: EditedCell;
   shown: number | null;

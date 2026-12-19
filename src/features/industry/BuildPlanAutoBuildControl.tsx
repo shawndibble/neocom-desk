@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import type { PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import { CraftScopeChips, BuildStrategySelect } from './autoBuildShared';
@@ -6,8 +7,7 @@ import { CraftScopeChips, BuildStrategySelect } from './autoBuildShared';
 interface BuildPlanAutoBuildControlProps {
   maxDepth: number;
   scope: readonly MakeMethod[];
-  strategy?: BuildStrategy;
-  custom?: boolean;
+  strategy: PlanBuildStrategy;
   disabled?: boolean;
   onApply: (options: { strategy: BuildStrategy }) => void;
 }
@@ -15,8 +15,7 @@ interface BuildPlanAutoBuildControlProps {
 export function BuildPlanAutoBuildControl({
   maxDepth,
   scope,
-  strategy = 'cost-effective',
-  custom = false,
+  strategy,
   disabled,
   onApply,
 }: BuildPlanAutoBuildControlProps) {
@@ -32,7 +31,6 @@ export function BuildPlanAutoBuildControl({
       <span className="whitespace-nowrap">{t('industry.buildStrategyLabel')}</span>
       <BuildStrategySelect
         strategy={strategy}
-        custom={custom}
         onChange={handleStrategyChange}
         size="sm"
         disabled={!canApply}

@@ -14,11 +14,24 @@ import { ROOT, runStages, type RunJob, type RunStage } from './materialsGraph';
 import type { MaterialsLayoutKit } from './materialsLayoutKit';
 import { BUILD_GLYPH } from './makeOrBuyText';
 import { SkillGateMarker } from './SkillGateMarker';
-import { SwapButton } from './SwapButton';
-import { buildRecipe } from './subBuildPlan';
 
 function shortTime(seconds: number): string {
   return formatCountdown(seconds).replace(/ 0[hm]$/, '');
+}
+
+function BuyAmount({ total, unpriced }: { total: number; unpriced: boolean }) {
+  const { t } = useTranslation();
+  if (total === 0 && !unpriced) return <>{t('industry.layout.nothing')}</>;
+  return (
+    <>
+      {total > 0 && <IskAmount value={total} decimals={0} />}
+      {unpriced && (
+        <span className={cx('whitespace-nowrap text-warning', total > 0 && 'ml-1')}>
+          {t('industry.unpriced')}
+        </span>
+      )}
+    </>
+  );
 }
 
 const STAGE_TONE = {
@@ -56,8 +69,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
     const typeID = rootJob ? root.typeID : job.typeID;
     const method = rootJob ? root.method : (job.method ?? 'manufacturing');
     const Glyph = BUILD_GLYPH[method];
-    const flat = rootJob ? undefined : kit.rowFor(job.typeID);
-    const recipe = job.node ? buildRecipe(job.node.row) : null;
+    const recipe = job.node?.recipe ?? null;
     const gate = rootJob ? undefined : kit.skillGate(job.typeID);
     return (
       <li key={job.typeID} className="border border-line bg-panel">
@@ -82,15 +94,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
                 })}
               </span>
             )}
-            {flat && kit.canToggle(job.typeID) && (
-              <SwapButton
-                material={flat}
-                name={name}
-                kind="buy"
-                advice={kit.advice(job.typeID)}
-                onClick={() => kit.toggle(flat)}
-              />
-            )}
+            {!rootJob && kit.swap(job.typeID, true)}
           </div>
           <span className="shrink-0 text-xs font-semibold tabular-nums">
             {shortTime(job.seconds)}
@@ -102,10 +106,6 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
             const blueprint = edge.line.acquisitionTier !== undefined;
             const from = job.fromStage.get(id);
             const inputName = kit.nameFor(id);
-            const inputRow = kit.rowFor(id);
-            const buildable = !edge.built && !blueprint && kit.canToggle(id) && inputRow;
-            const lockedBuy = !edge.built && !blueprint && kit.locked(id);
-            const inputGate = kit.skillGate(id);
             return (
               <li key={id} className="flex items-center justify-between gap-2 px-2 py-1 text-xs">
                 <span className="flex min-w-0 flex-col">
@@ -128,25 +128,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
                       {t('industry.layout.fromStage', { stage: from })}
                     </span>
                   )}
-                  {buildable && (
-                    <span className="flex flex-wrap items-center gap-x-2">
-                      <SwapButton
-                        material={inputRow}
-                        name={inputName}
-                        kind="build"
-                        advice={kit.advice(id)}
-                        skillGate={inputGate?.verdict}
-                        nameForCharacter={inputGate?.nameForCharacter}
-                        nameForSkill={inputGate?.nameForSkill}
-                        onClick={() => kit.toggle(inputRow)}
-                      />
-                    </span>
-                  )}
-                  {lockedBuy && (
-                    <span className="text-[0.6875rem] text-text-dim">
-                      {t('industry.layout.reactionsOff')}
-                    </span>
-                  )}
+                  {!edge.built && kit.swap(id, false)}
                 </span>
                 <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
                   <span>
@@ -155,7 +137,9 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
                       : formatCount(edge.line.remainingQuantity)}
                   </span>
                   <span className="w-14 text-right font-semibold">
-                    {edge.built ? null : <IskAmount value={edge.line.lineCost} decimals={0} />}
+                    {edge.built ? null : (
+                      <BuyAmount total={edge.line.lineCost} unpriced={edge.line.unpriced} />
+                    )}
                   </span>
                 </span>
               </li>
@@ -165,11 +149,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
         <div className="flex items-center justify-between gap-2 border-t border-line bg-panel-2 px-2 py-1 text-[0.6875rem] font-semibold tracking-widest uppercase">
           <span>{t('industry.layout.buyForJob')}</span>
           <span className="tabular-nums normal-case">
-            {job.buyTotal === 0 ? (
-              t('industry.layout.nothing')
-            ) : (
-              <IskAmount value={job.buyTotal} decimals={0} />
-            )}
+            <BuyAmount total={job.buyTotal} unpriced={job.unpriced} />
           </span>
         </div>
       </li>
@@ -214,7 +194,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
             className="flex flex-col gap-6 @3xl:flex-row @3xl:items-start @3xl:gap-3"
           >
             {stages.map((stage) => (
-              <li key={stage.stage} className="flex min-w-0 flex-col gap-1.5 @3xl:flex-[1_0_17rem]">
+              <li key={stage.stage} className="flex min-w-0 flex-col gap-1.5 @3xl:flex-[1_0_16rem]">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3
                     className={cx(
@@ -247,11 +227,7 @@ export function MaterialsRunOrder({ kit }: { kit: MaterialsLayoutKit }) {
                       ·
                     </span>
                     <span>
-                      {stage.buyTotal === 0 ? (
-                        t('industry.layout.nothing')
-                      ) : (
-                        <IskAmount value={stage.buyTotal} decimals={0} />
-                      )}
+                      <BuyAmount total={stage.buyTotal} unpriced={stage.unpriced} />
                     </span>
                   </span>
                 </div>

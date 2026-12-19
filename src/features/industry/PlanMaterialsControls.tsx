@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { craftScope } from '@/engine/industry/craftScope';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
@@ -21,8 +21,7 @@ interface PlanMaterialsControlsProps {
   autoBuildMaxDepth: number;
   craftScopeList: ReturnType<typeof craftScope>;
   autoBuildDisabled: boolean;
-  strategy: BuildStrategy;
-  custom: boolean;
+  strategy: PlanBuildStrategy;
   onApplyAutoBuild: (options: { strategy: BuildStrategy }) => void;
   corpOwnedStock: CorpOwnedStockState;
   ownedStock: ReturnType<typeof usePlanOwnedStock>;
@@ -39,7 +38,6 @@ export function PlanMaterialsControls({
   craftScopeList,
   autoBuildDisabled,
   strategy,
-  custom,
   onApplyAutoBuild,
   corpOwnedStock,
   ownedStock,
@@ -55,7 +53,6 @@ export function PlanMaterialsControls({
           scope={craftScopeList}
           disabled={autoBuildDisabled}
           strategy={strategy}
-          custom={custom}
           onApply={onApplyAutoBuild}
         />
         <PlanOwnedStockControl

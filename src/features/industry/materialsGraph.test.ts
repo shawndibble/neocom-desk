@@ -19,8 +19,8 @@ describe('buildMaterialsGraph', () => {
     const graph = buildMaterialsGraph(sample());
 
     expect([...graph.nodes.keys()].sort()).toEqual([FIBER, SEAL, UNIT, ACID].sort());
-    expect(graph.nodes.get(FIBER)?.consumers.slice().sort()).toEqual([SEAL, UNIT].sort());
-    expect(graph.nodes.get(SEAL)?.consumers).toEqual([ROOT]);
+    expect([...(graph.consumersOf.get(FIBER) ?? [])].sort()).toEqual([SEAL, UNIT].sort());
+    expect([...(graph.consumersOf.get(SEAL) ?? [])]).toEqual([ROOT]);
   });
 
   it('merges a shared build across parents: 5 + 7 fiber is one build of 12', () => {
@@ -59,10 +59,12 @@ describe('buildMaterialsGraph', () => {
 
     const graph = buildMaterialsGraph([loop, other]);
 
-    expect(graph.nodes.get(POLYMER)?.stage).toBeGreaterThan(0);
-    expect(graph.nodes.get(FIBER)?.stage).toBeGreaterThan(0);
-    const builtEdges = [...graph.nodes.values()].flatMap((n) => n.inputs.filter((e) => e.built));
-    expect(builtEdges.length).toBeLessThan(3);
+    const edgeTo = (parent: number, child: number) =>
+      graph.nodes.get(parent)?.inputs.find((e) => e.line.typeID === child);
+    expect(edgeTo(POLYMER, FIBER)?.built).toBe(true);
+    expect(edgeTo(FIBER, POLYMER)?.built).toBe(false);
+    expect(graph.nodes.get(FIBER)?.stage).toBe(1);
+    expect(graph.nodes.get(POLYMER)?.stage).toBe(2);
   });
 });
 

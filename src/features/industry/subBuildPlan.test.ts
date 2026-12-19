@@ -10,7 +10,6 @@ import {
   materialConsumers,
   materialTableRows,
   shoppingListMaterials,
-  subBuildSeconds,
 } from './subBuildPlan';
 
 const SEAL = 57478;
@@ -406,28 +405,6 @@ describe('shoppingListMaterials — Blueprint Acquisition row merge (issue #1778
       typeID: 11568,
       acquisitionTier: { me: 10, te: 20 },
     });
-  });
-});
-
-describe('subBuildSeconds', () => {
-  it('is zero when nothing is built', () => {
-    const resolved = resolve([{ typeID: SEAL, quantity: 150 }], []);
-    expect(subBuildSeconds(resolved)).toBe(0);
-  });
-
-  it('adds up every level of the tree, not just the first', () => {
-    const resolved = resolve([{ typeID: SEAL, quantity: 150 }], [SEAL, FIBRE], {
-      recipes: {
-        [SEAL]: { method: 'manufacturing', blueprint: sealBlueprint, me: 0 },
-        [FIBRE]: { method: 'manufacturing', blueprint: gearBlueprint, me: 0 },
-      },
-      materialPrices: { [TRITANIUM]: 5 },
-    });
-    const fibreRow = resolved[0].subBuild?.inputs.find((i) => i.typeID === FIBRE);
-
-    const sealSeconds = resolved[0].subBuild?.seconds ?? 0;
-    const fibreSeconds = fibreRow?.subBuild?.seconds ?? 0;
-    expect(subBuildSeconds(resolved)).toBeCloseTo(sealSeconds + fibreSeconds, 6);
   });
 });
 

@@ -1,10 +1,21 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import { buildMaterialsGraph } from './materialsGraph';
-import { ACID, BP, FIBER, GAS, ORE, SEAL, UNIT, sample } from './materialsGraphFixtures';
+import {
+  ACID,
+  BP,
+  FIBER,
+  GAS,
+  ORE,
+  SEAL,
+  UNIT,
+  bought,
+  built,
+  sample,
+} from './materialsGraphFixtures';
 import type { MaterialsLayoutKit } from './materialsLayoutKit';
 import { MaterialsRunOrder } from './MaterialsRunOrder';
 import { MaterialsTree } from './MaterialsTree';
@@ -20,6 +31,10 @@ const NAMES: Record<number, string> = {
   99: 'Ship',
 };
 
+const swapped = vi.fn();
+
+beforeEach(() => swapped.mockClear());
+
 function kitFor(overrides: Partial<MaterialsLayoutKit> = {}): MaterialsLayoutKit {
   const graph = buildMaterialsGraph(sample());
   return {
@@ -31,8 +46,17 @@ function kitFor(overrides: Partial<MaterialsLayoutKit> = {}): MaterialsLayoutKit
     advice: () => undefined,
     skillGate: () => undefined,
     canToggle: () => true,
-    locked: () => false,
-    toggle: vi.fn(),
+    swap: (typeID, built, onSwap) => (
+      <button
+        type="button"
+        onClick={() => {
+          onSwap?.();
+          swapped(typeID, built);
+        }}
+      >
+        {`${built ? 'Buy' : 'Build'} instead: ${NAMES[typeID] ?? typeID}`}
+      </button>
+    ),
     haveCell: () => <span>have</span>,
     priceCell: () => <span>price</span>,
     action: () => null,
@@ -78,41 +102,36 @@ describe('MaterialsTree', () => {
     expect(gasRows()).toBe(2);
     const closed = screen.getByRole('button', { name: 'Expand Seal' });
     expect(closed).toHaveAttribute('aria-expanded', 'false');
-    expect(kit.toggle).not.toHaveBeenCalled();
+    expect(swapped).not.toHaveBeenCalled();
 
     await user.click(closed);
 
     expect(gasRows()).toBe(3);
-    expect(kit.toggle).not.toHaveBeenCalled();
+    expect(swapped).not.toHaveBeenCalled();
   });
 
-  it('buys a build instead through the same toggle the other views use', async () => {
+  it('asks for a buy swap on a built row and a build swap on a bought one', async () => {
     const user = userEvent.setup();
-    const kit = kitFor();
-    renderWith(<MaterialsTree kit={kit} />);
+    renderWith(<MaterialsTree kit={kitFor()} />);
 
     await user.click(screen.getByRole('button', { name: 'Buy instead: Acid' }));
-
-    expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(ACID));
-  });
-
-  it('offers to build a bought part that has a recipe, and none for a raw material', async () => {
-    const user = userEvent.setup();
-    const kit = kitFor({ canToggle: (typeID) => typeID === GAS });
-    renderWith(<MaterialsTree kit={kit} />);
-
-    expect(screen.queryByRole('button', { name: 'Build instead: Ore' })).not.toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Build instead: Gas' })[0]!);
 
-    expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(GAS));
+    expect(swapped).toHaveBeenCalledWith(ACID, true);
+    expect(swapped).toHaveBeenCalledWith(GAS, false);
   });
 
-  it('says why a locked reaction stays bought', () => {
-    renderWith(
-      <MaterialsTree kit={kitFor({ canToggle: () => false, locked: (typeID) => typeID === GAS })} />
-    );
+  it('opens a folded section again when its build is swapped', async () => {
+    const user = userEvent.setup();
+    renderWith(<MaterialsTree kit={kitFor()} />);
+    const gasRows = () => screen.getAllByRole('link', { name: 'Gas' }).length;
+    expect(gasRows()).toBe(3);
 
-    expect(screen.getAllByText('Reactions are off, so it is bought').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Collapse Acid' }));
+    expect(gasRows()).toBe(2);
+    await user.click(screen.getByRole('button', { name: 'Buy instead: Acid' }));
+
+    expect(gasRows()).toBe(3);
   });
 
   it('draws no guide for the plan row’s own children, and one more per level below them', () => {
@@ -192,7 +211,9 @@ describe('MaterialsTree', () => {
     const user = userEvent.setup();
     renderWith(<MaterialsTree kit={kitFor()} />);
 
-    const trace = screen.getAllByRole('button', { name: 'Mark every place Ore appears' })[0]!;
+    const trace = screen.getAllByRole('button', {
+      name: /^used in \d+: mark every place Ore appears$/,
+    })[0]!;
     expect(trace).toHaveAttribute('aria-pressed', 'false');
     await user.click(trace);
 
@@ -239,19 +260,43 @@ describe('MaterialsRunOrder', () => {
     expect(screen.getAllByText('Buy for this job').length).toBe(5);
   });
 
-  it('lets a bought input be built instead, and says when it is locked', async () => {
+  it('lets a bought input be built instead', async () => {
     const user = userEvent.setup();
-    const kit = kitFor({
-      canToggle: (typeID) => typeID === GAS || typeID === ORE,
-      locked: (typeID) => typeID === ORE,
-    });
-    renderWith(<MaterialsRunOrder kit={kit} />);
+    renderWith(<MaterialsRunOrder kit={kitFor()} />);
 
     await user.click(screen.getAllByRole('button', { name: 'Build instead: Gas' })[0]!);
 
-    expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(GAS));
+    expect(swapped).toHaveBeenCalledWith(GAS, false);
     expect(screen.queryByText('your choice')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Reactions are off, so it is bought').length).toBeGreaterThan(0);
+  });
+
+  it('says a job, an input and a stage have no price, rather than buying them for nothing', () => {
+    const unpriced = (typeID: number) => ({
+      ...bought(typeID, 3, 0),
+      unitPrice: null,
+      lineCost: 0,
+      unpriced: true,
+    });
+    const graph = buildMaterialsGraph([built(SEAL, 1, [unpriced(ORE)])]);
+    renderWith(
+      <MaterialsRunOrder kit={kitFor({ graph, rowFor: (typeID) => graph.rows.get(typeID) })} />
+    );
+
+    const seal = screen.getByRole('link', { name: 'Seal' }).closest('li')!;
+    expect(within(seal).getAllByText('No price')).toHaveLength(2);
+    expect(within(seal).queryByText('nothing')).not.toBeInTheDocument();
+    const stage = seal.closest('ol > li')!;
+    expect(within(stage as HTMLElement).getAllByText('No price').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('says "1 run", not "1 runs", for a single-run job', () => {
+    const graph = buildMaterialsGraph([built(SEAL, 1, [bought(ORE, 3)])]);
+    renderWith(
+      <MaterialsRunOrder kit={kitFor({ graph, rowFor: (typeID) => graph.rows.get(typeID) })} />
+    );
+
+    const seal = screen.getByRole('link', { name: 'Seal' }).closest('li')!;
+    expect(within(seal).getByText(/^1 run · makes 1$/)).toBeInTheDocument();
   });
 
   it('has no recipe link, because the card already lists what the job uses', () => {
@@ -274,12 +319,11 @@ describe('MaterialsRunOrder', () => {
 
   it('lets a job be bought instead from its card', async () => {
     const user = userEvent.setup();
-    const kit = kitFor();
-    renderWith(<MaterialsRunOrder kit={kit} />);
+    renderWith(<MaterialsRunOrder kit={kitFor()} />);
 
     const card = screen.getByRole('link', { name: 'Seal' }).closest('li')!;
     await user.click(within(card).getByRole('button', { name: 'Buy instead: Seal' }));
 
-    expect(kit.toggle).toHaveBeenCalledWith(kit.graph.rows.get(SEAL));
+    expect(swapped).toHaveBeenCalledWith(SEAL, true);
   });
 });

@@ -35,7 +35,7 @@ import type { ItemMenuFor } from '@/features/market/ItemContextMenu';
 import { buildMaterialsColumns } from './MaterialsColumns';
 import { NotApplicable } from './NotApplicable';
 import { HaveCell, HaveInput, PriceCell, PriceResetButton } from './EditableCell';
-import { useEditedCell } from './useEditedCell';
+import { useEditedCell, type EditId } from './useEditedCell';
 import {
   acquisitionTierLabel,
   buildSavings,
@@ -81,7 +81,7 @@ import { useHydratedStore } from '@/lib/useHydratedStore';
 import { MaterialsRunOrder } from './MaterialsRunOrder';
 import { MaterialsTree } from './MaterialsTree';
 import { useMaterialsLayout } from './materialsLayout';
-import type { MaterialsLayoutData, MaterialsLayoutKit } from './materialsLayoutKit';
+import type { KitSkillGate, MaterialsLayoutData, MaterialsLayoutKit } from './materialsLayoutKit';
 
 interface MaterialsTableProps {
   materials: readonly MaterialTableRow[];
@@ -97,7 +97,7 @@ interface MaterialsTableProps {
   groupClaimsFor?: (typeID: number) => GroupStockClaims | null;
   makeOrBuy?: ReadonlyMap<number, MakeOrBuy>;
   canBuildHere?: (typeID: number) => boolean;
-  onToggleBuildHere?: (typeID: number) => void;
+  onToggleBuildHere?: (typeID: number, undoing?: boolean) => void;
   onBuildAll?: (typeIDs: readonly number[]) => void;
   onGetMinerals?: () => void;
   ownedSellNet?: number | null;
@@ -230,7 +230,7 @@ export function MaterialsTable({
     const patch = session.toast?.undo;
     if (patch) {
       if (patch.kind === 'owned') writeOwned(undoOwnedStockChanges(patch.changes));
-      else onToggleBuildHere?.(patch.typeID);
+      else onToggleBuildHere?.(patch.typeID, true);
     }
     dispatch({ type: 'undone' });
   }
@@ -277,11 +277,52 @@ export function MaterialsTable({
     [onToggleBuildHere]
   );
 
+  const canToggle = (typeID: number) =>
+    canBuildHere?.(typeID) === true && onToggleBuildHere !== undefined;
+
+  function gateFor(typeID: number): KitSkillGate | undefined {
+    const verdict = skillGates?.get(typeID);
+    return verdict?.gated && characterNameFor
+      ? { verdict, nameForSkill: nameFor, nameForCharacter: characterNameFor }
+      : undefined;
+  }
+
   function buildChoice(material: MaterialTableRow) {
-    return {
-      advice: makeOrBuy?.get(material.typeID),
-      toggleable: canBuildHere?.(material.typeID) === true && onToggleBuildHere !== undefined,
+    return { advice: makeOrBuy?.get(material.typeID), toggleable: canToggle(material.typeID) };
+  }
+
+  function renderSwap(material: MaterialTableRow, built: boolean, onSwap?: () => void) {
+    if (material.acquisitionTier) return null;
+    const name = nameFor(material.typeID);
+    const { advice, toggleable } = buildChoice(material);
+    const swap = () => {
+      onSwap?.();
+      toggleBuild(material);
     };
+    if (built) {
+      return toggleable ? (
+        <SwapButton material={material} name={name} kind="buy" advice={advice} onClick={swap} />
+      ) : null;
+    }
+    if (!toggleable) {
+      return isLocked(material.typeID) ? (
+        <span className="text-[0.6875rem] text-text-dim">{t('industry.layout.reactionsOff')}</span>
+      ) : null;
+    }
+    if (material.subBuilds.length > 0) return null;
+    const gate = gateFor(material.typeID);
+    return (
+      <SwapButton
+        material={material}
+        name={name}
+        kind="build"
+        advice={advice}
+        skillGate={gate?.verdict}
+        nameForCharacter={gate?.nameForCharacter}
+        nameForSkill={gate?.nameForSkill}
+        onClick={swap}
+      />
+    );
   }
 
   function buildSavingsOf(material: MaterialTableRow): number | null {
@@ -291,7 +332,7 @@ export function MaterialsTable({
   function renderName(material: MaterialTableRow, withAction: boolean, badge = false) {
     const name = nameFor(material.typeID);
     const { advice, toggleable } = buildChoice(material);
-    const skillGate = isBuilt(material) ? skillGates?.get(material.typeID) : undefined;
+    const gate = isBuilt(material) ? gateFor(material.typeID) : undefined;
     return (
       <span className="flex min-w-0 flex-col items-start gap-0.5">
         <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -299,13 +340,7 @@ export function MaterialsTable({
           {!toggleable && !material.acquisitionTier && advice && (
             <MakeOrBuyMarker advice={advice} remaining={material.remainingQuantity} badge={badge} />
           )}
-          {skillGate?.gated && characterNameFor && (
-            <SkillGateMarker
-              verdict={skillGate}
-              nameForSkill={nameFor}
-              nameForCharacter={characterNameFor}
-            />
-          )}
+          {gate && <SkillGateMarker {...gate} />}
         </span>
         {withAction && renderAction(material)}
       </span>
@@ -326,10 +361,10 @@ export function MaterialsTable({
         </button>
       ) : null;
     }
-    const { advice, toggleable } = buildChoice(material);
     if (isBuilt(material)) {
       const savings = withSavings ? buildSavingsOf(material) : null;
-      if (!onShowRecipe && !toggleable && savings === null) return null;
+      const swap = renderSwap(material, true);
+      if (!onShowRecipe && !swap && savings === null) return null;
       return (
         <span className="inline-flex flex-wrap items-center gap-x-2">
           {savings !== null && (
@@ -347,37 +382,11 @@ export function MaterialsTable({
               {t('industry.errands.recipe')}
             </button>
           )}
-          {toggleable && (
-            <SwapButton
-              material={material}
-              name={name}
-              kind="buy"
-              advice={advice}
-              onClick={() => toggleBuild(material)}
-            />
-          )}
+          {swap}
         </span>
       );
     }
-    if (!toggleable) {
-      return isLocked(material.typeID) ? (
-        <span className="text-[0.6875rem] text-text-dim">{t('industry.layout.reactionsOff')}</span>
-      ) : null;
-    }
-    return (
-      <span className="inline-flex flex-wrap items-center gap-x-2">
-        <SwapButton
-          material={material}
-          name={name}
-          kind="build"
-          advice={advice}
-          skillGate={skillGates?.get(material.typeID)}
-          nameForCharacter={characterNameFor}
-          nameForSkill={nameFor}
-          onClick={() => toggleBuild(material)}
-        />
-      </span>
-    );
+    return renderSwap(material, false);
   }
 
   function isLocked(typeID: number): boolean {
@@ -449,11 +458,11 @@ export function MaterialsTable({
     );
   }
 
-  function renderHaveCell(material: MaterialTableRow) {
+  function renderHaveCell(material: MaterialTableRow, instance?: EditId) {
     if (material.acquisitionTier) return renderHave(material);
     return (
       <HaveCell
-        id={material.typeID}
+        id={instance ?? material.typeID}
         name={nameFor(material.typeID)}
         owned={sourcing?.[material.typeID]?.ownedQuantity}
         cell={have}
@@ -463,7 +472,12 @@ export function MaterialsTable({
     );
   }
 
-  function renderPrice(material: MaterialTableRow, inline = false, autoFocus = false) {
+  function renderPrice(
+    material: MaterialTableRow,
+    inline = false,
+    autoFocus = false,
+    instance?: EditId
+  ) {
     const name = nameFor(material.typeID);
     const priceTag = materialPriceTag(material, sourcing, pricesReady);
     if (isBuilt(material)) {
@@ -503,7 +517,7 @@ export function MaterialsTable({
           </span>
         )}
         <PriceCell
-          id={material.typeID}
+          id={instance ?? material.typeID}
           name={name}
           cell={price}
           shown={inline ? null : state.unitPrice}
@@ -550,7 +564,10 @@ export function MaterialsTable({
     if (material.subBuilds.length > 0) {
       const recipe = buildRecipe(material);
       if (recipe?.split) return <span>{jobsOfRuns(t, recipe.jobRuns)}</span>;
-      return <span>{t('industry.subBuildRuns', { runs: formatCount(recipe?.runs ?? 0) })}</span>;
+      const runs = recipe?.runs ?? 0;
+      return (
+        <span>{t('industry.layout.runs', { count: runs, formatted: formatCount(runs) })}</span>
+      );
     }
     const sellValue =
       material.remainingQuantity === 0 ? sellValueFor?.(material.typeID) : undefined;
@@ -731,17 +748,14 @@ export function MaterialsTable({
           nameFor,
           rowFor: (typeID) => layoutData.graph.rows.get(typeID),
           advice: (typeID) => makeOrBuy?.get(typeID),
-          skillGate: (typeID) => {
-            const verdict = skillGates?.get(typeID);
-            return verdict?.gated && characterNameFor
-              ? { verdict, nameForSkill: nameFor, nameForCharacter: characterNameFor }
-              : undefined;
+          skillGate: gateFor,
+          canToggle,
+          swap: (typeID, built, onSwap) => {
+            const row = layoutData.graph.rows.get(typeID);
+            return row ? renderSwap(row, built, onSwap) : null;
           },
-          canToggle: (typeID) => canBuildHere?.(typeID) === true && onToggleBuildHere !== undefined,
-          locked: isLocked,
-          toggle: toggleBuild,
           haveCell: renderHaveCell,
-          priceCell: (row) => renderPrice(row),
+          priceCell: (row, instance) => renderPrice(row, false, false, instance),
           action: (row) => renderAction(row),
         }
       : null;

@@ -165,6 +165,15 @@ describe('computeBuildPlan', () => {
       }).result;
       expect(on?.materials[0].subBuild).toBeDefined();
     });
+
+    it('keeps building reactions in a reaction plan whatever Include Reactions says', () => {
+      const { result } = computeBuildPlan({
+        plan: { ...BASE_PLAN, buildHere: [34] },
+        ...scoped,
+        blueprint: { ...REACTION, materials: [{ typeID: 34, quantity: 100 }] },
+      });
+      expect(result?.materials[0].subBuild).toBeDefined();
+    });
   });
 
   it('keeps facilityTaxPct for a player structure', () => {

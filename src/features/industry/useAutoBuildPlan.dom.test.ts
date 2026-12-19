@@ -64,37 +64,28 @@ describe('useAutoBuildPlan', () => {
     vi.mocked(autoBuildHere).mockClear();
   });
 
-  it('applies a strategy to the whole plan, dropping the player’s choices, and saves it', () => {
-    const { result, update } = setup(plan({ buildHere: [1], buildChoices: { 5: false } }));
+  it('applies a strategy to the whole plan and saves it, replacing a Custom marker', () => {
+    const { result, update } = setup(plan({ buildHere: [1], buildStrategy: 'custom' }));
 
     act(() => result.current.applyAutoBuild({ strategy: 'build' }));
 
     expect(vi.mocked(autoBuildHere).mock.calls[0]?.[2]).toMatchObject({ strategy: 'build' });
-    expect(update).toHaveBeenCalledWith({
-      buildHere: [7, 8],
-      buildStrategy: 'build',
-      buildChoices: undefined,
-    });
+    expect(update).toHaveBeenCalledWith({ buildHere: [7, 8], buildStrategy: 'build' });
   });
 
-  it('reports the saved strategy, defaulting to Cost-effective, and whether the plan is custom', () => {
+  it('reports the saved strategy, defaulting to Cost-effective, and Custom as it is', () => {
     expect(setup(plan()).result.current.strategy).toBe('cost-effective');
-    expect(setup(plan()).result.current.custom).toBe(false);
-    expect(setup(plan({ buildChoices: {} })).result.current.custom).toBe(false);
-    const saved = setup(plan({ buildStrategy: 'buy', buildChoices: { 5: false, 6: true } }));
-    expect(saved.result.current.strategy).toBe('buy');
-    expect(saved.result.current.custom).toBe(true);
+    expect(setup(plan({ buildStrategy: 'buy' })).result.current.strategy).toBe('buy');
+    expect(setup(plan({ buildStrategy: 'custom' })).result.current.strategy).toBe('custom');
   });
 
-  it('remembers what a strategy replaced, choices included, so one undo restores all of it', () => {
-    const { result } = setup(
-      plan({ buildHere: [1], buildStrategy: 'buy', buildChoices: { 5: true } })
-    );
+  it('remembers what a strategy replaced, so one undo restores all of it', () => {
+    const { result } = setup(plan({ buildHere: [1], buildStrategy: 'custom' }));
 
     act(() => result.current.applyAutoBuild({ strategy: 'build' }));
 
     expect(result.current.strategyUndo).toEqual({
-      previous: { buildHere: [1], buildStrategy: 'buy', buildChoices: { 5: true } },
+      previous: { buildHere: [1], buildStrategy: 'custom' },
       built: 2,
     });
   });

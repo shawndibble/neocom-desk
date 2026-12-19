@@ -76,7 +76,7 @@ describe('AutoBuildControl', () => {
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(
-        'This will re-decide every build/buy choice you have not made by hand on this plan. Continue?'
+        'This will replace every build/buy choice on this plan, including any you made by hand. Continue?'
       )
     ).toBeInTheDocument();
     expect(onApply).not.toHaveBeenCalled();
