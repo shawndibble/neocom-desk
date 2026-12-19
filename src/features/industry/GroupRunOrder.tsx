@@ -6,7 +6,7 @@ import { formatCount } from '@/lib/formatCount';
 import { formatDuration } from '@/lib/duration';
 import { formatIskCompact } from '@/lib/isk';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
-import { groupRunStages } from './groupRunOrder';
+import { groupRunStages } from './groupRunOrderJobs';
 
 interface GroupRunOrderProps {
   members: readonly BuildGroupMember[];

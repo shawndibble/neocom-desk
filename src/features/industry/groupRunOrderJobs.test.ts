@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { BuildGroupMember } from '@/engine/industry/groupRollup';
-import { groupRunStages } from './groupRunOrder';
+import { groupRunStages } from './groupRunOrderJobs';
 
 const line = (typeID: number, quantity: number) => ({
   typeID,
