@@ -13,7 +13,6 @@ import type { BuildGroupMember } from '@/engine/industry/groupRollup';
 import { rowVolume } from '@/engine/industry/materialVolume';
 import type { OwnedStockScope } from '@/engine/industry/ownedStock';
 import { ownedStockOffer } from '@/engine/industry/ownedStockOffer';
-import { unmaskCount } from '@/lib/numberMask';
 import type { PiData } from '@/sde/types';
 import { nameForType, volumeForType, type BlueprintCatalog } from './blueprintCatalog';
 import { buildItemMenuProps } from './buildItemMenuProps';
@@ -33,9 +32,10 @@ import {
   ownedStockView,
   typeIdsFromKey,
 } from './planMaterialsView';
-import { SourcingInput } from './SourcingInput';
+import { HaveCell } from './EditableCell';
 import type { BuyMaterialRow } from './useGroupBuyRows';
 import { useDetectedOwnedStock } from './useDetectedOwnedStock';
+import { useEditedCell } from './useEditedCell';
 import { useOwnedStockBulk } from './useOwnedStockBulk';
 import { TableScroll } from '@/components/ui/TableScroll';
 
@@ -73,6 +73,7 @@ export function GroupMaterialsPanel({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [usedByTypeId, setUsedByTypeId] = useState<number | null>(null);
+  const have = useEditedCell();
   const menuProps = useMemo(
     () => buildItemMenuProps(catalog, (typeId) => navigate(bpcSourcingHref(typeId))),
     [catalog, navigate]
@@ -183,29 +184,25 @@ export function GroupMaterialsPanel({
           const scopedQuantity = detection.scopedQuantityFor(material.typeID);
           const offer = ownedStockOffer(material, scopedQuantity, owned);
           return (
-            <span className="flex flex-col items-start gap-0.5 sm:items-end">
-              <SourcingInput
-                value={owned}
-                label={t('industry.groupOwnedQuantityLabel', {
-                  material: nameForType(catalog, material.typeID),
-                })}
-                inputMode="numeric"
-                widthClassName="w-20"
-                placeholder="0"
-                parse={unmaskCount}
-                onCommit={(quantity) => setOwnedQuantity(material.typeID, quantity)}
-              />
-              {offer !== null && (
-                <OwnedStockHint
-                  scopedQuantity={scopedQuantity}
-                  detection={detection}
-                  materialName={nameForType(catalog, material.typeID)}
-                  suggestion={offer}
-                  reduction={detection.reducedFor?.(material.typeID) ?? null}
-                  onApply={() => setOwnedQuantity(material.typeID, offer)}
-                />
-              )}
-            </span>
+            <HaveCell
+              id={material.typeID}
+              name={nameForType(catalog, material.typeID)}
+              owned={owned}
+              cell={have}
+              hint={
+                offer !== null && (
+                  <OwnedStockHint
+                    scopedQuantity={scopedQuantity}
+                    detection={detection}
+                    materialName={nameForType(catalog, material.typeID)}
+                    suggestion={offer}
+                    reduction={detection.reducedFor?.(material.typeID) ?? null}
+                    onApply={() => setOwnedQuantity(material.typeID, offer)}
+                  />
+                )
+              }
+              onCommit={(quantity) => setOwnedQuantity(material.typeID, quantity)}
+            />
           );
         },
       },
@@ -234,7 +231,7 @@ export function GroupMaterialsPanel({
         ),
       },
     ],
-    [t, catalog, ownedStockMap, detection, setOwnedQuantity, depthByType]
+    [t, catalog, ownedStockMap, detection, setOwnedQuantity, depthByType, have]
   );
 
   const buyMaterialsCsv = useMemo(

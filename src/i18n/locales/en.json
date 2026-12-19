@@ -4312,7 +4312,6 @@
     "groupEstimateNote": "Estimate. Real costs are in each plan's production log.",
     "groupMixedHubs": "These plans buy at different trade hubs ({{hubs}}). Multibuy is per station, so there is no one list to paste — copy each hub's list below and paste it at that station.",
     "groupUnpriceable": "At least one plan has a material with no price, so the totals below are underestimated.",
-    "groupOwnedQuantityLabel": "Owned quantity of {{material}}",
     "retargetGroupAction": "Retarget group",
     "retargetGroup": "Retarget {{name}}",
     "retargetFormHint": "Pick where this group's plans should build and sell. Nothing changes until you confirm on the next step.",

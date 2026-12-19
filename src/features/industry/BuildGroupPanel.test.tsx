@@ -464,7 +464,9 @@ describe('BuildGroupPanel — Group Owned Overlay (issue #697)', () => {
       onOwnedStockChange,
     });
 
-    const input = screen.getByRole('textbox', { name: 'Owned quantity of Tritanium' });
+    expect(screen.queryByRole('textbox', { name: /Tritanium/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Edit Have for Tritanium/ }));
+    const input = screen.getByRole('textbox', { name: 'Have: Tritanium' });
     await user.type(input, '50');
     await user.tab();
 
