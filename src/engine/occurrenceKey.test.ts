@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { occurrenceKey, occurrenceFiredAt } from './occurrenceKey';
+import { acrossCharactersKey, occurrenceKey, occurrenceFiredAt } from './occurrenceKey';
 import type {
   NotificationFire,
   SpExtractionFire,
@@ -172,6 +172,24 @@ describe('occurrenceKey', () => {
       calendarEventId: 99,
     };
     expect(occurrenceKey(newEvent, T0)).not.toEqual(occurrenceKey(starting, T0));
+  });
+
+  it('groups a calendar event across Characters while each Character keeps its own key', () => {
+    const starting: CalendarEventStartingFire = {
+      eventId: 'calendarEventStarting',
+      characterId: 7,
+      calendarEventId: 99,
+    };
+    const mine = occurrenceKey(starting, T0);
+    const theirs = occurrenceKey({ ...starting, characterId: 12 }, T0);
+    expect(mine).not.toEqual(theirs);
+    expect(acrossCharactersKey('calendarEventStarting', 7, mine)).toEqual(
+      acrossCharactersKey('calendarEventStarting', 12, theirs)
+    );
+    expect(acrossCharactersKey('newCalendarEvent', 7, '7:newCalendarEvent:99')).not.toEqual(
+      acrossCharactersKey('calendarEventStarting', 7, mine)
+    );
+    expect(acrossCharactersKey('newMail', 7, '7:newMail:5')).toBeUndefined();
   });
 
   it('keys calendar events on identity alone — the name and start time do not move them', () => {

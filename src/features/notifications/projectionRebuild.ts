@@ -1,3 +1,4 @@
+import { acrossCharactersKey } from '@/engine/occurrenceKey';
 import type { ProjectionRow } from '@/engine/projection';
 import { mapWithConcurrencyLimit, ESI_FANOUT_CONCURRENCY } from '@/lib/concurrency';
 import { hasEventScope, type NotificationEventId } from './events';
@@ -79,6 +80,26 @@ export async function enabledEveTypesByCharacter(
   return byCharacter;
 }
 
+function keepOneRowPerSharedEvent(
+  rowsByCharacter: ReadonlyMap<number, ProjectionRow[]>
+): Map<number, ProjectionRow[]> {
+  const seen = new Set<string>();
+  return new Map(
+    [...rowsByCharacter]
+      .sort(([a], [b]) => a - b)
+      .map(([characterId, rows]) => [
+        characterId,
+        rows.filter((row) => {
+          const shared = acrossCharactersKey(row.eventId, row.characterId, row.occurrenceKey);
+          if (shared === undefined) return true;
+          if (seen.has(shared)) return false;
+          seen.add(shared);
+          return true;
+        }),
+      ])
+  );
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 
 export function rebuildProjection(
@@ -133,7 +154,7 @@ async function rebuildOnce(
   });
 
   await deps.uploadProjection(
-    rowsByCharacter,
+    keepOneRowPerSharedEvent(rowsByCharacter),
     await enabledEveTypesByCharacter(deps),
     await serverRegistrationsByCharacter(deps)
   );
