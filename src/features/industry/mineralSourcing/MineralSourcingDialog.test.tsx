@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { DEFAULT_TRADE_HUB } from '@/market/hubs';
@@ -50,14 +51,16 @@ import { MineralSourcingDialog } from './MineralSourcingDialog';
 const needs = { 34: 1000 };
 const renderDialog = () =>
   render(
-    <MineralSourcingDialog
-      open
-      onClose={vi.fn()}
-      hub={DEFAULT_TRADE_HUB}
-      needs={needs}
-      plan={{}}
-      corpOwnedStock={{ available: false } as never}
-    />
+    <MemoryRouter>
+      <MineralSourcingDialog
+        open
+        onClose={vi.fn()}
+        hub={DEFAULT_TRADE_HUB}
+        needs={needs}
+        plan={{}}
+        corpOwnedStock={{ available: false } as never}
+      />
+    </MemoryRouter>
   );
 
 beforeEach(() => {
@@ -89,15 +92,19 @@ describe('MineralSourcingDialog', () => {
   it('buys minerals when the hub lists fewer units of the ore than the route needs', async () => {
     depth.value = new Map([[28430, { need: 500, filled: 100, avg: 5, covered: false }]]);
     renderDialog();
-    expect(await screen.findByText(/lists fewer units than the ore route needs/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Copy buy list' })).toBeTruthy();
     expect(screen.queryByText('Compressed Veldspar')).toBeNull();
+    expect(screen.queryByText(/lists fewer units/)).toBeNull();
   });
 
   it('warns when the hub lists too few of a mineral being bought', async () => {
     prices.set(34, { sellMin: 1, buyMax: 1 });
-    depth.value = new Map([[34, { need: 1000, filled: 10, avg: 1, covered: false }]]);
+    depth.value = new Map([[34, { need: 1000, filled: 10, listed: 10, avg: 1, covered: false }]]);
     renderDialog();
-    expect(await screen.findByText(/lists fewer units than needed of Tritanium/)).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: /lists 10 of the 1,000 needed, so 990 are missing/ })
+    ).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Tritanium' })[0]).toBeTruthy();
   });
 
   it('keeps the hub picker while another hub is being priced', async () => {
@@ -115,7 +122,7 @@ describe('MineralSourcingDialog', () => {
     for (const name of ['Buy the rest as', 'Optimise for']) {
       expect(screen.getByRole('combobox', { name })).toBeTruthy();
     }
-    fireEvent.click(screen.getByText('Compressed Veldspar'));
+    fireEvent.click(screen.getByText('Compressed Veldspar').closest('tr')!);
     expect(screen.getAllByText('Tritanium').length).toBeGreaterThan(1);
   });
 
@@ -127,5 +134,19 @@ describe('MineralSourcingDialog', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     expect(await screen.findByRole('button', { name: 'Copy buy list' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Copy reprocess list' })).toBeNull();
+  });
+
+  it('moves ore that is not needed behind a toggle and brings it back when ticked', async () => {
+    stock.units = 1000;
+    renderDialog();
+    await screen.findByRole('button', { name: 'Copy reprocess list' });
+    expect(screen.queryByText(/other ores? not needed/)).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox'));
+    const toggle = await screen.findByRole('button', { name: /1 other ore not needed/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    fireEvent.click(await screen.findByRole('checkbox'));
+    expect(await screen.findByRole('button', { name: 'Copy reprocess list' })).toBeTruthy();
+    expect(screen.queryByText(/other ores? not needed/)).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
 import type { BuyLine } from '@/engine/industry/mineralSourcing';
 import { formatCount } from '@/lib/formatCount';
 import { formatVolume } from '../format';
+import { HubShortageMark, type HubShortage } from './HubShortageMark';
 import { OreName } from './OreName';
 import { OreOutputs } from './OreOutputs';
 
@@ -10,17 +11,29 @@ export function BuyTable({
   rows,
   name,
   showGives,
+  hub,
+  shortage,
 }: {
   rows: readonly BuyLine[];
   name: (typeId: number) => string;
   showGives: boolean;
+  hub: string;
+  shortage: (typeId: number) => HubShortage | null;
 }) {
   const { t } = useTranslation();
   const columns: DataTableColumn<BuyLine>[] = [
     {
       id: 'item',
       header: t(showGives ? 'industry.minerals.oreColumn' : 'industry.minerals.mineralColumn'),
-      render: (r) => <OreName typeId={r.typeId} name={name(r.typeId)} />,
+      render: (r) => {
+        const short = shortage(r.typeId);
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            <OreName typeId={r.typeId} name={name(r.typeId)} />
+            {short && <HubShortageMark hub={hub} shortage={short} />}
+          </span>
+        );
+      },
       sortValue: (r) => name(r.typeId),
     },
     {
