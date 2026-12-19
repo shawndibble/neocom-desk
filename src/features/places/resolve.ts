@@ -20,7 +20,7 @@ export interface ResolvedPlace {
   systemId: number | null;
 }
 
-export interface ResolveOptions {
+interface ResolveOptions {
   name?: boolean;
   systemId?: boolean;
   settle?: boolean;
@@ -58,14 +58,14 @@ export async function resolvePlace(
   };
 
   const bySnapshot = async (): Promise<ResolvedPlace> => {
-    const listed = await source.snapshotStation(locationId);
-    if (listed) {
+    const snapshot = await source.snapshotStation(locationId);
+    if (snapshot) {
       return {
-        name: wantName ? listed.name : null,
-        systemId: wantSystem ? listed.systemId : null,
+        name: wantName ? snapshot.name : null,
+        systemId: wantSystem ? snapshot.systemId : null,
       };
     }
-    if (listed === null) return structure();
+    if (snapshot === null) return structure();
     if (wantName) {
       const name = await read(source.stationName(locationId));
       if (name) {
@@ -73,7 +73,7 @@ export async function resolvePlace(
         return { name, systemId };
       }
     } else {
-      const systemId = await read(source.stationSystemId(locationId));
+      const systemId = await read(wantSystem ? source.stationSystemId(locationId) : null);
       if (systemId !== null) return { name: null, systemId };
     }
     return structure();
@@ -85,7 +85,7 @@ export async function resolvePlace(
     case 'solar_system':
       return {
         name: await read(wantName ? source.systemName(locationId) : null),
-        systemId: locationId,
+        systemId: wantSystem ? locationId : null,
       };
     case 'station':
       return station();

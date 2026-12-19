@@ -133,6 +133,15 @@ interface Row {
   requests: string[];
 }
 
+const unlisted = (label: string, id: number): Row => ({
+  label,
+  id,
+  name: null,
+  system: null,
+  blueprint: NOTHING,
+  requests: [`GET /universe/structures/${id} as ${ASKING}`],
+});
+
 const SNAPSHOT_READABLE: Row[] = [
   {
     label: 'an NPC station the snapshot lists',
@@ -289,6 +298,10 @@ const SNAPSHOT_READABLE: Row[] = [
     blueprint: NOTHING,
     requests: [`GET /universe/structures/1000000000003 as ${ASKING}`],
   },
+  unlisted('the id just under the solar system block', 29_999_999),
+  unlisted('the first id of the solar system block', 30_000_000),
+  unlisted('the last id of the solar system block', 32_999_999),
+  unlisted('the first id past the solar system block', 33_000_000),
 ];
 
 const SNAPSHOT_UNREADABLE: Row[] = [
@@ -373,6 +386,23 @@ const SNAPSHOT_UNREADABLE: Row[] = [
     blueprint: NOTHING,
     requests: [`GET /universe/structures/1000000000003 as ${ASKING}`],
   },
+  unlisted('the first id past the NPC block', 70_000_000),
+  unlisted('the id just under the stock-target cut-off', 99_999_999),
+  unlisted('the stock-target cut-off id', 100_000_000),
+  unlisted('the id just under the Upwell floor', 999_999_999_999),
+  {
+    label: 'the Upwell floor id, a structure in nullsec',
+    id: 1_000_000_000_000,
+    name: 'Floor Citadel',
+    system: '1DQ1-A',
+    blueprint: {
+      name: 'Floor Citadel',
+      regionId: 10000060,
+      space: 'nullsec',
+      systemId: NULLSEC_SYSTEM,
+    },
+    requests: [`GET /universe/structures/1000000000000 as ${ASKING}`],
+  },
 ];
 
 const readers = (id: number) => ({
@@ -415,6 +445,21 @@ describe('the station-versus-structure rule of the contract and blueprint locati
       expect(
         (await db.esiCache.get([ASKING, 'bpc-blueprint-location:v2:60003760']))?.value
       ).toEqual({ name: 'Jita IV - Moon 4', ...JITA_BLUEPRINT });
+    });
+
+    it('a reader of one field asks the structure endpoint once, even when it finds nothing', async () => {
+      const structureReads = async (read: () => Promise<unknown>) => {
+        await db.esiCache.clear();
+        resetRevalidationState();
+        clearNpcStationIndex();
+        clearSolarSystemIndex();
+        requests.length = 0;
+        await read();
+        return requests.filter((request) => request.includes('/universe/structures/')).length;
+      };
+      const read = readers(59_999_999);
+      expect(await structureReads(read.name)).toBe(1);
+      expect(await structureReads(read.system)).toBe(1);
     });
 
     it('asks as Character 0 when a contract carries no Character', async () => {

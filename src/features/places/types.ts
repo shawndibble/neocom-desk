@@ -8,7 +8,7 @@ export interface PlaceRef {
   kind?: PlaceKind;
 }
 
-export interface SnapshotStation {
+interface SnapshotStation {
   name: string;
   systemId: number;
 }

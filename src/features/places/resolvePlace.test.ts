@@ -119,6 +119,9 @@ describe('resolvePlace', () => {
     });
     expect(place).toEqual({ name: 'Jita IV - Moon 4', systemId: null });
     expect(s.calls).toEqual(['stationName:60003760']);
+    expect(
+      await resolvePlace({ locationId: 30000142, characterId: 7 }, s, { systemId: false })
+    ).toEqual({ name: 'Jita', systemId: null });
   });
 
   it('settle: a failed name read keeps the system, and a failed system read keeps the name', async () => {
@@ -198,10 +201,17 @@ describe('resolvePlace by the station snapshot', () => {
       systemId: 30000001,
     });
     expect(s.calls.some((call) => call.startsWith('structure'))).toBe(false);
+    s.calls.length = 0;
     expect(await resolvePlace({ locationId: 60_099_998, characterId: 7 }, s, bySnapshot)).toEqual({
       name: 'Predates The Snapshot',
       systemId: 30000002,
     });
+    expect(s.calls).toEqual([
+      'snapshotStation:60099998',
+      'stationName:60099998',
+      'structureName:7:60099998',
+      'structureSystemId:7:60099998',
+    ]);
   });
 
   it('an unreadable snapshot probes the field asked for: the system id when the name is off', async () => {
@@ -234,6 +244,22 @@ describe('resolvePlace by the station snapshot', () => {
       systemId: false,
     });
     expect(missing.calls).toEqual(['snapshotStation:60099998', 'structureName:7:60099998']);
+  });
+
+  it('with neither field wanted nothing is read, on every branch', async () => {
+    const none = { name: false, systemId: false } as const;
+    const unreadable = snapshotSource('unreadable');
+    await resolvePlace({ locationId: 60_099_998, characterId: 7 }, unreadable, {
+      ...bySnapshot,
+      ...none,
+    });
+    expect(unreadable.calls).toEqual(['snapshotStation:60099998']);
+    const absent = snapshotSource({});
+    await resolvePlace({ locationId: 60_099_998, characterId: 7 }, absent, {
+      ...bySnapshot,
+      ...none,
+    });
+    expect(absent.calls).toEqual(['snapshotStation:60099998']);
   });
 
   it('a Character id of 0 still asks, and a missing Character resolves to nothing', async () => {

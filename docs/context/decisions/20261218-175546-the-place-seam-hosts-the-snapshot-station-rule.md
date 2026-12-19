@@ -16,17 +16,18 @@ _Recorded 2026-12-18._
 - **This changes no classification.** "Is it a station?" is still decided three ways: the
   id blocks of `esi/locationIds` (the seam's default), the snapshot (these two readers) and
   the private `MAX_NPC_STATION_ID` of `stockTargetsData`. Which is right is the user's to
-  rule; until then the seam holds two of the three side by side and names the choice at
-  each call, so a ruling is a change to one option, not a hunt through callers.
+  rule; until then the seam holds two of the three side by side and the two readers name
+  their choice at three call sites, so a ruling is three one-word edits, not a hunt through
+  private dispatch.
   `callerStationRule.test.ts` pins both readers' outputs and ESI requests over ids either
   side of every block boundary, a structure only another stored Character can see, and an
   unreadable snapshot.
 
 - **`systemId: false` joins `name: false`, so a name-only reader reads only the name.** The
   structure branch reads name and system together, and a second concurrent structure read
-  is an extra ESI request that a name-only caller never made. The unreadable-snapshot
-  probe stays sequential (name, then system) for the same reason: it keeps the order of
-  reads the readers always had.
+  is a read (and, on a cold cache, a request) that a name-only caller never made. The
+  unreadable-snapshot probe stays sequential (name, then system) for the same reason: it
+  keeps the order of reads the readers always had.
 
 - **A structure only another stored Character can see resolves its blueprint location to a
   name with no system, region or space; that predates this change and is pinned, not fixed.**
