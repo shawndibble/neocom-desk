@@ -171,6 +171,12 @@ export function BuildGroupPanel({
     },
     [plans, buildableIds, onBuildHere]
   );
+  const buildInstead = useCallback((typeID: number) => setBuildHere(typeID, true), [setBuildHere]);
+  const canBuild = useCallback(
+    (typeID: number) =>
+      groupBuildHerePatches(plans, buildableIds(typeID), typeID, true).next.size > 0,
+    [plans, buildableIds]
+  );
   const failed = rows.filter((row) => row.error !== null);
 
   const incompleteHubs = useMemo(() => {
@@ -264,7 +270,10 @@ export function BuildGroupPanel({
               size="sm"
               onClick={() => void handleCopy(block.hubId, block.materials)}
               aria-disabled={
-                incompleteHubs.has(block.hubId) || !hasShoppingList(block.materials) || undefined
+                refreshing ||
+                incompleteHubs.has(block.hubId) ||
+                !hasShoppingList(block.materials) ||
+                undefined
               }
             >
               {copyStatusFor(block.hubId) === 'copied'
@@ -334,6 +343,7 @@ export function BuildGroupPanel({
 
       {buildHereUndo && (
         <Toast
+          instance={buildHereUndo}
           message={t('industry.groupBuildHereApplied', { count: buildHereUndo.size })}
           undo={{
             label: t('common.undo'),
@@ -403,8 +413,9 @@ export function BuildGroupPanel({
             onOwnedStockChange={onOwnedStockChange}
             onOwnedStockScopeChange={onOwnedStockScopeChange}
             corpOwnedStock={corpOwnedStock}
-            canBuild={(typeID) => buildableIds(typeID).size > 0}
-            onBuildInstead={(typeID) => setBuildHere(typeID, true)}
+            canBuild={canBuild}
+            onBuildInstead={buildInstead}
+            refreshing={refreshing}
           />
         </div>
       </div>

@@ -610,6 +610,18 @@ describe('BuildGroupPanel — verdict band wording when the verdict is unknown',
   });
 });
 
+describe('BuildGroupPanel — while the group re-prices', () => {
+  it('will not copy a list that is about to change', () => {
+    mockedUseComparedBuildResults.mockReturnValue([
+      { ...row('a', [material(34, 100)]), refreshing: true },
+    ]);
+    renderPanel([plan('a', 'jita')]);
+
+    const copy = screen.getByRole('button', { name: /Copy shopping list/ });
+    expect(copy.getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
 describe('BuildGroupPanel — build or buy per plan', () => {
   it('reports the plan the reader chose to buy', () => {
     const onBoughtChange = vi.fn();

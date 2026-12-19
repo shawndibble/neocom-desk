@@ -22,18 +22,31 @@ describe('shoppingRows', () => {
     const [mineral, part] = shoppingRows(
       [row(34), row(2, { buyToShow: 5 })],
       () => 'component',
-      () => 3
+      () => 3,
+      []
     );
 
     expect(mineral).toMatchObject({ section: 'minerals', cost: 20, usedBy: 3 });
     expect(part).toMatchObject({ section: 'components', cost: 10 });
   });
 
+  it('prices a part-built line at what the bought units cost, not the built ones', () => {
+    const [line] = shoppingRows(
+      [row(2, { lineCost: 1000, remainingQuantity: 15, buyToShow: 5, unpriced: true })],
+      () => null,
+      () => 1,
+      [row(2, { lineCost: 500, remainingQuantity: 5 })]
+    );
+
+    expect(line).toMatchObject({ cost: 500, unpriced: false });
+  });
+
   it('filters by what is short, unpriced or shared', () => {
     const [covered, unpriced] = shoppingRows(
       [row(34, { buyToShow: 0, unpriced: true }), row(35, { unpriced: true })],
       () => null,
-      (typeID) => (typeID === 34 ? 2 : 1)
+      (typeID) => (typeID === 34 ? 2 : 1),
+      []
     );
 
     expect(matchesMaterialFilter(covered!, 'short')).toBe(false);

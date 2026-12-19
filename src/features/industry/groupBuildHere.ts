@@ -1,12 +1,11 @@
-import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import { craftScope } from '@/engine/industry/craftScope';
 import type { BuildGroupMember } from '@/engine/industry/groupRollup';
+import { industryActivityOf } from '@/engine/industry/types';
+import { toIndustryBlueprint } from './blueprintCatalog';
 import { memberRecipeFor, type GroupRecipeSources } from './autoBuildGroup';
 
-export interface BuildHereChoice {
-  buildHere?: number[];
-  buildStrategy?: PlanBuildStrategy;
-}
+export type BuildHereChoice = Pick<BuildPlanRecord, 'buildHere' | 'buildStrategy'>;
 
 export function groupBuildHerePatches(
   plans: readonly BuildPlanRecord[],
@@ -38,15 +37,16 @@ export function buildablePlanIds(
   const ids = new Set<string>();
   for (const member of members) {
     const plan = byId.get(member.planId);
-    if (!plan || !member.tableMaterials.some((line) => line.typeID === typeID)) continue;
-    const activity = sources.catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint
-      .activity;
+    if (!plan || member.bought || !member.tableMaterials.some((line) => line.typeID === typeID))
+      continue;
+    const blueprint = sources.catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint;
     const recipe = memberRecipeFor(plan, sources)(typeID);
     if (
       recipe &&
-      craftScope(activity ?? 'manufacturing', plan.includeReactions ?? false).includes(
-        recipe.method
-      )
+      craftScope(
+        blueprint ? industryActivityOf(toIndustryBlueprint(blueprint)) : 'manufacturing',
+        plan.includeReactions ?? false
+      ).includes(recipe.method)
     ) {
       ids.add(plan.id);
     }

@@ -12,6 +12,7 @@ import {
   Panel,
   Tooltip,
 } from '@/components/ui';
+import { disabledClassName } from '@/components/ui/controlStyles';
 import { MATERIAL_SECTIONS, type MaterialSection } from '@/engine/industry/groupSummary';
 import { mineralShortfall } from '@/engine/industry/oreBuyPlan';
 import { getTradeHub } from '@/market/hubs';
@@ -93,6 +94,7 @@ interface GroupMaterialsPanelProps {
   corpOwnedStock: CorpOwnedStockState;
   canBuild: (typeID: number) => boolean;
   onBuildInstead: (typeID: number) => void;
+  refreshing: boolean;
 }
 
 export function GroupMaterialsPanel({
@@ -112,6 +114,7 @@ export function GroupMaterialsPanel({
   corpOwnedStock,
   canBuild,
   onBuildInstead,
+  refreshing,
 }: GroupMaterialsPanelProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -124,9 +127,10 @@ export function GroupMaterialsPanel({
       shoppingRows(
         buyRows,
         materialKindOf(catalog, pi),
-        (typeID) => groupMaterialConsumers(members, typeID).length
+        (typeID) => groupMaterialConsumers(members, typeID).length,
+        rollup.shoppingMaterials
       ),
-    [buyRows, catalog, pi, members]
+    [buyRows, catalog, pi, members, rollup.shoppingMaterials]
   );
   const shown = sectioned.filter((row) => matchesMaterialFilter(row, filter));
   const mineralNeeds = useMemo(
@@ -320,8 +324,12 @@ export function GroupMaterialsPanel({
         phoneHidden: true,
         align: 'right',
         className: 'tabular-nums',
-        sortValue: (material) => material.cost,
-        render: (material) => <span data-dense-omit>{formatIskCompact(material.cost)}</span>,
+        sortValue: (material) => material.cost ?? undefined,
+        render: (material) => (
+          <span data-dense-omit>
+            {material.cost === null ? t('common.unknown') : formatIskCompact(material.cost)}
+          </span>
+        ),
       },
     ],
     [
@@ -349,7 +357,7 @@ export function GroupMaterialsPanel({
   );
   const buyMaterialsExport = useTableExport({
     surface: 'build-group-materials',
-    rows: sectioned,
+    rows: shown,
     columns: buyMaterialsCsv,
   });
 
@@ -360,7 +368,7 @@ export function GroupMaterialsPanel({
           title={t('industry.groupMaterials')}
           padded={false}
           actions={
-            buyRows.length > 0 ? (
+            buyRows.length > 0 && !refreshing ? (
               <TableActionsMenu
                 name={t('industry.groupMaterials')}
                 tableExport={buyMaterialsExport}
@@ -376,7 +384,7 @@ export function GroupMaterialsPanel({
                   label={t(label)}
                   count={sectioned.filter((row) => matchesMaterialFilter(row, value)).length}
                   selected={filter === value}
-                  onToggle={() => setFilter(value)}
+                  onToggle={() => setFilter(filter === value ? 'all' : value)}
                 />
               ))}
             </div>
@@ -386,7 +394,19 @@ export function GroupMaterialsPanel({
               detection={detection}
               onChange={onOwnedStockScopeChange}
               action={
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {Object.keys(mineralNeeds).length > 0 && (
+                    <Tooltip content={hub ? null : t('industry.groupMineralsMixedHubs')}>
+                      <Button
+                        size="sm"
+                        aria-disabled={!hub || refreshing}
+                        className={hub && !refreshing ? undefined : disabledClassName}
+                        onClick={() => hub && !refreshing && setMineralsOpen(true)}
+                      >
+                        {t('industry.groupGetMinerals')}
+                      </Button>
+                    </Tooltip>
+                  )}
                   <Button size="sm" onClick={() => ownedBulk.fillAll(buyRows)}>
                     {t('industry.useAllOwned')}
                   </Button>
@@ -400,6 +420,16 @@ export function GroupMaterialsPanel({
 
           {nothingToBuy ? (
             <EmptyState title={t('industry.groupNothingToBuy')} className="py-6" />
+          ) : buyRows.length > 0 && shown.length === 0 ? (
+            <EmptyState
+              title={t('industry.groupFilterEmpty')}
+              className="py-6"
+              action={
+                <Button size="sm" onClick={() => setFilter('all')}>
+                  {t('common.resetFilters')}
+                </Button>
+              }
+            />
           ) : buyRows.length > 0 ? (
             <TableScroll>
               <DataTable
@@ -423,15 +453,11 @@ export function GroupMaterialsPanel({
                         <span className="font-semibold tracking-widest uppercase">
                           {t(SECTION_LABEL[section])}
                         </span>
-                        {section === 'minerals' && Object.keys(mineralNeeds).length > 0 && (
-                          <Tooltip content={hub ? null : t('industry.groupMineralsMixedHubs')}>
-                            <Button size="sm" disabled={!hub} onClick={() => setMineralsOpen(true)}>
-                              {t('industry.groupGetMinerals')}
-                            </Button>
-                          </Tooltip>
-                        )}
                         <span className="ml-auto tabular-nums">
-                          {formatIskCompact(rows.reduce((sum, row) => sum + row.cost, 0))}
+                          {formatIskCompact(rows.reduce((sum, row) => sum + (row.cost ?? 0), 0))}
+                          {rows.some((row) => row.cost === null) && (
+                            <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
+                          )}
                         </span>
                       </span>
                     );

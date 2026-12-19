@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Panel } from '@/components/ui';
+import { Panel } from '@/components/ui';
+import { SwapButton } from './SwapButton';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 
 interface GroupCraftedPanelProps {
@@ -24,9 +25,13 @@ export function GroupCraftedPanel({
               <span className="shrink-0 text-[0.6875rem] font-semibold tracking-widest text-success uppercase">
                 {t('industry.groupCraftedTag')}
               </span>
-              <Button size="sm" onClick={() => onBuyInstead(typeID)}>
-                {t('industry.groupBuyInstead')}
-              </Button>
+              <SwapButton
+                material={{ typeID, remainingQuantity: 0 }}
+                name={nameForType(catalog, typeID)}
+                kind="buy"
+                advice={undefined}
+                onClick={() => onBuyInstead(typeID)}
+              />
             </span>
           </li>
         ))}

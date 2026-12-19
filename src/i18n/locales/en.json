@@ -5228,7 +5228,6 @@
     "groupUpdating": "Updating…",
     "groupBuildHereApplied_one": "Changed {{count}} plan.",
     "groupBuildHereApplied_other": "Changed {{count}} plans.",
-    "groupBuyInstead": "Buy instead",
     "groupUsedByColumn": "Used by",
     "groupCostColumn": "Cost",
     "groupFilterAll": "All",
@@ -5241,7 +5240,8 @@
     "groupVerdictBuild": "Build: {{amount}} ISK cheaper",
     "groupVerdictBuy": "Buy: {{amount}} ISK cheaper",
     "groupCostBuild": "Build {{amount}}",
-    "groupCostPicked": "Picked {{amount}}"
+    "groupCostPicked": "Picked {{amount}}",
+    "groupFilterEmpty": "No materials match"
   },
   "login": {
     "button": "Log in with EVE Online",
