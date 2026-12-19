@@ -14,6 +14,7 @@ import type { CorpOwnedStockState } from './corpOwnedStock';
 import type { MaterialTableRow } from './subBuildPlan';
 import type { OwnedStockSnapshot } from './ownedStockDetection';
 import { materialTypeIdKey, ownedStockView, typeIdsFromKey } from './planMaterialsView';
+import { useOwnOreMinerals } from './useOwnOreMinerals';
 import { useDetectedOwnedStock } from './useDetectedOwnedStock';
 
 export type PlanGroup = Pick<BuildGroup, 'id' | 'name'> & { ownedStock?: Record<number, number> };
@@ -29,12 +30,19 @@ export function usePlanOwnedStock(
 ) {
   const materialTypeIdsKey = useMemo(() => materialTypeIdKey(visibleMaterials), [visibleMaterials]);
   const materialTypeIds = useMemo(() => typeIdsFromKey(materialTypeIdsKey), [materialTypeIdsKey]);
-  const { detectedStock, detection, characterNames } = usePlanStockDetection(
+  const {
+    detectedStock,
+    detection: baseDetection,
+    characterNames,
+  } = usePlanStockDetection(plan, materialTypeIds, ownedStockSnapshot, corpOwnedStock);
+
+  const fromOreFor = useOwnOreMinerals(
     plan,
-    materialTypeIds,
-    ownedStockSnapshot,
+    visibleMaterials,
+    baseDetection.scopedQuantityFor,
     corpOwnedStock
   );
+  const detection = useMemo(() => ({ ...baseDetection, fromOreFor }), [baseDetection, fromOreFor]);
 
   const skillGateCharacterIds = [...characterNames.keys()];
   const accountSkills = useAccountSkillLevels(skillGateCharacterIds);

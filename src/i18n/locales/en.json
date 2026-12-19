@@ -3804,6 +3804,9 @@
       "profitNotReal": "Profit isn't real until the build location is fixed"
     },
     "reactionLocationNotSet": "No reaction location set",
+    "detectedFromOre": "{{quantity}} more from reprocessing your ore",
+    "countOwnedOre": "Count ore I would reprocess",
+    "countOwnedOreHint": "Minerals rows add what your own ore would reprocess into, as in Get the minerals. Use assets then fills them.",
     "ownedStockScopeLabel": "Owned Material Source",
     "groupOwnedDiffers": "{{group}} keeps its own count of your {{material}}: {{groupQty}}, where this plan counts {{planQty}}. Its plans share that stock.",
     "openTheGroup": "Open the group",

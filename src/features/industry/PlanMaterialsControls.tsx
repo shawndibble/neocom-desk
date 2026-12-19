@@ -58,11 +58,13 @@ export function PlanMaterialsControls({
         <PlanOwnedStockControl
           scope={plan.ownedStockScope}
           includeCorpAssets={plan.includeCorpAssets ?? false}
+          countOwnedOre={plan.countOwnedOre ?? false}
           corpAvailable={corpOwnedStock.available}
           detectedStock={ownedStock.detectedStock}
           detection={ownedStock.detection}
           onScopeChange={(ownedStockScope) => update({ ownedStockScope })}
           onIncludeCorpAssetsChange={(include) => update({ includeCorpAssets: include })}
+          onCountOwnedOreChange={(count) => update({ countOwnedOre: count })}
           onFillAll={() => materialsTable.current?.fillAll()}
           onClearAll={() => materialsTable.current?.clearAll()}
         />

@@ -188,7 +188,8 @@ export function BuildPlanDetail({
     const found = planStockRuns({
       plan,
       resolveQuantitiesAt,
-      availableFor: (typeID) => offerableStock(typeID, groupClaimsFor, detection.scopedQuantityFor),
+      availableFor: (typeID) =>
+        offerableStock(typeID, groupClaimsFor, detection.scopedQuantityFor, detection.fromOreFor),
     });
     return found && { runs: found.runs, limitingTypeID: found.limiting };
   }, [result, plan, resolveQuantitiesAt, groupClaimsFor, detection]);

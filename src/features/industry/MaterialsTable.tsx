@@ -189,7 +189,7 @@ export function MaterialsTable({
   const shown = useMemo(() => shownSections(groups), [groups]);
   const ownedFor = useCallback((typeID: number) => sourcing?.[typeID]?.ownedQuantity, [sourcing]);
   const offerQuantityFor = (typeID: number) =>
-    offerableStock(typeID, groupClaimsFor, detection?.scopedQuantityFor);
+    offerableStock(typeID, groupClaimsFor, detection?.scopedQuantityFor, detection?.fromOreFor);
 
   function writeOwned(changes: readonly OwnedStockChange[]) {
     if (onOwnedStockChange) onOwnedStockChange(changes);
@@ -412,6 +412,7 @@ export function MaterialsTable({
         {offer !== null && (
           <OwnedStockHint
             scopedQuantity={detection.scopedQuantityFor(material.typeID)}
+            fromOre={detection.fromOreFor?.(material.typeID) ?? 0}
             detection={detection}
             materialName={nameFor(material.typeID)}
             suggestion={offer}
