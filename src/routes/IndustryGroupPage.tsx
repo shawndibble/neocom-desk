@@ -21,7 +21,12 @@ import {
 } from '@/features/industry/buildGroups';
 import type { BuildHereChoice } from '@/features/industry/groupBuildHere';
 import { retargetBuildGroup } from '@/features/industry/buildGroupActions';
-import { loadManufacturingPlans, patchBuildPlans } from '@/features/industry/buildPlanStore';
+import {
+  applyBuildPlanChange,
+  loadManufacturingPlans,
+  patchBuildPlans,
+} from '@/features/industry/buildPlanStore';
+import { bpcSourcingHref } from '@/features/bpcContracts/bpcSourcingUrl';
 import { BuildGroupPanel } from '@/features/industry/BuildGroupPanel';
 import { applyGroupAutoBuild } from '@/features/industry/autoBuildGroup';
 import { loadBpcContractRows } from '@/features/industry/buildPlanPricingInputs';
@@ -190,6 +195,16 @@ export function IndustryGroupPage() {
                 onAutoBuild={(options) => handleAutoBuildGroup(options)}
                 corpOwnedStock={workspace.corpOwnedStock}
                 onBuildHere={(changes) => void handleGroupBuildHere(changes)}
+                onSourcingChange={(planId, typeID, patch) =>
+                  void applyBuildPlanChange(planId, {
+                    kind: 'sourcing',
+                    edits: [{ typeID, patch }],
+                  })
+                }
+                onRunsChange={(planId, runs) =>
+                  void applyBuildPlanChange(planId, { kind: 'edit', patch: { runs } })
+                }
+                onSearchBpcSourcing={(typeId) => navigate(bpcSourcingHref(typeId))}
                 onBoughtChange={(planId, bought) => void handleGroupBoughtChange(planId, bought)}
                 onOwnedStockChange={(ownedStock) => void handleGroupOwnedStockChange(ownedStock)}
                 onOwnedStockScopeChange={(scope) => void handleGroupOwnedStockScopeChange(scope)}

@@ -33,6 +33,31 @@ vi.mock('./useComparedBuildResults', async () => {
 
 const mockedUseComparedBuildResults = vi.mocked(useComparedBuildResults);
 
+vi.mock('./BlueprintAcquisitionModal', () => ({
+  BlueprintAcquisitionModal: (props: {
+    blueprintTypeID: number;
+    planHubId: string;
+    onSourcingChange: (typeID: number, patch: object) => void;
+    onPickRuns?: (runs: number) => void;
+  }) => (
+    <div role="dialog" aria-label="Change tier picker">
+      <button
+        type="button"
+        onClick={() => {
+          props.onSourcingChange(props.blueprintTypeID, { customPrice: 5 });
+          props.onPickRuns?.(7);
+        }}
+      >
+        {`pick ${props.blueprintTypeID} at ${props.planHubId}`}
+      </button>
+    </div>
+  ),
+}));
+const loadPlanSnapshots = vi.hoisted(() =>
+  vi.fn(() => [{ snapshot: Promise.resolve(null), inventionMarket: Promise.resolve(null) }])
+);
+vi.mock('./planSnapshots', () => ({ loadPlanSnapshots }));
+
 const CATALOG: BlueprintCatalog = {
   entries: [],
   byBlueprintTypeID: new Map(),
@@ -177,6 +202,8 @@ function renderPanel(
     onAutoBuild?: (options: { strategy: BuildStrategy; depth: number }) => Promise<void>;
     onOwnedStockChange?: (ownedStock: Record<number, number>) => void;
     onBoughtChange?: (planId: string, bought: boolean) => void;
+    onSourcingChange?: (planId: string, typeID: number, patch: object) => void;
+    onRunsChange?: (planId: string, runs: number) => void;
   } = {}
 ) {
   render(
@@ -197,6 +224,9 @@ function renderPanel(
           onOwnedStockChange={overrides.onOwnedStockChange ?? (() => {})}
           onBoughtChange={overrides.onBoughtChange ?? (() => {})}
           corpOwnedStock={{ quantities: new Map() } as never}
+          onSourcingChange={overrides.onSourcingChange ?? (() => {})}
+          onRunsChange={overrides.onRunsChange ?? (() => {})}
+          onSearchBpcSourcing={() => {}}
           onBuildHere={() => {}}
           onOwnedStockScopeChange={() => {}}
         />
@@ -685,5 +715,64 @@ describe('BuildGroupPanel — one unpriced-materials warning (issue #3128)', () 
     renderPanel([plan('a', 'jita')]);
 
     expect(screen.queryByText(WARNING)).toBeNull();
+  });
+});
+
+const BLUEPRINT_LINE = { ...material(1, 1), acquisitionTier: {} } as unknown as MaterialCostLine;
+
+describe('BuildGroupPanel — Change tier on a plan row', () => {
+  it('opens the picker for that plan and writes the pick to that plan alone', async () => {
+    const user = userEvent.setup();
+    const onSourcingChange = vi.fn();
+    const onRunsChange = vi.fn();
+    mockedUseComparedBuildResults.mockReturnValue([
+      row('a', [BLUEPRINT_LINE]),
+      row('b', [BLUEPRINT_LINE]),
+    ]);
+    renderPanel([plan('a', 'jita'), plan('b', 'amarr')], {
+      catalog: CHAIN_CATALOG,
+      onSourcingChange,
+      onRunsChange,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Change tier: Plan b' }));
+    await user.click(await screen.findByRole('button', { name: 'pick 1 at amarr' }));
+
+    expect(onSourcingChange).toHaveBeenCalledWith('b', 1, { customPrice: 5 });
+    expect(onRunsChange).toHaveBeenCalledWith('b', 7);
+    expect(loadPlanSnapshots).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no Change tier on a plan the group buys', () => {
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [BLUEPRINT_LINE])]);
+    renderPanel([plan('a', 'jita')], {
+      catalog: CHAIN_CATALOG,
+      group: { ...GROUP, boughtPlanIds: ['a'] },
+    });
+
+    expect(screen.queryByRole('button', { name: 'Change tier: Plan a' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BuildGroupPanel — owned blueprint original', () => {
+  it('offers no Change tier, as the plan page does', () => {
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')], { catalog: CHAIN_CATALOG });
+
+    expect(screen.queryByRole('button', { name: 'Change tier: Plan a' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BuildGroupPanel — material view switch', () => {
+  it('keeps focus on the switch when the view changes', async () => {
+    const user = userEvent.setup();
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')]);
+
+    const runOrder = screen.getByRole('button', { name: 'Run order' });
+    await user.click(runOrder);
+
+    expect(runOrder).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Shopping' }));
   });
 });
