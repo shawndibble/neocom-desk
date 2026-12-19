@@ -8,6 +8,7 @@ import { Pill } from '@/components/ui/Pill';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { formatIskCompact } from '@/lib/isk';
+import { linkClassName } from './materialsTableStyle';
 import { cheaperWay, type GroupPlanFigures } from './groupPlanFigures';
 import { onPlanLinkClick, planHref } from './planLinkClick';
 
@@ -17,9 +18,15 @@ interface GroupPlansPanelProps {
   figures: readonly GroupPlanFigures[];
   onOpenPlan: (planId: string) => void;
   onBoughtChange: (planId: string, bought: boolean) => void;
+  onChangeTier: (planId: string) => void;
 }
 
-export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPlansPanelProps) {
+export function GroupPlansPanel({
+  figures,
+  onOpenPlan,
+  onBoughtChange,
+  onChangeTier,
+}: GroupPlansPanelProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
   const [showAll, setShowAll] = useState(false);
@@ -44,8 +51,31 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
     );
   }
 
-  function blueprint({ blueprint: line, settled }: GroupPlanFigures) {
-    if (!settled) return '—';
+  function changeTier(row: GroupPlanFigures) {
+    if (!row.settled || row.bought) return null;
+    return (
+      <button
+        type="button"
+        aria-label={t('industry.errands.changeTierFor', { material: row.name })}
+        className={linkClassName('blueprint')}
+        onClick={() => onChangeTier(row.planId)}
+      >
+        {t('industry.errands.changeTier')}
+      </button>
+    );
+  }
+
+  function blueprint(row: GroupPlanFigures) {
+    if (!row.settled) return '—';
+    return (
+      <span className="inline-flex flex-wrap items-baseline gap-x-2">
+        {blueprintSource(row)}
+        {!phone && changeTier(row)}
+      </span>
+    );
+  }
+
+  function blueprintSource({ blueprint: line }: GroupPlanFigures) {
     if (!line) return t('industry.groupBlueprintOwned');
     if (line.unpriced) {
       return <span className="text-warning">{t('industry.groupBlueprintNoSource')}</span>;
@@ -132,7 +162,21 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
       sortValue: (row) => row.buyCost ?? undefined,
       render: (row) => cost(row, 'buy'),
     },
-    { id: 'choice', header: '', align: 'right', cardActions: true, render: choice },
+    {
+      id: 'choice',
+      header: '',
+      align: 'right',
+      cardActions: true,
+      render: (row) =>
+        phone ? (
+          <span className="inline-flex items-center gap-3">
+            {changeTier(row)}
+            {choice(row)}
+          </span>
+        ) : (
+          choice(row)
+        ),
+    },
   ];
 
   return (

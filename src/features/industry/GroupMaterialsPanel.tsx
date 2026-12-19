@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { formatCount } from '@/lib/formatCount';
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { useNavigate } from 'react-router-dom';
 import { bpcSourcingHref } from '@/features/bpcContracts/bpcSourcingUrl';
 import {
@@ -95,6 +97,7 @@ interface GroupMaterialsPanelProps {
   canBuild: (typeID: number) => boolean;
   onBuildInstead: (typeID: number) => void;
   refreshing: boolean;
+  viewSwitch: ReactNode;
 }
 
 export function GroupMaterialsPanel({
@@ -115,7 +118,9 @@ export function GroupMaterialsPanel({
   canBuild,
   onBuildInstead,
   refreshing,
+  viewSwitch,
 }: GroupMaterialsPanelProps) {
+  const phone = useIsPhone();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [usedByTypeId, setUsedByTypeId] = useState<number | null>(null);
@@ -361,6 +366,10 @@ export function GroupMaterialsPanel({
     columns: buyMaterialsCsv,
   });
 
+  const exportMenu = buyRows.length > 0 && !refreshing && (
+    <TableActionsMenu name={t('industry.groupMaterials')} tableExport={buyMaterialsExport} />
+  );
+
   return (
     <>
       <div className="space-y-2">
@@ -368,12 +377,10 @@ export function GroupMaterialsPanel({
           title={t('industry.groupMaterials')}
           padded={false}
           actions={
-            buyRows.length > 0 && !refreshing ? (
-              <TableActionsMenu
-                name={t('industry.groupMaterials')}
-                tableExport={buyMaterialsExport}
-              />
-            ) : undefined
+            <>
+              {viewSwitch}
+              {!phone && exportMenu}
+            </>
           }
         >
           <div className="space-y-3 p-2.5">
@@ -413,6 +420,7 @@ export function GroupMaterialsPanel({
                   <Button size="sm" onClick={() => ownedBulk.clearAll(rollup.tableMaterials)}>
                     {t('industry.useNoneOwned')}
                   </Button>
+                  {phone && exportMenu}
                 </div>
               }
             />

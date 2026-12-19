@@ -212,8 +212,6 @@ export function BuildPlanDetail({
   const materialsTable = useRef<MaterialsTableHandle>(null);
 
   const modals = useMaterialModals({
-    plan,
-    catalog,
     visibleMaterials,
     effectiveOwnedBlueprints,
     ownedBlueprints,

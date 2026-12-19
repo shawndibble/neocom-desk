@@ -16,7 +16,7 @@ import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import type { DepthPrice } from '@/engine/industry/depthPrice';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { OwnedStockScope } from '@/engine/industry/ownedStock';
-import type { MaterialCostLine } from '@/engine/industry/types';
+import { type MaterialCostLine, type MaterialSourcing } from '@/engine/industry/types';
 import { hasShoppingList, shoppingListText } from '@/engine/industry/shoppingList';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { writeToClipboard } from '@/lib/clipboard';
@@ -27,7 +27,7 @@ import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useStickyClearance } from '@/lib/useStickyClearance';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import type { PiData } from '@/sde/types';
-import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
+import { nameForType, toIndustryBlueprint, type BlueprintCatalog } from './blueprintCatalog';
 import type { BuildGroup } from './buildGroups';
 import type { BuildPlanPricingInputs } from './buildPlanPricingInputs';
 import { AutoBuildControl } from './AutoBuildControl';
@@ -42,6 +42,7 @@ import { useMaterialsLayout } from './materialsLayout';
 import { GroupBiggestLoss } from './GroupBiggestLoss';
 import { GroupCostPanel } from './GroupCostPanel';
 import { GroupPlansPanel } from './GroupPlansPanel';
+import { GroupPlanTierPicker } from './GroupPlanTierPicker';
 import { GroupSetupPanel } from './GroupSetupPanel';
 import { GroupSummaryCard } from './GroupSummaryCard';
 import { groupPlanFigures, groupStrategy } from './groupPlanFigures';
@@ -74,6 +75,9 @@ interface BuildGroupPanelProps {
   onBoughtChange: (planId: string, bought: boolean) => void;
   corpOwnedStock: CorpOwnedStockState;
   onBuildHere: (changes: ReadonlyMap<string, BuildHereChoice>) => void;
+  onSourcingChange: (planId: string, typeID: number, patch: MaterialSourcing) => void;
+  onRunsChange: (planId: string, runs: number) => void;
+  onSearchBpcSourcing: (blueprintTypeID: number) => void;
 }
 
 export function BuildGroupPanel({
@@ -93,6 +97,9 @@ export function BuildGroupPanel({
   onBoughtChange,
   corpOwnedStock,
   onBuildHere,
+  onSourcingChange,
+  onRunsChange,
+  onSearchBpcSourcing,
 }: BuildGroupPanelProps) {
   const { t } = useTranslation();
   const { copied: copyState, flash: flashCopy } = useCopyFeedback<{
@@ -103,6 +110,7 @@ export function BuildGroupPanel({
   const [applyingAutoBuild, setApplyingAutoBuild] = useState(false);
   const [autoBuildToast, setAutoBuildToast] = useState<string | null>(null);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const [tierPlanId, setTierPlanId] = useState<string | null>(null);
   const narrow = useIsNarrow();
   const rows = useComparedBuildResults({
     plans,
@@ -146,6 +154,12 @@ export function BuildGroupPanel({
     [group, plans, rowByPlanId]
   );
   const strategy = groupStrategy(group, plans);
+  const viewSwitch = <MaterialsLayoutSwitch viewKey="industry.groupViews" inHeader />;
+  const tierPlan = plans.find((plan) => plan.id === tierPlanId);
+  const tierBlueprint = useMemo(() => {
+    const entry = tierPlan && catalog.byBlueprintTypeID.get(tierPlan.blueprintTypeID);
+    return entry ? toIndustryBlueprint(entry.blueprint) : null;
+  }, [tierPlan, catalog]);
 
   const layout = useMaterialsLayout((state) => state.value);
   const loading = rows.some((row) => row.loading);
@@ -395,6 +409,7 @@ export function BuildGroupPanel({
             figures={figures}
             onOpenPlan={onOpenPlan}
             onBoughtChange={onBoughtChange}
+            onChangeTier={setTierPlanId}
           />
           {craftedTypeIds.length > 0 && (
             <GroupCraftedPanel
@@ -403,7 +418,6 @@ export function BuildGroupPanel({
               onBuyInstead={(typeID) => setBuildHere(typeID, false)}
             />
           )}
-          <MaterialsLayoutSwitch viewKey="industry.groupViews" />
           {layout === 'sections' ? (
             <GroupMaterialsPanel
               group={group}
@@ -423,9 +437,10 @@ export function BuildGroupPanel({
               canBuild={canBuild}
               onBuildInstead={buildInstead}
               refreshing={refreshing}
+              viewSwitch={viewSwitch}
             />
           ) : (
-            <Panel title={t('industry.groupMaterials')} padded={false}>
+            <Panel title={t('industry.groupMaterials')} padded={false} actions={viewSwitch}>
               <p className="px-2.5 pt-2 text-xs text-text-dim">{t('industry.groupBeforeOwned')}</p>
               {loading ? (
                 <Spinner label={t('common.loading')} />
@@ -478,6 +493,26 @@ export function BuildGroupPanel({
             <div className="space-y-4">{breakdown}</div>
           </Modal>
         </>
+      )}
+
+      {tierPlan && tierBlueprint && (
+        <GroupPlanTierPicker
+          key={tierPlan.id}
+          plan={tierPlan}
+          blueprint={tierBlueprint}
+          catalog={catalog}
+          pi={pi}
+          ownedBlueprints={ownedBlueprints}
+          modifiers={modifiers}
+          pricingInputs={pricingInputs}
+          currentTier={
+            figures.find((row) => row.planId === tierPlan.id)?.blueprint?.acquisitionTier ?? null
+          }
+          onSourcingChange={(typeID, patch) => onSourcingChange(tierPlan.id, typeID, patch)}
+          onRunsChange={(runs) => onRunsChange(tierPlan.id, runs)}
+          onSearchBpcSourcing={onSearchBpcSourcing}
+          onClose={() => setTierPlanId(null)}
+        />
       )}
 
       {retargeting && (

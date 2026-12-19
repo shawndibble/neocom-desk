@@ -98,13 +98,27 @@ for (const [name, size] of [
     await page.screenshot({ path: `${DIR}/shell-${name}.png`, fullPage: name !== 'phone-390' });
     if (name === 'phone-390' || name === 'desktop-1440') {
       for (const [view, slug] of [['By product', 'byproduct'], ['Run order', 'runorder']]) {
-        const button = page.getByRole('button', { name: view, exact: true });
-        await button.click();
-        await button.scrollIntoViewIfNeeded();
+        if (name === 'phone-390') {
+          await page.getByRole('combobox', { name: 'View' }).click();
+          await page.getByRole('option', { name: view, exact: true }).click();
+          await page.getByRole('combobox', { name: 'View' }).scrollIntoViewIfNeeded();
+        } else {
+          await page.getByRole('button', { name: view, exact: true }).click();
+        }
         await page.waitForTimeout(600);
         await page.screenshot({ path: `${DIR}/${slug}-${name}.png`, fullPage: name !== 'phone-390' });
       }
-      await page.getByRole('button', { name: 'Shopping', exact: true }).click();
+      if (name === 'phone-390') {
+        await page.getByRole('combobox', { name: 'View' }).click();
+        await page.getByRole('option', { name: 'Shopping', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: 'Shopping', exact: true }).click();
+      }
+      await page.getByRole('button', { name: /^Change tier:/ }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${DIR}/tier-${name}.png` });
+      await page.keyboard.press('Escape');
     }
     if (name === 'phone-390') {
       await page.getByRole('button', { name: 'Breakdown' }).click();
