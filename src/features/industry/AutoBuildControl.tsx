@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Modal, Tooltip } from '@/components/ui';
+import type { PlanBuildStrategy } from '@/db';
 import type { BuildStrategy } from '@/engine/industry/autoMakeOrBuy';
 import type { MakeMethod } from '@/engine/industry/makeOrBuy';
 import { CraftScopeChips, BuildStrategySelect } from './autoBuildShared';
@@ -10,10 +11,9 @@ interface AutoBuildControlProps {
   maxDepth: number;
   scope: readonly MakeMethod[];
   disabled?: boolean;
-  initialStrategy?: BuildStrategy;
+  initialStrategy?: PlanBuildStrategy;
   confirmMessage?: string;
   onApply: (options: { strategy: BuildStrategy }) => void;
-  trailing?: ReactNode;
 }
 
 export function AutoBuildControl({
@@ -23,41 +23,40 @@ export function AutoBuildControl({
   initialStrategy,
   confirmMessage,
   onApply,
-  trailing,
 }: AutoBuildControlProps) {
   const { t } = useTranslation();
-  const [strategy, setStrategy] = useState<BuildStrategy>(initialStrategy ?? 'cost-effective');
+  const [picked, setPicked] = useState<BuildStrategy | null>(null);
+  const strategy = picked ?? initialStrategy ?? 'cost-effective';
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-2 text-xs">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5">
-          <span className="whitespace-nowrap text-text-dim">
-            {t('industry.buildStrategyLabel')}
-          </span>
-          <BuildStrategySelect strategy={strategy} onChange={setStrategy} size="sm" />
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-text-dim">{t('industry.buildStrategyLabel')}</span>
+          <BuildStrategySelect strategy={strategy} onChange={setPicked} size="sm" />
         </label>
-        <CraftScopeChips scope={scope} />
         <Tooltip
           content={
             disabled
               ? t('industry.autoBuildWaiting')
-              : maxDepth === 0
-                ? t('industry.autoBuildNothing')
-                : null
+              : strategy === 'custom'
+                ? t('industry.autoBuildPickStrategy')
+                : maxDepth === 0
+                  ? t('industry.autoBuildNothing')
+                  : null
           }
         >
           <Button
             size="sm"
             onClick={() => setConfirmOpen(true)}
-            aria-disabled={disabled || maxDepth === 0 || undefined}
+            aria-disabled={disabled || maxDepth === 0 || strategy === 'custom' || undefined}
           >
             {t('industry.autoBuildApply')}
           </Button>
         </Tooltip>
-        {trailing && <div className="ml-auto flex items-center gap-1">{trailing}</div>}
       </div>
+      <CraftScopeChips scope={scope} />
 
       <Modal
         open={confirmOpen}
@@ -71,7 +70,8 @@ export function AutoBuildControl({
             variant="danger"
             onClick={() => {
               setConfirmOpen(false);
-              onApply({ strategy });
+              if (strategy !== 'custom') onApply({ strategy });
+              setPicked(null);
             }}
           >
             {t('industry.autoBuildApply')}

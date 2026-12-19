@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
 import { ValueList, ValueRow } from '@/components/ui/ValueList';
 import type { BuyLine } from '@/engine/industry/mineralSourcing';
+import { ItemInfoLink } from '@/features/entities';
+import { HubShortageMark, type HubShortage } from './HubShortageMark';
 import { formatCount } from '@/lib/formatCount';
 import { formatVolume } from '../format';
 
@@ -9,10 +11,14 @@ export function PhoneBuy({
   rows,
   name,
   showGives,
+  hub,
+  shortage,
 }: {
   rows: readonly BuyLine[];
   name: (typeId: number) => string;
   showGives: boolean;
+  hub: string;
+  shortage: (typeId: number) => HubShortage | null;
 }) {
   const { t } = useTranslation();
   const columns: DataTableColumn<BuyLine>[] = [
@@ -22,7 +28,12 @@ export function PhoneBuy({
       header: t(showGives ? 'industry.minerals.oreColumn' : 'industry.minerals.mineralColumn'),
       render: (r) => (
         <>
-          <span className="block font-semibold">{name(r.typeId)}</span>
+          <span className="flex items-center gap-1.5 font-semibold">
+            <ItemInfoLink typeId={r.typeId} itemName={name(r.typeId)}>
+              {name(r.typeId)}
+            </ItemInfoLink>
+            {shortage(r.typeId) && <HubShortageMark hub={hub} shortage={shortage(r.typeId)!} />}
+          </span>
           <span className="block text-xs text-text-dim">
             {t('industry.minerals.unitsVolume', {
               units: formatCount(r.units),

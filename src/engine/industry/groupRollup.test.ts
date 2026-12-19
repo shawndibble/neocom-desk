@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rollUpBuildGroup, type BuildGroupMember } from './groupRollup';
+import { boughtMember, rollUpBuildGroup, type BuildGroupMember } from './groupRollup';
 import type { BuildResult, MaterialCostLine } from './types';
 
 function line(
@@ -578,5 +578,62 @@ describe('rollUpBuildGroup — blueprints pooled across members', () => {
       lineCost: 200,
     });
     expect(rollup.materialCost).toBe(200);
+  });
+});
+
+describe('boughtMember', () => {
+  const porpoise = member({
+    planId: 'a',
+    result: result({ materialCost: 80, buyCost: 90, netRevenue: 85, seconds: 60 }),
+    shoppingMaterials: [line(34, 1000)],
+    tableMaterials: [line(34, 1000)],
+  });
+  const product = { typeID: 42244, quantity: 3 };
+
+  it('buys the product instead of building it', () => {
+    const rollup = rollUpBuildGroup([boughtMember(porpoise, product)]);
+
+    expect(rollup.shoppingMaterials).toEqual([
+      expect.objectContaining({ typeID: 42244, quantity: 3, unitPrice: 30, lineCost: 90 }),
+    ]);
+    expect(rollup.tableMaterials.map((m) => m.typeID)).toEqual([42244]);
+    expect(rollup.totalCost).toBe(90);
+    expect(rollup.buyCost).toBe(90);
+    expect(rollup.topLevelJobFees).toBe(0);
+    expect(rollup.seconds).toBe(0);
+    expect(rollup.profit).toBe(-5);
+  });
+
+  it('costs only what is not already owned', () => {
+    const rollup = rollUpBuildGroup([boughtMember(porpoise, product)], {
+      ownedStock: new Map([[42244, 1]]),
+    });
+
+    expect(rollup.totalCost).toBe(60);
+  });
+
+  it('leaves the group unpriceable when the product has no price', () => {
+    const unpriced = member({ result: result({ buyCost: null }) });
+    const rollup = rollUpBuildGroup([boughtMember(unpriced, product)]);
+
+    expect(rollup.unpriceable).toBe(true);
+    expect(rollup.buyCost).toBeNull();
+    expect(rollup.totalCost).toBe(0);
+  });
+});
+
+describe('rollUpBuildGroup — one item priced two ways', () => {
+  it('keeps each member’s own price when netting owned stock', () => {
+    const members = [
+      member({ planId: 'a', shoppingMaterials: [line(34, 1, { unitPrice: 12, lineCost: 12 })] }),
+      member({ planId: 'b', shoppingMaterials: [line(34, 1, { unitPrice: 10, lineCost: 10 })] }),
+    ];
+
+    expect(
+      rollUpBuildGroup(members, { ownedStock: new Map() }).shoppingMaterials[0]!.lineCost
+    ).toBe(22);
+    expect(
+      rollUpBuildGroup(members, { ownedStock: new Map([[34, 1]]) }).shoppingMaterials[0]!.lineCost
+    ).toBe(11);
   });
 });

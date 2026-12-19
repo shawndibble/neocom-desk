@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { DataTable, type DataTableColumn } from '@/components/ui';
 import type { MineralSource } from '@/engine/industry/mineralSourcing';
+import { ItemInfoLink } from '@/features/entities';
 import { formatCount } from '@/lib/formatCount';
 
 const PARTS = [
@@ -21,7 +22,13 @@ export function CoverageTable({
     {
       id: 'mineral',
       header: t('industry.minerals.mineralColumn'),
-      render: (r) => <span className="font-semibold">{name(r.typeId)}</span>,
+      render: (r) => (
+        <span className="font-semibold">
+          <ItemInfoLink typeId={r.typeId} itemName={name(r.typeId)}>
+            {name(r.typeId)}
+          </ItemInfoLink>
+        </span>
+      ),
     },
     {
       id: 'need',

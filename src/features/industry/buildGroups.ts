@@ -38,6 +38,7 @@ export interface BuildGroup {
   autoBuildDefault?: BuildGroupAutoBuildDefault;
   ownedStock?: Record<number, number>;
   ownedStockScope?: OwnedStockScope;
+  boughtPlanIds?: string[];
 }
 
 export type BuildGroupsValue = Record<number, BuildGroup[]>;
@@ -147,8 +148,16 @@ function usableOwnedStock(value: unknown): value is Record<number, number> {
 
 function usableGroup(value: unknown): value is BuildGroup {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, name, order, snapshot, autoBuildDefault, ownedStock, ownedStockScope } =
-    value as Partial<BuildGroup>;
+  const {
+    id,
+    name,
+    order,
+    snapshot,
+    autoBuildDefault,
+    ownedStock,
+    ownedStockScope,
+    boughtPlanIds,
+  } = value as Partial<BuildGroup>;
   return (
     typeof id === 'string' &&
     id !== '' &&
@@ -159,7 +168,9 @@ function usableGroup(value: unknown): value is BuildGroup {
     (snapshot === undefined || usableSnapshot(snapshot)) &&
     (autoBuildDefault === undefined || usableAutoBuildDefault(autoBuildDefault)) &&
     (ownedStock === undefined || usableOwnedStock(ownedStock)) &&
-    (ownedStockScope === undefined || usableOwnedStockScope(ownedStockScope))
+    (ownedStockScope === undefined || usableOwnedStockScope(ownedStockScope)) &&
+    (boughtPlanIds === undefined ||
+      (Array.isArray(boughtPlanIds) && boughtPlanIds.every((id) => typeof id === 'string')))
   );
 }
 
@@ -255,6 +266,28 @@ export function withGroupAutoBuildDefault(
     value,
     characterId,
     existing.map((g) => (g.id === groupId ? { ...g, autoBuildDefault } : g))
+  );
+}
+
+export function withGroupPlanBought(
+  value: BuildGroupsValue,
+  characterId: number,
+  groupId: string,
+  planId: string,
+  bought: boolean
+): BuildGroupsValue {
+  const existing = buildGroupsFor(value, characterId);
+  if (!existing.some((g) => g.id === groupId)) return value;
+  return withBuildGroups(
+    value,
+    characterId,
+    existing.map((g) => {
+      if (g.id !== groupId) return g;
+      const { boughtPlanIds = [], ...rest } = g;
+      const ids = boughtPlanIds.filter((id) => id !== planId);
+      if (bought) ids.push(planId);
+      return ids.length > 0 ? { ...rest, boughtPlanIds: ids } : rest;
+    })
   );
 }
 

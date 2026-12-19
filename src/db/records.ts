@@ -142,6 +142,7 @@ export interface BuildPlanRecord {
   materialSourcing?: Record<number, MaterialSourcing>;
   ownedStockScope?: OwnedStockScope;
   includeCorpAssets?: boolean;
+  countOwnedOre?: boolean;
   buildHere?: number[];
   buildStrategy?: PlanBuildStrategy;
   buildGroupId?: string;

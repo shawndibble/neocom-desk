@@ -167,6 +167,7 @@ export function stockLocationLabel(
 
 export interface OwnedStockDetection {
   scopedQuantityFor: (typeID: number) => number;
+  fromOreFor?: (typeID: number) => number;
   lowerBound: boolean;
   incompleteCharacters: readonly string[];
   characterNameFor: (characterId: number) => string;
