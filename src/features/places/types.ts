@@ -8,7 +8,13 @@ export interface PlaceRef {
   kind?: PlaceKind;
 }
 
+interface SnapshotStation {
+  name: string;
+  systemId: number;
+}
+
 export interface PlaceSource {
+  snapshotStation(stationId: number): Promise<SnapshotStation | null | undefined>;
   stationName(stationId: number): Promise<string | null>;
   stationSystemId(stationId: number): Promise<number | null>;
   structureName(characterId: number, structureId: number): Promise<string | null>;

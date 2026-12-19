@@ -1,7 +1,5 @@
 import { loadWithCache, STALE_AFTER } from '@/esi/cache';
-import { lookupNpcStation } from '@/sde/npcStations';
-import { loadStationName, loadStationSystemId } from './stations';
-import { loadStructureName, loadStructureSystemId } from './structures';
+import { resolvePlace } from '@/features/places';
 import { loadSystemName } from './systemSecurity';
 
 function cacheKey(locationId: number): string {
@@ -16,12 +14,11 @@ export async function loadContractLocationName(
     characterId,
     cacheKey(locationId),
     async () => {
-      const snapshot = await lookupNpcStation(locationId);
-      if (snapshot) return snapshot.name;
-      if (snapshot === null) return loadStructureName(characterId, locationId);
-      const stationName = await loadStationName(locationId);
-      if (stationName) return stationName;
-      return loadStructureName(characterId, locationId);
+      const place = await resolvePlace({ locationId, characterId }, undefined, {
+        stationRule: 'snapshot',
+        systemId: false,
+      });
+      return place.name;
     },
     { staleAfterMs: STALE_AFTER.static }
   );
@@ -32,11 +29,9 @@ export async function loadContractSystemName(
   characterId: number,
   locationId: number
 ): Promise<string | null> {
-  const snapshot = await lookupNpcStation(locationId);
-  const systemId =
-    snapshot === null
-      ? await loadStructureSystemId(characterId, locationId)
-      : ((await loadStationSystemId(locationId)) ??
-        (await loadStructureSystemId(characterId, locationId)));
+  const { systemId } = await resolvePlace({ locationId, characterId }, undefined, {
+    stationRule: 'snapshot',
+    name: false,
+  });
   return systemId ? loadSystemName(systemId) : null;
 }

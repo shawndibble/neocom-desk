@@ -6,6 +6,7 @@ interface Entry {
 }
 
 export function memoryPlaceSource(data: {
+  snapshot?: Record<number, { name: string; systemId: number }> | 'unreadable';
   stations?: Record<number, Entry>;
   structures?: Record<string, Entry>;
   systems?: Record<number, { name?: string | null; security?: number | null }>;
@@ -17,6 +18,11 @@ export function memoryPlaceSource(data: {
   };
   return {
     calls,
+    snapshotStation: (id) =>
+      note(
+        `snapshotStation:${id}`,
+        data.snapshot === 'unreadable' ? undefined : (data.snapshot?.[id] ?? null)
+      ),
     stationName: (id) => note(`stationName:${id}`, data.stations?.[id]?.name ?? null),
     stationSystemId: (id) => note(`stationSystemId:${id}`, data.stations?.[id]?.systemId ?? null),
     structureName: (c, id) =>
