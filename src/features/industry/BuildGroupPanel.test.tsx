@@ -634,6 +634,7 @@ describe('BuildGroupPanel — material views', () => {
     expect(screen.getByText(/^Stage 1/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Shopping' }));
+    expect(screen.queryByText(/^Stage 1/)).toBeNull();
   });
 });
 

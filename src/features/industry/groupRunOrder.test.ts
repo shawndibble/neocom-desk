@@ -43,16 +43,32 @@ function member(planId: string, quantity: number, bought = false) {
 }
 
 describe('groupRunStages', () => {
+  it('keeps a product behind a shared part that another plan builds one level deeper', () => {
+    const shallow = member('a', 2);
+    const deep = member('b', 2);
+    const shared = (deep.result.materials[0] as { subBuild: { inputs: unknown[] } }).subBuild;
+    shared.inputs = [{ ...part(3), typeID: 11 }];
+
+    const stages = groupRunStages([shallow, deep]);
+
+    expect(stages.map((stage) => stage.jobs.map((job) => job.key))).toEqual([
+      ['part:11'],
+      ['part:10'],
+      ['plan:a', 'plan:b'],
+    ]);
+  });
+
   it('merges a part two products share into one job, ahead of both products', () => {
     const stages = groupRunStages([member('a', 2), member('b', 5), member('c', 1, true)]);
 
     expect(stages.map((stage) => stage.jobs.map((job) => job.key))).toEqual([
-      ['type:10'],
+      ['part:10'],
       ['plan:a', 'plan:b'],
     ]);
     expect(stages[0]).toMatchObject({ seconds: 120, buyTotal: 42 });
     expect(stages[0]!.jobs[0]).toMatchObject({
       forProducts: 2,
+      runs: 7,
       buy: [{ typeID: 34, quantity: 21, lineCost: 42 }],
     });
   });

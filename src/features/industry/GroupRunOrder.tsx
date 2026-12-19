@@ -35,10 +35,16 @@ export function GroupRunOrder({ members, catalog }: GroupRunOrderProps) {
           {jobs.map((job) => (
             <div key={job.key} className="space-y-1 rounded-xs border border-line p-2 text-xs">
               <p className="font-semibold">
-                {job.name ?? nameForType(catalog, job.typeID!)}
+                {job.kind === 'product' ? job.name : nameForType(catalog, job.typeID)}
                 <span className="ml-1.5 font-normal text-text-dim">
                   {[
-                    job.name === null
+                    job.kind === 'part'
+                      ? t('industry.layout.runs', {
+                          count: job.runs,
+                          formatted: formatCount(job.runs),
+                        })
+                      : null,
+                    job.kind === 'part' && job.forProducts > 1
                       ? t('industry.groupForProducts', { count: job.forProducts })
                       : null,
                     formatDuration(job.seconds),

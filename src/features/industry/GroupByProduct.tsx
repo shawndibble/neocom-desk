@@ -15,6 +15,7 @@ interface ProductRow {
   typeID: number;
   depth: number;
   built: boolean;
+  bought: boolean;
   quantity: number;
   lineCost: number;
   unpriced: boolean;
@@ -31,6 +32,7 @@ function productRows(members: readonly BuildGroupMember[]): ProductRow[] {
       typeID: line.typeID,
       depth,
       built: kind === 'built',
+      bought: member.bought ?? false,
       quantity: line.quantity,
       lineCost: line.lineCost,
       unpriced: line.unpriced,
@@ -60,7 +62,7 @@ export function GroupByProduct({ members, catalog, canBuild, onBuildHere }: Grou
             style={{ paddingInlineStart: `${row.depth - 1}rem` }}
           >
             <span className="truncate">{nameForType(catalog, row.typeID)}</span>
-            {(row.built || canBuild(row.typeID)) && (
+            {!row.bought && (row.built || canBuild(row.typeID)) && (
               <SwapButton
                 material={{ typeID: row.typeID, remainingQuantity: row.quantity }}
                 name={nameForType(catalog, row.typeID)}
@@ -86,7 +88,12 @@ export function GroupByProduct({ members, catalog, canBuild, onBuildHere }: Grou
         cardCorner: true,
         align: 'right',
         className: 'tabular-nums',
-        render: (row) => (row.unpriced ? t('common.unknown') : formatIskCompact(row.lineCost)),
+        render: (row) => (
+          <span>
+            {formatIskCompact(row.lineCost)}
+            {row.unpriced && <span className="ml-1 text-warning">{t('industry.unpriced')}</span>}
+          </span>
+        ),
       },
     ],
     [t, catalog, canBuild, onBuildHere]
@@ -112,7 +119,12 @@ export function GroupByProduct({ members, catalog, canBuild, onBuildHere }: Grou
           return (
             <span className="flex flex-1 justify-between gap-3">
               <span className="font-semibold">{member.planName}</span>
-              <span className="tabular-nums">{formatIskCompact(member.result.totalCost)}</span>
+              <span className="tabular-nums">
+                {formatIskCompact(member.result.totalCost)}
+                {member.tableMaterials.some((line) => line.unpriced) && (
+                  <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
+                )}
+              </span>
             </span>
           );
         },

@@ -427,7 +427,9 @@ export function BuildGroupPanel({
           ) : (
             <Panel title={t('industry.groupMaterials')} padded={false}>
               <p className="px-2.5 pt-2 text-xs text-text-dim">{t('industry.groupBeforeOwned')}</p>
-              {layout === 'tree' ? (
+              {loading ? (
+                <Spinner label={t('common.loading')} />
+              ) : layout === 'tree' ? (
                 <GroupByProduct
                   members={members}
                   catalog={catalog}
