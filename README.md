@@ -10,20 +10,21 @@ Privacy: [privacy policy](public/privacy.html), [how to delete your data](public
 
 ## Features
 
-Grouped as in the app's navigation. Fitting, market, build plans, PI planning,
-routes, Pilot Lookup and public contract search work without signing in.
+Fitting, the Ship Tree, market, Build Plans, PI planning, routes, Pilot Lookup,
+public contract search, the LP store and Surveys work without signing in.
 
 ### Home
 
-- **Overview** — a board of cards for what is on a clock: training, industry
+- **Overview** — a Widget board for what is on a clock: training, industry
   jobs, market orders, planetary colonies, mining tax, corp deadlines and more,
-  with alerts beside it. Hide and reorder cards.
+  with alerts beside it. Hide and reorder Widgets.
 - **Characters** — many characters side by side, as cards or a table, with
   groups, stars, filters and export.
 - **Clones and employment** — jump clones, implants and corporation history.
-- **Alerts** — in-app feed and push for skill training, industry jobs,
+- **Alerts** — in-app feed for skill training, industry jobs,
   planetary extraction, mail, market orders, prices, contracts, wallet changes,
-  calendar events, structures and Communities, chosen per character and event.
+  calendar events, structures and Communities, chosen per character and event. With the app
+  closed, push covers timed events, EVE's own notifications and new mail.
 - **Go to (Ctrl/Cmd+K) and paste** — find any page, character, item, asset,
   place, contact or pilot, or paste a fit, cargo scan, D-Scan or Local list
   anywhere in the app.
@@ -39,10 +40,10 @@ routes, Pilot Lookup and public contract search work without signing in.
   profit against live prices. Active jobs, a production log, contracted
   blueprint copy search and build opportunities.
 - **Ships** — Fittings calculated from your skills and implants (DPS, tank,
-  EHP, capacitor), a 3D ship ring, fit improvement suggestions, comparison,
+  EHP, capacitor), a 3D ship ring, Improve Fit suggestions, comparison,
   save to the game and share links. The Ship Tree shows which hulls you can fly.
 - **Mining** — mining logs (ISK, m³, raw against refined), a moon rental tax
-  ledger with payment matching, and survey scan tracking for a mining field.
+  ledger with payment matching, and Survey Scans that track a mining field.
 - **Planetary Industry** — a planner for what to make from your planets, a map
   of planet types and products, and colony status with expiry warnings.
 - **Travel** — route safety with recent kills, up to ten stops, avoided
@@ -52,7 +53,7 @@ routes, Pilot Lookup and public contract search work without signing in.
 ### Economy
 
 - **Market** — order books by hub, region or jump range, price history and
-  alerts, compare, open orders sorted by what is wrong with them, stock lists,
+  alerts, compare, open orders sorted by what is wrong with them, Stock Lists,
   trade history, appraisal and hauling opportunities.
 - **Wallet** — balances, journal, net worth over time, ISK flow, savings goals
   and the LP store.
@@ -66,28 +67,31 @@ routes, Pilot Lookup and public contract search work without signing in.
 - **Mail** — read, organize and write EVE mail, for one character or all.
 - **Calendar** — in-game events alongside training, jobs, extractors,
   contracts, orders and corp timers.
-- **Fleets** — plan fleet ops, take sign-ups, track attendance, split payouts,
+- **Fleets** — plan Fleet Ops, take sign-ups, track Attendance, split Fleet Payouts,
   reimburse losses and view stats.
 - **Contacts** — standings and contacts compared across characters, plus NPC
   standings.
 - **Communities** — opt-in groups that share blueprints, Fittings, Skill Plans,
-  Requests and loot payouts.
+  Requests and Fleet Payouts.
 
 ### Corporation
 
-Shown to characters holding the relevant in-game roles.
+Officer pages are shown to characters holding the relevant in-game roles.
 
 - **Corp Board, members, wallet and assets** — corp deadlines, roster and
-  roles, divisions, and an asset ledger with stock targets.
+  roles, divisions, and an asset ledger with Stock Targets.
 - **Structures and moons** — fuel and timers, moon extractions, miners, and the
-  Corp Tax Book with late notices.
+  Corp Tax Book with Late notices.
 - **SRP** — players file ship replacement claims; officers review and pay them.
-- **Vetting** — apply links and reports for applicants and promotions.
+- **Vetting** — an Apply link for applicants and Vetting Reports for applications and
+  promotions.
 
 ### Everywhere
 
 - Installable to desktop or home screen. Character data and Skill Plans work
   offline; market and first-time large data files need a connection.
+- **Help** with keyboard shortcuts, videos and an FAQ, and read-only share
+  links for appraisals, fits, D-Scans, Local lists and the star map.
 - Editable data syncs across devices. Encrypted device backup, and delete your
   data at any time.
 
