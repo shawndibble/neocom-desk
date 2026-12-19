@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_CHARACTER_MODIFIERS } from '@/engine/industry/characterModifiers';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ItemActionsContext, type ItemActions } from '@/features/market/itemActions';
@@ -176,6 +176,7 @@ function renderPanel(
     catalog?: BlueprintCatalog;
     onAutoBuild?: (options: { strategy: BuildStrategy; depth: number }) => Promise<void>;
     onOwnedStockChange?: (ownedStock: Record<number, number>) => void;
+    onBoughtChange?: (planId: string, bought: boolean) => void;
   } = {}
 ) {
   render(
@@ -194,6 +195,7 @@ function renderPanel(
           onOpenPlan={() => {}}
           onRetarget={() => {}}
           onOwnedStockChange={overrides.onOwnedStockChange ?? (() => {})}
+          onBoughtChange={overrides.onBoughtChange ?? (() => {})}
           onOwnedStockScopeChange={() => {}}
         />
       </MemoryRouter>
@@ -580,7 +582,7 @@ describe('BuildGroupPanel — total volume (issue #874)', () => {
     ]);
     renderPanel([plan('a', 'jita')]);
 
-    expect(screen.getByText(/volume at least 1 m³/i)).toBeTruthy();
+    expect(screen.getByText(/at least 1 m³/i)).toBeTruthy();
   });
 });
 
@@ -595,26 +597,27 @@ describe('BuildGroupPanel — bulk owned-stock actions', () => {
 });
 
 describe('BuildGroupPanel — verdict band wording when the verdict is unknown', () => {
-  it('says BUILD is cheaper, with a positive amount and percent, when building is cheaper but a price is missing', () => {
+  it('says Build is cheaper, with a positive amount, when building is cheaper but a price is missing', () => {
     const unpriced = row('a', [material(34, 100)]);
     (unpriced.groupResult as { unpriceable: boolean }).unpriceable = true;
     mockedUseComparedBuildResults.mockReturnValue([unpriced]);
     renderPanel([plan('a', 'jita')]);
 
-    expect(screen.getByText(/BUILD is cheaper by/)).toBeTruthy();
-    expect(screen.queryByText(/BUY is cheaper by -/)).toBeNull();
-    expect(screen.queryByText(/-\d+(\.\d+)?% more than buying/)).toBeNull();
+    expect(screen.getByText(/Build: \S+ ISK cheaper/)).toBeTruthy();
+    expect(screen.queryByText(/Buy: \S+ ISK cheaper/)).toBeNull();
   });
 });
 
-describe('BuildGroupPanel — how much more building costs than buying', () => {
-  it('states the gap as a share of the buy price', () => {
-    const dear = row('a', [material(34, 100)]);
-    Object.assign(dear.groupResult as object, { materialCost: 230, totalCost: 235, buyCost: 100 });
-    mockedUseComparedBuildResults.mockReturnValue([dear]);
-    renderPanel([plan('a', 'jita')]);
+describe('BuildGroupPanel — build or buy per plan', () => {
+  it('reports the plan the reader chose to buy', () => {
+    const onBoughtChange = vi.fn();
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')], { onBoughtChange });
 
-    expect(screen.getByText(/135\.0% more than buying/)).toBeTruthy();
+    const choice = within(screen.getByRole('group', { name: /^Build or buy/ }));
+    fireEvent.click(choice.getByRole('button', { name: 'Buy' }));
+
+    expect(onBoughtChange).toHaveBeenCalledWith('a', true);
   });
 });
 

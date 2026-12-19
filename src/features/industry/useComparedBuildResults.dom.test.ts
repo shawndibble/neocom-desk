@@ -570,6 +570,48 @@ describe('useComparedBuildResults', () => {
       expect(result.current[0]?.depth?.get(34)).toMatchObject({ need: 12 });
     });
 
+    it('keeps the settled rows on screen while a new buy choice re-prices', async () => {
+      const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
+      const plans = [plan({ id: 'a' }), plan({ id: 'b' })];
+
+      const { result, rerender } = renderHook(
+        ({ boughtPlanIds }: { boughtPlanIds: string[] }) =>
+          useComparedBuildResults({
+            plans,
+            catalog,
+            ...baseArgs,
+            computeGroupResult: true,
+            groupDepthPrices: true,
+            boughtPlanIds,
+          }),
+        { initialProps: { boughtPlanIds: [] as string[] } }
+      );
+      await waitFor(() => expect(result.current.every((row) => !row.loading)).toBe(true));
+      rerender({ boughtPlanIds: ['a'] });
+
+      expect(result.current.some((row) => row.loading)).toBe(false);
+    });
+
+    it('blanks the rows when a plan changes, so no old figure can be copied', async () => {
+      const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
+
+      const { result, rerender } = renderHook(
+        ({ updatedAt }: { updatedAt: number }) =>
+          useComparedBuildResults({
+            plans: [plan({ id: 'a', updatedAt })],
+            catalog,
+            ...baseArgs,
+            computeGroupResult: true,
+            groupDepthPrices: true,
+          }),
+        { initialProps: { updatedAt: 0 } }
+      );
+      await waitFor(() => expect(result.current[0]?.loading).toBe(false));
+      rerender({ updatedAt: 1 });
+
+      expect(result.current[0]?.loading).toBe(true);
+    });
+
     it('fetches no book for the plan list or Compare', async () => {
       const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
       const plans = [plan({ id: 'a' }), plan({ id: 'b' })];

@@ -185,6 +185,7 @@ export function useComparedBuildResults({
   });
   const plansKey = plans.map((p) => `${p.id}:${p.updatedAt}:${p.hubId}`).join(',');
   const pricePercent = usePricePercentFor('industry');
+  const repricedRef = useRef<readonly unknown[]>([]);
   const boughtKey = boughtPlanIds?.join(',') ?? '';
 
   useEffect(() => {
@@ -193,7 +194,32 @@ export function useComparedBuildResults({
       setRows([]);
       return;
     }
-    setRows(currentPlans.map((plan) => placeholderRow(plan, catalog)));
+    const inputs = [
+      catalog,
+      pi,
+      ownedBlueprints,
+      modifiers,
+      plansKey,
+      ready,
+      assumedMe,
+      profitBasis,
+      corpForPlans,
+      standings,
+      bpcRows,
+      communityRows,
+      computeGroupResult,
+      groupDepthPrices,
+      pricePercent,
+    ];
+    const onlyBuyChoiceChanged =
+      groupDepthPrices && inputs.every((input, i) => input === repricedRef.current[i]);
+    repricedRef.current = inputs;
+    setRows((prev) => {
+      const settled = new Map(prev.map((row) => [row.planId, row]));
+      return currentPlans.map(
+        (plan) => (onlyBuyChoiceChanged && settled.get(plan.id)) || placeholderRow(plan, catalog)
+      );
+    });
     if (!ready) return;
     let cancelled = false;
 
