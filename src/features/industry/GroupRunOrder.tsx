@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '@/components/ui';
+import { EmptyState, IskAmount } from '@/components/ui';
 import type { BuildGroupMember } from '@/engine/industry/groupRollup';
 import { formatCount } from '@/lib/formatCount';
 import { formatDuration } from '@/lib/duration';
-import { formatIskCompact } from '@/lib/isk';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { groupRunStages } from './groupRunOrderJobs';
 
@@ -28,7 +27,7 @@ export function GroupRunOrder({ members, catalog }: GroupRunOrderProps) {
           <h3 className="flex justify-between gap-2 border-b border-line pb-1 text-xs font-semibold">
             <span>{t('industry.groupStage', { stage, time: formatDuration(seconds) })}</span>
             <span className="tabular-nums">
-              {formatIskCompact(buyTotal)}
+              <IskAmount value={buyTotal} decimals={0} />
               {unpriced && <span className="ml-1 text-warning">{t('industry.unpriced')}</span>}
             </span>
           </h3>

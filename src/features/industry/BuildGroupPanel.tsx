@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import {
+  IskAmount,
   Button,
   EmptyState,
   LiveStatus,
@@ -22,7 +23,6 @@ import type { CharacterBlueprint } from '@/esi/endpoints';
 import { writeToClipboard } from '@/lib/clipboard';
 import { iskToneClass } from '@/features/character/format';
 import { cx } from '@/lib/cx';
-import { formatIskCompact } from '@/lib/isk';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useStickyClearance } from '@/lib/useStickyClearance';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
@@ -458,7 +458,7 @@ export function BuildGroupPanel({
                   view.savings !== null && iskToneClass(view.savings)
                 )}
               >
-                {view.savings === null ? '—' : formatIskCompact(view.savings)}
+                {view.savings === null ? '—' : <IskAmount value={view.savings} decimals={0} />}
               </span>
             </p>
             <Button onClick={() => setBreakdownOpen(true)}>{t('industry.groupBreakdown')}</Button>

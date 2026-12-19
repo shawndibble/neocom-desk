@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { Button, DataTable, IskAmount, Panel, SegmentedControl } from '@/components/ui';
+import { Trans, useTranslation } from 'react-i18next';
+import {
+  Button,
+  DataTable,
+  IskAmount,
+  IskFigureGroup,
+  Panel,
+  SegmentedControl,
+} from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { formatIskCompact } from '@/lib/isk';
 import { cheaperWay, type GroupPlanFigures } from './groupPlanFigures';
 import { onPlanLinkClick, planHref } from './planLinkClick';
 
@@ -51,11 +57,16 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
       return <span className="text-warning">{t('industry.groupBlueprintNoSource')}</span>;
     }
     if (line.lineCost === 0) return t('industry.groupBlueprintOwned');
-    return t(
-      line.acquisitionTier?.invented
-        ? 'industry.groupBlueprintInvent'
-        : 'industry.groupBlueprintCopy',
-      { amount: formatIskCompact(line.lineCost) }
+    return (
+      <Trans
+        t={t}
+        i18nKey={
+          line.acquisitionTier?.invented
+            ? 'industry.groupBlueprintInvent'
+            : 'industry.groupBlueprintCopy'
+        }
+        components={{ amount: <IskAmount value={line.lineCost} decimals={0} /> }}
+      />
     );
   }
 
@@ -137,17 +148,19 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
 
   return (
     <Panel title={t('industry.groupPlansTitle')} padded={false}>
-      <TableScroll>
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.planId}
-          label={t('industry.groupPlansTitle')}
-          density="compact"
-          responsive="stack"
-          stackLayout="dense"
-        />
-      </TableScroll>
+      <IskFigureGroup>
+        <TableScroll>
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.planId}
+            label={t('industry.groupPlansTitle')}
+            density="compact"
+            responsive="stack"
+            stackLayout="dense"
+          />
+        </TableScroll>
+      </IskFigureGroup>
       {hidden > 0 && (
         <div className="px-2.5 py-2">
           <Button size="sm" onClick={() => setShowAll(true)}>

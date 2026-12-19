@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Panel, ValueList, ValueRow } from '@/components/ui';
+import { IskAmount, Panel, ValueList, ValueRow } from '@/components/ui';
 import { biggestLosses } from '@/engine/industry/groupSummary';
-import { formatIskCompact } from '@/lib/isk';
 import type { GroupPlanFigures } from './groupPlanFigures';
 
 export function GroupBiggestLoss({ figures }: { figures: readonly GroupPlanFigures[] }) {
@@ -22,7 +21,7 @@ export function GroupBiggestLoss({ figures }: { figures: readonly GroupPlanFigur
             <ValueRow
               key={planId}
               label={t('industry.groupLossRow', { name, runs })}
-              value={formatIskCompact(-loss)}
+              value={<IskAmount value={-loss} decimals={0} />}
               tone="danger"
             />
           ))}

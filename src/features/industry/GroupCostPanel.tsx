@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Panel, ValueList, ValueRow } from '@/components/ui';
+import { IskAmount, IskFigureGroup, Panel, ValueList, ValueRow } from '@/components/ui';
 import type { BuildPlanRecord } from '@/db';
 import { groupCostBreakdown } from '@/engine/industry/groupSummary';
 import type { MaterialVolumeTotals } from '@/engine/industry/materialVolume';
 import { formatDuration } from '@/lib/duration';
-import { formatIskCompact } from '@/lib/isk';
 import type { PiData } from '@/sde/types';
 import type { BlueprintCatalog } from './blueprintCatalog';
 import { formatVolume } from './format';
@@ -77,56 +76,70 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
 
   return (
     <Panel title={t('industry.groupCostTitle')}>
-      <ValueList variant="plain" className="text-xs">
-        {lines.map(
-          ([key, amount]) =>
-            Math.round(amount) !== 0 && (
-              <ValueRow key={key} label={t(key)} value={formatIskCompact(amount)} />
-            )
-        )}
-      </ValueList>
-      <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
-        <ValueRow
-          label={<strong>{t('industry.groupCostMaterials')}</strong>}
-          value={<strong>{formatIskCompact(rollup.materialCost)}</strong>}
-        />
-        <ValueRow
-          label={t('industry.groupCostJobFees')}
-          value={formatIskCompact(rollup.topLevelJobFees)}
-        />
-      </ValueList>
-      <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
-        <ValueRow
-          label={<strong>{t('industry.groupCostTotal')}</strong>}
-          value={<strong>{formatIskCompact(rollup.totalCost)}</strong>}
-        />
-        {rollup.buyCost !== null && (
+      <IskFigureGroup>
+        <ValueList variant="plain" className="text-xs">
+          {lines.map(
+            ([key, amount]) =>
+              Math.round(amount) !== 0 && (
+                <ValueRow
+                  key={key}
+                  label={t(key)}
+                  value={<IskAmount value={amount} decimals={0} />}
+                />
+              )
+          )}
+        </ValueList>
+        <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
           <ValueRow
-            label={
-              rollup.singleHub
-                ? t('industry.groupCostBuyAt', { hub: hubLabel(rollup.hubIds[0]) })
-                : t('industry.groupCostBuy')
+            label={<strong>{t('industry.groupCostMaterials')}</strong>}
+            value={
+              <strong>
+                <IskAmount value={rollup.materialCost} decimals={0} />
+              </strong>
             }
-            value={formatIskCompact(rollup.buyCost)}
           />
-        )}
-        {savings !== null && (
           <ValueRow
-            label={t('industry.groupCostDifference')}
-            value={formatIskCompact(savings)}
-            tone={savings < 0 ? 'danger' : 'success'}
+            label={t('industry.groupCostJobFees')}
+            value={<IskAmount value={rollup.topLevelJobFees} decimals={0} />}
           />
-        )}
-        <ValueRow label={t('industry.groupCostTime')} value={formatDuration(rollup.seconds)} />
-        <ValueRow
-          label={t('industry.groupCostVolume')}
-          value={
-            groupVolume.anyUnknown
-              ? t('industry.totalVolumeAtLeast', { volume: formatVolume(groupVolume.volume) })
-              : formatVolume(groupVolume.volume)
-          }
-        />
-      </ValueList>
+        </ValueList>
+        <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
+          <ValueRow
+            label={<strong>{t('industry.groupCostTotal')}</strong>}
+            value={
+              <strong>
+                <IskAmount value={rollup.totalCost} decimals={0} />
+              </strong>
+            }
+          />
+          {rollup.buyCost !== null && (
+            <ValueRow
+              label={
+                rollup.singleHub
+                  ? t('industry.groupCostBuyAt', { hub: hubLabel(rollup.hubIds[0]) })
+                  : t('industry.groupCostBuyProducts')
+              }
+              value={<IskAmount value={rollup.buyCost} decimals={0} />}
+            />
+          )}
+          {savings !== null && (
+            <ValueRow
+              label={t('industry.groupCostDifference')}
+              value={<IskAmount value={savings} decimals={0} />}
+              tone={savings < 0 ? 'danger' : 'success'}
+            />
+          )}
+          <ValueRow label={t('industry.groupCostTime')} value={formatDuration(rollup.seconds)} />
+          <ValueRow
+            label={t('industry.groupCostVolume')}
+            value={
+              groupVolume.anyUnknown
+                ? t('industry.totalVolumeAtLeast', { volume: formatVolume(groupVolume.volume) })
+                : formatVolume(groupVolume.volume)
+            }
+          />
+        </ValueList>
+      </IskFigureGroup>
       {plans.length > 0 && schedule && (
         <div className="mt-2">
           <PlanScheduleLine plan={schedule} />
