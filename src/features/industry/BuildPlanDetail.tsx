@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, Panel, Toast, useSlideOverRoom } from '@/components/ui';
 import { FACILITY_PRESETS, industryActivityOf } from '@/engine/industry/types';
@@ -168,6 +168,7 @@ export function BuildPlanDetail({
   });
   useFacilityMemoryRecall(plan, costIndexMissing, latestPlan, latestOnChange);
   const { result, error, makeOrBuyContext, resolvedMe, resolvedTe, bpcCoverage } = resolved;
+  const methodFor = useCallback((typeID: number) => recipeFor(typeID)?.method, [recipeFor]);
   const { visibleMaterials, materialVolume, shoppingMaterials, boughtDepth, materialAdvice } =
     materials;
 
@@ -192,19 +193,20 @@ export function BuildPlanDetail({
     return found && { runs: found.runs, limitingTypeID: found.limiting };
   }, [result, plan, resolveQuantitiesAt, groupClaimsFor, detection]);
 
-  const { autoBuildMaxDepth, applyAutoBuild, strategyUndo, setStrategyUndo } = useAutoBuildPlan({
-    plan,
-    blueprint,
-    resolvedMe,
-    modifiers,
-    recipeFor,
-    facilityContext,
-    reactionPlanFacilityContext,
-    craftScopeList,
-    makeOrBuyContext,
-    accountSkills: ownedStock.accountSkills,
-    update,
-  });
+  const { autoBuildMaxDepth, applyAutoBuild, strategy, strategyUndo, setStrategyUndo } =
+    useAutoBuildPlan({
+      plan,
+      blueprint,
+      resolvedMe,
+      modifiers,
+      recipeFor,
+      facilityContext,
+      reactionPlanFacilityContext,
+      craftScopeList,
+      makeOrBuyContext,
+      accountSkills: ownedStock.accountSkills,
+      update,
+    });
 
   const materialsTable = useRef<MaterialsTableHandle>(null);
 
@@ -467,10 +469,12 @@ export function BuildPlanDetail({
           corpOwnedStock={corpOwnedStock}
           group={group}
           canBuildHere={canBuildHere}
+          methodFor={methodFor}
           autoBuild={{
             maxDepth: autoBuildMaxDepth,
             craftScopeList,
             disabled: !makeOrBuyContext,
+            strategy,
             onApply: applyAutoBuild,
           }}
           shopping={shopping}
@@ -514,6 +518,15 @@ export function BuildPlanDetail({
             onSaleBasisChange={setSaleBasis}
             cheaperNearby={cheaperNearbyLine}
             planSeconds={planSeconds}
+            builtParts={
+              materials.buyInsteadTotal === null
+                ? null
+                : {
+                    count: materials.builtTopLevel.length,
+                    buildCost: materials.subBuildTotal,
+                    buyCost: materials.buyInsteadTotal,
+                  }
+            }
             totalVolume={materialVolume}
           />
         )}
@@ -538,7 +551,7 @@ export function BuildPlanDetail({
           undo={{
             label: t('industry.errands.undo'),
             onUndo: () => {
-              update({ buildHere: strategyUndo.previous });
+              update(strategyUndo.previous);
               setStrategyUndo(null);
             },
           }}

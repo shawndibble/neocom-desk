@@ -390,7 +390,7 @@ describe('BuildGroupPanel — Auto Build (issue #696)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(
-        'This will overwrite build/buy choices on 1 plan in this group. Continue?'
+        'This will replace every build/buy choice on 1 plan in this group, including any you made by hand. Continue?'
       )
     ).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
@@ -436,7 +436,7 @@ describe('BuildGroupPanel — Auto Build (issue #696)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(
-        'This will overwrite build/buy choices on 1 plan in this group. Continue?'
+        'This will replace every build/buy choice on 1 plan in this group, including any you made by hand. Continue?'
       )
     ).toBeTruthy();
   });

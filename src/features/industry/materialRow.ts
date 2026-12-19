@@ -76,6 +76,15 @@ export function buildSavings(
     : null;
 }
 
+export function buyingSaves(
+  line: Pick<MaterialCostLine, 'lineCost' | 'remainingQuantity' | 'unpriced'>,
+  advice: MakeOrBuy | undefined
+): number | null {
+  if (advice?.verdict !== 'buy' || line.unpriced || line.remainingQuantity <= 0) return null;
+  const saved = line.lineCost - advice.buyUnitPrice * line.remainingQuantity;
+  return Math.round(saved) > 0 ? saved : null;
+}
+
 export function shownDepth(
   material: MaterialTableRow,
   sourcing: MaterialSourcingMap | undefined,

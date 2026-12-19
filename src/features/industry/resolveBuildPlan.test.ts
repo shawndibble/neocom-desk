@@ -675,7 +675,7 @@ describe('a bought blueprint original spread over N jobs', () => {
   const market = {
     snapshot: snapshot({ 1: 1000, 300: 100, 301: 100, 34: 5, 200: 1000, 201: 600 }),
   };
-  const built = { buildHere: [300, 301] };
+  const built = { buildHere: [300, 301], includeReactions: true };
   const original = (price: number, spreadJobs?: number) => ({
     overridePrice: price,
     acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs },

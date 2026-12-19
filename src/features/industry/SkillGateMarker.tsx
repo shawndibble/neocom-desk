@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui';
+import { Popover, PopoverContent, PopoverTrigger, Tooltip } from '@/components/ui';
 import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
@@ -46,30 +46,34 @@ export function SkillGateMarker({
         })
       : t('industry.skillGateMarkerMany', { count: shortfall.length });
 
+  const trigger = (
+    <PopoverTrigger asChild>
+      <button
+        type="button"
+        aria-label={`${t('industry.skillGateTooltipTitle')}: ${label}`}
+        onClick={(event) => event.stopPropagation()}
+        className={cx(
+          'inline-flex max-w-full shrink-0 items-center gap-1 rounded-xs text-left',
+          lockOnly
+            ? 'ml-0.5 p-0.5 align-text-bottom text-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20'
+            : quiet
+              ? 'p-0.5 text-text-dim enabled:hover:text-warning'
+              : 'border border-warning/60 px-1.5 py-0.5 text-warning enabled:hover:border-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20',
+          interactiveClassName,
+          focusRingClassName
+        )}
+      >
+        <Icon.SkillLocked size={Icon.ICON_SIZE.sm} />
+        {!quiet && !lockOnly && (
+          <span className="min-w-0 text-[0.6875rem] leading-tight">{label}</span>
+        )}
+      </button>
+    </PopoverTrigger>
+  );
+
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`${t('industry.skillGateTooltipTitle')}: ${label}`}
-          onClick={(event) => event.stopPropagation()}
-          className={cx(
-            'inline-flex max-w-full shrink-0 items-center gap-1 rounded-xs text-left',
-            lockOnly
-              ? 'p-0.5 text-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20'
-              : quiet
-                ? 'p-0.5 text-text-dim enabled:hover:text-warning'
-                : 'border border-warning/60 px-1.5 py-0.5 text-warning enabled:hover:border-warning enabled:hover:bg-warning/10 enabled:active:bg-warning/20',
-            interactiveClassName,
-            focusRingClassName
-          )}
-        >
-          <Icon.SkillLocked size={Icon.ICON_SIZE.sm} />
-          {!quiet && !lockOnly && (
-            <span className="min-w-0 text-[0.6875rem] leading-tight">{label}</span>
-          )}
-        </button>
-      </PopoverTrigger>
+      {lockOnly ? <Tooltip content={label}>{trigger}</Tooltip> : trigger}
       <PopoverContent
         align="start"
         aria-label={`${t('industry.skillGateTooltipTitle')}: ${label}`}

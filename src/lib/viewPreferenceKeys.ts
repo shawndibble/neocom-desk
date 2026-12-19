@@ -16,6 +16,7 @@ export const VIEW_PREFERENCE_KEYS: readonly string[] = [
   'marketPriceHistoryRange',
   'marketPriceHistorySeries',
   'marketWideSalesShare',
+  'materialsLayout',
   'piColoniesShowAlts',
   'piPlanControls',
   'pilotLookupLocalGrouping',

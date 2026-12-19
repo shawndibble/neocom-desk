@@ -824,6 +824,7 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
       locations: [{ characterId: 1, locationId: 60003760, locationType: 'station' }],
     },
     buildHere: [57478],
+    buildStrategy: 'cost-effective',
     buildGroupId: 'g1',
     includeCorpAssets: true,
     includeReactions: true,
@@ -870,6 +871,7 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
       'buildHere',
       'buildLocationId',
       'buildLocationName',
+      'buildStrategy',
       'buildSystemId',
       'buildSystemName',
       'characterId',
@@ -1025,6 +1027,24 @@ describe('triggerSync: build plans', () => {
     await triggerSync(1);
 
     expect('buildHere' in (remoteStore.get(BUILD_PLANS_PATH)?.get('b1') ?? {})).toBe(false);
+  });
+
+  it('round-trips the strategy, and the Custom marker, through the pushed doc', async () => {
+    await db.buildPlans.put(buildPlan({ buildStrategy: 'buy' }));
+    await triggerSync(1);
+    expect(remoteStore.get(BUILD_PLANS_PATH)?.get('b1')?.buildStrategy).toBe('buy');
+
+    await db.buildPlans.put(buildPlan({ buildStrategy: 'custom' }));
+    await triggerSync(1);
+    expect(remoteStore.get(BUILD_PLANS_PATH)?.get('b1')?.buildStrategy).toBe('custom');
+  });
+
+  it('omits an unset strategy from the pushed doc', async () => {
+    await db.buildPlans.put(buildPlan());
+    await triggerSync(1);
+
+    const doc = remoteStore.get(BUILD_PLANS_PATH)?.get('b1') ?? {};
+    expect('buildStrategy' in doc).toBe(false);
   });
 
   it('pulls buildHere from a remote build plan into Dexie', async () => {

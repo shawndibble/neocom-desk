@@ -19,5 +19,8 @@ type Story = StoryObj<typeof meta>;
 /** @summary Folded: the bare caret points right; no box, no hover fill. */
 export const Folded: Story = {};
 
+/** @summary Dense: 24px on a fine pointer for a tree row, still 36px on touch. */
+export const Dense: Story = { args: { dense: true } };
+
 /** @summary Open: the same caret turned down. */
 export const Open: Story = { args: { expanded: true, label: 'Hide details' } };

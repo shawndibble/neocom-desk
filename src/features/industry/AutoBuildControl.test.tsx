@@ -75,7 +75,9 @@ describe('AutoBuildControl', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(
-      within(dialog).getByText('This will overwrite build/buy choices on this plan. Continue?')
+      within(dialog).getByText(
+        'This will replace every build/buy choice on this plan, including any you made by hand. Continue?'
+      )
     ).toBeInTheDocument();
     expect(onApply).not.toHaveBeenCalled();
   });

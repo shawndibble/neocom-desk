@@ -2,7 +2,6 @@ import { formatCount } from '@/lib/formatCount';
 import type { Translate } from '@/lib/translate';
 import { mergeCostLines } from '@/engine/industry/mergeCostLines';
 import type { ResolvedMaterial, ResolvedSubBuild } from '@/engine/industry/materialResolution';
-import { resolvedSubBuildSeconds } from '@/engine/industry/materialResolution';
 import type { AcquisitionTier, MaterialCostLine } from '@/engine/industry/types';
 
 export interface MaterialTableRow extends MaterialCostLine {
@@ -10,22 +9,27 @@ export interface MaterialTableRow extends MaterialCostLine {
   acquisitionTier?: AcquisitionTier;
 }
 
-function mergeInto(rows: Map<number, MaterialTableRow>, material: ResolvedMaterial): void {
+export function materialRow(material: ResolvedMaterial): MaterialTableRow {
   const { subBuild, ...line } = material;
+  return { ...line, subBuilds: subBuild ? [subBuild] : [] };
+}
+
+function mergeInto(rows: Map<number, MaterialTableRow>, material: ResolvedMaterial): void {
   const existing = rows.get(material.typeID);
   if (!existing) {
-    rows.set(material.typeID, { ...line, subBuilds: subBuild ? [subBuild] : [] });
+    rows.set(material.typeID, materialRow(material));
     return;
   }
+  const { subBuild, ...line } = material;
   rows.set(material.typeID, {
     ...mergeCostLines(existing, line),
     subBuilds: subBuild ? [...existing.subBuilds, subBuild] : existing.subBuilds,
   });
 }
 
-function costLine(
-  row: MaterialTableRow
-): MaterialCostLine & { acquisitionTier?: MaterialTableRow['acquisitionTier'] } {
+export type CostLine = MaterialCostLine & { acquisitionTier?: AcquisitionTier };
+
+export function costLine(row: CostLine): CostLine {
   return {
     typeID: row.typeID,
     baseQuantity: row.baseQuantity,
@@ -83,14 +87,22 @@ export interface BuildRecipe {
   inputs: BuildRecipeInput[];
 }
 
+function recipeInputs(jobs: readonly (readonly ResolvedMaterial[])[]): BuildRecipeInput[] {
+  const merged = new Map<number, MaterialTableRow>();
+  for (const inputs of jobs) for (const input of inputs) mergeInto(merged, input);
+  return [...merged.values()].map((input) => ({
+    ...costLine(input),
+    built: input.subBuilds.length > 0,
+  }));
+}
+
+export function planRootInputs(materials: readonly ResolvedMaterial[]): BuildRecipeInput[] {
+  return recipeInputs([materials]);
+}
+
 export function buildRecipe(row: MaterialTableRow): BuildRecipe | null {
   const first = row.subBuilds[0];
   if (!first) return null;
-
-  const inputs = new Map<number, MaterialTableRow>();
-  for (const job of row.subBuilds) {
-    for (const input of job.inputs) mergeInto(inputs, input);
-  }
 
   const sum = (pick: (job: ResolvedSubBuild) => number) =>
     row.subBuilds.reduce((total, job) => total + pick(job), 0);
@@ -110,10 +122,7 @@ export function buildRecipe(row: MaterialTableRow): BuildRecipe | null {
     seconds: sum((job) => job.seconds),
     jobFees: sum((job) => job.jobFee.total),
     unitCost: poisoned || unitsMade === 0 ? null : sum((job) => job.totalCost) / unitsMade,
-    inputs: [...inputs.values()].map((input) => ({
-      ...costLine(input),
-      built: input.subBuilds.length > 0,
-    })),
+    inputs: recipeInputs(row.subBuilds.map((job) => job.inputs)),
   };
 }
 
@@ -132,8 +141,6 @@ export function shoppingListMaterials(materials: readonly ResolvedMaterial[]): M
   visit(materials);
   return [...merged.values()].map(costLine);
 }
-
-export const subBuildSeconds = resolvedSubBuildSeconds;
 
 export function hasSubBuilds(materials: readonly ResolvedMaterial[]): boolean {
   return materials.some((material) => material.subBuild !== undefined);
