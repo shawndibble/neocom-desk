@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,6 +33,8 @@ import type { BuildPlanPricingInputs } from './buildPlanPricingInputs';
 import { AutoBuildControl } from './AutoBuildControl';
 import { GroupCraftedPanel } from './GroupCraftedPanel';
 import { GroupMaterialsPanel } from './GroupMaterialsPanel';
+import type { CorpOwnedStockState } from './corpOwnedStock';
+import { buildablePlanIds, groupBuildHerePatches, type BuildHereChoice } from './groupBuildHere';
 import { GroupBiggestLoss } from './GroupBiggestLoss';
 import { GroupCostPanel } from './GroupCostPanel';
 import { GroupPlansPanel } from './GroupPlansPanel';
@@ -66,6 +68,8 @@ interface BuildGroupPanelProps {
   onOwnedStockChange: (ownedStock: Record<number, number>) => void;
   onOwnedStockScopeChange: (scope: OwnedStockScope | undefined) => void;
   onBoughtChange: (planId: string, bought: boolean) => void;
+  corpOwnedStock: CorpOwnedStockState;
+  onBuildHere: (changes: ReadonlyMap<string, BuildHereChoice>) => void;
 }
 
 export function BuildGroupPanel({
@@ -83,6 +87,8 @@ export function BuildGroupPanel({
   onOwnedStockChange,
   onOwnedStockScopeChange,
   onBoughtChange,
+  corpOwnedStock,
+  onBuildHere,
 }: BuildGroupPanelProps) {
   const { t } = useTranslation();
   const { copied: copyState, flash: flashCopy } = useCopyFeedback<{
@@ -138,6 +144,39 @@ export function BuildGroupPanel({
   const strategy = groupStrategy(group, plans);
 
   const loading = rows.some((row) => row.loading);
+  const refreshing = rows.some((row) => row.refreshing);
+  const [buildHereUndo, setBuildHereUndo] = useState<ReadonlyMap<string, BuildHereChoice> | null>(
+    null
+  );
+  const recipeSources = useMemo(
+    () => ({
+      catalog,
+      pi,
+      ownedBlueprints,
+      corpOwnedBlueprints: pricingInputs.corpBlueprints,
+      assumedMe: pricingInputs.assumedMe,
+    }),
+    [catalog, pi, ownedBlueprints, pricingInputs.corpBlueprints, pricingInputs.assumedMe]
+  );
+  const buildableIds = useCallback(
+    (typeID: number) => buildablePlanIds(members, plans, recipeSources, typeID),
+    [members, plans, recipeSources]
+  );
+  const setBuildHere = useCallback(
+    (typeID: number, build: boolean) => {
+      const { next, previous } = groupBuildHerePatches(plans, buildableIds(typeID), typeID, build);
+      if (next.size === 0) return;
+      setBuildHereUndo(previous);
+      onBuildHere(next);
+    },
+    [plans, buildableIds, onBuildHere]
+  );
+  const buildInstead = useCallback((typeID: number) => setBuildHere(typeID, true), [setBuildHere]);
+  const canBuild = useCallback(
+    (typeID: number) =>
+      groupBuildHerePatches(plans, buildableIds(typeID), typeID, true).next.size > 0,
+    [plans, buildableIds]
+  );
   const failed = rows.filter((row) => row.error !== null);
 
   const incompleteHubs = useMemo(() => {
@@ -148,7 +187,10 @@ export function BuildGroupPanel({
   }, [members, plans]);
 
   const canCopy =
-    rollup.singleHub && incompleteHubs.size === 0 && hasShoppingList(rollup.shoppingMaterials);
+    !refreshing &&
+    rollup.singleHub &&
+    incompleteHubs.size === 0 &&
+    hasShoppingList(rollup.shoppingMaterials);
 
   const barRef = useRef<HTMLDivElement>(null);
   useStickyClearance(barRef, 'group-bar', { enabled: narrow });
@@ -180,7 +222,15 @@ export function BuildGroupPanel({
 
   const groupCopyStatus = copyStatusFor(GROUP_COPY);
   const copyButton = (idleLabel: string, className?: string, short = false) => (
-    <Tooltip content={!canCopy ? t('industry.copyShoppingListNothing') : null}>
+    <Tooltip
+      content={
+        refreshing
+          ? t('industry.groupUpdating')
+          : !canCopy
+            ? t('industry.copyShoppingListNothing')
+            : null
+      }
+    >
       <Button
         variant="primary"
         className={className}
@@ -220,7 +270,10 @@ export function BuildGroupPanel({
               size="sm"
               onClick={() => void handleCopy(block.hubId, block.materials)}
               aria-disabled={
-                incompleteHubs.has(block.hubId) || !hasShoppingList(block.materials) || undefined
+                refreshing ||
+                incompleteHubs.has(block.hubId) ||
+                !hasShoppingList(block.materials) ||
+                undefined
               }
             >
               {copyStatusFor(block.hubId) === 'copied'
@@ -288,6 +341,20 @@ export function BuildGroupPanel({
         </div>
       </div>
 
+      {buildHereUndo && (
+        <Toast
+          instance={buildHereUndo}
+          message={t('industry.groupBuildHereApplied', { count: buildHereUndo.size })}
+          undo={{
+            label: t('common.undo'),
+            onUndo: () => {
+              onBuildHere(buildHereUndo);
+              setBuildHereUndo(null);
+            },
+          }}
+          onClose={() => setBuildHereUndo(null)}
+        />
+      )}
       {autoBuildToast && <Toast message={autoBuildToast} onClose={() => setAutoBuildToast(null)} />}
 
       {failed.length > 0 && (
@@ -300,6 +367,7 @@ export function BuildGroupPanel({
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
         <aside className="space-y-4 md:max-xl:columns-2 md:max-xl:gap-4 md:max-xl:space-y-0 md:max-xl:*:mb-4 md:max-xl:*:break-inside-avoid xl:col-start-2 xl:row-start-1">
           {!narrow && copyButton(t('industry.copyShoppingListShort'), 'w-full')}
+          {refreshing && <p className="text-xs text-text-dim">{t('industry.groupUpdating')}</p>}
           <LiveStatus>
             {groupCopyStatus === 'copied' ? t('industry.copyShoppingListDone') : null}
           </LiveStatus>
@@ -324,7 +392,11 @@ export function BuildGroupPanel({
             onBoughtChange={onBoughtChange}
           />
           {craftedTypeIds.length > 0 && (
-            <GroupCraftedPanel craftedTypeIds={craftedTypeIds} catalog={catalog} />
+            <GroupCraftedPanel
+              craftedTypeIds={craftedTypeIds}
+              catalog={catalog}
+              onBuyInstead={(typeID) => setBuildHere(typeID, false)}
+            />
           )}
           <GroupMaterialsPanel
             group={group}
@@ -340,6 +412,10 @@ export function BuildGroupPanel({
             depthByType={depthByType}
             onOwnedStockChange={onOwnedStockChange}
             onOwnedStockScopeChange={onOwnedStockScopeChange}
+            corpOwnedStock={corpOwnedStock}
+            canBuild={canBuild}
+            onBuildInstead={buildInstead}
+            refreshing={refreshing}
           />
         </div>
       </div>
@@ -351,7 +427,7 @@ export function BuildGroupPanel({
             className="sticky bottom-[var(--bottom-action-clearance)] z-30 flex items-center gap-2 rounded-xs border border-line-bright bg-panel p-2 shadow-lg"
           >
             <p className="min-w-0 flex-1 text-xs text-text-dim">
-              {t('industry.groupAsPickedShort')}
+              {t(refreshing ? 'industry.groupUpdating' : 'industry.groupAsPickedShort')}
               <span
                 className={cx(
                   'block text-sm font-semibold tabular-nums',

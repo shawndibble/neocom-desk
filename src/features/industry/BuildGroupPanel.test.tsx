@@ -196,6 +196,8 @@ function renderPanel(
           onRetarget={() => {}}
           onOwnedStockChange={overrides.onOwnedStockChange ?? (() => {})}
           onBoughtChange={overrides.onBoughtChange ?? (() => {})}
+          corpOwnedStock={{ quantities: new Map() } as never}
+          onBuildHere={() => {}}
           onOwnedStockScopeChange={() => {}}
         />
       </MemoryRouter>
@@ -541,7 +543,7 @@ describe('BuildGroupPanel — built materials in the group needs list (issue #80
     expect(screen.getByText('Crafted in this group · 1')).toBeTruthy();
     const needsPanel = screen.getByText('Everything this group needs').closest('section')!;
     const buyRow = within(needsPanel).getByText('Tritanium').closest('tr')!;
-    expect(within(buyRow).getByText('100', { selector: 'td:nth-of-type(2)' })).toBeTruthy();
+    expect(within(buyRow).getByText('100', { selector: 'td:nth-of-type(3)' })).toBeTruthy();
   });
 
   it('nets out the built portion when one member builds a type and another buys the same one', () => {
@@ -554,7 +556,7 @@ describe('BuildGroupPanel — built materials in the group needs list (issue #80
     const needsPanel = screen.getByText('Everything this group needs').closest('section')!;
     expect(within(needsPanel).queryByText(/Crafted in this group/)).toBeNull();
     const buyRow = within(needsPanel).getByText('#999').closest('tr')!;
-    expect(within(buyRow).getByText('15', { selector: 'td:nth-of-type(2)' })).toBeTruthy();
+    expect(within(buyRow).getByText('15', { selector: 'td:nth-of-type(3)' })).toBeTruthy();
     expect(within(buyRow).getByText('5')).toBeTruthy();
   });
 });
@@ -605,6 +607,18 @@ describe('BuildGroupPanel — verdict band wording when the verdict is unknown',
 
     expect(screen.getByText(/Build: \S+ ISK cheaper/)).toBeTruthy();
     expect(screen.queryByText(/Buy: \S+ ISK cheaper/)).toBeNull();
+  });
+});
+
+describe('BuildGroupPanel — while the group re-prices', () => {
+  it('will not copy a list that is about to change', () => {
+    mockedUseComparedBuildResults.mockReturnValue([
+      { ...row('a', [material(34, 100)]), refreshing: true },
+    ]);
+    renderPanel([plan('a', 'jita')]);
+
+    const copy = screen.getByRole('button', { name: /Copy shopping list/ });
+    expect(copy.getAttribute('aria-disabled')).toBe('true');
   });
 });
 

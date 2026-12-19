@@ -111,7 +111,7 @@ test.describe('Build Group detail — buy-materials table on a phone', () => {
       .filter((cell) => cell.width > 0)
       .map((cell) => cell.label)
       .sort();
-    expect(visible).toEqual(['', 'Buy', 'Have', 'Material', 'Need']);
+    expect(visible).toEqual(['', 'Buy', 'Have', 'Material', 'Need', 'Used by']);
 
     const qty = cellFor(cells, 'Need');
     expect(qty.text).toContain('640,000');
@@ -143,10 +143,12 @@ test.describe('Build Group detail — buy-materials table on a phone', () => {
     expect(display).toBe('table-row');
     expect(cells.map((cell) => cell.label)).toEqual([
       'Material',
+      'Used by',
       'Need',
       'Volume',
       'Have',
       'Buy',
+      'Cost',
       '',
     ]);
   });

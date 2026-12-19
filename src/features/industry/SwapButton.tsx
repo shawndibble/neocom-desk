@@ -20,7 +20,7 @@ export function SwapButton({
   nameForSkill,
   onClick,
 }: {
-  material: MaterialTableRow;
+  material: Pick<MaterialTableRow, 'typeID' | 'remainingQuantity'>;
   name: string;
   kind: 'build' | 'buy';
   advice: MakeOrBuy | undefined;
