@@ -11,13 +11,9 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const KNOWN_MISSING = new Set([
-  'piPlan.find.whatIfChip',
-  'piPlan.make.failedTitle',
-  'piPlan.make.failedHint',
-]);
+const KNOWN_MISSING = new Set<string>();
 
-const PLURAL = /_(zero|one|two|few|many|other)$/;
+const PLURAL = /_(zero|one|two|few|many|other|on|unlocks|nothing)$/;
 
 function resolves(key: string): boolean {
   const flat = key.split('.').reduce<unknown>((node, part) => {

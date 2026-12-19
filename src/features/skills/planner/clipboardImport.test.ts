@@ -151,7 +151,9 @@ describe('previewClipboardImport: EFT fit', () => {
     const preview = await previewClipboardImport('[Rifter, My Fit]\nSome Unknown Module', deps);
 
     expect(preview.entries).toEqual([{ skillTypeID: 3329, targetLevel: 1 }]);
-    expect(preview.warnings).toEqual(['Unknown item: Some Unknown Module']);
+    expect(preview.warnings).toEqual([
+      { kind: 'unknownItem', name: 'Some Unknown Module', count: 1 },
+    ]);
   });
 
   it('dedupes repeated unknown-item warnings with a ×N count (UX-REVIEW #7)', async () => {
@@ -171,7 +173,9 @@ describe('previewClipboardImport: EFT fit', () => {
       deps
     );
 
-    expect(preview.warnings).toEqual(['Unknown item: Republic Fleet EMP S ×3']);
+    expect(preview.warnings).toEqual([
+      { kind: 'unknownItem', name: 'Republic Fleet EMP S', count: 3 },
+    ]);
   });
 
   it('warns when a resolved type has no cached dogma data, without erroring', async () => {
@@ -185,8 +189,8 @@ describe('previewClipboardImport: EFT fit', () => {
 
     expect(preview.entries).toEqual([]);
     expect(preview.warnings).toEqual([
-      `Requirements unknown for type #${RIFTER_TYPE_ID} (not cached — reconnect and retry)`,
-      `Requirements unknown for type #${MODULE_TYPE_ID} (not cached — reconnect and retry)`,
+      { kind: 'requirementsUnknown', typeId: RIFTER_TYPE_ID },
+      { kind: 'requirementsUnknown', typeId: MODULE_TYPE_ID },
     ]);
   });
 
@@ -225,9 +229,11 @@ describe('importOutcome', () => {
     expect(importOutcome(preview({ errors: [{ line: 2, text: 'x', reason: 'unknown' }] }))).toBe(
       'review'
     );
-    expect(importOutcome(preview({ mode: 'eftFit', warnings: ['Unknown item: X'] }))).toBe(
-      'review'
-    );
+    expect(
+      importOutcome(
+        preview({ mode: 'eftFit', warnings: [{ kind: 'unknownItem', name: 'X', count: 1 }] })
+      )
+    ).toBe('review');
   });
 
   it('asks for review when a file could not be read, so its error shows', () => {

@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { DecimalMark } from '@/engine/numbers/parseLocalizedNumber';
 
 export type NumberStyle = 'period' | 'comma' | 'apostrophe';
@@ -44,6 +45,34 @@ export function createNumberFormat(options: Intl.NumberFormatOptions): (value: n
   return (value) => {
     const format = (byStyle[active] ??= new Intl.NumberFormat(LOCALE_FOR[active], options));
     return format.format(value);
+  };
+}
+
+export function createLanguageNumberFormat(
+  options: Intl.NumberFormatOptions
+): (value: number) => string {
+  const byLanguage = new Map<string, Intl.NumberFormat>();
+  return (value) => {
+    const language = i18n.language || 'en';
+    let format = byLanguage.get(language);
+    if (!format) {
+      try {
+        format = new Intl.NumberFormat(language, options);
+      } catch {
+        format = new Intl.NumberFormat('en', options);
+      }
+      byLanguage.set(language, format);
+    }
+    return format
+      .formatToParts(value)
+      .map((part) =>
+        part.type === 'decimal'
+          ? getDecimalMark()
+          : part.type === 'group'
+            ? getGroupMark()
+            : part.value
+      )
+      .join('');
   };
 }
 
