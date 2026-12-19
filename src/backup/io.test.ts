@@ -192,6 +192,7 @@ describe('restoring an existing-format backup file', () => {
       'materialPricePct',
       'invention',
       'buildStrategy',
+      'countOwnedOre',
     ],
     payees: ['entityKind', 'defaultSystems', 'archivedAt'],
   };
