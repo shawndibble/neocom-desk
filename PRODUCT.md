@@ -40,12 +40,13 @@ Do not write copy that claims uniqueness. The breadth, and settings that carry a
 
 ## Capabilities and Constraints
 
-- **Features** (see `README.md`): characters, skills and Skill Plans, industry Build Plans, BPC sourcing, ship fitting, market, open orders, mining, planetary industry, character data views, corp tools, notifications.
+- **Features:** listed in `README.md`.
 - **Terminology:** `GLOSSARY.md` is authoritative. Use its terms exactly.
 - **Language:** English only for now. All UI strings go through i18next.
 - **Offline:** character data and Skill Plans work offline. Market and first-time large data files need a connection.
 - **Hidden rules:** public repo, so a "secret" rule may live in tickets or code but never in UI, mail or help text. "Feeder" and "Collector" are dev-only terms. Player-facing wording is chosen per feature.
-- **Usable without login:** the fitter works logged out.
+- **Usable without login:** fitting, market, Build Plans, PI planning, travel,
+  Pilot Lookup, public contract search, the LP store and Surveys work logged out.
 
 ## Brand Commitments
 
