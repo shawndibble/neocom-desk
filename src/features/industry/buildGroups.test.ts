@@ -48,6 +48,12 @@ describe('parseBuildGroups', () => {
     expect(parseBuildGroups(undefined)).toEqual({});
   });
 
+  it('keeps the plans a group buys, and drops a group whose list is not plan ids', () => {
+    const keep = { id: 'g1', name: 'Keep', order: 0, boughtPlanIds: ['a'] };
+    const bad = { id: 'g2', name: 'Bad', order: 1, boughtPlanIds: [3] };
+    expect(parseBuildGroups({ 1: [keep, bad] })).toEqual({ 1: [keep] });
+  });
+
   it('drops entries that are not usable groups', () => {
     const raw = {
       1: [

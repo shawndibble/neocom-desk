@@ -31,6 +31,7 @@ export function GroupVerdictBand({ view, plans, catalog, groupVolume }: GroupVer
   const groupJobNodes = useMemo(() => {
     const byId = new Map(plans.map((p) => [p.id, p]));
     return members.flatMap((member, i) => {
+      if (member.bought) return [];
       const plan = byId.get(member.planId);
       const activity = plan
         ? (catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint.activity ??

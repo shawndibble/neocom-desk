@@ -4,6 +4,7 @@ import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import i18n from '@/i18n';
 import type { BuildPlanRecord } from '@/db';
 import type { BuildResult, HubPrices } from '@/engine/industry/types';
+import type { ProductOutput } from '@/engine/industry/groupRollup';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import type { PiData } from '@/sde/types';
 import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
@@ -29,6 +30,7 @@ export interface ComparedBuildRow {
   planName: string;
   productName: string;
   runs: number;
+  product?: ProductOutput;
   loading: boolean;
   result: BuildResult | null;
   groupResult: BuildResult | null;
@@ -51,12 +53,18 @@ function productNameFor(plan: BuildPlanRecord, catalog: BlueprintCatalog): strin
   return catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.productName ?? plan.name;
 }
 
+function productFor(plan: BuildPlanRecord, catalog: BlueprintCatalog): ProductOutput | undefined {
+  const product = catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint.products[0];
+  return product && { typeID: product.typeID, quantity: product.quantity * plan.runs };
+}
+
 function placeholderRow(plan: BuildPlanRecord, catalog: BlueprintCatalog): ComparedBuildRow {
   return {
     planId: plan.id,
     planName: plan.name,
     productName: productNameFor(plan, catalog),
     runs: plan.runs,
+    product: productFor(plan, catalog),
     loading: true,
     result: null,
     groupResult: null,

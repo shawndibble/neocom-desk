@@ -9,6 +9,45 @@ export interface BuildGroupMember {
   result: BuildResult;
   shoppingMaterials: readonly MaterialCostLine[];
   tableMaterials: readonly MaterialCostLine[];
+  bought?: boolean;
+}
+
+export interface ProductOutput {
+  typeID: number;
+  quantity: number;
+}
+
+export function boughtMember(member: BuildGroupMember, product: ProductOutput): BuildGroupMember {
+  const { buyCost, netRevenue } = member.result;
+  const cost = buyCost ?? 0;
+  const line: MaterialCostLine = {
+    typeID: product.typeID,
+    baseQuantity: product.quantity,
+    quantity: product.quantity,
+    ownedQuantity: 0,
+    remainingQuantity: product.quantity,
+    unitPrice: buyCost === null ? null : buyCost / product.quantity,
+    lineCost: cost,
+    unpriced: buyCost === null,
+  };
+  return {
+    ...member,
+    bought: true,
+    shoppingMaterials: [line],
+    tableMaterials: [line],
+    result: {
+      ...member.result,
+      materials: [],
+      jobRuns: [],
+      seconds: 0,
+      jobFee: { ...member.result.jobFee, total: 0 },
+      materialCost: cost,
+      totalCost: cost,
+      profit: buyCost === null || netRevenue === null ? null : netRevenue - cost,
+      unpricedMaterials: buyCost === null ? [product.typeID] : [],
+      unpriceable: buyCost === null,
+    },
+  };
 }
 
 export interface HubShoppingList {
