@@ -44,6 +44,13 @@ export function boughtMember(member: BuildGroupMember, product: ProductOutput): 
       materialCost: cost,
       totalCost: cost,
       profit: buyCost === null || netRevenue === null ? null : netRevenue - cost,
+      marginPct: null,
+      iskPerHour: null,
+      grossProfit: null,
+      grossMargin: null,
+      grossIskPerHour: null,
+      breakEvenPrice: null,
+      recommendation: 'buy',
       unpricedMaterials: buyCost === null ? [product.typeID] : [],
       unpriceable: buyCost === null,
     },
@@ -79,11 +86,9 @@ function applyOwnedLedger(line: MaterialCostLine, ledgerQuantity: number): Mater
   const remainingQuantity = line.quantity - ownedQuantity;
   const priorRemaining = line.remainingQuantity;
   const lineCost =
-    line.unitPrice !== null
-      ? remainingQuantity * line.unitPrice
-      : priorRemaining > 0
-        ? (remainingQuantity / priorRemaining) * line.lineCost
-        : 0;
+    priorRemaining > 0
+      ? (line.lineCost * remainingQuantity) / priorRemaining
+      : remainingQuantity * (line.unitPrice ?? 0);
   return {
     ...line,
     ownedQuantity,

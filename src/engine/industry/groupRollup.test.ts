@@ -621,3 +621,19 @@ describe('boughtMember', () => {
     expect(rollup.totalCost).toBe(0);
   });
 });
+
+describe('rollUpBuildGroup — one item priced two ways', () => {
+  it('keeps each member’s own price when netting owned stock', () => {
+    const members = [
+      member({ planId: 'a', shoppingMaterials: [line(34, 1, { unitPrice: 12, lineCost: 12 })] }),
+      member({ planId: 'b', shoppingMaterials: [line(34, 1, { unitPrice: 10, lineCost: 10 })] }),
+    ];
+
+    expect(
+      rollUpBuildGroup(members, { ownedStock: new Map() }).shoppingMaterials[0]!.lineCost
+    ).toBe(22);
+    expect(
+      rollUpBuildGroup(members, { ownedStock: new Map([[34, 1]]) }).shoppingMaterials[0]!.lineCost
+    ).toBe(11);
+  });
+});

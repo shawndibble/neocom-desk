@@ -47,6 +47,7 @@ export interface UseComparedBuildResultsArgs {
   pricingInputs: BuildPlanPricingInputs;
   computeGroupResult?: boolean;
   groupDepthPrices?: boolean;
+  boughtPlanIds?: readonly string[];
 }
 
 function productNameFor(plan: BuildPlanRecord, catalog: BlueprintCatalog): string {
@@ -58,13 +59,19 @@ function productFor(plan: BuildPlanRecord, catalog: BlueprintCatalog): ProductOu
   return product && { typeID: product.typeID, quantity: product.quantity * plan.runs };
 }
 
-function placeholderRow(plan: BuildPlanRecord, catalog: BlueprintCatalog): ComparedBuildRow {
+function rowBase(plan: BuildPlanRecord, catalog: BlueprintCatalog) {
   return {
     planId: plan.id,
     planName: plan.name,
     productName: productNameFor(plan, catalog),
     runs: plan.runs,
     product: productFor(plan, catalog),
+  };
+}
+
+function placeholderRow(plan: BuildPlanRecord, catalog: BlueprintCatalog): ComparedBuildRow {
+  return {
+    ...rowBase(plan, catalog),
     loading: true,
     result: null,
     groupResult: null,
@@ -82,13 +89,7 @@ async function computeRow(
   pricePercent: number,
   depthPrices?: HubPrices
 ): Promise<ComparedBuildRow> {
-  const base = {
-    planId: plan.id,
-    planName: plan.name,
-    productName: productNameFor(plan, catalog),
-    runs: plan.runs,
-    loading: false,
-  };
+  const base = { ...rowBase(plan, catalog), loading: false };
 
   if (!priced) {
     return { ...base, result: null, groupResult: null, error: i18n.t('industry.blueprintMissing') };
@@ -129,13 +130,14 @@ const hubIdOf = (plan: BuildPlanRecord) => (getTradeHub(plan.hubId) ?? DEFAULT_T
 async function groupDepthFor(
   plans: readonly BuildPlanRecord[],
   rows: readonly ComparedBuildRow[],
-  pricedByPlanId: ReadonlyMap<string, PlanSnapshots>
+  pricedByPlanId: ReadonlyMap<string, PlanSnapshots>,
+  boughtPlanIds: ReadonlySet<string>
 ): Promise<Map<TradeHub['id'], DepthPrices>> {
   const members = await Promise.all(
     plans.map(async (plan, i) => {
       const resolved = rows[i]?.groupResult ?? rows[i]?.result;
       const priced = pricedByPlanId.get(plan.id);
-      if (!resolved || !priced) return null;
+      if (!resolved || !priced || boughtPlanIds.has(plan.id)) return null;
       const snapshot = await priced.snapshot.catch(() => null);
       if (!snapshot) return null;
       return {
@@ -168,6 +170,7 @@ export function useComparedBuildResults({
   pricingInputs,
   computeGroupResult = false,
   groupDepthPrices = false,
+  boughtPlanIds,
 }: UseComparedBuildResultsArgs): ComparedBuildRow[] {
   const [rows, setRows] = useState<ComparedBuildRow[]>([]);
 
@@ -182,6 +185,7 @@ export function useComparedBuildResults({
   });
   const plansKey = plans.map((p) => `${p.id}:${p.updatedAt}:${p.hubId}`).join(',');
   const pricePercent = usePricePercentFor('industry');
+  const boughtKey = boughtPlanIds?.join(',') ?? '';
 
   useEffect(() => {
     const currentPlans = plansRef.current;
@@ -229,7 +233,12 @@ export function useComparedBuildResults({
         if (cancelled) return;
         let shown = firstPass;
         try {
-          const depthByHub = await groupDepthFor(currentPlans, firstPass, pricedByPlanId);
+          const depthByHub = await groupDepthFor(
+            currentPlans,
+            firstPass,
+            pricedByPlanId,
+            new Set(boughtKey.split(','))
+          );
           if (cancelled) return;
           shown = await Promise.all(
             currentPlans.map(async (plan, i) => {
@@ -260,6 +269,7 @@ export function useComparedBuildResults({
       cancelled = true;
     };
   }, [
+    boughtKey,
     plansKey,
     pricePercent,
     catalog,
