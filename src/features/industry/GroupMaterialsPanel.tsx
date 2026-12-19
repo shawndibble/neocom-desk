@@ -176,7 +176,8 @@ export function GroupMaterialsPanel({
       {
         id: 'owned',
         header: t('industry.errands.haveColumn'),
-        stackEdge: 'end',
+        headerCellClassName: 'w-32',
+        stackAffix: { before: `${t('industry.errands.haveColumn')} ` },
         align: 'right',
         sortValue: (material) => ownedStockMap.get(material.typeID) ?? 0,
         render: (material) => {
