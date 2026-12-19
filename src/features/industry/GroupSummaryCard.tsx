@@ -7,7 +7,13 @@ import { formatPercent } from './format';
 import { hubLabel } from './groupHubLabel';
 import type { GroupRollupView } from './groupRollupView';
 
-export function GroupSummaryCard({ view }: { view: GroupRollupView }) {
+export function GroupSummaryCard({
+  view,
+  planCount,
+}: {
+  view: GroupRollupView;
+  planCount: number;
+}) {
   const { t } = useTranslation();
   const { members, rollup, savings, verdict } = view;
   const buildIsCheaper = savings !== null && (verdict === 'build' || savings > 0);
@@ -37,7 +43,7 @@ export function GroupSummaryCard({ view }: { view: GroupRollupView }) {
       )}
     >
       <p className="text-xs text-text-dim">
-        {t('industry.groupAgainstBuyingAll', { count: members.length })}
+        {t('industry.groupAgainstBuyingAll', { count: planCount })}
         {rollup.buyCost !== null && ` (${formatIsk(rollup.buyCost)})`}
       </p>
       <p className="text-xs text-text-dim">

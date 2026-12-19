@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { BuildPlanRecord, PlanBuildStrategy } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import type { IndustryBlueprint } from '@/engine/industry/types';
 import {
@@ -14,6 +14,8 @@ import type { PlanPatch } from './planPatch';
 import type { recipeForLookup } from './recipes';
 import type { useResolvedPlan } from './useResolvedPlan';
 import type { useAccountSkillLevels } from '@/features/skills/useAccountSkillLevels';
+
+import { planStrategyOf } from './groupPlanFigures';
 
 interface StrategyUndo {
   previous: PlanPatch;
@@ -48,8 +50,7 @@ export function useAutoBuildPlan({
   update,
 }: AutoBuildPlanInput) {
   const [strategyUndo, setStrategyUndo] = useState<StrategyUndo | null>(null);
-  const strategy: PlanBuildStrategy =
-    plan.buildStrategy ?? ((plan.buildHere?.length ?? 0) > 0 ? 'custom' : 'cost-effective');
+  const strategy = planStrategyOf(plan);
 
   const autoBuildMaxDepth = useMemo(() => {
     if (!blueprint) return 0;

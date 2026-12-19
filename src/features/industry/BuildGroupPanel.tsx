@@ -178,64 +178,58 @@ export function BuildGroupPanel({
     );
   }
 
-  const copyActions = (
+  const groupCopyStatus = copyStatusFor(GROUP_COPY);
+  const copyButton = (idleLabel: string, className?: string) => (
+    <Tooltip content={!canCopy ? t('industry.copyShoppingListNothing') : null}>
+      <Button
+        variant="primary"
+        className={className}
+        onClick={() => void handleCopy(GROUP_COPY, rollup.shoppingMaterials)}
+        aria-disabled={!canCopy || undefined}
+        aria-label={groupCopyStatus === null ? t('industry.copyShoppingList') : undefined}
+      >
+        {groupCopyStatus === 'copied'
+          ? t('industry.copyShoppingListDone')
+          : groupCopyStatus === 'failed'
+            ? t('industry.copyShoppingListFailed')
+            : idleLabel}
+      </Button>
+    </Tooltip>
+  );
+
+  const mixedHubs = !rollup.singleHub && (
     <div className="space-y-2">
-      <LiveStatus>
-        {copyStatusFor(GROUP_COPY) === 'copied' ? t('industry.copyShoppingListDone') : null}
-      </LiveStatus>
-      <Tooltip content={!canCopy ? t('industry.copyShoppingListNothing') : null}>
-        <Button
-          variant="primary"
-          className="w-full"
-          onClick={() => void handleCopy(GROUP_COPY, rollup.shoppingMaterials)}
-          aria-disabled={!canCopy || undefined}
-          aria-label={t('industry.copyShoppingList')}
-        >
-          {copyStatusFor(GROUP_COPY) === 'copied'
-            ? t('industry.copyShoppingListDone')
-            : t('industry.copyShoppingListShort')}
-        </Button>
-      </Tooltip>
-      {copyState?.status === 'failed' && (
-        <InlineError>{t('industry.copyShoppingListFailed')}</InlineError>
-      )}
-      {!rollup.singleHub && (
-        <div className="space-y-2">
-          <p role="alert" className="text-xs text-warning">
-            {t('industry.groupMixedHubs', {
-              hubs: rollup.hubIds.map(hubLabel).join(', '),
-            })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {rollup.shoppingByHub.map((block) => (
-              <Tooltip
-                key={block.hubId}
-                content={
-                  incompleteHubs.has(block.hubId)
-                    ? t('industry.copyHubShoppingListIncomplete')
-                    : !hasShoppingList(block.materials)
-                      ? t('industry.copyHubShoppingListNothing')
-                      : null
-                }
-              >
-                <Button
-                  size="sm"
-                  onClick={() => void handleCopy(block.hubId, block.materials)}
-                  aria-disabled={
-                    incompleteHubs.has(block.hubId) ||
-                    !hasShoppingList(block.materials) ||
-                    undefined
-                  }
-                >
-                  {copyStatusFor(block.hubId) === 'copied'
-                    ? t('industry.copyHubShoppingListDone', { hub: hubLabel(block.hubId) })
-                    : t('industry.copyHubShoppingList', { hub: hubLabel(block.hubId) })}
-                </Button>
-              </Tooltip>
-            ))}
-          </div>
-        </div>
-      )}
+      <p role="alert" className="text-xs text-warning">
+        {t('industry.groupMixedHubs', {
+          hubs: rollup.hubIds.map(hubLabel).join(', '),
+        })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {rollup.shoppingByHub.map((block) => (
+          <Tooltip
+            key={block.hubId}
+            content={
+              incompleteHubs.has(block.hubId)
+                ? t('industry.copyHubShoppingListIncomplete')
+                : !hasShoppingList(block.materials)
+                  ? t('industry.copyHubShoppingListNothing')
+                  : null
+            }
+          >
+            <Button
+              size="sm"
+              onClick={() => void handleCopy(block.hubId, block.materials)}
+              aria-disabled={
+                incompleteHubs.has(block.hubId) || !hasShoppingList(block.materials) || undefined
+              }
+            >
+              {copyStatusFor(block.hubId) === 'copied'
+                ? t('industry.copyHubShoppingListDone', { hub: hubLabel(block.hubId) })
+                : t('industry.copyHubShoppingList', { hub: hubLabel(block.hubId) })}
+            </Button>
+          </Tooltip>
+        ))}
+      </div>
     </div>
   );
 
@@ -253,7 +247,6 @@ export function BuildGroupPanel({
       )}
       <GroupSetupPanel plans={plans} onRetarget={() => setRetargeting(true)}>
         <AutoBuildControl
-          key={strategy}
           maxDepth={autoBuild.maxDepth}
           scope={autoBuild.scope}
           disabled={applyingAutoBuild}
@@ -305,14 +298,21 @@ export function BuildGroupPanel({
         </ul>
       )}
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
-        <aside className="space-y-4 xl:col-start-2 xl:row-start-1">
-          {!narrow && copyActions}
+        <aside className="space-y-4 md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:items-start md:max-xl:gap-4 md:max-xl:space-y-0 xl:col-start-2 xl:row-start-1">
+          {!narrow && copyButton(t('industry.copyShoppingListShort'), 'w-full')}
+          <LiveStatus>
+            {groupCopyStatus === 'copied' ? t('industry.copyShoppingListDone') : null}
+          </LiveStatus>
+          {copyState?.status === 'failed' && (
+            <InlineError>{t('industry.copyShoppingListFailed')}</InlineError>
+          )}
+          {mixedHubs}
           {loading ? (
             <div className="flex justify-center py-4">
               <Spinner label={t('common.loading')} />
             </div>
           ) : (
-            <GroupSummaryCard view={view} />
+            <GroupSummaryCard view={view} planCount={plans.length} />
           )}
           {!narrow && breakdown}
         </aside>
@@ -362,24 +362,18 @@ export function BuildGroupPanel({
               </span>
             </p>
             <Button onClick={() => setBreakdownOpen(true)}>{t('industry.groupBreakdown')}</Button>
-            {rollup.singleHub ? (
-              <Button
-                variant="primary"
-                onClick={() => void handleCopy(GROUP_COPY, rollup.shoppingMaterials)}
-                aria-disabled={!canCopy || undefined}
-              >
-                {copyStatusFor(GROUP_COPY) === 'copied'
-                  ? t('industry.copyShoppingListDone')
-                  : t('industry.groupCopyList')}
-              </Button>
-            ) : null}
+            {rollup.singleHub && copyButton(t('industry.groupCopyList'))}
           </div>
           <Modal
             open={breakdownOpen}
             onClose={() => setBreakdownOpen(false)}
             title={t('industry.groupBreakdown')}
             placement="sheet"
-            footer={copyActions}
+            footer={
+              rollup.singleHub
+                ? copyButton(t('industry.copyShoppingListShort'), 'w-full')
+                : undefined
+            }
           >
             <div className="space-y-4">{breakdown}</div>
           </Modal>

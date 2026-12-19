@@ -66,6 +66,8 @@ const DIR = 'docs/design/mockups/build-group-page/implemented';
 for (const [name, size] of [
   ['desktop-1440', { width: 1440, height: 1000 }],
   ['phone-390', { width: 390, height: 844 }],
+  ['tablet-850', { width: 850, height: 1000 }],
+  ['laptop-1024', { width: 1024, height: 900 }],
 ] as const) {
   test(`shell ${name}`, async ({ page }) => {
     await signInAndGoto(page);
@@ -93,7 +95,7 @@ for (const [name, size] of [
     const table = page.locator(`table[aria-label="${GROUP_MATERIALS_LABEL}"]`);
     await expect(table.locator('tr[data-row-key="34"]')).toBeVisible();
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: `${DIR}/shell-${name}.png`, fullPage: name === 'desktop-1440' });
+    await page.screenshot({ path: `${DIR}/shell-${name}.png`, fullPage: name !== 'phone-390' });
     if (name === 'phone-390') {
       await page.getByRole('button', { name: 'Breakdown' }).click();
       await page.waitForTimeout(600);

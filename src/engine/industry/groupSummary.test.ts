@@ -17,23 +17,32 @@ function line(typeID: number, lineCost: number, extra: Partial<MaterialCostLine>
 }
 
 describe('groupCostBreakdown', () => {
-  it('splits material cost by kind, leaving whatever is unexplained in other', () => {
-    const lines = [
-      line(1, 100, { acquisitionTier: { me: 10, te: 20 } }),
-      line(34, 40),
-      line(2, 30),
-      line(3, 20),
-      line(4, 5),
-    ];
-    const kinds: Record<number, 'planetary' | 'component'> = { 2: 'planetary', 3: 'component' };
+  const kinds: Record<number, 'planetary' | 'component'> = { 2: 'planetary', 3: 'component' };
+  const kindOf = (typeID: number) => kinds[typeID] ?? null;
+  const lines = [
+    line(1, 100, { acquisitionTier: { me: 10, te: 20 } }),
+    line(34, 40),
+    line(2, 30),
+    line(3, 20),
+    line(4, 5),
+  ];
 
-    expect(groupCostBreakdown(lines, (typeID) => kinds[typeID] ?? null, 190)).toEqual({
+  it('splits material cost by kind, with rows that add up to the total', () => {
+    expect(groupCostBreakdown(lines, kindOf, 207)).toEqual({
       blueprints: 100,
       minerals: 40,
       components: 20,
       planetary: 30,
-      other: 0,
+      other: 5,
+      bought: 0,
+      partJobs: 12,
     });
+  });
+
+  it('keeps a product the group buys out of what it builds', () => {
+    const breakdown = groupCostBreakdown(lines, kindOf, 195, new Map([[3, 20]]));
+
+    expect(breakdown).toMatchObject({ components: 0, bought: 20, partJobs: 0 });
   });
 });
 
@@ -48,8 +57,8 @@ describe('biggestLosses', () => {
       ])
     ).toEqual({
       losses: [
-        { planId: 'b', loss: 160 },
-        { planId: 'a', loss: 10 },
+        { planId: 'b', buildCost: 200, buyCost: 40, loss: 160 },
+        { planId: 'a', buildCost: 110, buyCost: 100, loss: 10 },
       ],
       topShare: 0.5,
     });

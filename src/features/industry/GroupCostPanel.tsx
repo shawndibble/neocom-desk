@@ -4,11 +4,13 @@ import { Panel, ValueList, ValueRow } from '@/components/ui';
 import type { BuildPlanRecord } from '@/db';
 import { groupCostBreakdown, type MadeMaterialKind } from '@/engine/industry/groupSummary';
 import type { MaterialVolumeTotals } from '@/engine/industry/materialVolume';
+import { isP0 } from '@/engine/pi/chain';
 import { formatDuration } from '@/lib/duration';
 import { formatIsk } from '@/lib/isk';
 import type { PiData } from '@/sde/types';
 import type { BlueprintCatalog } from './blueprintCatalog';
 import { formatVolume } from './format';
+import { hubLabel } from './groupHubLabel';
 import type { GroupRollupView } from './groupRollupView';
 import { PlanScheduleLine } from './PlanScheduleLine';
 import { planJobNodes, usePlanSchedule } from './planJobSlots';
@@ -30,10 +32,15 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
     const kindOf = (typeID: number): MadeMaterialKind | null => {
       const recipe = materialRecipe(typeID, { catalog, pi, ownedBlueprints: [] });
       if (recipe) return recipe.method === 'planetary' ? 'planetary' : 'component';
-      return pi?.raw.some((r) => r.typeID === typeID) ? 'planetary' : null;
+      return pi && isP0(typeID, pi) ? 'planetary' : null;
     };
-    return groupCostBreakdown(rollup.shoppingMaterials, kindOf, rollup.materialCost);
-  }, [rollup, catalog, pi]);
+    const boughtCosts = new Map<number, number>();
+    for (const member of members) {
+      const line = member.bought ? member.shoppingMaterials[0] : undefined;
+      if (line) boughtCosts.set(line.typeID, (boughtCosts.get(line.typeID) ?? 0) + line.lineCost);
+    }
+    return groupCostBreakdown(rollup.shoppingMaterials, kindOf, rollup.materialCost, boughtCosts);
+  }, [members, rollup, catalog, pi]);
 
   const jobNodes = useMemo(() => {
     const byId = new Map(plans.map((p) => [p.id, p]));
@@ -65,6 +72,8 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
     ['industry.groupCostComponents', breakdown.components],
     ['industry.groupCostPlanetary', breakdown.planetary],
     ['industry.groupCostOther', breakdown.other],
+    ['industry.groupCostBought', breakdown.bought],
+    ['industry.groupCostPartJobs', breakdown.partJobs],
   ] as const;
 
   return (
@@ -72,7 +81,9 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
       <ValueList variant="plain" className="text-xs">
         {lines.map(
           ([key, amount]) =>
-            amount > 0 && <ValueRow key={key} label={t(key)} value={formatIsk(amount)} />
+            Math.round(amount) !== 0 && (
+              <ValueRow key={key} label={t(key)} value={formatIsk(amount)} />
+            )
         )}
         <ValueRow label={t('industry.groupCostMaterials')} value={formatIsk(rollup.materialCost)} />
         <ValueRow
@@ -81,7 +92,14 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
         />
         <ValueRow label={t('industry.groupCostTotal')} value={formatIsk(rollup.totalCost)} />
         {rollup.buyCost !== null && (
-          <ValueRow label={t('industry.groupCostBuy')} value={formatIsk(rollup.buyCost)} />
+          <ValueRow
+            label={
+              rollup.singleHub
+                ? t('industry.groupCostBuyAt', { hub: hubLabel(rollup.hubIds[0]) })
+                : t('industry.groupCostBuy')
+            }
+            value={formatIsk(rollup.buyCost)}
+          />
         )}
         {savings !== null && (
           <ValueRow
@@ -95,7 +113,7 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
           label={t('industry.groupCostVolume')}
           value={
             groupVolume.anyUnknown
-              ? t('industry.groupCostVolumeAtLeast', { volume: formatVolume(groupVolume.volume) })
+              ? t('industry.totalVolumeAtLeast', { volume: formatVolume(groupVolume.volume) })
               : formatVolume(groupVolume.volume)
           }
         />

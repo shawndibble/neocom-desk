@@ -7,13 +7,11 @@ import type { GroupPlanFigures } from './groupPlanFigures';
 
 export function GroupBiggestLoss({ figures }: { figures: readonly GroupPlanFigures[] }) {
   const { t } = useTranslation();
-  const { losses, topShare } = biggestLosses(
-    figures.flatMap(({ planId, buildCost, buyCost }) =>
-      buildCost === null ? [] : [{ planId, buildCost, buyCost }]
-    )
+  const built = figures.flatMap((figure) =>
+    figure.bought || figure.buildCost === null ? [] : [{ ...figure, buildCost: figure.buildCost }]
   );
-  if (figures.every((f) => f.buildCost === null || f.buyCost === null)) return null;
-  const byId = new Map(figures.map((f) => [f.planId, f]));
+  if (built.every((figure) => figure.buyCost === null)) return null;
+  const { losses, topShare } = biggestLosses(built);
 
   return (
     <Panel title={t('industry.groupBiggestLoss')}>
@@ -22,10 +20,10 @@ export function GroupBiggestLoss({ figures }: { figures: readonly GroupPlanFigur
       ) : (
         <div className="space-y-2">
           <ValueList className="text-xs">
-            {losses.map(({ planId, loss }) => (
+            {losses.map(({ planId, name, runs, loss }) => (
               <ValueRow
                 key={planId}
-                label={`${byId.get(planId)!.name} × ${byId.get(planId)!.runs}`}
+                label={t('industry.groupLossRow', { name, runs })}
                 value={formatIsk(-loss)}
                 tone="danger"
               />
@@ -34,7 +32,7 @@ export function GroupBiggestLoss({ figures }: { figures: readonly GroupPlanFigur
           {topShare !== null && (
             <p className="text-xs text-text-dim">
               {t('industry.groupLossShare', {
-                name: byId.get(losses[0]!.planId)!.name,
+                name: losses[0]!.name,
                 percent: formatPercent(topShare * 100),
               })}
             </p>

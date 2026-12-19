@@ -592,6 +592,26 @@ describe('useComparedBuildResults', () => {
       expect(result.current.some((row) => row.loading)).toBe(false);
     });
 
+    it('blanks the rows when a plan changes, so no old figure can be copied', async () => {
+      const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
+
+      const { result, rerender } = renderHook(
+        ({ updatedAt }: { updatedAt: number }) =>
+          useComparedBuildResults({
+            plans: [plan({ id: 'a', updatedAt })],
+            catalog,
+            ...baseArgs,
+            computeGroupResult: true,
+            groupDepthPrices: true,
+          }),
+        { initialProps: { updatedAt: 0 } }
+      );
+      await waitFor(() => expect(result.current[0]?.loading).toBe(false));
+      rerender({ updatedAt: 1 });
+
+      expect(result.current[0]?.loading).toBe(true);
+    });
+
     it('fetches no book for the plan list or Compare', async () => {
       const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
       const plans = [plan({ id: 'a' }), plan({ id: 'b' })];

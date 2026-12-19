@@ -8,6 +8,7 @@ export interface GroupPlanFigures {
   name: string;
   runs: number;
   bought: boolean;
+  settled: boolean;
   buildCost: number | null;
   buildIsFloor: boolean;
   buyCost: number | null;
@@ -28,6 +29,7 @@ export function groupPlanFigures(
       name: plan.name,
       runs: plan.runs,
       bought: bought.has(plan.id),
+      settled: result !== null,
       buildCost: result?.totalCost ?? null,
       buildIsFloor: result?.unpriceable ?? false,
       buyCost: result?.buyCost ?? null,
@@ -49,18 +51,19 @@ export function cheaperWay({
   return buildIsFloor || buyCost === buildCost ? null : 'build';
 }
 
+export function planStrategyOf(
+  plan: Pick<BuildPlanRecord, 'buildStrategy' | 'buildHere'>,
+  fallback: PlanBuildStrategy = 'cost-effective'
+): PlanBuildStrategy {
+  return plan.buildStrategy ?? ((plan.buildHere?.length ?? 0) > 0 ? 'custom' : fallback);
+}
+
 export function groupStrategy(
   group: Pick<BuildGroup, 'autoBuildDefault'>,
   plans: readonly BuildPlanRecord[]
 ): PlanBuildStrategy {
-  const values = new Set<PlanBuildStrategy>(
-    plans.map(
-      (plan) =>
-        plan.buildStrategy ??
-        ((plan.buildHere?.length ?? 0) > 0
-          ? 'custom'
-          : (group.autoBuildDefault?.strategy ?? 'cost-effective'))
-    )
+  const values = new Set(
+    plans.map((plan) => planStrategyOf(plan, group.autoBuildDefault?.strategy))
   );
   const [only] = values;
   return values.size === 1 && only ? only : 'custom';

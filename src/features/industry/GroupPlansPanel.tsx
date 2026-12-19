@@ -6,7 +6,7 @@ import type { DataTableColumn } from '@/components/ui';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import { TableScroll } from '@/components/ui/TableScroll';
-import { useIsNarrow } from '@/lib/useIsNarrow';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { formatIsk } from '@/lib/isk';
 import { cheaperWay, type GroupPlanFigures } from './groupPlanFigures';
 import { onPlanLinkClick, planHref } from './planLinkClick';
@@ -21,9 +21,9 @@ interface GroupPlansPanelProps {
 
 export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPlansPanelProps) {
   const { t } = useTranslation();
-  const narrow = useIsNarrow();
+  const phone = useIsPhone();
   const [showAll, setShowAll] = useState(false);
-  const rows = narrow && !showAll ? figures.slice(0, PHONE_ROWS) : figures;
+  const rows = phone && !showAll ? figures.slice(0, PHONE_ROWS) : figures;
   const hidden = figures.length - rows.length;
 
   function cost(row: GroupPlanFigures, way: 'build' | 'buy') {
@@ -44,7 +44,8 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
     );
   }
 
-  function blueprint({ blueprint: line }: GroupPlanFigures) {
+  function blueprint({ blueprint: line, settled }: GroupPlanFigures) {
+    if (!settled) return '—';
     if (!line) return t('industry.groupBlueprintOwned');
     if (line.unpriced) {
       return <span className="text-warning">{t('industry.groupBlueprintNoSource')}</span>;
@@ -62,8 +63,7 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
     return (
       <SegmentedControl
         label={t('industry.groupPlanChoice', { name: row.name })}
-        size={narrow ? 'md' : 'sm'}
-        fill={narrow}
+        size={phone ? 'md' : 'sm'}
         uppercase={false}
         value={row.bought ? 'buy' : 'build'}
         onChange={(value) => onBoughtChange(row.planId, value === 'buy')}
@@ -106,7 +106,7 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
       align: 'right',
       className: 'tabular-nums text-text-dim',
       sortValue: (row) => row.runs,
-      render: (row) => row.runs,
+      render: (row) => (phone ? t('industry.groupPlanRunsCount', { count: row.runs }) : row.runs),
     },
     {
       id: 'blueprint',
@@ -117,6 +117,7 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
     {
       id: 'build',
       header: t('industry.groupPlanBuildIt'),
+      stackAffix: { before: `${t('industry.groupPlanBuildIt')} ` },
       align: 'right',
       className: 'tabular-nums',
       sortValue: (row) => row.buildCost ?? undefined,
@@ -125,49 +126,27 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
     {
       id: 'buy',
       header: t('industry.groupPlanBuyIt'),
+      stackAffix: { before: `${t('industry.groupPlanBuyIt')} ` },
       align: 'right',
       className: 'tabular-nums',
       sortValue: (row) => row.buyCost ?? undefined,
       render: (row) => cost(row, 'buy'),
     },
-    { id: 'choice', header: '', align: 'right', render: choice },
+    { id: 'choice', header: '', align: 'right', cardActions: true, render: choice },
   ];
 
   return (
     <Panel title={t('industry.groupPlansTitle')} padded={false}>
-      {narrow ? (
-        <ul className="divide-y divide-line text-xs">
-          {rows.map((row) => (
-            <li key={row.planId} className="space-y-1.5 px-2.5 py-2">
-              <div className="flex items-baseline justify-between gap-2">
-                {name(row)}
-                <span className="shrink-0 text-text-dim">
-                  {t('industry.groupPlanRunsCount', { count: row.runs })} · {blueprint(row)}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-                <span>
-                  {t('industry.groupPlanBuildIt')} {cost(row, 'build')}
-                </span>
-                <span>
-                  {t('industry.groupPlanBuyIt')} {cost(row, 'buy')}
-                </span>
-              </div>
-              {choice(row)}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <TableScroll>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.planId}
-            label={t('industry.groupPlansTitle')}
-            density="compact"
-          />
-        </TableScroll>
-      )}
+      <TableScroll>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.planId}
+          label={t('industry.groupPlansTitle')}
+          density="compact"
+          responsive="stack"
+        />
+      </TableScroll>
       {hidden > 0 && (
         <div className="px-2.5 py-2">
           <Button size="sm" onClick={() => setShowAll(true)}>

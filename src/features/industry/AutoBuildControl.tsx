@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Modal, Tooltip } from '@/components/ui';
 import type { PlanBuildStrategy } from '@/db';
@@ -14,7 +14,6 @@ interface AutoBuildControlProps {
   initialStrategy?: PlanBuildStrategy;
   confirmMessage?: string;
   onApply: (options: { strategy: BuildStrategy }) => void;
-  trailing?: ReactNode;
 }
 
 export function AutoBuildControl({
@@ -24,10 +23,10 @@ export function AutoBuildControl({
   initialStrategy,
   confirmMessage,
   onApply,
-  trailing,
 }: AutoBuildControlProps) {
   const { t } = useTranslation();
-  const [strategy, setStrategy] = useState<PlanBuildStrategy>(initialStrategy ?? 'cost-effective');
+  const [picked, setPicked] = useState<BuildStrategy | null>(null);
+  const strategy = picked ?? initialStrategy ?? 'cost-effective';
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
@@ -37,7 +36,7 @@ export function AutoBuildControl({
           <span className="whitespace-nowrap text-text-dim">
             {t('industry.buildStrategyLabel')}
           </span>
-          <BuildStrategySelect strategy={strategy} onChange={setStrategy} size="sm" />
+          <BuildStrategySelect strategy={strategy} onChange={setPicked} size="sm" />
         </label>
         <CraftScopeChips scope={scope} />
         <Tooltip
@@ -59,7 +58,6 @@ export function AutoBuildControl({
             {t('industry.autoBuildApply')}
           </Button>
         </Tooltip>
-        {trailing && <div className="ml-auto flex items-center gap-1">{trailing}</div>}
       </div>
 
       <Modal
@@ -75,6 +73,7 @@ export function AutoBuildControl({
             onClick={() => {
               setConfirmOpen(false);
               if (strategy !== 'custom') onApply({ strategy });
+              setPicked(null);
             }}
           >
             {t('industry.autoBuildApply')}
