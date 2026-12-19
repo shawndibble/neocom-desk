@@ -31,14 +31,11 @@ export function AutoBuildControl({
 
   return (
     <div className="flex flex-col gap-2 text-xs">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5">
-          <span className="whitespace-nowrap text-text-dim">
-            {t('industry.buildStrategyLabel')}
-          </span>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-text-dim">{t('industry.buildStrategyLabel')}</span>
           <BuildStrategySelect strategy={strategy} onChange={setPicked} size="sm" />
         </label>
-        <CraftScopeChips scope={scope} />
         <Tooltip
           content={
             disabled
@@ -59,6 +56,7 @@ export function AutoBuildControl({
           </Button>
         </Tooltip>
       </div>
+      <CraftScopeChips scope={scope} />
 
       <Modal
         open={confirmOpen}

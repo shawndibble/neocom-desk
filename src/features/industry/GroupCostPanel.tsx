@@ -85,12 +85,22 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
               <ValueRow key={key} label={t(key)} value={formatIsk(amount)} />
             )
         )}
-        <ValueRow label={t('industry.groupCostMaterials')} value={formatIsk(rollup.materialCost)} />
+      </ValueList>
+      <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
+        <ValueRow
+          label={<strong>{t('industry.groupCostMaterials')}</strong>}
+          value={<strong>{formatIsk(rollup.materialCost)}</strong>}
+        />
         <ValueRow
           label={t('industry.groupCostJobFees')}
           value={formatIsk(rollup.topLevelJobFees)}
         />
-        <ValueRow label={t('industry.groupCostTotal')} value={formatIsk(rollup.totalCost)} />
+      </ValueList>
+      <ValueList variant="plain" className="mt-1 border-t border-line pt-1 text-xs">
+        <ValueRow
+          label={<strong>{t('industry.groupCostTotal')}</strong>}
+          value={<strong>{formatIsk(rollup.totalCost)}</strong>}
+        />
         {rollup.buyCost !== null && (
           <ValueRow
             label={

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton, Panel, ValueList, ValueRow } from '@/components/ui';
+import { Button, Panel, ValueList, ValueRow } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { BuildPlanRecord } from '@/db';
 import { FACILITY_PRESETS } from '@/engine/industry/types';
@@ -20,33 +20,29 @@ export function GroupSetupPanel({ plans, onRetarget, children }: GroupSetupPanel
   };
 
   return (
-    <Panel
-      title={t('industry.groupSetup')}
-      actions={
-        <IconButton
-          size="sm"
-          icon={<Icon.RetargetGroup />}
-          label={t('industry.retargetGroupAction')}
-          onClick={onRetarget}
-        />
-      }
-    >
-      <div className="space-y-2">
-        <ValueList variant="plain" className="text-xs">
-          <ValueRow
-            label={t('industry.groupBuyAt')}
-            value={oneOf(plans.map((p) => hubLabel(p.hubId)))}
-          />
-          <ValueRow
-            label={t('industry.groupBuildAt')}
-            value={oneOf(
-              plans.map((p) =>
-                [FACILITY_PRESETS[p.facility].name, p.buildSystemName].filter(Boolean).join(' · ')
-              )
-            )}
-          />
-        </ValueList>
-        {children}
+    <Panel title={t('industry.groupSetup')}>
+      <div className="space-y-3">
+        <div className="space-y-2">
+          <ValueList className="text-xs">
+            <ValueRow
+              label={<span className="text-text-dim">{t('industry.groupBuyAt')}</span>}
+              value={oneOf(plans.map((p) => hubLabel(p.hubId)))}
+            />
+            <ValueRow
+              label={<span className="text-text-dim">{t('industry.groupBuildAt')}</span>}
+              value={oneOf(
+                plans.map((p) =>
+                  [FACILITY_PRESETS[p.facility].name, p.buildSystemName].filter(Boolean).join(' · ')
+                )
+              )}
+            />
+          </ValueList>
+          <Button size="sm" className="w-full" onClick={onRetarget}>
+            <Icon.RetargetGroup size={Icon.ICON_SIZE.sm} aria-hidden="true" />
+            {t('industry.retargetGroupAction')}
+          </Button>
+        </div>
+        <div className="border-t border-line pt-3">{children}</div>
       </div>
     </Panel>
   );

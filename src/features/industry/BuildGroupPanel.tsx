@@ -179,7 +179,7 @@ export function BuildGroupPanel({
   }
 
   const groupCopyStatus = copyStatusFor(GROUP_COPY);
-  const copyButton = (idleLabel: string, className?: string) => (
+  const copyButton = (idleLabel: string, className?: string, short = false) => (
     <Tooltip content={!canCopy ? t('industry.copyShoppingListNothing') : null}>
       <Button
         variant="primary"
@@ -189,9 +189,9 @@ export function BuildGroupPanel({
         aria-label={groupCopyStatus === null ? t('industry.copyShoppingList') : undefined}
       >
         {groupCopyStatus === 'copied'
-          ? t('industry.copyShoppingListDone')
+          ? t(short ? 'industry.groupCopied' : 'industry.copyShoppingListDone')
           : groupCopyStatus === 'failed'
-            ? t('industry.copyShoppingListFailed')
+            ? t(short ? 'industry.groupCopyFailed' : 'industry.copyShoppingListFailed')
             : idleLabel}
       </Button>
     </Tooltip>
@@ -362,7 +362,7 @@ export function BuildGroupPanel({
               </span>
             </p>
             <Button onClick={() => setBreakdownOpen(true)}>{t('industry.groupBreakdown')}</Button>
-            {rollup.singleHub && copyButton(t('industry.groupCopyList'))}
+            {rollup.singleHub && copyButton(t('industry.groupCopyList'), undefined, true)}
           </div>
           <Modal
             open={breakdownOpen}

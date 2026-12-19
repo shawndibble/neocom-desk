@@ -52,7 +52,7 @@ export function GroupSummaryCard({
       <p
         className={cx(
           'flex items-center gap-1.5 font-semibold tabular-nums',
-          savings === null ? 'text-sm' : 'text-xl',
+          savings === null ? 'text-sm' : 'text-base',
           savings === null
             ? 'text-text-dim'
             : verdict === 'unknown'

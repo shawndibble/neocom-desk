@@ -7,7 +7,7 @@ import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { formatIsk } from '@/lib/isk';
+import { formatIskCompact } from '@/lib/isk';
 import { cheaperWay, type GroupPlanFigures } from './groupPlanFigures';
 import { onPlanLinkClick, planHref } from './planLinkClick';
 
@@ -35,7 +35,7 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
         <IskAmount value={value} decimals={0} />
       </>
     );
-    if (cheaperWay(row) !== way) return <span className="text-text-dim">{figure}</span>;
+    if (cheaperWay(row) !== way) return <span className="px-2 text-text-dim">{figure}</span>;
     return (
       <Pill tone="success">
         {figure}
@@ -55,7 +55,7 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
       line.acquisitionTier?.invented
         ? 'industry.groupBlueprintInvent'
         : 'industry.groupBlueprintCopy',
-      { amount: formatIsk(line.lineCost) }
+      { amount: formatIskCompact(line.lineCost) }
     );
   }
 
@@ -145,6 +145,7 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
           label={t('industry.groupPlansTitle')}
           density="compact"
           responsive="stack"
+          stackLayout="dense"
         />
       </TableScroll>
       {hidden > 0 && (
