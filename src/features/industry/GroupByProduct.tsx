@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DataTable, IskAmount } from '@/components/ui';
+import { DataTable, IskAmount, IskFigureGroup } from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 import type { BuildGroupMember } from '@/engine/industry/groupRollup';
 import { formatCount } from '@/lib/formatCount';
-import { formatIskCompact } from '@/lib/isk';
+import { formatIsk, formatIskCompact } from '@/lib/isk';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { buildMaterialsGraph, treeEntries } from './materialsGraph';
 import { SwapButton } from './SwapButton';
@@ -101,34 +101,40 @@ export function GroupByProduct({ members, catalog, canBuild, onBuildHere }: Grou
   const byPlan = new Map(members.map((member) => [member.planId, member]));
 
   return (
-    <DataTable
-      columns={columns}
-      rows={rows}
-      rowKey={(row) => row.key}
-      label={t('industry.groupViews.tree')}
-      density="compact"
-      responsive="stack"
-      stackLayout="dense"
-      groupBy={{
-        allWidths: true,
-        minSize: 1,
-        key: (row) => row.planId,
-        defaultExpanded: (group) => group[0]!.planId === members[0]?.planId,
-        renderHeader: (group) => {
-          const member = byPlan.get(group[0]!.planId)!;
-          return (
-            <span className="flex flex-1 justify-between gap-3">
-              <span className="font-semibold">{member.planName}</span>
-              <span className="tabular-nums">
-                {formatIskCompact(member.result.totalCost)}
-                {member.tableMaterials.some((line) => line.unpriced) && (
-                  <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
-                )}
+    <IskFigureGroup>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.key}
+        label={t('industry.groupViews.tree')}
+        density="compact"
+        responsive="stack"
+        stackLayout="dense"
+        groupBy={{
+          allWidths: true,
+          minSize: 1,
+          key: (row) => row.planId,
+          defaultExpanded: (group) => group[0]!.planId === members[0]?.planId,
+          renderHeader: (group) => {
+            const member = byPlan.get(group[0]!.planId)!;
+            return (
+              <span className="flex flex-1 justify-between gap-3">
+                <span className="font-semibold">{member.planName}</span>
+                <span className="tabular-nums">
+                  {formatIskCompact(member.result.totalCost)}
+                  <span className="sr-only">
+                    {' '}
+                    {t('common.iskExact', { amount: formatIsk(member.result.totalCost, 2) })}
+                  </span>
+                  {member.tableMaterials.some((line) => line.unpriced) && (
+                    <span className="ml-1 text-warning">{t('industry.unpriced')}</span>
+                  )}
+                </span>
               </span>
-            </span>
-          );
-        },
-      }}
-    />
+            );
+          },
+        }}
+      />
+    </IskFigureGroup>
   );
 }

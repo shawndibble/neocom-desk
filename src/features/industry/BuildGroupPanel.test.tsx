@@ -606,8 +606,9 @@ describe('BuildGroupPanel — verdict band wording when the verdict is unknown',
     renderPanel([plan('a', 'jita')]);
 
     const band = screen.getByTestId('group-verdict-band');
-    expect(band.textContent).toMatch(/Build: .+ ISK cheaper/);
-    expect(band.textContent).not.toMatch(/Buy: .+ ISK cheaper/);
+    expect(band.textContent).toMatch(/Build: \d.* ISK cheaper/);
+    expect(band.textContent).not.toContain('<amount');
+    expect(band.textContent).not.toMatch(/Buy: \d.* ISK cheaper/);
   });
 });
 

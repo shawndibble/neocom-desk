@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
-import { Button, DataTable, IskAmount, Panel, SegmentedControl } from '@/components/ui';
+import {
+  Button,
+  DataTable,
+  IskAmount,
+  IskFigureGroup,
+  Panel,
+  SegmentedControl,
+} from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
@@ -141,17 +148,19 @@ export function GroupPlansPanel({ figures, onOpenPlan, onBoughtChange }: GroupPl
 
   return (
     <Panel title={t('industry.groupPlansTitle')} padded={false}>
-      <TableScroll>
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.planId}
-          label={t('industry.groupPlansTitle')}
-          density="compact"
-          responsive="stack"
-          stackLayout="dense"
-        />
-      </TableScroll>
+      <IskFigureGroup>
+        <TableScroll>
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.planId}
+            label={t('industry.groupPlansTitle')}
+            density="compact"
+            responsive="stack"
+            stackLayout="dense"
+          />
+        </TableScroll>
+      </IskFigureGroup>
       {hidden > 0 && (
         <div className="px-2.5 py-2">
           <Button size="sm" onClick={() => setShowAll(true)}>
