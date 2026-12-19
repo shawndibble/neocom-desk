@@ -1,8 +1,8 @@
 # Neocom Desk
 
-Installable PWA companion for EVE Online: multi-character
-overview, skill planning with remap optimization, industry build planning,
-a market browser, planetary industry, corp tools, and notifications.
+Installable PWA companion for EVE Online: skills, industry, ship fitting,
+market, mining, planetary industry, travel, fleets, corp tools and alerts
+across all your characters.
 
 Live: https://neocomdesk.com
 
@@ -10,60 +10,86 @@ Privacy: [privacy policy](public/privacy.html), [how to delete your data](public
 
 ## Features
 
-- **Characters** — EVE SSO (PKCE) sign-in, many characters side by side,
-  per-character overview with training queue summary.
-- **Skills** — trained skills, attributes/implants, clones, in-game queue.
-  **Skill Plans**: drag-and-drop entries with prerequisite auto-insert,
-  milestones, in-game queue import, clipboard import/export, and an
-  optimizer aware of remaps, implants ("what-if" overrides), and sequenced
-  cerebral accelerators. Ship mastery, fit check, and a side-by-side
-  character comparison.
-- **Industry** — Build Plans for manufacturing and reaction jobs:
-  blueprint/formula search, materials, job fees and taxes, facility presets
-  (NPC stations and player structures with rig bonuses), build-vs-buy and
-  sale-profitability verdicts against live trade hub prices, sub-builds,
-  a production log, opportunities, and an active jobs panel.
-- **BPC sourcing** — search every publicly contracted blueprint copy by
-  ME/TE, runs, price, region and jump range, flagging BPOs that may beat it.
-- **Ships** — build a Fitting against a ship's real skills/implants (DPS,
-  tank, EHP, cap stability, against a damage/target profile you set), save it
-  to My Fittings with a share code, and compare fits side by side. The Ship
-  Tree maps every hull by faction, map or ladder view, flagging which you can
-  fly.
-- **Market** — item price lookup at any region or all regions: SDE-backed
-  search, jump-range and security filters, a quickbar of saved items,
-  side-by-side compare, live order books, price history, price alerts, an
-  Appraisal of pasted items or EFT fits (net of fees, with LP store
-  acquisition), and Hauling Opportunities ranking routes by expected profit.
-- **Open Orders** — every character's market orders filed under what is
-  wrong with them (undercut, below the relist floor, expiring), with each
-  exit priced net of fees.
-- **Mining** — mining overview (output, ISK/hr, raw vs refined) and a moon
-  rental tax ledger: payees, assignments with snapshotted tax, and payment
-  matching.
-- **Planetary Industry** — colony list with extractor/factory pins and
-  expiry warnings, a chain planner (sourcing floor, planet/pin layout,
-  customs rate, margin and CPU/powergrid footprint), and an advisor.
-- **Character data views** — wallet and loyalty store, assets, mail,
-  calendar, contracts, and contacts, cached locally and viewable offline once loaded.
-  Read-only except the actions you take yourself: sending, deleting and
-  marking mail, calendar RSVPs, saving a fitting to the game, setting
-  autopilot waypoints and opening in-game windows.
-- **Corp tools** — role-gated ops board (structures, moon extractions),
-  vitals, member roster, corp assets and wallet, for characters holding the
-  relevant in-game roles.
-- **Notifications** — in-app feed plus scheduled/foreground-polled alerts
-  for skill training, industry jobs, planetary extraction, mail, market
-  orders, contracts, wallet changes, and calendar events.
-- **Fitting Ring** — a turnable 3D ship at the centre of a fit's slots, drawn
-  from CCP's own hull files, with fitted turrets and CCP SKINs.
-- **Communities, SRP and Corp Tax Book** — opt-in sharing of blueprints,
-  Fittings, Requests and Pledges, ship replacement claims, vetting reports
-  and a moon mining tax book for corporations.
-- **PWA** — installable to home screen/desktop, with an update prompt and a
-  one-time install call-to-action. Character data and skill plans work
-  offline; market, killboard, and first-time large data
-  files need a connection.
+Grouped as in the app's navigation. Fitting, market, build plans, PI planning,
+routes, Pilot Lookup and public contract search work without signing in.
+
+### Home
+
+- **Overview** — a board of cards for what is on a clock: training, industry
+  jobs, market orders, planetary colonies, mining tax, corp deadlines and more,
+  with alerts beside it. Hide and reorder cards.
+- **Characters** — many characters side by side, as cards or a table, with
+  groups, stars, filters and export.
+- **Clones and employment** — jump clones, implants and corporation history.
+- **Alerts** — in-app feed and push for skill training, industry jobs,
+  planetary extraction, mail, market orders, prices, contracts, wallet changes,
+  calendar events, structures and Communities, chosen per character and event.
+- **Go to (Ctrl/Cmd+K) and paste** — find any page, character, item, asset,
+  place, contact or pilot, or paste a fit, cargo scan, D-Scan or Local list
+  anywhere in the app.
+
+### Progression
+
+- **Skills** — **Skill Plans** with prerequisite insert, milestones, queue
+  import, clipboard import and export, and an optimizer for remaps, implants
+  and cerebral accelerators. Trained skills, comparison across characters, and
+  Certificates.
+- **Industry** — **Build Plans** and Build Groups for manufacturing and
+  reactions: materials, job fees, facility and rig bonuses, build-vs-buy and
+  profit against live prices. Active jobs, a production log, contracted
+  blueprint copy search and build opportunities.
+- **Ships** — Fittings calculated from your skills and implants (DPS, tank,
+  EHP, capacitor), a 3D ship ring, fit improvement suggestions, comparison,
+  save to the game and share links. The Ship Tree shows which hulls you can fly.
+- **Mining** — mining logs (ISK, m³, raw against refined), a moon rental tax
+  ledger with payment matching, and survey scan tracking for a mining field.
+- **Planetary Industry** — a planner for what to make from your planets, a map
+  of planet types and products, and colony status with expiry warnings.
+- **Travel** — route safety with recent kills, up to ten stops, avoided
+  systems, Thera and Turnur holes and Ansiblex bridges, in-game waypoints, a
+  2D star map, and Pilot Lookup for names, Local lists and D-Scan.
+
+### Economy
+
+- **Market** — order books by hub, region or jump range, price history and
+  alerts, compare, open orders sorted by what is wrong with them, stock lists,
+  trade history, appraisal and hauling opportunities.
+- **Wallet** — balances, journal, net worth over time, ISK flow, savings goals
+  and the LP store.
+- **Assets** — every location, search across characters, a ships list, move
+  planning and value estimates.
+- **Contracts** — your contracts, public item search and courier hauls ranked
+  by ISK per jump.
+
+### Social
+
+- **Mail** — read, organize and write EVE mail, for one character or all.
+- **Calendar** — in-game events alongside training, jobs, extractors,
+  contracts, orders and corp timers.
+- **Fleets** — plan fleet ops, take sign-ups, track attendance, split payouts,
+  reimburse losses and view stats.
+- **Contacts** — standings and contacts compared across characters, plus NPC
+  standings.
+- **Communities** — opt-in groups that share blueprints, Fittings, Skill Plans,
+  Requests and loot payouts.
+
+### Corporation
+
+Shown to characters holding the relevant in-game roles.
+
+- **Corp Board, members, wallet and assets** — corp deadlines, roster and
+  roles, divisions, and an asset ledger with stock targets.
+- **Structures and moons** — fuel and timers, moon extractions, miners, and the
+  Corp Tax Book with late notices.
+- **SRP** — players file ship replacement claims; officers review and pay them.
+- **Vetting** — apply links and reports for applicants and promotions.
+
+### Everywhere
+
+- Installable to desktop or home screen. Character data and Skill Plans work
+  offline; market and first-time large data files need a connection.
+- Editable data syncs across devices. Encrypted device backup, and delete your
+  data at any time.
 
 ## Architecture
 

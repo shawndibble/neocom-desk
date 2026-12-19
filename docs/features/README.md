@@ -6,16 +6,16 @@ Part indexes: [A](README-A.md) · [B](README-B.md) · [C](README-C.md).
 
 ## Areas
 
-| Area           | Files                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| Account, shell | auth-login, characters, app-shell, settings, sync-backup, share-links, entities-share, deep-links |
-| Home, feed     | overview, alerts, notifications, command-palette, calendar                                        |
-| Character      | clones, employment-history, skills, ships, fittings, mining, contacts, mail, fleets               |
-| Economy        | wallet, assets, contracts, market                                                                 |
-| Industry       | industry-plans, industry-records-sourcing, planetary-industry                                     |
-| Corp           | corp                                                                                              |
-| Exploration    | travel, pilot-lookup                                                                              |
-| Support        | help-faq, notfound                                                                                |
+| Area           | Files                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| Account, shell | auth-login, characters, app-shell, settings, sync-backup, share-links, entities-share, deep-links  |
+| Home, feed     | overview, alerts, notifications, command-palette, calendar                                         |
+| Character      | clones, employment-history, skills, ships, fittings, mining, mining-survey, contacts, mail, fleets |
+| Economy        | wallet, assets, contracts, market                                                                  |
+| Industry       | industry-plans, industry-records-sourcing, planetary-industry                                      |
+| Corp           | corp                                                                                               |
+| Exploration    | travel, pilot-lookup                                                                               |
+| Support        | help-faq, notfound                                                                                 |
 
 alerts.md (A) and notifications.md (C) overlap. share-links.md (A) and entities-share.md (C) overlap. Read both.
 
@@ -57,6 +57,7 @@ Mobbin fit: **high** = mostly generic patterns; **low** = mostly EVE-specific vi
 | corp                      | Next corp deadline or fuel running out                        | desktop; fuel alert opens `/corp`                                | medium             |
 | industry-plans            | Is this build profitable: build or buy                        | desktop; per build                                               | low                |
 | industry-records-sourcing | What's done and running, for one or many Characters           | desktop; job-complete alert opens Industry                       | medium             |
+| fleets                    | Who is coming to the op, who attended, and who is owed        | desktop; before and after an op                                  | medium-high        |
 | travel                    | What happened along my route in the last hour                 | desktop; phone for a one-off route view                          | medium             |
 | pilot-lookup              | Am I in danger (D-Scan), who is in Local                      | desktop, pasted from the client; phone for one-off pilot lookups | low-medium         |
 | help-faq                  | Which keys and pastes work; what do you store                 | desktop; occasional                                              | high               |
