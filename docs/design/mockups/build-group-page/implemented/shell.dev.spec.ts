@@ -96,6 +96,16 @@ for (const [name, size] of [
     await expect(table.locator('tr[data-row-key="34"]')).toBeVisible();
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${DIR}/shell-${name}.png`, fullPage: name !== 'phone-390' });
+    if (name === 'phone-390' || name === 'desktop-1440') {
+      for (const [view, slug] of [['By product', 'byproduct'], ['Run order', 'runorder']]) {
+        const button = page.getByRole('button', { name: view, exact: true });
+        await button.click();
+        await button.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: `${DIR}/${slug}-${name}.png`, fullPage: name !== 'phone-390' });
+      }
+      await page.getByRole('button', { name: 'Shopping', exact: true }).click();
+    }
     if (name === 'phone-390') {
       await page.getByRole('button', { name: 'Breakdown' }).click();
       await page.waitForTimeout(600);

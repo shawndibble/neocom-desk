@@ -622,6 +622,21 @@ describe('BuildGroupPanel — while the group re-prices', () => {
   });
 });
 
+describe('BuildGroupPanel — material views', () => {
+  it('switches between shopping, by product and run order', () => {
+    mockedUseComparedBuildResults.mockReturnValue([row('a', [material(34, 100)])]);
+    renderPanel([plan('a', 'jita')]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'By product' }));
+    expect(screen.getByRole('table', { name: 'By product' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run order' }));
+    expect(screen.getByText(/^Stage 1/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Shopping' }));
+  });
+});
+
 describe('BuildGroupPanel — build or buy per plan', () => {
   it('reports the plan the reader chose to buy', () => {
     const onBoughtChange = vi.fn();
