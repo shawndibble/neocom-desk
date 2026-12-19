@@ -2,9 +2,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel, ValueList, ValueRow } from '@/components/ui';
 import type { BuildPlanRecord } from '@/db';
-import { groupCostBreakdown, type MadeMaterialKind } from '@/engine/industry/groupSummary';
+import { groupCostBreakdown } from '@/engine/industry/groupSummary';
 import type { MaterialVolumeTotals } from '@/engine/industry/materialVolume';
-import { isP0 } from '@/engine/pi/chain';
 import { formatDuration } from '@/lib/duration';
 import { formatIskCompact } from '@/lib/isk';
 import type { PiData } from '@/sde/types';
@@ -14,7 +13,7 @@ import { hubLabel } from './groupHubLabel';
 import type { GroupRollupView } from './groupRollupView';
 import { PlanScheduleLine } from './PlanScheduleLine';
 import { planJobNodes, usePlanSchedule } from './planJobSlots';
-import { materialRecipe } from './recipes';
+import { materialKindOf } from './materialKind';
 
 interface GroupCostPanelProps {
   view: GroupRollupView;
@@ -29,17 +28,17 @@ export function GroupCostPanel({ view, plans, catalog, pi, groupVolume }: GroupC
   const { members, rollup, savings } = view;
 
   const breakdown = useMemo(() => {
-    const kindOf = (typeID: number): MadeMaterialKind | null => {
-      const recipe = materialRecipe(typeID, { catalog, pi, ownedBlueprints: [] });
-      if (recipe) return recipe.method === 'planetary' ? 'planetary' : 'component';
-      return pi && isP0(typeID, pi) ? 'planetary' : null;
-    };
     const boughtCosts = new Map<number, number>();
     for (const member of members) {
       const line = member.bought ? member.shoppingMaterials[0] : undefined;
       if (line) boughtCosts.set(line.typeID, (boughtCosts.get(line.typeID) ?? 0) + line.lineCost);
     }
-    return groupCostBreakdown(rollup.shoppingMaterials, kindOf, rollup.materialCost, boughtCosts);
+    return groupCostBreakdown(
+      rollup.shoppingMaterials,
+      materialKindOf(catalog, pi),
+      rollup.materialCost,
+      boughtCosts
+    );
   }, [members, rollup, catalog, pi]);
 
   const jobNodes = useMemo(() => {

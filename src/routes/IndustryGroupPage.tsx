@@ -19,6 +19,7 @@ import {
   withGroupPlanBought,
   withGroupOwnedStockScope,
 } from '@/features/industry/buildGroups';
+import type { BuildHereChoice } from '@/features/industry/groupBuildHere';
 import { retargetBuildGroup } from '@/features/industry/buildGroupActions';
 import { loadManufacturingPlans, patchBuildPlans } from '@/features/industry/buildPlanStore';
 import { BuildGroupPanel } from '@/features/industry/BuildGroupPanel';
@@ -121,6 +122,10 @@ export function IndustryGroupPage() {
     );
   }
 
+  async function handleGroupBuildHere(changes: ReadonlyMap<string, BuildHereChoice>) {
+    await patchBuildPlans([...changes.keys()], (p) => changes.get(p.id) ?? null);
+  }
+
   async function handleGroupOwnedStockChange(ownedStock: Record<number, number>) {
     if (groupId === undefined) return;
     await workspace.setBuildGroups(
@@ -183,6 +188,8 @@ export function IndustryGroupPage() {
                 onOpenPlan={(planId) => navigate(`/industry/plans/${planId}`)}
                 onRetarget={(target, planIds) => void handleRetargetGroup(target, planIds)}
                 onAutoBuild={(options) => handleAutoBuildGroup(options)}
+                corpOwnedStock={workspace.corpOwnedStock}
+                onBuildHere={(changes) => void handleGroupBuildHere(changes)}
                 onBoughtChange={(planId, bought) => void handleGroupBoughtChange(planId, bought)}
                 onOwnedStockChange={(ownedStock) => void handleGroupOwnedStockChange(ownedStock)}
                 onOwnedStockScopeChange={(scope) => void handleGroupOwnedStockScopeChange(scope)}

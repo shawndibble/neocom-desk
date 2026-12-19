@@ -3,6 +3,26 @@ import type { MaterialCostLine } from './types';
 
 export type MadeMaterialKind = 'planetary' | 'component';
 
+export type MaterialSection = 'blueprints' | 'minerals' | 'components' | 'planetary' | 'other';
+
+export const MATERIAL_SECTIONS: readonly MaterialSection[] = [
+  'blueprints',
+  'minerals',
+  'components',
+  'planetary',
+  'other',
+];
+
+export function madeMaterialSection(
+  line: Pick<MaterialCostLine, 'typeID' | 'acquisitionTier'>,
+  kind: MadeMaterialKind | null
+): MaterialSection {
+  if (line.acquisitionTier) return 'blueprints';
+  if (MINERAL_TYPE_IDS.has(line.typeID)) return 'minerals';
+  if (kind === 'planetary') return 'planetary';
+  return kind === 'component' ? 'components' : 'other';
+}
+
 export interface GroupCostBreakdown {
   blueprints: number;
   minerals: number;
@@ -23,13 +43,8 @@ export function groupCostBreakdown(
   for (const line of lines) {
     const bought = Math.min(line.lineCost, boughtCosts.get(line.typeID) ?? 0);
     const cost = line.lineCost - bought;
-    const kind = kindOf(line.typeID);
     sums.bought += bought;
-    if (line.acquisitionTier) sums.blueprints += cost;
-    else if (MINERAL_TYPE_IDS.has(line.typeID)) sums.minerals += cost;
-    else if (kind === 'planetary') sums.planetary += cost;
-    else if (kind === 'component') sums.components += cost;
-    else sums.other += cost;
+    sums[madeMaterialSection(line, kindOf(line.typeID))] += cost;
   }
   const listed = Object.values(sums).reduce((sum, value) => sum + value, 0);
   return { ...sums, partJobs: materialCost - listed };
