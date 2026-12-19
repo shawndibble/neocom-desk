@@ -8,7 +8,7 @@ const REGION = 10000002;
 const TRITANIUM = 34;
 const STATION_A = 60003760;
 const STATION_A_NAME = 'Jita 4 - Moon 4 - Caldari Navy Assembly Plant';
-const JITA_SYSTEM = 30000142;
+const PERIMETER_SYSTEM = 30000144;
 
 function order(
   fields: Partial<RegionOrder> & Pick<RegionOrder, 'order_id' | 'is_buy_order'>
@@ -16,7 +16,7 @@ function order(
   return {
     type_id: TRITANIUM,
     location_id: STATION_A,
-    system_id: JITA_SYSTEM,
+    system_id: PERIMETER_SYSTEM,
     price: 5.5,
     volume_remain: 12_345_678,
     volume_total: 12_345_678,

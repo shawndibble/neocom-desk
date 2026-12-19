@@ -18,6 +18,7 @@ export function PhoneBuy({
   const columns: DataTableColumn<BuyLine>[] = [
     {
       id: 'item',
+      stickyStart: true,
       header: t(showGives ? 'industry.minerals.oreColumn' : 'industry.minerals.mineralColumn'),
       render: (r) => (
         <>

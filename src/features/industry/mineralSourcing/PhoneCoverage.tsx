@@ -26,6 +26,7 @@ export function PhoneCoverage({
   const columns: DataTableColumn<MineralSource>[] = [
     {
       id: 'mineral',
+      stickyStart: true,
       header: t('industry.minerals.mineralColumn'),
       render: (r) => {
         const used = sourcesOf(r);
