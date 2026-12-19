@@ -2,6 +2,8 @@ import i18n from 'i18next';
 import { readLocal, removeLocal, writeLocal } from '@/lib/safeLocalStorage';
 import { DEFAULT_LANGUAGE, resolveLanguage, type LanguageCode } from './languages';
 
+let latestRequest = 0;
+
 export const LANGUAGE_STORAGE_KEY = 'neocom.language';
 
 type Bundle = { default: Record<string, unknown> };
@@ -46,5 +48,10 @@ export function initLanguage(): Promise<void> {
 export async function chooseLanguage(code: LanguageCode | 'auto'): Promise<void> {
   if (code === 'auto') removeLocal(LANGUAGE_STORAGE_KEY);
   else writeLocal(LANGUAGE_STORAGE_KEY, code);
-  await apply(detectLanguage());
+  const request = ++latestRequest;
+  const target = code === 'auto' ? detectLanguage() : code;
+  const loaded = (await loadBundle(target)) ? target : DEFAULT_LANGUAGE;
+  if (request !== latestRequest) return;
+  await i18n.changeLanguage(loaded);
+  document.documentElement.lang = loaded;
 }

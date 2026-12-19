@@ -1,6 +1,4 @@
-import i18n from 'i18next';
-
-const activeLocale = () => i18n.language || undefined;
+import { activeLocale } from '@/i18n/activeLocale';
 
 function format(date: string, withYear: boolean): string {
   const [year, month, day] = date.split('-').map(Number);
