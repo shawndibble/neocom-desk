@@ -5244,7 +5244,17 @@
     "groupVerdictBuy": "Buy: {{amount}} ISK cheaper",
     "groupCostBuild": "Build {{amount}}",
     "groupCostPicked": "Picked {{amount}}",
-    "groupFilterEmpty": "No materials match"
+    "groupFilterEmpty": "No materials match",
+    "groupViews": {
+      "sections": "Shopping",
+      "tree": "By product",
+      "run": "Run order"
+    },
+    "groupBeforeOwned": "Before owned stock",
+    "groupStage": "Stage {{stage}} · {{time}}",
+    "groupForProducts_one": "for {{count}} product",
+    "groupForProducts_other": "for {{count}} products",
+    "groupNothingToBuild": "Nothing to build"
   },
   "login": {
     "button": "Log in with EVE Online",
