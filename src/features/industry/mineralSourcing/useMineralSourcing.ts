@@ -245,7 +245,10 @@ export function useMineralSourcing({
     summary,
     ownedOres,
     pricing,
-    shortListed: (typeId: number) => depth?.get(typeId)?.covered === false,
+    shortage: (typeId: number) => {
+      const walk = depth?.get(typeId);
+      return walk && !walk.covered ? { listed: walk.listed, need: walk.need } : null;
+    },
     incompleteCharacters: detection.incompleteCharacters,
     name: (id: number) => data?.names.get(id) ?? `#${id}`,
   };

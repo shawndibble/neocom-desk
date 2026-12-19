@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { DataTable, type DataTableColumn } from '@/components/ui';
 import type { MineralSource } from '@/engine/industry/mineralSourcing';
+import { ItemInfoLink } from '@/features/entities';
 import { formatCount } from '@/lib/formatCount';
 
 const SOURCES = [
@@ -32,7 +33,9 @@ export function PhoneCoverage({
         const used = sourcesOf(r);
         return (
           <>
-            {name(r.typeId)}
+            <ItemInfoLink typeId={r.typeId} itemName={name(r.typeId)}>
+              {name(r.typeId)}
+            </ItemInfoLink>
             {used.length > 1 && (
               <span className="block text-xs text-text-dim">
                 {used.map((s) => t(s.part, { quantity: formatCount(r[s.key]) })).join(' · ')}
