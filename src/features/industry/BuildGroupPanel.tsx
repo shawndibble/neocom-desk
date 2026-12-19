@@ -35,6 +35,10 @@ import { GroupCraftedPanel } from './GroupCraftedPanel';
 import { GroupMaterialsPanel } from './GroupMaterialsPanel';
 import type { CorpOwnedStockState } from './corpOwnedStock';
 import { buildablePlanIds, groupBuildHerePatches, type BuildHereChoice } from './groupBuildHere';
+import { GroupByProduct } from './GroupByProduct';
+import { GroupRunOrder } from './GroupRunOrder';
+import { MaterialsLayoutSwitch } from './MaterialsLayoutSwitch';
+import { useMaterialsLayout } from './materialsLayout';
 import { GroupBiggestLoss } from './GroupBiggestLoss';
 import { GroupCostPanel } from './GroupCostPanel';
 import { GroupPlansPanel } from './GroupPlansPanel';
@@ -143,6 +147,7 @@ export function BuildGroupPanel({
   );
   const strategy = groupStrategy(group, plans);
 
+  const layout = useMaterialsLayout((state) => state.value);
   const loading = rows.some((row) => row.loading);
   const refreshing = rows.some((row) => row.refreshing);
   const [buildHereUndo, setBuildHereUndo] = useState<ReadonlyMap<string, BuildHereChoice> | null>(
@@ -398,25 +403,44 @@ export function BuildGroupPanel({
               onBuyInstead={(typeID) => setBuildHere(typeID, false)}
             />
           )}
-          <GroupMaterialsPanel
-            group={group}
-            plans={plans}
-            catalog={catalog}
-            pi={pi}
-            ownedStockSnapshot={ownedStockSnapshot}
-            rollup={rollup}
-            members={members}
-            onOpenPlan={onOpenPlan}
-            buyRows={buyRows}
-            nothingToBuy={buyRows.length === 0 && craftedTypeIds.length === 0}
-            depthByType={depthByType}
-            onOwnedStockChange={onOwnedStockChange}
-            onOwnedStockScopeChange={onOwnedStockScopeChange}
-            corpOwnedStock={corpOwnedStock}
-            canBuild={canBuild}
-            onBuildInstead={buildInstead}
-            refreshing={refreshing}
-          />
+          <MaterialsLayoutSwitch viewKey="industry.groupViews" />
+          {layout === 'sections' ? (
+            <GroupMaterialsPanel
+              group={group}
+              plans={plans}
+              catalog={catalog}
+              pi={pi}
+              ownedStockSnapshot={ownedStockSnapshot}
+              rollup={rollup}
+              members={members}
+              onOpenPlan={onOpenPlan}
+              buyRows={buyRows}
+              nothingToBuy={buyRows.length === 0 && craftedTypeIds.length === 0}
+              depthByType={depthByType}
+              onOwnedStockChange={onOwnedStockChange}
+              onOwnedStockScopeChange={onOwnedStockScopeChange}
+              corpOwnedStock={corpOwnedStock}
+              canBuild={canBuild}
+              onBuildInstead={buildInstead}
+              refreshing={refreshing}
+            />
+          ) : (
+            <Panel title={t('industry.groupMaterials')} padded={false}>
+              <p className="px-2.5 pt-2 text-xs text-text-dim">{t('industry.groupBeforeOwned')}</p>
+              {loading ? (
+                <Spinner label={t('common.loading')} />
+              ) : layout === 'tree' ? (
+                <GroupByProduct
+                  members={members}
+                  catalog={catalog}
+                  canBuild={canBuild}
+                  onBuildHere={setBuildHere}
+                />
+              ) : (
+                <GroupRunOrder members={members} catalog={catalog} />
+              )}
+            </Panel>
+          )}
         </div>
       </div>
 
