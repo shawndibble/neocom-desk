@@ -3,14 +3,14 @@ import { StatChip } from '@/components/ui';
 import { InlinePercent } from './InlinePercent';
 import { useRefiningSetup } from './useRefiningSetup';
 
-export function RefiningSetupChips() {
+export function RefiningSetupChips({ short = false }: { short?: boolean }) {
   const { t } = useTranslation();
   const { setup, setYieldRate, setTaxRate } = useRefiningSetup();
   return (
     <>
       <StatChip
-        label={t('market.appraisal.refineYield')}
-        tooltip={t('market.appraisal.refineYieldHelp')}
+        label={t(short ? 'industry.minerals.yieldShort' : 'market.appraisal.refineYield')}
+        tooltip={short ? undefined : t('market.appraisal.refineYieldHelp')}
         value={
           <InlinePercent
             fraction={setup.stationRate}
@@ -22,8 +22,8 @@ export function RefiningSetupChips() {
         }
       />
       <StatChip
-        label={t('market.appraisal.refineTax')}
-        tooltip={t('market.appraisal.refineTaxHelp')}
+        label={t(short ? 'industry.minerals.taxShort' : 'market.appraisal.refineTax')}
+        tooltip={short ? undefined : t('market.appraisal.refineTaxHelp')}
         value={
           <InlinePercent
             fraction={setup.taxRate}

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { formatCount } from '@/lib/formatCount';
@@ -17,7 +16,6 @@ export function OwnOreTable({
   onToggle: (typeId: number) => void;
 }) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const columns: DataTableColumn<OwnedOre>[] = [
     {
       id: 'ore',
@@ -69,35 +67,10 @@ export function OwnOreTable({
       render: (o) => (o.sellsFor === null ? '—' : <IskAmount value={o.sellsFor} decimals={0} />),
     },
   ];
-  const [ore, where, units, gives, sells] = columns;
-  const phoneColumns: DataTableColumn<OwnedOre>[] = [
-    ore!,
-    {
-      id: 'details',
-      header: '',
-      render: (o) => (
-        <span className="block w-full space-y-1">
-          <span className="block">{where!.render(o)}</span>
-          <span className="flex flex-wrap gap-x-3">
-            <span>
-              {units!.header} {units!.render(o)}
-            </span>
-            {o.sellsFor !== null && (
-              <span>
-                {sells!.header} {sells!.render(o)}
-              </span>
-            )}
-          </span>
-          {gives!.render(o)}
-        </span>
-      ),
-    },
-  ];
   return (
     <DataTable
-      columns={isPhone ? phoneColumns : columns}
+      columns={columns}
       rows={ores}
-      stackLayout="dense"
       rowKey={(o) => o.typeId}
       label={t('industry.minerals.ownTitle')}
     />

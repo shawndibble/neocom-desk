@@ -1,0 +1,65 @@
+import { useTranslation } from 'react-i18next';
+import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
+import { ValueList, ValueRow } from '@/components/ui/ValueList';
+import type { BuyLine } from '@/engine/industry/mineralSourcing';
+import { formatCount } from '@/lib/formatCount';
+import { formatVolume } from '../format';
+
+export function PhoneBuy({
+  rows,
+  name,
+  showGives,
+}: {
+  rows: readonly BuyLine[];
+  name: (typeId: number) => string;
+  showGives: boolean;
+}) {
+  const { t } = useTranslation();
+  const columns: DataTableColumn<BuyLine>[] = [
+    {
+      id: 'item',
+      header: t(showGives ? 'industry.minerals.oreColumn' : 'industry.minerals.mineralColumn'),
+      render: (r) => (
+        <>
+          <span className="block font-semibold">{name(r.typeId)}</span>
+          <span className="block text-xs text-text-dim">
+            {t('industry.minerals.unitsVolume', {
+              units: formatCount(r.units),
+              volume: formatVolume(r.volume),
+            })}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: 'cost',
+      header: t('industry.minerals.costColumn'),
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (r) => (r.cost === null ? '—' : <IskAmount value={r.cost} decimals={0} />),
+    },
+  ];
+  return (
+    <DataTable
+      responsive="table"
+      stickyHeader={false}
+      columns={columns}
+      rows={rows}
+      rowKey={(r) => r.typeId}
+      label={t('industry.minerals.buyTitle')}
+      expandableRow={
+        showGives
+          ? {
+              renderDetail: (r) => (
+                <ValueList variant="plain" className="px-3 py-2">
+                  {Object.entries(r.outputs ?? {}).map(([id, quantity]) => (
+                    <ValueRow key={id} label={name(Number(id))} value={formatCount(quantity)} />
+                  ))}
+                </ValueList>
+              ),
+            }
+          : undefined
+      }
+    />
+  );
+}
