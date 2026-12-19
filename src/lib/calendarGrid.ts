@@ -1,3 +1,4 @@
+import { activeLocale } from '@/i18n/activeLocale';
 export type WeekStart = 'monday' | 'sunday';
 
 export interface GridDay {
@@ -79,13 +80,15 @@ export function buildDaysFrom(start: Date, count: number, today: Date = new Date
 }
 
 export function weekdayLabels(weekStart: WeekStart = 'monday'): string[] {
-  const formatter = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const formatter = new Intl.DateTimeFormat(activeLocale(), { weekday: 'short' });
   const start = startOfWeek(new Date(2024, 0, 1), weekStart);
   return Array.from({ length: 7 }, (_, i) => formatter.format(addDays(start, i)));
 }
 
 export function formatMonthLabel(monthAnchor: Date): string {
-  return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(monthAnchor);
+  return new Intl.DateTimeFormat(activeLocale(), { month: 'long', year: 'numeric' }).format(
+    monthAnchor
+  );
 }
 
 export function formatFortnightLabel(anchor: Date, weekStart: WeekStart = 'monday'): string {
@@ -94,8 +97,8 @@ export function formatFortnightLabel(anchor: Date, weekStart: WeekStart = 'monda
 
 function formatSpanLabel(start: Date, spanDays: number): string {
   const end = addDays(start, spanDays);
-  const dayFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-  const yearFormatter = new Intl.DateTimeFormat(undefined, { year: 'numeric' });
+  const dayFormatter = new Intl.DateTimeFormat(activeLocale(), { month: 'short', day: 'numeric' });
+  const yearFormatter = new Intl.DateTimeFormat(activeLocale(), { year: 'numeric' });
   const startLabel =
     start.getFullYear() === end.getFullYear()
       ? dayFormatter.format(start)

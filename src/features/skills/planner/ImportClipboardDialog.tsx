@@ -5,6 +5,7 @@ import { Button, FieldError, LiveStatus, Modal, TextArea, Tooltip } from '@/comp
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import type { PlanEntry, TrainedSkill } from '@/engine/types';
 import type { PlanXmlDocumentErrorCode } from './planXmlDocument';
+import { importReasonText } from '@/lib/importReason';
 import { importOutcome, type ClipboardImportPreview } from './clipboardImport';
 import { previewImportFile, previewImportText } from './importPreview';
 
@@ -254,7 +255,16 @@ export function ImportClipboardDialog({
                     </p>
                     <ul className="mt-1">
                       {preview.warnings.map((warning) => (
-                        <li key={warning}>{warning}</li>
+                        <li
+                          key={`${warning.kind}-${'name' in warning ? warning.name : warning.typeId}`}
+                        >
+                          {warning.kind === 'unknownItem'
+                            ? t('plans.importUnknownItem', {
+                                name: warning.name,
+                                count: warning.count,
+                              })
+                            : t('plans.importRequirementsUnknown', { id: warning.typeId })}
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -271,7 +281,7 @@ export function ImportClipboardDialog({
                           {t('plans.importLine', {
                             line: err.line,
                             text: err.text,
-                            reason: err.reason,
+                            reason: importReasonText(t, err.reason),
                           })}
                         </li>
                       ))}

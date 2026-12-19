@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 export type EditId = number | string;
 
@@ -20,15 +20,18 @@ export function useEditedCell(): EditedCell {
     setSeed(nextSeed);
     setEditing(id);
   }, []);
-  return {
-    editing,
-    seed,
-    edit,
-    settle: (id) => () => {
-      edit(null);
-      setRefocus(id);
-    },
-    refocusing: (id) => refocus === id,
-    clearRefocus,
-  };
+  return useMemo(
+    () => ({
+      editing,
+      seed,
+      edit,
+      settle: (id: EditId) => () => {
+        edit(null);
+        setRefocus(id);
+      },
+      refocusing: (id: EditId) => refocus === id,
+      clearRefocus,
+    }),
+    [editing, seed, edit, refocus, clearRefocus]
+  );
 }

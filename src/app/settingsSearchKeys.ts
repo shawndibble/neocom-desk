@@ -2,6 +2,7 @@ const NOTIFICATIONS = 'settings.notifications';
 
 export const SETTINGS_SEARCH_KEYS: Readonly<Record<string, readonly string[]>> = {
   display: [
+    'settings.languageLabel',
     'settings.fontScaleLabel',
     'settings.fontScaleAlias',
     'settings.timeFormatLabel',

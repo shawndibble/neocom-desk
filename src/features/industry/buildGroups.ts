@@ -269,6 +269,28 @@ export function withGroupAutoBuildDefault(
   );
 }
 
+export function withGroupPlanBought(
+  value: BuildGroupsValue,
+  characterId: number,
+  groupId: string,
+  planId: string,
+  bought: boolean
+): BuildGroupsValue {
+  const existing = buildGroupsFor(value, characterId);
+  if (!existing.some((g) => g.id === groupId)) return value;
+  return withBuildGroups(
+    value,
+    characterId,
+    existing.map((g) => {
+      if (g.id !== groupId) return g;
+      const { boughtPlanIds = [], ...rest } = g;
+      const ids = boughtPlanIds.filter((id) => id !== planId);
+      if (bought) ids.push(planId);
+      return ids.length > 0 ? { ...rest, boughtPlanIds: ids } : rest;
+    })
+  );
+}
+
 export function withGroupOwnedStock(
   value: BuildGroupsValue,
   characterId: number,

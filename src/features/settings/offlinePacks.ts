@@ -1,4 +1,4 @@
-import { getDecimalMark, getGroupMark } from '@/lib/numberLocale';
+import { createLanguageNumberFormat } from '@/lib/numberLocale';
 
 export const OFFLINE_PACK_IDS = [
   'itemInfo',
@@ -54,6 +54,16 @@ export function summarizePacks(
 
 const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 
+const formatUnit = (unit: (typeof UNITS)[number]) =>
+  createLanguageNumberFormat({
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: 1,
+  });
+
+const FORMAT_BY_UNIT = UNITS.map(formatUnit);
+
 export function formatBytes(bytes: number): string {
   let value = Math.max(0, bytes);
   let unit = 0;
@@ -61,12 +71,5 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  // eslint-disable-next-line no-restricted-syntax -- English unit names; the marks are swapped below.
-  const text = new Intl.NumberFormat('en', {
-    style: 'unit',
-    unit: UNITS[unit],
-    unitDisplay: 'short',
-    maximumFractionDigits: 1,
-  }).format(value);
-  return text.replace(/[.,]/g, (c) => (c === '.' ? getDecimalMark() : getGroupMark()));
+  return FORMAT_BY_UNIT[unit](value);
 }

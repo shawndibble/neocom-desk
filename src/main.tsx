@@ -26,6 +26,7 @@ import {
   recoverFromStaleBuild,
 } from './app/staleBuildRecovery';
 import './i18n';
+import { initLanguage } from './i18n/language';
 import './styles/index.css';
 
 window.addEventListener('vite:preloadError', (event) => {
@@ -70,15 +71,19 @@ function releaseAndReport(...args: Parameters<typeof reportError>) {
 }
 setTimeout(releaseLandingShell, LANDING_SHELL_BACKSTOP_MS);
 
-createRoot(document.getElementById('root')!, {
-  onCaughtError: releaseAndReport,
-  onUncaughtError: releaseAndReport,
-  onRecoverableError: reactErrorHandler(),
-}).render(
-  <StrictMode>
-    <BootUpdateGate>
-      <App />
-    </BootUpdateGate>
-    <BootCoverHost />
-  </StrictMode>
-);
+function render() {
+  createRoot(document.getElementById('root')!, {
+    onCaughtError: releaseAndReport,
+    onUncaughtError: releaseAndReport,
+    onRecoverableError: reactErrorHandler(),
+  }).render(
+    <StrictMode>
+      <BootUpdateGate>
+        <App />
+      </BootUpdateGate>
+      <BootCoverHost />
+    </StrictMode>
+  );
+}
+
+initLanguage().then(render, render);

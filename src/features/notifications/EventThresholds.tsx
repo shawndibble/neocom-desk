@@ -80,7 +80,9 @@ function ThresholdFieldControl({
         <SelectContent>
           {control.options.map((option) => (
             <SelectItem key={option} value={String(option)}>
-              {t(control.optionKey, { count: option })}
+              {control.optionKeys?.[option]
+                ? t(control.optionKeys[option])
+                : t(control.optionKey, { count: option })}
             </SelectItem>
           ))}
         </SelectContent>

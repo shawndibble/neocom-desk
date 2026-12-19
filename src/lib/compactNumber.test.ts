@@ -1,7 +1,21 @@
-import { describe, it, expect } from 'vitest';
+import i18n from 'i18next';
+import { afterEach, describe, it, expect } from 'vitest';
+import { setNumberStyle } from './numberLocale';
 import { formatCompactNumber } from './compactNumber';
 
 describe('formatCompactNumber', () => {
+  afterEach(() => {
+    i18n.language = 'en';
+    setNumberStyle('period');
+  });
+
+  it('follows the active language but keeps the chosen decimal mark', () => {
+    i18n.language = 'de';
+    expect(formatCompactNumber(1_500_000)).toContain('Mio');
+    setNumberStyle('comma');
+    expect(formatCompactNumber(1_500_000)).toContain('1,5');
+  });
+
   it('leaves small values unabbreviated', () => {
     expect(formatCompactNumber(0)).toBe('0');
     expect(formatCompactNumber(999)).toBe('999');

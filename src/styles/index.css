@@ -1776,7 +1776,7 @@
     --sticky-clearance: calc(
       var(--onboarding-banner-clearance, 0px) + var(--selection-toolbar-clearance, 0px) +
         var(--compare-drawer-clearance, 0px) + var(--hauling-trip-bar-clearance, 0px) +
-        var(--unsaved-bar-clearance, 0px)
+        var(--unsaved-bar-clearance, 0px) + var(--group-bar-clearance, 0px)
     );
   }
   /* From md up the page reserves nothing by default (computed `auto`), so
@@ -1794,7 +1794,8 @@
       scroll-padding-bottom: calc(
         var(--sticky-clearance) + var(--bottom-nav-clearance) -
           min(
-            var(--hauling-trip-bar-clearance, 0px) + var(--unsaved-bar-clearance, 0px),
+            var(--hauling-trip-bar-clearance, 0px) + var(--unsaved-bar-clearance, 0px) +
+              var(--group-bar-clearance, 0px),
             var(--bottom-nav-clearance)
           )
       );

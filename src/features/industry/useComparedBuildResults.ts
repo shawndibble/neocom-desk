@@ -32,6 +32,7 @@ export interface ComparedBuildRow {
   runs: number;
   product?: ProductOutput;
   loading: boolean;
+  refreshing?: boolean;
   result: BuildResult | null;
   groupResult: BuildResult | null;
   error: string | null;
@@ -193,7 +194,13 @@ export function useComparedBuildResults({
       setRows([]);
       return;
     }
-    setRows(currentPlans.map((plan) => placeholderRow(plan, catalog)));
+    setRows((prev) => {
+      const settled = new Map(prev.map((row) => [row.planId, row]));
+      return currentPlans.map((plan) => {
+        const row = groupDepthPrices ? settled.get(plan.id) : undefined;
+        return row && !row.loading ? { ...row, refreshing: true } : placeholderRow(plan, catalog);
+      });
+    });
     if (!ready) return;
     let cancelled = false;
 

@@ -570,6 +570,27 @@ describe('useComparedBuildResults', () => {
       expect(result.current[0]?.depth?.get(34)).toMatchObject({ need: 12 });
     });
 
+    it('keeps the old rows marked as refreshing until the re-priced ones land', async () => {
+      const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
+
+      const { result, rerender } = renderHook(
+        ({ updatedAt }: { updatedAt: number }) =>
+          useComparedBuildResults({
+            plans: [plan({ id: 'a', updatedAt })],
+            catalog,
+            ...baseArgs,
+            computeGroupResult: true,
+            groupDepthPrices: true,
+          }),
+        { initialProps: { updatedAt: 0 } }
+      );
+      await waitFor(() => expect(result.current[0]?.loading).toBe(false));
+      rerender({ updatedAt: 1 });
+
+      expect(result.current[0]).toMatchObject({ loading: false, refreshing: true });
+      await waitFor(() => expect(result.current[0]?.refreshing).toBeUndefined());
+    });
+
     it('fetches no book for the plan list or Compare', async () => {
       const catalog = catalogWith([entry({ blueprintTypeID: 100 })]);
       const plans = [plan({ id: 'a' }), plan({ id: 'b' })];
