@@ -176,7 +176,7 @@ test.describe('Shared appraisal — phone table', () => {
 
     const header = page.getByRole('banner').first();
     const login = header.getByRole('button', { name: 'Log in' });
-    const brand = header.getByRole('link', { name: 'Neocom Desk' });
+    const brand = header.getByRole('link', { name: 'Neocom Desk', exact: true });
     await expect(login).toBeVisible();
     await expect(brand).toBeVisible();
 

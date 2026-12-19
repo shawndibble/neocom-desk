@@ -18,7 +18,10 @@ async function seedFixtures(page: Page): Promise<void> {
       });
       const now = Date.now();
       await new Promise<void>((resolve, reject) => {
-        const tx = database.transaction(['buildPlans', 'productionRuns'], 'readwrite');
+        const tx = database.transaction(
+          ['buildPlans', 'productionRuns', 'productionSaleLinks'],
+          'readwrite'
+        );
         tx.objectStore('buildPlans').put({
           id: planId,
           characterId,
@@ -43,6 +46,15 @@ async function seedFixtures(page: Page): Promise<void> {
           jobFee: 50_000,
           totalCost: 550_000,
           loggedAt: now,
+          updatedAt: now,
+        });
+        tx.objectStore('productionSaleLinks').put({
+          id: `${runId}-sale`,
+          characterId,
+          runId,
+          quantity: 2,
+          unitPrice: 100_000,
+          linkedAt: now,
           updatedAt: now,
         });
         tx.oncomplete = () => resolve();
@@ -135,7 +147,7 @@ test.describe('By item card — margin on units sold (issue #1785)', () => {
       .locator('tbody tr', { has: page.locator('td[data-label="Unsold cost"]') })
       .first();
     await expect(row.locator('td[data-label="Margin on units sold"]')).toBeVisible();
-    await expect(row.locator('td[data-label="Unsold cost"]')).toContainText('550,000');
+    await expect(row.locator('td[data-label="Unsold cost"]')).toContainText('440,000');
   });
 });
 

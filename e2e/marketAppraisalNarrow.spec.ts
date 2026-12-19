@@ -24,8 +24,24 @@ async function mockHubPrices(page: Page): Promise<void> {
       body: JSON.stringify(
         price
           ? [
-              { order_id: 1, is_buy_order: false, location_id: 60_003_760, price: price.sell },
-              { order_id: 2, is_buy_order: true, location_id: 60_003_760, price: price.buy },
+              {
+                order_id: 1,
+                is_buy_order: false,
+                location_id: 60_003_760,
+                price: price.sell,
+                volume_remain: 900_000_000,
+                min_volume: 1,
+                range: 'region',
+              },
+              {
+                order_id: 2,
+                is_buy_order: true,
+                location_id: 60_003_760,
+                price: price.buy,
+                volume_remain: 900_000_000,
+                min_volume: 1,
+                range: 'region',
+              },
             ]
           : []
       ),

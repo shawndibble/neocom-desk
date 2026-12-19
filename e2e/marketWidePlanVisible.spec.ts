@@ -88,12 +88,15 @@ interface Box {
 }
 
 async function headerBoxes(headers: Locator): Promise<Array<{ name: string; box: Box }>> {
-  const out: Array<{ name: string; box: Box }> = [];
-  for (const header of await headers.all()) {
-    const box = await header.boundingBox();
-    if (box) out.push({ name: ((await header.innerText()) || '(blank)').trim(), box });
-  }
-  return out;
+  const measured = await headers.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { text: (element as HTMLElement).innerText, box: { x, y, width, height } };
+    })
+  );
+  return measured
+    .filter(({ box }) => box.width > 0 && box.height > 0)
+    .map(({ text, box }) => ({ name: text.trim() || '(blank)', box }));
 }
 
 const WIDTHS = [1024, 1280] as const;
@@ -122,6 +125,7 @@ test.describe('Market-wide opportunities fit the viewport (issue #3071)', () => 
       const planButtons = table.getByRole('button', { name: 'Plan', exact: true });
       await expect.poll(() => planButtons.count()).toBeGreaterThanOrEqual(3);
       await expect(page.getByText(/Checking sales/)).toHaveCount(0);
+      await expect(table.getByRole('cell', { name: '…', exact: true })).toHaveCount(0);
 
       const planBox = await planButtons.first().boundingBox();
       expect(planBox, 'first Plan button has a box').not.toBeNull();

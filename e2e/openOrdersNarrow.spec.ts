@@ -76,7 +76,7 @@ test.describe('Open Orders — fix list at narrow widths', () => {
     await expectNoPageOverflow(page);
   });
 
-  test('every optional column on at 768px: the table scrolls in its own frame, never the page', async ({
+  test('every optional column that has data on at 768px: the table scrolls in its own frame, never the page', async ({
     page,
   }) => {
     await seedOpenOrders(page);
@@ -90,7 +90,7 @@ test.describe('Open Orders — fix list at narrow widths', () => {
     await page.goto('./market/orders');
 
     const table = page.getByRole('table', { name: 'Orders that need you' });
-    await expect(table.getByRole('columnheader', { name: /Never sell below/ })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Expires' })).toBeVisible();
     await expectNoPageOverflow(page);
   });
 });

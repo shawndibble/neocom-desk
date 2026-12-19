@@ -30,6 +30,7 @@ export function PhoneOwnOre({
   const columns: DataTableColumn<OwnedOre>[] = [
     {
       id: 'ore',
+      stickyStart: true,
       header: t('industry.minerals.oreColumn'),
       render: (o) => (
         <label className="flex min-h-11 items-center gap-3">

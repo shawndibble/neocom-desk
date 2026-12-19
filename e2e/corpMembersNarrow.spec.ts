@@ -12,7 +12,7 @@ const TRACKING = [
     logon_date: '2026-09-01T00:00:00Z',
     logoff_date: '2026-09-02T00:00:00Z',
     start_date: '2025-01-01T00:00:00Z',
-    ship_type_id: null,
+    ship_type_id: 587,
     location_id: null,
   },
   {
