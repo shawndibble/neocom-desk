@@ -14,9 +14,11 @@ export type ScopedQuantityFor = (typeID: number) => number;
 export function offerableStock(
   typeID: number,
   groupClaimsFor: ((typeID: number) => GroupStockClaims | null) | undefined,
-  scopedQuantityFor: ScopedQuantityFor | undefined
+  scopedQuantityFor: ScopedQuantityFor | undefined,
+  fromOreFor?: ScopedQuantityFor
 ): number {
-  return groupClaimsFor?.(typeID)?.free ?? scopedQuantityFor?.(typeID) ?? 0;
+  const stock = groupClaimsFor?.(typeID)?.free ?? scopedQuantityFor?.(typeID) ?? 0;
+  return stock + (fromOreFor?.(typeID) ?? 0);
 }
 
 export interface OwnedStockChange {

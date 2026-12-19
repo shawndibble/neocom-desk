@@ -64,6 +64,7 @@ export const FULL_BUILD_PLAN: Required<Omit<BuildPlanRecord, 'rigLevel'>> = {
   buildStrategy: 'cost-effective',
   buildGroupId: 'g1',
   includeCorpAssets: true,
+  countOwnedOre: true,
   includeReactions: true,
   reactionFacility: 'tatara',
   reactionRigFit: ['meT2', 'teT2', 'none'],

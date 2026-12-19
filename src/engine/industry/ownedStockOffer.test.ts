@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  offerableStock,
   ownedStockOffer,
   undoOwnedStockChanges,
   takeEveryOffer,
@@ -145,5 +146,26 @@ describe('undoOwnedStockChanges', () => {
       { typeID: TRITANIUM, from: 1000, to: undefined },
       { typeID: PYERITE, from: 0, to: 12 },
     ]);
+  });
+});
+
+describe('offerableStock', () => {
+  it('is the scoped stock, or the group claim free share when a claim exists', () => {
+    expect(offerableStock(TRITANIUM, undefined, stockOf({ [TRITANIUM]: 300 }))).toBe(300);
+    expect(
+      offerableStock(TRITANIUM, () => ({ free: 120 }) as never, stockOf({ [TRITANIUM]: 300 }))
+    ).toBe(120);
+  });
+
+  it('adds the minerals the owner reprocesses from ore on top of the stock', () => {
+    expect(
+      offerableStock(
+        TRITANIUM,
+        undefined,
+        stockOf({ [TRITANIUM]: 300 }),
+        stockOf({ [TRITANIUM]: 700 })
+      )
+    ).toBe(1000);
+    expect(offerableStock(ISOGEN, undefined, undefined, stockOf({ [ISOGEN]: 50 }))).toBe(50);
   });
 });
