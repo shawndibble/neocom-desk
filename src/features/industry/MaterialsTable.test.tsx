@@ -1199,6 +1199,34 @@ describe('MaterialsTable build-here control', () => {
     expect(onBuildAll).toHaveBeenCalledWith([34, 9840]);
   });
 
+  it('closes the swap toast when Build all runs, so its Undo cannot replay over the larger change', async () => {
+    const user = userEvent.setup();
+    const cheaper = (savings: number): MakeOrBuy => ({
+      method: 'manufacturing',
+      verdict: 'build',
+      makeUnitPrice: 1,
+      buyUnitPrice: 2,
+      savings,
+      me: 0,
+      blueprintCost: 0,
+    });
+    renderTable({
+      canBuildHere: () => true,
+      onToggleBuildHere: vi.fn(),
+      onBuildAll: vi.fn(),
+      makeOrBuy: new Map([
+        [34, cheaper(2_000_000)],
+        [9840, cheaper(2_500_000)],
+      ]),
+    });
+    await user.click(screen.getByRole('button', { name: 'Build instead: Mechanical Parts' }));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Build 2 cheaper parts · save 4.5M' }));
+
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
   it('leaves a single cheaper part to its own Build instead', () => {
     renderTable({
       canBuildHere: () => true,

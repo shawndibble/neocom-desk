@@ -3,9 +3,9 @@
 _Recorded 2026-12-18._
 
 - **The Materials panel has three layouts of one plan: Sections, Tree and Run order.**
-  Sections is the default and keeps its layout and controls: its Expand all and Collapse
-  all are gone, it reads "1 run" in the singular, and it says why a reaction cannot be
-  built while Reactions is off. Tree nests each material under the build
+  Sections is the default and keeps its layout and controls. It loses Expand all and
+  Collapse all, reads "1 run" in the singular, and says why a reaction cannot be built
+  while Reactions is off. Tree nests each material under the build
   that uses it; Run order groups the builds into stages of jobs that can run together.
   They are views, not filters: they read the same resolved plan, the same
   `buildHere` set and the same Have and price edits, so a change made in one shows in
@@ -61,13 +61,14 @@ _Recorded 2026-12-18._
   `develop` and `main` share one Firebase project, so until the promotion the same plan
   reads differently on dev and production. The Opportunities scan is not affected: it
   builds manufacturing parts only.
-- **Tree and Run order carry the skill-gate lock and a "used in N" badge.** A built item
-  the account cannot install shows an icon-only lock after its name, as Sections' chip
-  does; a bought part never shows one. In Tree an item that sits on two or more rows
+- **Tree and Run order carry the skill-gate lock; Tree adds a "used in N" badge.** A built
+  item the account cannot install shows an icon-only lock after its name, as Sections'
+  chip does; a bought part never shows one. In Tree an item that sits on two or more rows
   has a badge counting those rows, and pressing it marks every one. "Buying saves X" on
   a built row is the row's own total less buying the same quantity, so it agrees with
-  the figure beside it, and appears only when buying is cheaper and the character can
-  install the build.
+  the figure beside it, and appears only when buying is cheaper. A hand pick's Undo is
+  ignored once a Build Strategy has replaced the picks, and Build all closes the swap
+  toast, so neither can replay over a larger change.
 - **No Recipe link outside Sections, and no "your choice" label.** Tree shows the inputs
   in place, and Run order's cards list what each job uses, so the Recipe modal is only
   offered in Sections. A hand pick is not marked on its row: the Build Strategy select

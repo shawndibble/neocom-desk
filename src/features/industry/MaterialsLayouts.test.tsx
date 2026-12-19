@@ -330,6 +330,25 @@ describe('MaterialsRunOrder', () => {
     expect(within(seal).getByText(/^1 run · makes 1$/)).toBeInTheDocument();
   });
 
+  it('works the saving out from the one card a shared build merges into, not from one parent', () => {
+    const advice: MaterialsLayoutKit['advice'] = (typeID) =>
+      typeID === FIBER
+        ? {
+            method: 'reaction',
+            verdict: 'buy',
+            makeUnitPrice: 1,
+            buyUnitPrice: 10,
+            savings: 5_000_000,
+            me: 0,
+            blueprintCost: 0,
+          }
+        : undefined;
+    const { container } = renderWith(<MaterialsRunOrder kit={kitFor({ advice })} />);
+
+    expect(container.textContent).toMatch(/buying saves 480\b/);
+    expect(container.textContent).not.toMatch(/buying saves (200|280)\b/);
+  });
+
   it('has no recipe link, because the card already lists what the job uses', () => {
     renderWith(<MaterialsRunOrder kit={kitFor()} />);
 

@@ -178,6 +178,7 @@ describe('buyingSaves', () => {
   it('says nothing when buying would not be cheaper than the row as shown', () => {
     expect(buyingSaves(built, advice('buy', 100))).toBeNull();
     expect(buyingSaves(built, advice('buy', 150))).toBeNull();
+    expect(buyingSaves(built, advice('buy', 99.99999999))).toBeNull();
   });
 
   it('says nothing when the verdict is to build, the line is unpriced or nothing is needed', () => {

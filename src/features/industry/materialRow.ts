@@ -82,7 +82,7 @@ export function buyingSaves(
 ): number | null {
   if (advice?.verdict !== 'buy' || line.unpriced || line.remainingQuantity <= 0) return null;
   const saved = line.lineCost - advice.buyUnitPrice * line.remainingQuantity;
-  return saved > 0 ? saved : null;
+  return Math.round(saved) > 0 ? saved : null;
 }
 
 export function shownDepth(

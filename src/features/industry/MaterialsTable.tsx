@@ -673,7 +673,10 @@ export function MaterialsTable({
           <button
             type="button"
             className={textActionClassName('mr-auto')}
-            onClick={() => onBuildAll(cheaperBuilt.map((row) => row.typeID))}
+            onClick={() => {
+              dispatch({ type: 'toastExpired' });
+              onBuildAll(cheaperBuilt.map((row) => row.typeID));
+            }}
           >
             {t('industry.errands.buildCheaper', {
               count: cheaperBuilt.length,

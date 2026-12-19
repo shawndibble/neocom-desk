@@ -328,7 +328,7 @@ Panel "Production Runs", collapsible only once a run exists (folded by default t
 
 ### 6.13 Skill gate marker
 
-`SkillGateMarker.tsx`: chip naming the missing skill (or "N skills"); popover for the closest Character: each missing skill (modal link), training time, Add to Skill Plan. Shown on the hero, built rows, and bought rows where advice says build; the Tree and Run order layouts show it as an icon-only lock after a built item's name, with the skills short in its tooltip; account-wide (any Character can install passes). No "can build" positive state.
+`SkillGateMarker.tsx`: chip naming the missing skill (or "N skills"); popover for the closest Character: each missing skill (modal link), training time, Add to Skill Plan. Shown on the hero, built rows, and bought rows where advice says build; the Tree and Run order layouts show it as an icon-only lock after a built item's name, with the skill short (or how many) in its tooltip; account-wide (any Character can install passes). No "can build" positive state.
 
 ### 6.14 Log production from Active Jobs (`LogProductionFromJobDialog.tsx`, `logProductionFromJob.ts`)
 

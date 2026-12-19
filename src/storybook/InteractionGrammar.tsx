@@ -7,6 +7,7 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import { Pill } from '@/components/ui/Pill';
 import { BuildStrategySelect } from '@/features/industry/autoBuildShared';
+import { SkillGateMarker } from '@/features/industry/SkillGateMarker';
 import { TraceBadge } from '@/features/industry/TraceBadge';
 import { AddPreviewReadout } from '@/features/fittings/AddPreviewReadout';
 import { NeedsLoginAction } from '@/features/character/NeedsLoginAction';
@@ -604,6 +605,19 @@ export function InteractionGrammar() {
           >
             {t('industry.layout.usedIn', { count: 3 })}
           </TraceBadge>
+        </Cue>
+        <Cue rule={k('rules.skillLock')}>
+          <span>{k('samples.disclosure')}</span>
+          <SkillGateMarker
+            lockOnly
+            verdict={{
+              gated: true,
+              shortfall: [{ typeID: 3380, haveLevel: 2, needLevel: 5 }],
+              bestCharacterId: 1,
+            }}
+            nameForSkill={() => k('samples.skillName')}
+            nameForCharacter={() => k('samples.pilotName')}
+          />
         </Cue>
         <Cue rule={k('rules.cardChevron')} note={k('notes.cardChevron')}>
           <div className="w-72 max-w-full">
