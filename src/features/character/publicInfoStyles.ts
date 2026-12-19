@@ -1,3 +1,4 @@
+import { activeLocale } from '@/i18n/activeLocale';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 
 export const statusWordClassName = 'text-[0.6875rem] font-semibold tracking-widest uppercase';
@@ -22,7 +23,7 @@ export function websiteUrl(raw: string | undefined): string | null {
 }
 
 export function monthYear(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(activeLocale(), {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
@@ -30,7 +31,7 @@ export function monthYear(iso: string): string {
 }
 
 export function fullDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(activeLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

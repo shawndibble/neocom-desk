@@ -55,7 +55,7 @@ export function ProjectedSourceRow({
   const [open, setOpen] = useState(true);
   const buffs = strongestPerBuff(source.projection.buffs).flatMap((buff) => {
     const known = burstBuff(buff.id);
-    return known ? [{ ...buff, name: known.name }] : [];
+    return known ? [{ ...buff, name: t(`fittings.projected.burstBuff.${buff.id}`) }] : [];
   });
   const support = source.support.map((row) => supportTimesShips(row, source.count));
   const lines: EffectLine[] = [

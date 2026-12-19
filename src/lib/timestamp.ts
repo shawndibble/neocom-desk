@@ -1,3 +1,4 @@
+import { activeLocale } from '@/i18n/activeLocale';
 function clockFor(timeZone: string | undefined): Intl.DateTimeFormatOptions {
   return timeZone === 'UTC' ? { hourCycle: 'h23' } : {};
 }
@@ -12,12 +13,12 @@ function hostZoneKey(): string {
 
 function format(date: Date, options: Intl.DateTimeFormatOptions, timeZone?: string): string {
   if (Number.isNaN(date.getTime())) return 'Invalid Date';
-  const zoneKey = timeZone ?? hostZoneKey();
+  const zoneKey = `${activeLocale() ?? ''}|${timeZone ?? hostZoneKey()}`;
   let byZone = formatters.get(options);
   if (!byZone) formatters.set(options, (byZone = new Map()));
   let formatter = byZone.get(zoneKey);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(undefined, {
+    formatter = new Intl.DateTimeFormat(activeLocale(), {
       ...options,
       ...clockFor(timeZone),
       timeZone,

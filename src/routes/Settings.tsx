@@ -44,6 +44,7 @@ import { useFontScale, FONT_SCALE_STEPS } from '@/lib/fontScale';
 import { useSingleKeyShortcuts } from '@/lib/singleKeyShortcuts';
 import { NUMBER_FORMATS, useNumberFormat } from '@/lib/numberFormat';
 import { numberFormatExample } from '@/lib/numberLocale';
+import { LanguageField } from '@/features/settings/LanguageField';
 import { useTimeFormat, TIME_FORMATS } from '@/lib/timeFormat';
 import {
   useCalendarWeekStart,
@@ -133,6 +134,7 @@ export function Settings() {
                 <div className="space-y-4">
                   <SettingsScopeHint scope="device" />
                   <Fields variant="form">
+                    <LanguageField />
                     <SegmentedRow
                       label={t('settings.fontScaleLabel')}
                       hint={t('settings.fontScaleHint')}

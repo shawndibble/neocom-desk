@@ -51,7 +51,7 @@ function failedOffline(err: unknown): boolean {
 }
 
 function messageOf(err: unknown): string {
-  return err instanceof EsiError ? err.message : 'Unknown error';
+  return err instanceof EsiError ? err.message : '';
 }
 
 export async function saveFittingToEve(input: SaveToEveInput): Promise<SaveToEveResult> {
@@ -65,7 +65,7 @@ export async function saveFittingToEve(input: SaveToEveInput): Promise<SaveToEve
   let fittingId: number;
   try {
     const { data } = await postCharacterFitting(characterId, payload);
-    if (data === null) return { ok: false, message: 'ESI returned no fitting id' };
+    if (data === null) return { ok: false, message: '' };
     fittingId = data.fitting_id;
   } catch (err) {
     if (failedOffline(err)) return { ok: false, kind: 'offline' };

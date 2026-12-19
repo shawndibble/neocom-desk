@@ -1,3 +1,4 @@
+import { activeLocale } from '@/i18n/activeLocale';
 import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { label, memberStanding, type MemberActivity } from '@/engine/corp/members';
 import { DAY_MS } from '@/lib/age';
@@ -54,7 +55,7 @@ function joinsByMonth(members: readonly MemberActivity[], now: number): number[]
 function monthTitle(now: number, monthsAgo: number): string {
   const at = new Date(now);
   const month = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() - monthsAgo, 1));
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(activeLocale(), {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',

@@ -19,13 +19,17 @@ export interface ClipboardImportLineIssue {
   reason: string;
 }
 
+export type ClipboardImportWarning =
+  | { kind: 'unknownItem'; name: string; count: number }
+  | { kind: 'requirementsUnknown'; typeId: number };
+
 export interface ClipboardImportPreview {
   mode: ClipboardImportMode;
   shipName?: string;
   fitName?: string;
   planName?: string;
   entries: PlanEntry[];
-  warnings: string[];
+  warnings: ClipboardImportWarning[];
   errors: ClipboardImportLineIssue[];
   documentErrorCode?: PlanXmlDocumentErrorCode;
 }
@@ -77,15 +81,15 @@ async function previewEftFit(
   for (const e of fitErrors) {
     unknownItemCounts.set(e.itemName, (unknownItemCounts.get(e.itemName) ?? 0) + 1);
   }
-  const unknownItemWarnings = [...unknownItemCounts.entries()].map(([name, count]) =>
-    count > 1 ? `Unknown item: ${name} ×${count}` : `Unknown item: ${name}`
+  const unknownItemWarnings = [...unknownItemCounts.entries()].map(
+    ([name, count]): ClipboardImportWarning => ({ kind: 'unknownItem', name, count })
   );
 
-  const warnings = [
+  const warnings: ClipboardImportWarning[] = [
     ...unknownItemWarnings,
     ...missingDogma
       .sort((a, b) => a - b)
-      .map((id) => `Requirements unknown for type #${id} (not cached — reconnect and retry)`),
+      .map((typeId): ClipboardImportWarning => ({ kind: 'requirementsUnknown', typeId })),
   ];
 
   return {

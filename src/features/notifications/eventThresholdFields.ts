@@ -78,6 +78,7 @@ export type ThresholdControl =
       readonly labelKey: string;
       readonly options: readonly number[];
       readonly optionKey: string;
+      readonly optionKeys?: Readonly<Record<number, string>>;
     }
   | {
       readonly kind: 'iskAmount';
@@ -189,6 +190,10 @@ export const THRESHOLD_FIELDS: { readonly [K in ThresholdKey]: ThresholdField<K>
       labelKey: 'settings.notifications.walletFoldIntoContractLabel',
       options: WALLET_FOLD_INTO_CONTRACT_OPTIONS,
       optionKey: 'settings.notifications.walletFoldIntoContractOption',
+      optionKeys: {
+        1: 'settings.notifications.walletFoldOption.contractOnly',
+        0: 'settings.notifications.walletFoldOption.alsoWallet',
+      },
     },
   },
   incursionNearbyJumps: {

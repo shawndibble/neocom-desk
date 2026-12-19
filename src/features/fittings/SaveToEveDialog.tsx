@@ -122,7 +122,7 @@ export function SaveToEveDialog({
         if (result.kind === 'offline') setOfflineFailed(true);
         else if (result.kind === 'unconfirmed') setUnconfirmed(true);
         else if (result.needsPermission) setNeedsPermission(true);
-        else setErrorMessage(result.message);
+        else setErrorMessage(result.message || t('fittings.saveToEve.unknownError'));
         return;
       }
       onSaved();
@@ -135,7 +135,10 @@ export function SaveToEveDialog({
       }
       if (mineFailed) setMyFittingsFailed(true);
       if (result.overwriteError !== null) {
-        setOverwriteFailure({ name: trimmed, message: result.overwriteError });
+        setOverwriteFailure({
+          name: trimmed,
+          message: result.overwriteError || t('fittings.saveToEve.unknownError'),
+        });
       } else if (!mineFailed) {
         onClose();
       }
