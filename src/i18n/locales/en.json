@@ -17401,8 +17401,10 @@
       "corpWalletBalanceFloorLabel": "Balance floor (ISK):",
       "corpWalletTransactionCeilingLabel": "Transaction ceiling (ISK):",
       "walletFoldIntoContractLabel": "When a contract caused the change:",
-      "walletFoldIntoContractOption_one": "Show it in the contract alert only",
-      "walletFoldIntoContractOption_other": "Also send a wallet alert",
+      "walletFoldOption": {
+        "contractOnly": "Show it in the contract alert only",
+        "alsoWallet": "Also send a wallet alert"
+      },
       "walletBalanceChangedThresholdLabel": "Minimum ISK change",
       "walletBalanceChangedThresholdHint": "Shorthand works: 10.5m, 10,500,000 (b billion, m million, t thousand).",
       "channelsLegend": "Delivery channels",
