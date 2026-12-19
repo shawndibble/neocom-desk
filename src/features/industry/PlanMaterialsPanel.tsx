@@ -193,7 +193,7 @@ export function PlanMaterialsPanel({
             canBuildHere={canBuildHere}
             onToggleBuildHere={toggleBuildHere}
             onBuildAll={buildHereAll}
-            onBuyOre={modals.hasShortfall ? () => modals.setBuyOreOpen(true) : undefined}
+            onGetMinerals={modals.hasShortfall ? () => modals.setMineralsOpen(true) : undefined}
             ownedSellNet={ownedForSale?.net ?? null}
             sellValueFor={(typeID) =>
               ownedForSale?.lines.find((line) => line.typeID === typeID)?.net
@@ -211,6 +211,7 @@ export function PlanMaterialsPanel({
             plan={plan}
             catalog={catalog}
             hub={hub}
+            corpOwnedStock={corpOwnedStock}
             itemMenuFor={itemMenuFor}
             itemActionsFor={itemActionsFor}
             changeOneSourcing={changeOneSourcing}
