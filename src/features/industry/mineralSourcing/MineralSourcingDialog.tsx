@@ -1,6 +1,18 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Modal, SegmentedControl, Spinner, StatChip, StatChips } from '@/components/ui';
+import {
+  Button,
+  Modal,
+  SegmentedControl,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Spinner,
+  StatChip,
+  StatChips,
+} from '@/components/ui';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { IncompleteNotice } from '@/components/ui/IncompleteNotice';
 import { DataGate } from '@/components/DataGate';
@@ -8,7 +20,7 @@ import type { BuildPlanRecord } from '@/db';
 import { buyListText, type OreOrdering } from '@/engine/industry/oreBuyPlan';
 import { TradeHubSelect } from '@/features/loyalty/TradeHubSelect';
 import { RefiningSetupChips } from '@/features/refining/RefiningSetupChips';
-import { getTradeHub, type TradeHub } from '@/market/hubs';
+import { getTradeHub, TRADE_HUBS, type TradeHub } from '@/market/hubs';
 import { writeToClipboard } from '@/lib/clipboard';
 import { formatIsk } from '@/lib/isk';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
@@ -16,6 +28,10 @@ import { useIsPhone } from '@/lib/useIsPhone';
 import type { CorpOwnedStockState } from '../corpOwnedStock';
 import { formatVolume } from '../format';
 import { BuyTable } from './BuyTable';
+import { PhoneBuy } from './PhoneBuy';
+import { PhoneCoverage } from './PhoneCoverage';
+import { PhoneOwnOre } from './PhoneOwnOre';
+import { PhoneSummary } from './PhoneSummary';
 import { CoverageTable } from './CoverageTable';
 import { OwnOreTable } from './OwnOreTable';
 import { useMineralSourcing } from './useMineralSourcing';
@@ -27,7 +43,7 @@ function Step({ title, controls, children }: StepProps) {
     <section className="space-y-2 border-t border-line pt-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="font-semibold">{title}</h3>
-        <div className="flex flex-wrap items-center gap-2">{controls}</div>
+        <div className="flex flex-wrap items-center gap-2 has-[>.grid]:w-full">{controls}</div>
       </div>
       {children}
     </section>
@@ -38,6 +54,42 @@ interface StepProps {
   title: string;
   controls: ReactNode;
   children: ReactNode;
+}
+
+function PhoneField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="text-xs text-text-dim">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function PhoneSelect<V extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: V;
+  onChange: (value: V) => void;
+  options: readonly { value: V; label: string }[];
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => onChange(next as V)}>
+      <SelectTrigger aria-label={label} size="sm" className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 export function MineralSourcingDialog({
@@ -75,6 +127,8 @@ export function MineralSourcingDialog({
     corpOwnedStock,
   });
   const { sourcing, summary, name, pricing } = model;
+  const OwnOreList = isPhone ? PhoneOwnOre : OwnOreTable;
+  const BuyList = isPhone ? PhoneBuy : BuyTable;
 
   const purchases = sourcing?.route.purchases ?? [];
   const oreShort = purchases.some((p) => model.shortListed(p.typeId));
@@ -89,6 +143,8 @@ export function MineralSourcingDialog({
   const reprocessList =
     sourcing?.owned.map((u) => ({ typeId: u.typeId, units: u.unitsUsed })) ?? [];
   const copyBuy = buyList.length > 0 && !(buyAs === 'ore' && (oreShort || purchases.length === 0));
+
+  const shownSaving = buyAs === 'ore' && !oreShort && !pricing ? (summary?.saving ?? null) : null;
 
   async function copy(which: 'buy' | 'reprocess', list: { typeId: number; units: number }[]) {
     try {
@@ -109,11 +165,15 @@ export function MineralSourcingDialog({
   const optionLabel = (value: BuyAs) => {
     const spend = summary?.[value].spend;
     const base = t(value === 'ore' ? 'industry.minerals.asOre' : 'industry.minerals.asMinerals');
-    return isPhone || spend == null || (value === 'ore' && purchases.length === 0)
+    return spend == null || (value === 'ore' && purchases.length === 0)
       ? base
       : `${base} · ${formatIsk(spend)}`;
   };
   const hubSelect = <TradeHubSelect value={hub.id} onValueChange={setHubId} />;
+  const orderingOptions: { value: OreOrdering; label: string }[] = [
+    { value: 'cost', label: t('industry.minerals.cheapest') },
+    { value: 'volume', label: t('industry.minerals.lightest') },
+  ];
 
   return (
     <Modal
@@ -158,57 +218,80 @@ export function MineralSourcingDialog({
             </>
           ) : (
             <>
-              <StatChips>
-                <StatChip
-                  emphasis
-                  label={t('industry.minerals.spend')}
-                  value={
-                    option.spend === null
-                      ? '—'
-                      : t('industry.minerals.isk', { amount: formatIsk(option.spend) })
-                  }
+              {isPhone ? (
+                <PhoneSummary
+                  spend={option.spend}
+                  saving={shownSaving}
+                  haul={option.volume}
+                  mineralHaul={buyAs === 'ore' ? summary.minerals.volume : null}
+                  ownValue={summary.ownValue}
+                  spareValue={summary.spareValue}
                 />
-                {buyAs === 'ore' && !oreShort && !pricing && summary.saving !== null && (
+              ) : (
+                <StatChips>
                   <StatChip
-                    label={t(
-                      summary.saving > 0 ? 'industry.minerals.saves' : 'industry.minerals.costsMore'
-                    )}
-                    value={t('industry.minerals.isk', {
-                      amount: formatIsk(Math.abs(summary.saving)),
-                    })}
-                    tooltip={
-                      summary.spareValue > 0
-                        ? t('industry.minerals.spareCredit', {
-                            amount: formatIsk(summary.spareValue),
-                          })
-                        : undefined
+                    emphasis
+                    label={t('industry.minerals.spend')}
+                    value={
+                      option.spend === null
+                        ? '—'
+                        : t('industry.minerals.isk', { amount: formatIsk(option.spend) })
                     }
                   />
-                )}
-                <StatChip label={t('industry.minerals.haul')} value={formatVolume(option.volume)} />
-                {buyAs === 'ore' && (
+                  {shownSaving !== null && (
+                    <StatChip
+                      label={t(
+                        shownSaving > 0 ? 'industry.minerals.saves' : 'industry.minerals.costsMore'
+                      )}
+                      value={t('industry.minerals.isk', {
+                        amount: formatIsk(Math.abs(shownSaving)),
+                      })}
+                      tooltip={
+                        summary.spareValue > 0
+                          ? t('industry.minerals.spareCredit', {
+                              amount: formatIsk(summary.spareValue),
+                            })
+                          : undefined
+                      }
+                    />
+                  )}
                   <StatChip
-                    label={t('industry.minerals.haulAsMinerals')}
-                    value={formatVolume(summary.minerals.volume)}
+                    label={t('industry.minerals.haul')}
+                    value={formatVolume(option.volume)}
                   />
-                )}
-                {summary.ownValue > 0 && (
-                  <StatChip
-                    label={t('industry.minerals.ownValue')}
-                    value={t('industry.minerals.isk', { amount: formatIsk(summary.ownValue) })}
-                  />
-                )}
-              </StatChips>
+                  {buyAs === 'ore' && (
+                    <StatChip
+                      label={t('industry.minerals.haulAsMinerals')}
+                      value={formatVolume(summary.minerals.volume)}
+                    />
+                  )}
+                  {summary.ownValue > 0 && (
+                    <StatChip
+                      label={t('industry.minerals.ownValue')}
+                      value={t('industry.minerals.isk', { amount: formatIsk(summary.ownValue) })}
+                    />
+                  )}
+                </StatChips>
+              )}
               {summary.minerals.spend === null && (
                 <p className="text-warning">{t('industry.minerals.unpriced')}</p>
               )}
-              <CoverageTable coverage={option.coverage} name={name} />
+              {isPhone ? (
+                <PhoneCoverage coverage={option.coverage} name={name} />
+              ) : (
+                <CoverageTable coverage={option.coverage} name={name} />
+              )}
 
-              <Step title={t('industry.minerals.ownTitle')} controls={<RefiningSetupChips />}>
+              <Step
+                title={t(
+                  isPhone ? 'industry.minerals.ownTitleShort' : 'industry.minerals.ownTitle'
+                )}
+                controls={<RefiningSetupChips short={isPhone} />}
+              >
                 {model.ownedOres.length === 0 ? (
                   <p className="text-text-dim">{t('industry.minerals.noOwnOre')}</p>
                 ) : (
-                  <OwnOreTable
+                  <OwnOreList
                     ores={model.ownedOres}
                     name={name}
                     onToggle={(typeId) => {
@@ -230,31 +313,64 @@ export function MineralSourcingDialog({
               <Step
                 title={t('industry.minerals.buyTitle')}
                 controls={
-                  <>
-                    {hubSelect}
-                    {short && (
-                      <SegmentedControl<BuyAs>
-                        label={t('industry.minerals.buyAs')}
-                        value={buyAs}
-                        onChange={setPicked}
-                        options={[
-                          { value: 'ore', label: optionLabel('ore') },
-                          { value: 'minerals', label: optionLabel('minerals') },
-                        ]}
-                      />
-                    )}
-                    {buyAs === 'ore' && purchases.length > 0 && (
-                      <SegmentedControl<OreOrdering>
-                        label={t('industry.minerals.ordering')}
-                        value={ordering}
-                        onChange={setOrdering}
-                        options={[
-                          { value: 'cost', label: t('industry.minerals.cheapest') },
-                          { value: 'volume', label: t('industry.minerals.lightest') },
-                        ]}
-                      />
-                    )}
-                  </>
+                  isPhone ? (
+                    <div className="grid w-full grid-cols-[1fr_1fr_1.4fr] gap-2">
+                      <PhoneField label={t('industry.minerals.hubField')}>
+                        <PhoneSelect<TradeHub['id']>
+                          label={t('industry.minerals.hubField')}
+                          value={hub.id}
+                          onChange={setHubId}
+                          options={TRADE_HUBS.map((h) => ({ value: h.id, label: h.systemName }))}
+                        />
+                      </PhoneField>
+                      {short && (
+                        <PhoneField label={t('industry.minerals.buyField')}>
+                          <PhoneSelect<BuyAs>
+                            label={t('industry.minerals.buyAs')}
+                            value={buyAs}
+                            onChange={setPicked}
+                            options={[
+                              { value: 'ore', label: t('industry.minerals.oreShort') },
+                              { value: 'minerals', label: t('industry.minerals.asMinerals') },
+                            ]}
+                          />
+                        </PhoneField>
+                      )}
+                      {buyAs === 'ore' && purchases.length > 0 && (
+                        <PhoneField label={t('industry.minerals.ordering')}>
+                          <PhoneSelect<OreOrdering>
+                            label={t('industry.minerals.ordering')}
+                            value={ordering}
+                            onChange={setOrdering}
+                            options={orderingOptions}
+                          />
+                        </PhoneField>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      {hubSelect}
+                      {short && (
+                        <SegmentedControl<BuyAs>
+                          label={t('industry.minerals.buyAs')}
+                          value={buyAs}
+                          onChange={setPicked}
+                          options={[
+                            { value: 'ore', label: optionLabel('ore') },
+                            { value: 'minerals', label: optionLabel('minerals') },
+                          ]}
+                        />
+                      )}
+                      {buyAs === 'ore' && purchases.length > 0 && (
+                        <SegmentedControl<OreOrdering>
+                          label={t('industry.minerals.ordering')}
+                          value={ordering}
+                          onChange={setOrdering}
+                          options={orderingOptions}
+                        />
+                      )}
+                    </>
+                  )
                 }
               >
                 {pricing && <p className="text-text-dim">{t('industry.minerals.pricing')}</p>}
@@ -276,7 +392,7 @@ export function MineralSourcingDialog({
                 ) : buyAs === 'ore' && purchases.length === 0 ? (
                   <p className="text-text-dim">{t('industry.minerals.noRoute')}</p>
                 ) : (
-                  <BuyTable rows={buyList} name={name} showGives={buyAs === 'ore'} />
+                  <BuyList rows={buyList} name={name} showGives={buyAs === 'ore'} />
                 )}
                 {buyAs === 'ore' && uncovered.length > 0 && purchases.length > 0 && (
                   <p className="text-warning">

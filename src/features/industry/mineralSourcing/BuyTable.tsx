@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { DataTable, IskAmount, type DataTableColumn } from '@/components/ui';
 import type { BuyLine } from '@/engine/industry/mineralSourcing';
 import { formatCount } from '@/lib/formatCount';
@@ -17,7 +16,6 @@ export function BuyTable({
   showGives: boolean;
 }) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const columns: DataTableColumn<BuyLine>[] = [
     {
       id: 'item',
@@ -59,33 +57,10 @@ export function BuyTable({
         ]
       : []),
   ];
-  const [item, units, volume, cost, gives] = columns;
-  const phoneColumns: DataTableColumn<BuyLine>[] = [
-    item!,
-    {
-      id: 'details',
-      header: '',
-      render: (r) => (
-        <span className="block w-full space-y-1">
-          <span className="flex flex-wrap gap-x-3 tabular-nums">
-            <span>
-              {units!.header} {units!.render(r)}
-            </span>
-            <span>{volume!.render(r)}</span>
-            <span className="text-text">
-              {cost!.render(r)} {cost!.header}
-            </span>
-          </span>
-          {gives?.render(r)}
-        </span>
-      ),
-    },
-  ];
   return (
     <DataTable
-      columns={isPhone ? phoneColumns : columns}
+      columns={columns}
       rows={rows}
-      stackLayout="dense"
       rowKey={(r) => r.typeId}
       label={t('industry.minerals.buyTitle')}
     />

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { DEFAULT_TRADE_HUB } from '@/market/hubs';
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => phone.value }));
 const prices = new Map<number, { sellMin: number | null; buyMax: number | null }>();
 const stock = vi.hoisted(() => ({ units: 0 }));
 vi.mock('@/sde/loadSde', () => ({
@@ -59,6 +61,7 @@ const renderDialog = () =>
   );
 
 beforeEach(() => {
+  phone.value = false;
   stock.units = 0;
   depth.value = new Map();
   prices.clear();
@@ -103,6 +106,17 @@ describe('MineralSourcingDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'switch hub' }));
     expect(screen.getByRole('button', { name: 'switch hub' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Copy buy list' })).toBeTruthy();
+  });
+
+  it('picks what to buy from select boxes and groups minerals by source on a phone', async () => {
+    phone.value = true;
+    renderDialog();
+    expect(await screen.findByText('From bought ore')).toBeTruthy();
+    for (const name of ['Buy the rest as', 'Optimise for']) {
+      expect(screen.getByRole('combobox', { name })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByText('Compressed Veldspar'));
+    expect(screen.getAllByText('Tritanium').length).toBeGreaterThan(1);
   });
 
   it('reprocesses owned ore first, and buys it all again when unticked', async () => {

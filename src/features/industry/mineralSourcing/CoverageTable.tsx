@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { DataTable, type DataTableColumn } from '@/components/ui';
 import type { MineralSource } from '@/engine/industry/mineralSourcing';
 import { formatCount } from '@/lib/formatCount';
@@ -18,7 +17,6 @@ export function CoverageTable({
   name: (typeId: number) => string;
 }) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const columns: DataTableColumn<MineralSource>[] = [
     {
       id: 'mineral',
@@ -66,34 +64,10 @@ export function CoverageTable({
       render: (r) => (r.spare > 0 ? `+${formatCount(r.spare)}` : ''),
     },
   ];
-  const [mineral, need, source, spare] = columns;
-  const phoneColumns: DataTableColumn<MineralSource>[] = [
-    mineral!,
-    {
-      id: 'details',
-      header: '',
-      render: (r) => (
-        <span className="block w-full space-y-1">
-          <span className="flex flex-wrap gap-x-3 tabular-nums">
-            <span>
-              {need!.header} {need!.render(r)}
-            </span>
-            {r.spare > 0 && (
-              <span>
-                {spare!.header} {spare!.render(r)}
-              </span>
-            )}
-          </span>
-          {source!.render(r)}
-        </span>
-      ),
-    },
-  ];
   return (
     <DataTable
-      columns={isPhone ? phoneColumns : columns}
+      columns={columns}
       rows={coverage}
-      stackLayout="dense"
       rowKey={(r) => r.typeId}
       label={t('industry.minerals.coverageTitle')}
     />
